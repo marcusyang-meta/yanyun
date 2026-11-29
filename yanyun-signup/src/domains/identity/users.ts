@@ -109,6 +109,7 @@ export interface OAuthGrantRow {
 
 export interface OAuthRefreshRow {
   refresh_token: string;
+  scope: string;
   refresh_state: string;
 }
 
@@ -307,7 +308,7 @@ export async function getOAuthGrant(d1: D1Database, userId: number): Promise<OAu
 export async function getOAuthRefresh(d1: D1Database, userId: number): Promise<OAuthRefreshRow | null> {
   const db = createDb(d1);
   const row = await db.get<OAuthRefreshRow>(
-    sql`SELECT ${col('refresh_token')}, ${col('refresh_state')} FROM ${userOauth} WHERE ${col('user_id')} = ${userId}`,
+    sql`SELECT ${col('refresh_token')}, ${col('scope')}, ${col('refresh_state')} FROM ${userOauth} WHERE ${col('user_id')} = ${userId}`,
   );
   return row ?? null;
 }
@@ -328,26 +329,32 @@ export async function upsertOAuthOnLogin(
   );
 }
 
-/** On refresh success: overwrite with the rotated refresh token and reset state to ok. */
+/** Store a rotation only while the grant still has the token used for this refresh. */
 export async function updateOAuthAfterRefresh(
   d1: D1Database,
   userId: number,
+  expectedRefreshToken: string,
   row: { refreshToken: string; scope: string; nowSec: number },
 ): Promise<void> {
   const db = createDb(d1);
   await db.run(
     sql`UPDATE ${userOauth} SET ${col('refresh_token')} = ${row.refreshToken}, ${col('scope')} = ${row.scope},
           ${col('refresh_state')} = 'ok', ${col('last_refresh_at')} = ${row.nowSec}, ${col('updated_at')} = ${row.nowSec}
-        WHERE ${col('user_id')} = ${userId}`,
+        WHERE ${col('user_id')} = ${userId} AND ${col('refresh_token')} = ${expectedRefreshToken}`,
   );
 }
 
-/** Set only on permanent failure (invalid_grant) — it invalidates the session. */
-export async function markOAuthNeedsRelogin(d1: D1Database, userId: number, nowSec: number): Promise<void> {
+/** Invalidate the session on invalid_grant if the rejected token is still current. */
+export async function markOAuthNeedsRelogin(
+  d1: D1Database,
+  userId: number,
+  expectedRefreshToken: string,
+  nowSec: number,
+): Promise<void> {
   const db = createDb(d1);
   await db.run(
     sql`UPDATE ${userOauth} SET ${col('refresh_state')} = 'needs_relogin', ${col('updated_at')} = ${nowSec}
-        WHERE ${col('user_id')} = ${userId}`,
+        WHERE ${col('user_id')} = ${userId} AND ${col('refresh_token')} = ${expectedRefreshToken}`,
   );
 }
 

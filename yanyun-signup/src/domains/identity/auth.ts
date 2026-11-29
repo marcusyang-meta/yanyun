@@ -6,6 +6,7 @@ import { noteFreshAuthAndSettlePending } from './account.ts';
 
 // Discord OAuth + stateless JWT session (yy_session cookie).
 // Payload: { sub: numeric user id (users.id, type code 02), name, avatar, guilds: [Discord server ids...], gm?: [{i, p}], iat, exp }
+// Large guild snapshots use packedGuilds in place of guilds to fit in a browser cookie.
 // The Discord ID itself never rides the token: getSessionUser resolves
 // it from the users row at the session boundary (the one sanctioned
 // conversion), and internal code carries userId. Sessions minted
@@ -17,6 +18,9 @@ import { noteFreshAuthAndSettlePending } from './account.ts';
 
 export const SESSION_COOKIE = 'yy_session';
 const SESSION_TTL_SEC = 14 * 24 * 3600;
+const SESSION_COOKIE_MAX_BYTES = 4096;
+const DISCORD_ID_BYTES = BigUint64Array.BYTES_PER_ELEMENT;
+const MAX_DISCORD_ID = 2n ** 64n - 1n;
 
 /* ================= Encoding helpers ================= */
 const enc = new TextEncoder();
@@ -33,6 +37,32 @@ export function b64uDecode(str: any) {
 }
 const b64uJson = (obj: any) => b64uEncode(enc.encode(JSON.stringify(obj)));
 const jsonB64u = (str: any): any => JSON.parse(dec.decode(b64uDecode(str)));
+
+function isDiscordId(id: unknown): id is string {
+  return typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id) && BigInt(id) <= MAX_DISCORD_ID;
+}
+
+// Discord snowflakes fit in eight bytes each, regardless of decimal length.
+function packGuildIds(ids: string[]): string {
+  const bytes = new Uint8Array(ids.length * DISCORD_ID_BYTES);
+  const data = new DataView(bytes.buffer);
+  for (const [index, id] of ids.entries()) data.setBigUint64(index * DISCORD_ID_BYTES, BigInt(id));
+  return b64uEncode(bytes);
+}
+
+function unpackGuildIds(packed: unknown): string[] {
+  if (typeof packed !== 'string') return [];
+  try {
+    const bytes = b64uDecode(packed);
+    if (bytes.byteLength % DISCORD_ID_BYTES !== 0) return [];
+    const data = new DataView(bytes.buffer);
+    const ids: string[] = [];
+    for (let offset = 0; offset < bytes.byteLength; offset += DISCORD_ID_BYTES) {
+      ids.push(data.getBigUint64(offset).toString());
+    }
+    return ids;
+  } catch { return []; }
+}
 
 /* ================= JWT (HS256, WebCrypto) ================= */
 async function hmacKey(secret: string) {
@@ -155,7 +185,7 @@ export async function getSessionUser(request: any, env: any) {
         // uses it to recognize a session minted by the login round
         // trip that just completed (see oauth-server-routes).
         iat: Number(p.iat) || 0,
-        guilds: Array.isArray(p.guilds) ? p.guilds.map(String) : [],
+        guilds: Array.isArray(p.guilds) ? p.guilds.map(String) : unpackGuildIds(p.packedGuilds),
         guildsMeta: Array.isArray(p.gm) ? p.gm : null, // present only on test-issued sessions
       };
     }
@@ -171,14 +201,17 @@ export async function getSessionUser(request: any, env: any) {
  * the caller clears the yy_session cookie; re-login (with returnTo)
  * restores a complete grant. Query errors fail open, so a D1 hiccup
  * never kicks out a fully-authorized user. */
+function hasGuildMemberScope(scope: unknown): boolean {
+  return typeof scope === 'string' && scope.split(/\s+/).includes('guilds.members.read');
+}
+
 export async function hasCompleteDiscordGrant(env: any, userId: number) {
   try {
     if (!env || !env.DB || !userId) return false;
     const row = await getOAuthGrant(env.DB, userId);
     if (!row || !row.refresh_token) return false;
     if (row.refresh_state === 'needs_relogin') return false;
-    const scopes = String(row.scope || '').split(/\s+/).filter(Boolean);
-    return scopes.includes('guilds.members.read');
+    return hasGuildMemberScope(row.scope);
   } catch { return true; }
 }
 
@@ -344,13 +377,14 @@ export async function maybeRefreshGuildNicks(env: any, user: any) {
         permanent = !!errBody && errBody.error === 'invalid_grant';
       }
       if (permanent) {
-        await markOAuthNeedsRelogin(db, user.userId, now).catch(() => {});
+        await markOAuthNeedsRelogin(db, user.userId, row.refresh_token, now).catch(() => {});
       }
       return;
     }
-    await updateOAuthAfterRefresh(db, user.userId, {
+    await updateOAuthAfterRefresh(db, user.userId, row.refresh_token, {
       refreshToken: String(token.refresh_token || row.refresh_token),
-      scope: String(token.scope || ''), nowSec: now,
+      scope: typeof token.scope === 'string' ? token.scope : row.scope,
+      nowSec: now,
     }).catch(() => {});
     await Promise.all(stale.map(async (gid: string) => {
       const nick = await fetchMemberNick(env, token.access_token, gid);
@@ -484,7 +518,7 @@ export async function handleDiscordLogin(request: any, env: any) {
 
 export async function handleDiscordCallback(request: any, env: any) {
   const url = new URL(request.url);
-  const fail = (msg: string) => htmlPage('登录失败', `<p>${msg}</p><p><a href="/" style="color:#c9a35c">返回首页</a></p>`, 400);
+  const fail = (msg: string, status = 400) => htmlPage('登录失败', `<p>${msg}</p><p><a href="/" style="color:#c9a35c">返回首页</a></p>`, status);
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET || !env.SESSION_SECRET) {
     return htmlPage('Discord 应用尚未配置', '<p>管理员尚未完成 Discord 应用配置，暂时无法登录。</p>', 501);
   }
@@ -515,14 +549,21 @@ export async function handleDiscordCallback(request: any, env: any) {
   if (!tokenRes.ok) return fail('与 Discord 换取令牌失败，请重试。');
   const token: any = await tokenRes.json().catch(() => null);
   if (!token || !token.access_token) return fail('与 Discord 换取令牌失败，请重试。');
+  const { refresh_token: refreshToken, scope } = token;
+  if (typeof refreshToken !== 'string' || !refreshToken.trim() || !hasGuildMemberScope(scope)) {
+    return fail('Discord 授权不完整，请重新登录并授权。');
+  }
   const authz = { headers: { authorization: `Bearer ${token.access_token}` } };
 
   const meRes = await fetch(`${discordRoot(env)}/api/v10/users/@me`, authz);
   if (!meRes.ok) return fail('读取 Discord 账号信息失败，请重试。');
   const me: any = await meRes.json();
-  const guildsRes = await fetch(`${discordRoot(env)}/api/v10/users/@me/guilds`, authz);
-  const guildsRaw: any = guildsRes.ok ? await guildsRes.json().catch(() => []) : [];
-  const servers = (Array.isArray(guildsRaw) ? guildsRaw : []).map((g: any) => ({
+  const guildsRes = await fetchWithTimeout(`${discordRoot(env)}/api/v10/users/@me/guilds`, authz, 5000).catch(() => null);
+  const guildsRaw = guildsRes?.ok ? await guildsRes.json().catch(() => null) : null;
+  if (!Array.isArray(guildsRaw) || guildsRaw.some((g) => !isDiscordId(g?.id))) {
+    return fail('读取 Discord 服务器列表失败，请重试。', 502);
+  }
+  const servers = guildsRaw.map((g: any) => ({
     id: String(g.id),
     name: String(g.name || ''),
     icon: g.icon ? String(g.icon) : '',
@@ -540,50 +581,43 @@ export async function handleDiscordCallback(request: any, env: any) {
   // the session below carries it as sub. If persistence fails the
   // login cannot proceed — there is no internal ID to carry.
   let userId: number;
+  const nowSec = Math.floor(Date.now() / 1000);
   try {
     userId = await upsertUserOnLogin(env.DB, {
       discordId: String(me.id), username: displayName, avatar,
-      guildsJson: JSON.stringify(servers), checkedAtSec: Math.floor(Date.now() / 1000),
+      guildsJson: JSON.stringify(servers), checkedAtSec: nowSec,
     });
   } catch {
     return fail('账号登记失败，请重试。');
   }
 
-  // Store the refresh token (D1 only, never JWT/frontend) + fetch bound-server
-  // nicks once. Fully tolerant: no step's failure or timeout may fail the login.
+  // The first authenticated request checks this grant. Persist it before issuing a session.
   try {
-    const nowSec = Math.floor(Date.now() / 1000);
-    // A completed OAuth round trip is a fresh authentication: stamp it
-    // (the export / deletion gates measure from here) and settle a
-    // pending account deletion — a login before the cooling-off
-    // deadline cancels the request; after it, the sweep still runs.
-    await noteFreshAuthAndSettlePending(env.DB, userId, nowSec).catch(() => {});
-    if (token.refresh_token) {
-      await upsertOAuthOnLogin(env.DB, {
-        userId, refreshToken: String(token.refresh_token),
-        scope: String(token.scope || ''), nowSec,
-      });
-    }
-    // Skip the fetch when the token response lacks this scope (old/denied grant)
-    if (String(token.scope || '').includes('guilds.members.read')) {
-      const bound = new Set(await boundGuildIds(env.DB));
-      const targets = servers.filter((g) => bound.has(g.id));
-      await Promise.all(targets.map(async (g) => {
-        try {
-          const nick = await fetchMemberNick(env, token.access_token, g.id);
-          if (nick !== null) await upsertNick(env.DB, String(me.id), g.id, nick);
-          else await touchNick(env.DB, String(me.id), g.id); // failure leaves an empty snapshot; non-blocking
-        } catch { /* one server's failure affects neither other servers nor the login */ }
-      }));
-    }
+    await upsertOAuthOnLogin(env.DB, { userId, refreshToken, scope, nowSec });
+  } catch {
+    return fail('保存 Discord 授权失败，请重试。', 503);
+  }
+
+  // Fresh login settles pending account deletion and refreshes bound-server nicknames.
+  await noteFreshAuthAndSettlePending(env.DB, userId, nowSec).catch(() => {});
+  try {
+    const bound = new Set(await boundGuildIds(env.DB));
+    const targets = servers.filter((g) => bound.has(g.id));
+    await Promise.all(targets.map(async (g) => {
+      try {
+        const nick = await fetchMemberNick(env, token.access_token, g.id);
+        if (nick !== null) await upsertNick(env.DB, String(me.id), g.id, nick);
+        else await touchNick(env.DB, String(me.id), g.id); // failure leaves an empty snapshot; non-blocking
+      } catch { /* one server's failure affects neither other servers nor the login */ }
+    }));
   } catch { /* nick-chain failure must not block login */ }
 
-  const jwt = await signJwt(env.SESSION_SECRET, {
-    sub: String(userId),
-    name: displayName,
-    avatar,
-    guilds: servers.map((g) => g.id),
-  });
+  const identity = { sub: String(userId), name: displayName, avatar };
+  const guilds = servers.map((g) => g.id);
+  let jwt = await signJwt(env.SESSION_SECRET, { ...identity, guilds });
+  if (sessionCookieHeader(jwt, SESSION_TTL_SEC, url.hostname).length > SESSION_COOKIE_MAX_BYTES) {
+    jwt = await signJwt(env.SESSION_SECRET, { ...identity, packedGuilds: packGuildIds(guilds) });
+  }
   // The mint carries the Domain cookie plus the legacy host-only
   // clear (see sessionCookieHeaders), so both are appended.
   const mintHeaders = new Headers();
