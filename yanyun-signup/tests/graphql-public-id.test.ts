@@ -22,6 +22,7 @@ import { parsePublicId } from '../src/domains/platform/ids.ts';
 import { insertTenant } from '../src/domains/guilds/tenants.ts';
 import { setSettingValue } from '../src/domains/guilds/settings.ts';
 import {
+  getOAuthGrant, markOAuthNeedsRelogin, updateOAuthAfterRefresh,
   upsertUserOnLogin, upsertOAuthOnLogin, upsertGuildMember, upsertNick,
 } from '../src/domains/identity/index.ts';
 import { signJwt, getSessionUserChecked, SESSION_COOKIE } from '../src/domains/identity/auth.ts';
@@ -285,5 +286,36 @@ describe('GraphQL surface on typed public IDs', () => {
     const res: any = await call(`query { viewer { myLocalePref } }`);
     expect(res.errors).toBeUndefined();
     expect(res.data.viewer.myLocalePref).toBe('fr');
+  });
+});
+
+describe('Discord refresh grant rotation', () => {
+  const scope = 'identify guilds guilds.members.read';
+
+  it('keeps the new login grant when an older refresh finishes', async () => {
+    const { db, userId } = await bootRig();
+    const nowSec = Math.floor(Date.now() / 1000);
+    await upsertOAuthOnLogin(db, { userId, refreshToken: 'new-login', scope, nowSec });
+
+    await markOAuthNeedsRelogin(db, userId, 'rt', nowSec + 1);
+    await updateOAuthAfterRefresh(db, userId, 'rt', { refreshToken: 'old-rotation', scope, nowSec: nowSec + 2 });
+
+    expect(await getOAuthGrant(db, userId)).toEqual({
+      refresh_token: 'new-login', scope, refresh_state: 'ok',
+    });
+  });
+
+  it('lets a successful rotation recover the same grant from a concurrent failure', async () => {
+    const { db, userId } = await bootRig();
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    await markOAuthNeedsRelogin(db, userId, 'rt', nowSec);
+    expect((await getOAuthGrant(db, userId))?.refresh_state).toBe('needs_relogin');
+    await updateOAuthAfterRefresh(db, userId, 'rt', { refreshToken: 'rotated', scope, nowSec: nowSec + 1 });
+    await markOAuthNeedsRelogin(db, userId, 'rt', nowSec + 2);
+
+    expect(await getOAuthGrant(db, userId)).toEqual({
+      refresh_token: 'rotated', scope, refresh_state: 'ok',
+    });
   });
 });

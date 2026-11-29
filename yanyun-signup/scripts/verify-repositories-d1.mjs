@@ -333,10 +333,10 @@ if (want('users')) {
   await repo.upsertOAuthOnLogin(db, { userId: u1Id, refreshToken: 'rt1', scope: 'identify guilds', nowSec: 1000 });
   let grant = await repo.getOAuthGrant(db, u1Id);
   check('upsertOAuthOnLogin state ok', !!grant && grant.refresh_token === 'rt1' && grant.refresh_state === 'ok');
-  await repo.markOAuthNeedsRelogin(db, u1Id, 1001);
+  await repo.markOAuthNeedsRelogin(db, u1Id, 'rt1', 1001);
   grant = await repo.getOAuthGrant(db, u1Id);
   eq('markOAuthNeedsRelogin', grant && grant.refresh_state, 'needs_relogin');
-  await repo.updateOAuthAfterRefresh(db, u1Id, { refreshToken: 'rt2', scope: 'identify guilds guilds.members.read', nowSec: 1002 });
+  await repo.updateOAuthAfterRefresh(db, u1Id, 'rt1', { refreshToken: 'rt2', scope: 'identify guilds guilds.members.read', nowSec: 1002 });
   const refresh = await repo.getOAuthRefresh(db, u1Id);
   check('updateOAuthAfterRefresh rotates token + resets state',
     !!refresh && refresh.refresh_token === 'rt2' && refresh.refresh_state === 'ok');

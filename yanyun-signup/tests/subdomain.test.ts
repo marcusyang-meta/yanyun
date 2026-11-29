@@ -36,7 +36,7 @@
 // Real worker fetch + real yoga + FakeDB routing by SQL shape into
 // in-memory tables (same pattern as .harness-guildadmin).
 import { yoga } from '../src/graphql.ts';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 import {
   parseGuildSubdomainSlug, resolveGuildSubdomain, isGuildSubdomainEnabled,
   guildSubdomainOrigin, setGuildSubdomainEnabled,
@@ -45,7 +45,7 @@ import {
   setPaygateEnabled, grantPremiumManual, revokePremium,
 } from '../src/domains/platform/billing-service.ts';
 import {
-  signJwt, verifyJwt, getSessionUser, sessionCookieHeader, sessionCookieHeaders,
+  signJwt, verifyJwt, getSessionUser, getSessionUserChecked, sessionCookieHeader, sessionCookieHeaders,
   validateReturnToTarget,
 } from '../src/domains/identity/auth.ts';
 import { mintShortLink } from '../src/domains/groupings/shortlinks.ts';
@@ -85,6 +85,7 @@ function makeDb(fx = {}) {
     tenants: (fx.tenants || []).map((t) => ({ ...t })),
     settings: new Map(fx.settings || []),
     users: new Map(fx.users || []),
+    oauth: new Map(),
     events: (fx.events || []).map((e) => ({ ...e })),
     signups: (fx.signups || []).map((r) => ({ ...r })),
     links: (fx.links || []).map((l) => ({ ...l })),
@@ -119,7 +120,18 @@ function makeDb(fx = {}) {
       else if (/WHERE code = \?/i.test(sql)) row = tables.links.find((l) => l.code === b[0]) || null;
       return kind === 'first' ? row : { results: row ? [row] : [] };
     }
-    /* generic INSERT (settings upsert is the only write this suite drives) */
+    if (/^INSERT INTO user_oauth\b/i.test(sql)) {
+      if (fx.failOAuthWrite?.()) throw new Error('user_oauth write failed');
+      const [user_id, refresh_token, scope, last_refresh_at, updated_at] = b;
+      tables.oauth.set(user_id, { user_id, refresh_token, scope, refresh_state: 'ok', last_refresh_at, updated_at });
+      return { meta: { changes: 1 } };
+    }
+    if (/^UPDATE users SET username = \?/i.test(sql)) {
+      const [username, avatar, guilds_json, guilds_checked_at, discordId] = b;
+      Object.assign(tables.users.get(discordId), { username, avatar, guilds_json, guilds_checked_at });
+      return { meta: { changes: 1 } };
+    }
+    /* generic INSERT for the other fixture tables */
     let m = /^INSERT INTO (\w+) \(([^)]+)\) VALUES \(([^)]+)\)/i.exec(sql);
     if (m) {
       const [, table, colList] = m;
@@ -137,6 +149,7 @@ function makeDb(fx = {}) {
 
     const first = (row) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows) => ({ results: rows });
+    if (/FROM user_oauth WHERE user_id = \?/i.test(sql)) return first(tables.oauth.get(b[0]));
     if (/FROM guild_entitlements WHERE tenant = \?/i.test(sql)) return first(tables.entitlements.get(b[0]) ?? null);
     if (/FROM guild_entitlements/i.test(sql)) return all([...tables.entitlements.values()]);
     // Governance line (P16): fixture guilds hold no officer grants.
@@ -459,6 +472,7 @@ eq('关后子域立即停解析', await resolveGuildSubdomain(A.db, 'offtest.yan
   it('G. login sharing', async () => {
 /* ---------------- G. login sharing (Domain cookie + root-start OAuth) ---------------- */
 const SECRET = 'harness-session-secret';
+let failOAuthWrite = false;
 const G = makeDb({
   tenants: [tenantRow('subtest', '子域测试百业')],
   settings: [
@@ -470,6 +484,7 @@ const G = makeDb({
     ['U1', { id: UID.U1, guilds_json: JSON.stringify([{ id: DGID, name: '测试服', icon: null, permissions: '0', owner: true }]) }],
     ['U9', { id: UID.U9, guilds_json: '[]' }],
   ],
+  failOAuthWrite: () => failOAuthWrite,
 });
 const envG = {
   DB: G.db, ASSETS: env.ASSETS,
@@ -484,16 +499,20 @@ const setCookies = (res) => (typeof res.headers.getSetCookie === 'function'
 // Discord is stubbed at the fetch layer (DISCORD_API_BASE seam): the
 // token / profile / guilds / nick endpoints answer canned payloads.
 const realFetch = globalThis.fetch;
+onTestFinished(() => { globalThis.fetch = realFetch; });
+const validToken = { access_token: 'at', refresh_token: 'rt2', scope: 'identify guilds guilds.members.read' };
+let discordToken: Partial<typeof validToken> = validToken;
+let discordGuilds = () => Response.json([{ id: DGID, name: '测试服', icon: null, permissions: '0', owner: true }]);
 globalThis.fetch = async (input) => {
   const u = String(typeof input === 'string' ? input : input.url);
   if (u === 'https://discord.stub/api/oauth2/token') {
-    return Response.json({ access_token: 'at', refresh_token: 'rt2', scope: 'identify guilds guilds.members.read' });
+    return Response.json(discordToken);
   }
   if (u === 'https://discord.stub/api/v10/users/@me') {
     return Response.json({ id: 'U1', username: 'u1', global_name: '测试员', avatar: null });
   }
   if (u === 'https://discord.stub/api/v10/users/@me/guilds') {
-    return Response.json([{ id: DGID, name: '测试服', icon: null, permissions: '0', owner: true }]);
+    return discordGuilds();
   }
   if (u === `https://discord.stub/api/v10/users/@me/guilds/${DGID}/member`) {
     return Response.json({ nick: '服昵' });
@@ -552,9 +571,10 @@ const state = authUrl.searchParams.get('state') || '';
 const statePayload = await verifyJwt(SECRET, state);
 eq('state kind', statePayload?.kind, 'oauth-state');
 eq('state 携带 rto', statePayload?.rto, 'https://subtest.yanyun.app/admin');
+const finishLogin = (loginState: string) => callG(`https://yanyun.app/auth/discord/callback?code=fake&state=${encodeURIComponent(loginState)}`);
 
 /* G5. the callback mints the shared cookie and lands on the subdomain */
-r = await callG(`https://yanyun.app/auth/discord/callback?code=fake&state=${encodeURIComponent(state)}`);
+r = await finishLogin(state);
 eq('回调 -> 302', r.status, 302);
 eq('回调落点 = 子域原页面', r.headers.get('location'), 'https://subtest.yanyun.app/admin');
 let sc = setCookies(r);
@@ -565,9 +585,11 @@ check('签发[0] = Domain 会话 cookie', sc[0].startsWith('yy_session=')
 eq('签发[1] = host-only 旧 cookie 清理', sc[1],
   'yy_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
 const mintedJwt = sc[0].split(';')[0].slice('yy_session='.length);
-const mintedUser = await getSessionUser(
+const mintedSession = await getSessionUserChecked(
   new Request('https://subtest.yanyun.app/', { headers: { cookie: `yy_session=${mintedJwt}` } }), envG);
-eq('子域上读回会话 = 刚登录的用户', mintedUser?.discordId, 'U1');
+eq('子域上读回会话 = 刚登录的用户', mintedSession.user?.discordId, 'U1');
+eq('新会话授权完整', mintedSession.clearCookie, false);
+expect(mintedSession.user?.guilds).toEqual([DGID]);
 
 /* G6. forged / invalid return_to falls back to the plain root sign-in */
 async function stateOfLogin(url) {
@@ -580,7 +602,7 @@ const tampered = signedRt.slice(0, -2) + (signedRt.endsWith('aa') ? 'bb' : 'aa')
 let li = await stateOfLogin(`https://yanyun.app/auth/discord/login?return_to=${encodeURIComponent(tampered)}`);
 eq('篡改签名: 登录照常 302 到 Discord', li.rr.status, 302);
 eq('篡改签名: state 无 rto (回退)', li.payload?.rto, undefined);
-r = await callG(`https://yanyun.app/auth/discord/callback?code=fake&state=${encodeURIComponent(li.st)}`);
+r = await finishLogin(li.st);
 eq('篡改签名: 回调落 root 首页', r.headers.get('location'), 'https://yanyun.app/');
 await r.text();
 const wrongKind = await signJwt(SECRET, { rto: 'https://subtest.yanyun.app/admin', kind: 'oauth-state' }, 600);
@@ -598,7 +620,7 @@ eq('return_to 为垃圾值: 登录照常、state 无 rto', li.payload?.rto, unde
 li = await stateOfLogin('https://yanyun.app/auth/discord/login?returnTo=%2Fgear');
 eq('主域登录 state.rt 不变', li.payload?.rt, '/gear');
 eq('主域登录 state 无 rto', li.payload?.rto, undefined);
-r = await callG(`https://yanyun.app/auth/discord/callback?code=fake&state=${encodeURIComponent(li.st)}`);
+r = await finishLogin(li.st);
 eq('主域回调落点不变', r.headers.get('location'), 'https://yanyun.app/gear');
 sc = setCookies(r);
 eq('主域回调同样签发 cookie 对', sc.length, 2);
@@ -650,7 +672,56 @@ eq('子域 GraphQL 失效清除 = 双清 (两条)', sc.length, 2);
 check('失效清除[0] 带 Domain', sc[0].includes('Domain=yanyun.app') && sc[0].includes('Max-Age=0'), sc[0]);
 await r.text();
 
-globalThis.fetch = realFetch;
+/* G12. a failed Discord grant or guild lookup cannot look like a successful login */
+li = await stateOfLogin('https://yanyun.app/auth/discord/login?returnTo=%2Fsubtest%2Fcar%2F1');
+const assertRejectedCallback = async (reason: string) => {
+  const callback = await finishLogin(li.st);
+  check(`${reason}: 回调返回可见错误`, callback.status >= 400);
+  check(`${reason}: 返回登录错误页面`, !!callback.headers.get('content-type')?.startsWith('text/html'));
+  eq(`${reason}: 无跳转`, callback.headers.get('location'), null);
+  eq(`${reason}: 无会话 cookie`, setCookies(callback).length, 0);
+  await callback.text();
+};
+
+discordToken = { ...validToken, scope: 'identify guilds' };
+await assertRejectedCallback('缺少 guilds.members.read');
+discordToken = { ...validToken, refresh_token: undefined };
+await assertRejectedCallback('缺少 Discord refresh token');
+discordToken = validToken;
+failOAuthWrite = true;
+await assertRejectedCallback('Discord 授权未能保存');
+failOAuthWrite = false;
+
+const previousGuilds = G.tables.users.get('U1').guilds_json;
+for (const [reason, response] of [
+  ['Discord 百业请求失败', () => new Response(null, { status: 503 })],
+  ['Discord 百业 JSON 无效', () => new Response('{')],
+  ['Discord 百业结果不是数组', () => Response.json({})],
+  ['Discord 百业 ID 超出范围', () => Response.json([{ id: '18446744073709551616' }])],
+] as const) {
+  discordGuilds = response;
+  await assertRejectedCallback(reason);
+  eq(`${reason}: 保留原有 Discord 百业`, G.tables.users.get('U1').guilds_json, previousGuilds);
+}
+
+discordGuilds = () => Response.json([]);
+r = await finishLogin(li.st);
+eq('Discord 合法空百业列表仍可登录', r.status, 302);
+eq('Discord 合法空百业列表落库', G.tables.users.get('U1').guilds_json, '[]');
+const emptySession = await getSessionUserChecked(reqCookie(setCookies(r)[0].split(';')[0]), envG);
+eq('无百业的用户仍有有效会话', emptySession.user?.discordId, 'U1');
+expect(emptySession.user?.guilds).toEqual([]);
+
+/* G13. Discord's maximum server count fits in a browser session cookie. */
+const guildIds = Array.from({ length: 200 }, (_, index) => (18446744073709551615n - BigInt(index)).toString());
+discordGuilds = () => Response.json(guildIds.map((id) => ({ id })));
+r = await finishLogin(li.st);
+eq('Discord 200 个服务器仍可登录', r.status, 302);
+const largeSessionCookie = setCookies(r)[0];
+expect(largeSessionCookie.length).toBeLessThan(4096);
+const largeSession = await getSessionUserChecked(reqCookie(largeSessionCookie.split(';')[0]), envG);
+eq('服务器数上限时仍有有效会话', largeSession.user?.discordId, 'U1');
+expect(largeSession.user?.guilds).toEqual(guildIds);
   });
 
   it('H. platform control (hub) + entitlement matrix', async () => {

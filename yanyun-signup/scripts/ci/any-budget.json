@@ -88,7 +88,7 @@
     "reason": "repository row handling at the data edge"
   },
   "src/domains/identity/auth.ts": {
-    "max": 39,
+    "max": 38,
     "reason": "Discord OAuth payloads and JWT claims at the external boundary; narrowed immediately after parsing; +3 for the theme-preference wrappers (getUserThemePref/setUserThemePref), in this file's established (env: any, pref: any) account-preference pattern (2026-11-16)"
   },
   "src/domains/identity/graphql.ts": {
