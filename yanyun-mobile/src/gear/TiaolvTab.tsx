@@ -12,13 +12,6 @@ import type { documentsTiaolvCalcMutation } from '../__generated__/documentsTiao
 // formulas and returns base white / panel white / final panel columns.
 // Game data constants (cells/sets/bow/martial mappings) share Web's source.
 
-// Same constants as Web: sect name -> martial-art name (one sect has no martial slot; leave it empty)
-const SCHOOL2WUXUE: Record<string, string> = {
-  '鸣金·虹': '鸣金虹', '鸣金·影': '鸣金影', '裂石·威': '裂石威', '裂石·钧': '裂石钧',
-  '牵丝·玉': '牵丝玉', '牵丝·翊': '牵丝翊',
-  '破竹·樽': '破竹樽', '破竹·鸢': '破竹鸢', '破竹·尘': '破竹尘', '破竹·风': '破竹风',
-};
-const SUITS = ['无', '燕归', '撼天', '连星', '裁云', '断岳', '玉斗', '时雨', '烟柳', '浣花', '飞隼'];
 const BOWS = ['无', '精准', '会心', '会意'];
 const COLS = ['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'];
 const TUNE_ROWS: [number, string][] = [
@@ -31,21 +24,21 @@ const TUNE_ROWS: [number, string][] = [
 
 const fmt = (v: number | null | undefined) => (v == null ? '—' : String(Math.round(v * 10) / 10));
 
-export default function TiaolvTab({ sectName }: { sectSlug: string; sectName: string }) {
+export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: string }) {
   const data = useLazyLoadQuery<documentsTiaolvTextQuery>(TiaolvTextQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.tiaolvPage;
   const [xinfa, setXinfa] = useState<string[]>(['', '', '', '']);
-  const [wuxue, setWuxue] = useState(SCHOOL2WUXUE[sectName] || '');
+  const [wuxue, setWuxue] = useState(() => t.tlSectWuxue.find((entry) => entry.sectSlug === sectSlug)?.wuxue ?? '');
   const [wuku, setWuku] = useState<'self' | 'common'>('self');
-  const [suit, setSuit] = useState('撼天');
-  const [bow, setBow] = useState('无');
+  const [suit, setSuit] = useState(() => sectSlug === 'mingjin-ting' ? 'hanmang' : (t.tlSuitOptions.find((entry) => entry.isDefault)?.id ?? ''));
+  const [bow, setBow] = useState(sectSlug === 'mingjin-ting' ? '会意' : '无');
   const [cells, setCells] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<documentsTiaolvCalcMutation['response']['calcTiaolv']['rows'] | null>(null);
   const [commit, committing] = useMutation<documentsTiaolvCalcMutation>(TiaolvCalcMutation);
 
   const suitOptions = useMemo(
-    () => SUITS.map((su) => ({ value: su, label: su === '无' ? t.tlNoneLabel : su })),
-    [t],
+    () => t.tlSuitOptions.map(({ id, label }) => ({ value: id, label })),
+    [t.tlSuitOptions],
   );
   const bowOptions = useMemo(
     () => BOWS.map((b) => ({ value: b, label: b === '无' ? t.tlNoneLabel : b })),

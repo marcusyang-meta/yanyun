@@ -37,6 +37,7 @@ export const TL_SUIT_OPTIONS: VocabOption[] = [
   { id: 'yanliu', name: '烟柳', isDefault: false },
   { id: 'huanhua', name: '浣花', isDefault: false },
   { id: 'feixun', name: '飞隼', isDefault: false },
+  { id: 'hanmang', name: '寒芒', isDefault: false },
 ];
 
 /* Excel bow-skill names; 'none' = no bow skill (clients send null). */
@@ -61,6 +62,7 @@ export const TL_WUKU_OPTIONS: VocabOption[] = [
 export const TL_SECT_WUXUE: Array<{ sectSlug: string; wuxue: string }> = [
   { sectSlug: 'mingjin-hong', wuxue: '鸣金虹' },
   { sectSlug: 'mingjin-ying', wuxue: '鸣金影' },
+  { sectSlug: 'mingjin-ting', wuxue: '鸣金霆' },
   { sectSlug: 'lieshi-wei', wuxue: '裂石威' },
   { sectSlug: 'lieshi-jun', wuxue: '裂石钧' },
   { sectSlug: 'qiansi-yu', wuxue: '牵丝玉' },

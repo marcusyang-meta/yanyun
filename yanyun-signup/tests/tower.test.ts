@@ -289,13 +289,13 @@ for (const f of ['tabTowerLabel', 'typeShortTower', 'formTypeTowerLabel', 'formH
 /* ---------------- (b) Creation: Tower mirrors the ten-seat shape ---------------- */
 startsAt = String(Math.floor(Date.now() / 1000) + 3600);
 createMut = `mutation($input: CreateGroupingInput!) {
-  createGrouping(input: $input) { ok error grouping { id title type maxSlots dungeon { name } } }
+  createGrouping(input: $input) { ok error grouping { id title type maxSlots dungeon { name } seats { weapon role } } }
 }`;
 const c1 = await gql(createMut, {
   variables: {
     input: {
       slug: SLUG, title: '周末爬塔冲层', type: 'TOWER', startsAt, dungeonId: '7',
-      seats: [{ nickname: '塔主', weapon: '破竹·樽' }],
+      seats: [{ nickname: '塔主', weapon: '鸣金·霆' }],
     },
   },
 });
@@ -303,6 +303,9 @@ check('create TOWER ok', c1.data?.createGrouping?.ok === true, JSON.stringify(c1
 eq('create TOWER grouping.type', c1.data?.createGrouping?.grouping?.type, 'TOWER');
 eq('create TOWER maxSlots 恒 10 (带 5 人副本 id 也不变)', c1.data?.createGrouping?.grouping?.maxSlots, 10);
 eq('create TOWER dungeon 被忽略', c1.data?.createGrouping?.grouping?.dungeon, null);
+const leaderSeat = c1.data?.createGrouping?.grouping?.seats?.[0];
+eq('建车保存鸣金·霆流派', leaderSeat?.weapon, '鸣金·霆');
+eq('鸣金·霆为输出', leaderSeat?.role, '输出');
 towerRow = tables.events.find((e) => e.type === 'tower');
 check('DB 行 type=tower', !!towerRow);
 eq('DB 行 dungeon 为空', towerRow?.dungeon, '');

@@ -59,6 +59,9 @@ const r2 = await mf.getR2Bucket('BACKUPS');
     const stmts = splitSqlStatements(fs.readFileSync(path.join(dir, f), 'utf8'));
     for (const d of [src, dst]) for (const stmt of stmts) await d.prepare(stmt).run();
   }
+  // The restore target must have no data. Its reference rows come from the snapshot.
+  await dst.prepare('DELETE FROM school_bis WHERE school = ? AND build = ?').bind('鸣金·霆', 'default').run();
+  await dst.prepare('DELETE FROM schools WHERE name = ?').bind('鸣金·霆').run();
   console.log('[drill] bootstrapped src+dst from migration chain:', files.join(', '));
 }
 

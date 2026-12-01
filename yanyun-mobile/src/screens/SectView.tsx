@@ -13,17 +13,13 @@ import { GearToastHost } from '../gear/bits';
 import { GoldDustHost } from '../gear/GearSeal';
 import type { documentsSectPageQuery } from '../__generated__/documentsSectPageQuery.graphql';
 
-// Sect guides: mirrors Web SectDetail -- sects are grouped by family
-// (same grouping rule as Web: by name prefix); a sect's detail has BiS
-// (per-slot cards + affix chips, with the tier-100 recipe section below)
+// Sect guides mirror Web SectDetail, with server-provided family groups.
+// A sect's detail has BiS (per-slot cards + affix chips, with the tier-100 recipe below)
 // / graduation affixes (per-build affix composition tables) / rotation
 // (dummy rotation/opener/loop/notes/mindset/video) / stat targets /
 // tuning / graduation (incl. bench + library + builds, the gradPage
 // surface) -- the same six tabs as Web. All copy comes from backend
 // shell fields.
-
-// Same MENPAI group order as Web SectDetail
-const MENPAI = ['鸣金', '牵丝', '裂石', '破竹'];
 
 type SectData = documentsSectPageQuery['response']['sectPage'];
 type SectRow = SectData['sects'][number];
@@ -56,21 +52,19 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
     if (sect) return <SectDetail sect={sect} text={text} onBack={() => setSectSlug(null)} />;
   }
 
-  const groups = MENPAI
-    .map((m) => ({ menpai: m, list: sects.filter((x) => x.name.split('·')[0] === m) }))
-    .filter((g) => g.list.length > 0);
+  const groups = page?.sectGroups ?? [];
 
   return (
     <View>
       {!groups.length && <Text style={s.empty}>{text?.sectEmptyText}</Text>}
       {groups.map((g) => (
-        <View key={g.menpai} style={{ marginTop: 8 }}>
+        <View key={g.key} style={{ marginTop: 8 }}>
           <View style={s.secHead}>
-            <Text style={s.secTitle}>{g.menpai}</Text>
+            <Text style={s.secTitle}>{g.label}</Text>
             <View style={s.secRule} />
           </View>
           <View style={s.cardWrap}>
-            {g.list.map((sect) => (
+            {sects.filter((sect) => sect.groupKey === g.key).map((sect) => (
               <Pressable key={sect.slug} style={s.sectCard} onPress={() => setSectSlug(sect.slug)}>
                 <CardFill />
                 <Text style={s.sectName}>{sect.name}</Text>
@@ -118,7 +112,7 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
         <Text style={s.back}>{text?.sectBackLabel}</Text>
       </Pressable>
       <Text style={s.h2}>{sect.name}</Text>
-      <Text style={s.meta}>{sect.buildType} · {sect.weapons}</Text>
+      <Text style={s.meta}>{[sect.buildType, sect.weapons].filter(Boolean).join(' · ')}</Text>
 
       <View style={s.tabRow}>
         {tabs.map(([key, label]) => (

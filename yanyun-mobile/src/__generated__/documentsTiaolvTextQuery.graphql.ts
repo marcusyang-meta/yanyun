@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c9a6102b6d7880b454fff315be75e1fd>>
+ * @generated SignedSource<<72219cd481b1ed65a6e257a10c635b6a>>
  * @lightSyntaxTransform
  */
 
@@ -24,7 +24,16 @@ export type documentsTiaolvTextQuery$data = {
     readonly tlInnerSkillTemplate: string;
     readonly tlIntroText: string;
     readonly tlNoneLabel: string;
+    readonly tlSectWuxue: ReadonlyArray<{
+      readonly sectSlug: string;
+      readonly wuxue: string;
+    }>;
     readonly tlSuitLabel: string;
+    readonly tlSuitOptions: ReadonlyArray<{
+      readonly id: string;
+      readonly isDefault: boolean;
+      readonly label: string;
+    }>;
     readonly tlToastFailedText: string;
     readonly tlToastFailedWithTemplate: string;
     readonly tlTuneAreaLabel: string;
@@ -185,6 +194,63 @@ var v0 = [
       {
         "alias": null,
         "args": null,
+        "concreteType": "TiaolvVocabOption",
+        "kind": "LinkedField",
+        "name": "tlSuitOptions",
+        "plural": true,
+        "selections": [
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "id",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "label",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "isDefault",
+            "storageKey": null
+          }
+        ],
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "concreteType": "TiaolvSectWuxue",
+        "kind": "LinkedField",
+        "name": "tlSectWuxue",
+        "plural": true,
+        "selections": [
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "sectSlug",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "wuxue",
+            "storageKey": null
+          }
+        ],
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
         "kind": "ScalarField",
         "name": "suits",
         "storageKey": null
@@ -218,16 +284,16 @@ return {
     "selections": (v0/*:: as any*/)
   },
   "params": {
-    "cacheID": "d669f4c6f30ec8482a8db18e6fb34e61",
+    "cacheID": "91d90714876135d8019794ee08bb0bc8",
     "id": null,
     "metadata": {},
     "name": "documentsTiaolvTextQuery",
     "operationKind": "query",
-    "text": "query documentsTiaolvTextQuery {\n  tiaolvPage {\n    tlIntroText\n    tlInnerSkillTemplate\n    tlInnerSkillPlaceholder\n    tlWuxueLabel\n    tlWukuLabel\n    tlWukuSelfLabel\n    tlWukuCommonLabel\n    tlSuitLabel\n    tlBowLabel\n    tlNoneLabel\n    tlTuneAreaLabel\n    tlCalcLabel\n    tlCalculatingLabel\n    tlToastFailedText\n    tlToastFailedWithTemplate\n    tlColAttrLabel\n    tlColBaseLabel\n    tlColPanelLabel\n    tlColFinalLabel\n    suits\n    innerSkills\n  }\n}\n"
+    "text": "query documentsTiaolvTextQuery {\n  tiaolvPage {\n    tlIntroText\n    tlInnerSkillTemplate\n    tlInnerSkillPlaceholder\n    tlWuxueLabel\n    tlWukuLabel\n    tlWukuSelfLabel\n    tlWukuCommonLabel\n    tlSuitLabel\n    tlBowLabel\n    tlNoneLabel\n    tlTuneAreaLabel\n    tlCalcLabel\n    tlCalculatingLabel\n    tlToastFailedText\n    tlToastFailedWithTemplate\n    tlColAttrLabel\n    tlColBaseLabel\n    tlColPanelLabel\n    tlColFinalLabel\n    tlSuitOptions {\n      id\n      label\n      isDefault\n    }\n    tlSectWuxue {\n      sectSlug\n      wuxue\n    }\n    suits\n    innerSkills\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "18527dee159ad00dd43f42f105616c1a";
+(node as any).hash = "b9eeb53a0d49d8d80bb88c217654ae20";
 
 export default node;

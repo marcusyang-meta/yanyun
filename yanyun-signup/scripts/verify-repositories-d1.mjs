@@ -563,8 +563,9 @@ if (want('reference')) {
 
   await db.prepare('INSERT INTO schools (name, slug, short, family, color, attr, talent_desc) VALUES (?, ?, ?, ?, ?, ?, ?)').bind('鸣金·虹', 'mingjin-hong', '虹', '鸣金', '#c9a35c', '外功', 'td').run();
   await db.prepare('INSERT INTO schools (name, slug) VALUES (?, ?)').bind('牵丝·霖', 'qiansi-lin').run();
-  eq('listSchoolsFull ordered', (await ref.listSchoolsFull(db)).map((r) => r.name), ['牵丝·霖', '鸣金·虹']);
-  eq('listSchoolsNameSlug', (await ref.listSchoolsNameSlug(db)).map((r) => r.slug), ['qiansi-lin', 'mingjin-hong']);
+  eq('listSchoolsFull ordered', (await ref.listSchoolsFull(db)).map((r) => r.name), ['牵丝·霖', '鸣金·虹', '鸣金·霆']);
+  eq('listSchoolsNameSlug', (await ref.listSchoolsNameSlug(db)).map((r) => r.slug), ['qiansi-lin', 'mingjin-hong', 'mingjin-ting']);
+  eq('migration registers Bellstrike - Bolt', (await ref.getSchoolNameBySlug(db, 'mingjin-ting'))?.name, '鸣金·霆');
   eq('getSchoolNameBySlug', (await ref.getSchoolNameBySlug(db, 'qiansi-lin'))?.name, '牵丝·霖');
   eq('getSchoolNameBySlug missing -> null', await ref.getSchoolNameBySlug(db, 'nope'), null);
 
@@ -572,7 +573,7 @@ if (want('reference')) {
   await ref.upsertSchoolBis(db, { school: '鸣金·虹', build: '大外流', attr: 'a2', rate: 'r2', bisJson: '{"x":2}' });
   const bisRows = await ref.listSchoolBisBySchool(db, '鸣金·虹');
   check('upsertSchoolBis conflict updates in place', bisRows.length === 1 && bisRows[0].attr === 'a2' && bisRows[0].bis_json === '{"x":2}');
-  eq('listSchoolBis all', (await ref.listSchoolBis(db)).length, 1);
+  eq('listSchoolBis all', (await ref.listSchoolBis(db)).map((r) => r.school).sort(), ['鸣金·虹', '鸣金·霆']);
   eq('getSchoolBisJsonBySchool', (await ref.getSchoolBisJsonBySchool(db, '鸣金·虹'))?.bis_json, '{"x":2}');
 
   await ref.upsertSchoolRotation(db, { school: '鸣金·虹', rotationJson: '["s1"]' });

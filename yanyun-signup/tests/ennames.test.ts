@@ -33,6 +33,7 @@ const SCHOOLS = [
   { name: '牵丝·霖', slug: 'qiansi-lin', short: '霖', family: '牵丝', color: '', attr: '治疗', talent_desc: '' },
   { name: '裂石·威', slug: 'lieshi-wei', short: '威', family: '裂石', color: '', attr: '势', talent_desc: '' },
   { name: '鸣金·虹', slug: 'mingjin-hong', short: '虹', family: '鸣金', color: '', attr: '敏', talent_desc: '' },
+  { name: '鸣金·霆', slug: 'mingjin-ting', short: '双枪', family: '鸣金', color: null, attr: '势', talent_desc: null },
 ];
 const TENANT = { slug: 'livetest', guild_name: '测试百业', slogan: '', announcement: '', discord_guild_id: '', dev_only: '0', created_at: 1 };
 const EVENT = {
@@ -123,7 +124,7 @@ async function gql(query, { user = null, locale = 'zh-CN' } = {}) {
 }
 
 /* ---------------- Queries ---------------- */
-const Q_DEX = `{ dexPage { categories { category dungeons { name bosses { name } } } } }`;
+const Q_DEX = `{ dexPage { sectOptions { slug name } categories { category dungeons { name bosses { name } } } } }`;
 const Q_SECT = `{ sectPage { sects { slug name weapons buildType } } }`;
 const Q_TIAOLV = `{ tiaolvPage { sects { slug name } suits innerSkills tlSuitOptions { id label isDefault } tlBowOptions { id label isDefault } } }`;
 const Q_GRAD = `{ gradPage {
@@ -160,7 +161,12 @@ const DUNGEON_EXP = [
   ['云梦金明池·极', 'Dream Jinming Pool Supreme'],
 ];
 const BOSS_EXP = { '柏楚玉': 'Bai Chuyu', '青': 'Halcyon', '舞马人': 'Horse Tamer', '冯如之': 'Feng Ruzhi', '睡道人': 'Sleeping Daoist', '容鸢': 'Murong Yuan' };
-const SECT_EXP = { '牵丝·霖': 'Silkbind - Deluge', '裂石·威': 'Stonesplit - Might', '鸣金·虹': 'Bellstrike - Splendor' };
+const SECT_EXP = {
+  'qiansi-lin': ['牵丝·霖', 'Silkbind - Deluge'],
+  'lieshi-wei': ['裂石·威', 'Stonesplit - Might'],
+  'mingjin-hong': ['鸣金·虹', 'Bellstrike - Splendor'],
+  'mingjin-ting': ['鸣金·霆', 'Bellstrike - Bolt'],
+};
 
 async function runLocale(loc: string) {
     const on = OVERLAY.includes(loc);
@@ -171,6 +177,8 @@ async function runLocale(loc: string) {
     {
       const j = await gql(Q_DEX, { locale: loc });
       check(`dex ${tag} 无 errors`, !j.errors, JSON.stringify(j.errors || '').slice(0, 300));
+      const boltOption = j.data?.dexPage?.sectOptions.find((s) => s.slug === 'mingjin-ting');
+      eq(`报名/管理攻略的流派选项保留规范名 ${tag}`, boltOption?.name, '鸣金·霆');
       const cats = j.data?.dexPage?.categories || [];
       const dungs = cats.flatMap((c) => c.dungeons || []);
       eq(`dex ${tag} 副本数`, dungs.length, 3);
@@ -189,8 +197,8 @@ async function runLocale(loc: string) {
       const j = await gql(Q_SECT, { locale: loc });
       check(`sect ${tag} 无 errors`, !j.errors, JSON.stringify(j.errors || '').slice(0, 300));
       const sects = j.data?.sectPage?.sects || [];
-      for (const [zh, en] of Object.entries(SECT_EXP)) {
-        const row = sects.find((s) => s.slug === ({ '牵丝·霖': 'qiansi-lin', '裂石·威': 'lieshi-wei', '鸣金·虹': 'mingjin-hong' })[zh]);
+      for (const [slug, [zh, en]] of Object.entries(SECT_EXP)) {
+        const row = sects.find((s) => s.slug === slug);
         eq(`sect ${zh} ${tag}`, row?.name, exp(zh, en));
       }
       const lin = sects.find((s) => s.slug === 'qiansi-lin');
@@ -203,7 +211,7 @@ async function runLocale(loc: string) {
       const j = await gql(Q_TIAOLV, { locale: loc });
       check(`tiaolv ${tag} 无 errors`, !j.errors, JSON.stringify(j.errors || '').slice(0, 300));
       const sects = j.data?.tiaolvPage?.sects || [];
-      for (const [zh, en] of Object.entries(SECT_EXP)) {
+      for (const [zh, en] of Object.values(SECT_EXP)) {
         const row = sects.find((s) => s.name === exp(zh, en));
         check(`tiaolv sect ${zh} ${tag}`, !!row, JSON.stringify(sects));
       }
@@ -216,11 +224,13 @@ async function runLocale(loc: string) {
       const suitOpts = j.data?.tiaolvPage?.tlSuitOptions || [];
       deepEq(`tiaolv suit ids/defaults 规范不变 ${tag}`, suitOpts.map((o) => [o.id, o.isDefault]),
         [['none', false], ['yuangui', false], ['hantian', true], ['lianxing', false], ['caiyun', false],
-         ['duanyue', false], ['yudou', false], ['shiyu', false], ['yanliu', false], ['huanhua', false], ['feixun', false]]);
+         ['duanyue', false], ['yudou', false], ['shiyu', false], ['yanliu', false], ['huanhua', false], ['feixun', false],
+         ['hanmang', false]]);
       const suitById = Object.fromEntries(suitOpts.map((o) => [o.id, o.label]));
       eq(`tiaolv suit 燕归 ${tag}`, suitById.yuangui, exp('燕归', 'Swallowcall'));
       eq(`tiaolv suit 时雨 ${tag}`, suitById.shiyu, exp('时雨', 'Rainwhisper'));
       eq(`tiaolv suit 飞隼 ${tag}`, suitById.feixun, exp('飞隼', 'Hawkwing'));
+      eq(`tiaolv suit 寒芒 ${tag}`, suitById.hanmang, exp('寒芒', 'Frostgleam'));
       eq(`tiaolv suit 撼天回退 ${tag}`, suitById.hantian, '撼天');
       const bowById = Object.fromEntries((j.data?.tiaolvPage?.tlBowOptions || []).map((o) => [o.id, o.label]));
       eq(`tiaolv bow 精准 ${tag}`, bowById.jingzhun, exp('精准', 'Precision Rate'));

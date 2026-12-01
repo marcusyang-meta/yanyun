@@ -8,6 +8,8 @@
 // Formulas are ported cell-by-cell against the Excel DIY sheet,
 // including the source typo at V19 (F6 -> col30).
 
+import { MINGJIN_TING_FROSTGLEAM_ATTACK, MINGJIN_TING_MARTIAL_ARTS, MINGJIN_TING_TALENT } from './gearplanner.ts';
+
 // Inner-skill table (Excel inner-skills sheet A:AE, exported with data_only=True)
 // Column order: minPhys, maxPhys, precision, crit, directCrit, affinity,
 // directAffinity, physPen, physDmg, critDmg, affinityDmg,
@@ -58,6 +60,10 @@ const TL_XINFA: Record<string, number[]> = {
   "大卷微身": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,22.1,44.3,6.0],
 };// Martial-arts talent table (Excel martial-talents sheet)
 const TL_WUXUE: Record<string, any> = {
+  '鸣金霆': {
+    minAtk: 0, maxAtk: MINGJIN_TING_TALENT.maxPhysical, crit: 0, insight: MINGJIN_TING_TALENT.affinity,
+    req: '势', el: '鸣金', elem: { '鸣金': [MINGJIN_TING_TALENT.bellstrikeMin, MINGJIN_TING_TALENT.bellstrikeMax] },
+  },
   "鸣金影": { minAtk:0, maxAtk:129.9, crit:0, insight:0.075, req:"劲", el:"鸣金", elem:{"鸣金": [328.0, 656.0], "裂石": [0, 0], "牵丝": [0, 0], "破竹": [0, 0]} },
   "鸣金虹": { minAtk:0, maxAtk:129.9, crit:0, insight:0.075, req:"势", el:"鸣金", elem:{"鸣金": [328.0, 656.0], "裂石": [0, 0], "牵丝": [0, 0], "破竹": [0, 0]} },
   "裂石威": { minAtk:129.9, maxAtk:129.9, crit:0, insight:0, req:"劲", el:"裂石", elem:{"鸣金": [0, 0], "裂石": [328.0, 656.0], "牵丝": [0, 0], "破竹": [0, 0]} },
@@ -120,7 +126,8 @@ export function tlCalculateExcel(inp: any) {
   // Source-sheet typo at V19: F6 uses col30 (max Formless) instead of col29 — replicated faithfully.
   const xsumV19 = () => xf.reduce((s: number, n: string, i: number) => s + (xrow(n)[i === 2 ? 28 : 27] || 0), 0);
 
-  const wx: any = TL_WUXUE[inp.wuxue] || TL_WUXUE['破竹鸢'];
+  const isTing = inp.wuxue === '鸣金·霆' || MINGJIN_TING_MARTIAL_ARTS.includes(inp.wuxue);
+  const wx: any = TL_WUXUE[isTing ? '鸣金霆' : inp.wuxue] || TL_WUXUE['破竹鸢'];
   const wuku = inp.wuku === '通用' ? '通用' : '本系';
   const H14 = (typeof inp.attrRequire === 'number' && Number.isFinite(inp.attrRequire)) ? inp.attrRequire : 492;
   const suit = inp.suit || '';
@@ -136,7 +143,7 @@ export function tlCalculateExcel(inp: any) {
   // Column T (suits): T6=IF(OR(燕归,撼天,连星,裁云,断岳),140,0) T7=IF(玉斗,140,0)
   // T8=IF(OR(时雨,烟柳),14.3%,0) T9=IF(浣花,16.1%,0) T10=IF(飞隼,8%,0)
   const T6 = ['燕归','撼天','连星','裁云','断岳'].includes(suit) ? 140 : 0;
-  const T7 = suit === '玉斗' ? 140 : 0;
+  const T7 = suit === '寒芒' ? MINGJIN_TING_FROSTGLEAM_ATTACK : suit === '玉斗' ? 140 : 0;
   const T8 = ['时雨','烟柳'].includes(suit) ? 0.143 : 0;
   const T9 = suit === '浣花' ? 0.161 : 0;
   const T10 = suit === '飞隼' ? 0.08 : 0;

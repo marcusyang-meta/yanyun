@@ -10,7 +10,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { fonts, theme } from '../theme';
 import { Backdrop } from '../components/ui';
 import { LoadingView } from '../components/AsyncBoundary';
-import { GuildAdminQuery } from '../documents';
+import { GuildAdminQuery, SectOptionsQuery } from '../documents';
 import { AnnouncementsAdminPanel } from './AnnouncementsView';
 import {
   adminAddResult, adminCreateEvent, adminDeleteAvatar,
@@ -33,6 +33,7 @@ import {
 import { activeRecognizer, ocrPrepare, ocrEnhance, pickImageFiles } from '../gear/GearOcrEngine';
 import { fill } from '../gear/bits';
 import type { documentsGuildAdminQuery } from '../__generated__/documentsGuildAdminQuery.graphql';
+import type { documentsSectOptionsQuery } from '../__generated__/documentsSectOptionsQuery.graphql';
 
 // Guild admin (mobile): isomorphic with the Web admin page — same
 // GraphQL surface, same backend copy (every label is a field on the
@@ -148,7 +149,11 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
       {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
       {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
       {tab === 'events' && <EventsPanel admin={admin} run={run} />}
-      {tab === 'guides' && <GuidesPanel admin={admin} run={run} />}
+      {tab === 'guides' && (
+        <Suspense fallback={<LoadingView />}>
+          <GuidesPanel admin={admin} run={run} />
+        </Suspense>
+      )}
       {tab === 'announcements' && <AnnouncementsAdminPanel slug={admin.slug} />}
       {tab === 'stats' && <StatsPanel admin={admin} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
       {tab === 'insights' && <InsightsPanel admin={admin} run={run} />}
@@ -445,8 +450,6 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
   );
 }
 
-const SECTS_M = ['鸣金·虹', '鸣金·影', '牵丝·玉', '牵丝·霖', '牵丝·翊', '裂石·威', '裂石·钧', '破竹·樽', '破竹·鸢', '破竹·尘', '破竹·风'];
-
 /* ---------- events ---------- */
 
 function fmtLocalInput(epochSec: number | null | undefined): string {
@@ -631,7 +634,12 @@ function GuidesPanel({ admin, run }: {
 }) {
   const slug = admin.slug;
   const schools = admin.schoolGuides?.schools ?? [];
-  const [school, setSchool] = useState(SECTS_M[0]);
+  const { dexPage } = useLazyLoadQuery<documentsSectOptionsQuery>(
+    SectOptionsQuery, {}, { fetchPolicy: 'store-or-network' },
+  );
+  const sectOptions = dexPage?.sectOptions ?? [];
+  const [schoolSlug, setSchoolSlug] = useState('mingjin-hong');
+  const selectedSchool = sectOptions.find((option) => option.slug === schoolSlug) ?? sectOptions[0];
   const [build, setBuild] = useState('');
   return (
     <View>
@@ -649,16 +657,25 @@ function GuidesPanel({ admin, run }: {
       <View style={s.card}>
         <Field label={admin.adminGuideSchoolLabel}>
           <View style={s.chipWrap}>
-            {SECTS_M.map((w) => (
-              <Pressable key={w} onPress={() => setSchool(w)} style={[s.chip, school === w && s.chipOn]}>
-                <Text style={[s.chipText, school === w && s.chipTextOn]}>{w}</Text>
+            {sectOptions.map((option) => (
+              <Pressable
+                key={option.slug}
+                onPress={() => setSchoolSlug(option.slug)}
+                style={[s.chip, selectedSchool?.slug === option.slug && s.chipOn]}
+              >
+                <Text style={[s.chipText, selectedSchool?.slug === option.slug && s.chipTextOn]}>{option.name}</Text>
               </Pressable>
             ))}
           </View>
         </Field>
         <Field label={admin.adminGuideBuildLabel}><TInput value={build} onChangeText={setBuild} /></Field>
-        <SaveBtn label={admin.adminAddLabel ?? ''} savedLabel={admin.adminSavedText}
-          onSave={() => { run(adminUpdateGuide(slug, { school, build, attr: '', rate: '', bisJson: '', rotationJson: '' })); setBuild(''); }} />
+        {selectedSchool && (
+          <SaveBtn label={admin.adminAddLabel ?? ''} savedLabel={admin.adminSavedText}
+            onSave={() => {
+              run(adminUpdateGuide(slug, { school: selectedSchool.name, build, attr: '', rate: '', bisJson: '', rotationJson: '' }));
+              setBuild('');
+            }} />
+        )}
       </View>
     </View>
   );

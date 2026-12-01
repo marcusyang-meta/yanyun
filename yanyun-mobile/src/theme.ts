@@ -79,10 +79,10 @@ export function isGlassChrome(chrome: ChromeTokens): boolean {
   return blurIntensityFor(chrome) > 0;
 }
 
-// The official 11 sects (game vocabulary; same list as SECTS in Web format.ts; used as signup weapons)
+// Canonical sect names used by the mobile grouping and signup pickers.
 // Note: this is domain vocabulary, not a design token, so it stays out of @yanyun/theme; extraction candidate: see repo-root README (packages/domain).
 export const SECTS = [
-  '鸣金·虹', '鸣金·影', '牵丝·玉', '牵丝·霖', '牵丝·翊',
+  '鸣金·虹', '鸣金·影', '鸣金·霆', '牵丝·玉', '牵丝·霖', '牵丝·翊',
   '裂石·威', '裂石·钧', '破竹·樽', '破竹·鸢', '破竹·尘', '破竹·风',
 ];
 export const HEALER_SECT = '牵丝·霖';
