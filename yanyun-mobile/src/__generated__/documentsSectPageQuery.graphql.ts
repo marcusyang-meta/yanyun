@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<9ec26d1ea081f5b8a287d3e124d8655e>>
+ * @generated SignedSource<<63d81ebd077f4354dfd04a9e0ffa81b7>>
  * @lightSyntaxTransform
  */
 
@@ -27,6 +27,10 @@ export type documentsSectPageQuery$data = {
     readonly sectBisMainWeaponLabel: string;
     readonly sectBisOffWeaponLabel: string;
     readonly sectEmptyText: string;
+    readonly sectGroups: ReadonlyArray<{
+      readonly key: string;
+      readonly label: string;
+    }>;
     readonly sectNoBisText: string;
     readonly sectNoRatesText: string;
     readonly sectNoRotationText: string;
@@ -72,6 +76,7 @@ export type documentsSectPageQuery$data = {
         }>;
         readonly totalBars: number;
       }>;
+      readonly groupKey: string;
       readonly name: string;
       readonly rateTargets: {
         readonly accuracy: string | null | undefined;
@@ -102,17 +107,24 @@ var v0 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "name",
+  "name": "label",
   "storageKey": null
 },
 v1 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
+  "name": "name",
+  "storageKey": null
+},
+v2 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
   "name": "note",
   "storageKey": null
 },
-v2 = [
+v3 = [
   {
     "alias": null,
     "args": null,
@@ -133,6 +145,25 @@ v2 = [
         "args": null,
         "kind": "ScalarField",
         "name": "sectBackLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "concreteType": "SectGroup",
+        "kind": "LinkedField",
+        "name": "sectGroups",
+        "plural": true,
+        "selections": [
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "key",
+            "storageKey": null
+          },
+          (v0/*:: as any*/)
+        ],
         "storageKey": null
       },
       {
@@ -374,7 +405,14 @@ v2 = [
             "name": "slug",
             "storageKey": null
           },
-          (v0/*:: as any*/),
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "groupKey",
+            "storageKey": null
+          },
+          (v1/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -517,7 +555,7 @@ v2 = [
                 "name": "critDamage",
                 "storageKey": null
               },
-              (v1/*:: as any*/)
+              (v2/*:: as any*/)
             ],
             "storageKey": null
           },
@@ -529,7 +567,7 @@ v2 = [
             "name": "gradBuilds",
             "plural": true,
             "selections": [
-              (v0/*:: as any*/),
+              (v1/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -558,7 +596,7 @@ v2 = [
                 "name": "recipe",
                 "storageKey": null
               },
-              (v1/*:: as any*/),
+              (v2/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -581,13 +619,7 @@ v2 = [
                 "name": "targets",
                 "plural": true,
                 "selections": [
-                  {
-                    "alias": null,
-                    "args": null,
-                    "kind": "ScalarField",
-                    "name": "label",
-                    "storageKey": null
-                  },
+                  (v0/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -642,7 +674,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "documentsSectPageQuery",
-    "selections": (v2/*:: as any*/),
+    "selections": (v3/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -651,19 +683,19 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "documentsSectPageQuery",
-    "selections": (v2/*:: as any*/)
+    "selections": (v3/*:: as any*/)
   },
   "params": {
-    "cacheID": "cdac1dbb2fc9b66577fcdefc4fdb062e",
+    "cacheID": "b38856b92e2debddb156178854af91a7",
     "id": null,
     "metadata": {},
     "name": "documentsSectPageQuery",
     "operationKind": "query",
-    "text": "query documentsSectPageQuery {\n  sectPage {\n    sectEmptyText\n    sectBackLabel\n    sectTabBisLabel\n    sectTabRotationLabel\n    sectTabRatesLabel\n    sectTabTiaolvLabel\n    sectTabGradLabel\n    sectNoBisText\n    sectNoRotationText\n    sectNoRatesText\n    sectRotGreydustLabel\n    sectRotOpenerLabel\n    sectRotLoopLabel\n    sectRotKeyPointsLabel\n    sectRotInnerSkillsLabel\n    sectRotVideoLabel\n    sectRateAccuracyLabel\n    sectRateCritLabel\n    sectRateCritDamageLabel\n    sectBisMainWeaponLabel\n    sectBisOffWeaponLabel\n    sectBisAccessoriesLabel\n    sectBisHeadBodyLabel\n    sectBisLegsWristsLabel\n    sectTabAffixLabel\n    sectAffixEmptyText\n    sectAffixSetLabel\n    sectAffixBowLabel\n    sectAffixDingyinLabel\n    sectAffixColAffixLabel\n    sectAffixColCountLabel\n    sectAffixColMaxLabel\n    sectAffixColCyLabel\n    sectAffixSourceText\n    sects {\n      slug\n      name\n      weapons\n      buildType\n      bis {\n        mainWeapon\n        offWeapon\n        accessories\n        headBody\n        legsWrists\n      }\n      rotation {\n        greydust\n        opener\n        loop\n        keyPoints\n        innerSkills\n        videoUrl\n      }\n      rateTargets {\n        accuracy\n        crit\n        critDamage\n        note\n      }\n      gradBuilds {\n        name\n        cat\n        setName\n        bowLabel\n        recipe\n        note\n        dingyinName\n        totalBars\n        targets {\n          label\n          count\n          maxValue\n          cyValue\n          unit\n          flexLabels\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsSectPageQuery {\n  sectPage {\n    sectEmptyText\n    sectBackLabel\n    sectGroups {\n      key\n      label\n    }\n    sectTabBisLabel\n    sectTabRotationLabel\n    sectTabRatesLabel\n    sectTabTiaolvLabel\n    sectTabGradLabel\n    sectNoBisText\n    sectNoRotationText\n    sectNoRatesText\n    sectRotGreydustLabel\n    sectRotOpenerLabel\n    sectRotLoopLabel\n    sectRotKeyPointsLabel\n    sectRotInnerSkillsLabel\n    sectRotVideoLabel\n    sectRateAccuracyLabel\n    sectRateCritLabel\n    sectRateCritDamageLabel\n    sectBisMainWeaponLabel\n    sectBisOffWeaponLabel\n    sectBisAccessoriesLabel\n    sectBisHeadBodyLabel\n    sectBisLegsWristsLabel\n    sectTabAffixLabel\n    sectAffixEmptyText\n    sectAffixSetLabel\n    sectAffixBowLabel\n    sectAffixDingyinLabel\n    sectAffixColAffixLabel\n    sectAffixColCountLabel\n    sectAffixColMaxLabel\n    sectAffixColCyLabel\n    sectAffixSourceText\n    sects {\n      slug\n      groupKey\n      name\n      weapons\n      buildType\n      bis {\n        mainWeapon\n        offWeapon\n        accessories\n        headBody\n        legsWrists\n      }\n      rotation {\n        greydust\n        opener\n        loop\n        keyPoints\n        innerSkills\n        videoUrl\n      }\n      rateTargets {\n        accuracy\n        crit\n        critDamage\n        note\n      }\n      gradBuilds {\n        name\n        cat\n        setName\n        bowLabel\n        recipe\n        note\n        dingyinName\n        totalBars\n        targets {\n          label\n          count\n          maxValue\n          cyValue\n          unit\n          flexLabels\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "2a50e1efe18c28bbcf522e44a31d5eee";
+(node as any).hash = "5fab8f0225c3e265b7e682541c231213";
 
 export default node;

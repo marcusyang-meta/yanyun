@@ -75,8 +75,8 @@ export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: st
     () => (tl.tlSectWuxue ?? []).find((s: any) => s.sectSlug === sectSlug)?.wuxue || '',
   );
   const [wuku, setWuku] = useState(() => defaultOf(wukuOptions));
-  const [suit, setSuit] = useState(() => defaultOf(suitOptions));
-  const [bow, setBow] = useState(() => defaultOf(bowOptions));
+  const [suit, setSuit] = useState(() => sectSlug === 'mingjin-ting' ? 'hanmang' : defaultOf(suitOptions));
+  const [bow, setBow] = useState(() => sectSlug === 'mingjin-ting' ? 'huiyi' : defaultOf(bowOptions));
   const [tunes, setTunes] = useState<Record<string, string>>({});
   const [result, setResult] = useState<any[] | null>(null);
 

@@ -58,6 +58,11 @@ OAuth token）→ 走生产同路径 `runBackupToR2` 存入 R2 → 取回解析 
      `wrangler.toml` 走正常 PR 部署；建表只走迁移链
      （`wrangler d1 migrations apply yanyun-signup --remote`），
      运行时代码不再含任何 DDL。
+   - 仅在刚建好的恢复目标库中，移除迁移 `0045` 和 `0046` 写入的两条参考数据，再灌入快照。
+     ```sql
+     DELETE FROM school_bis WHERE school = '鸣金·霆' AND build = 'default';
+     DELETE FROM schools WHERE name = '鸣金·霆';
+     ```
 3. **灌数据**（二选一）：
    - 数据层路径（推荐）：仿 `restore-drill.mjs` 第 3–4 步，用
      `parseBackup` + `importBackup` 对目标库执行。
@@ -66,7 +71,7 @@ OAuth token）→ 走生产同路径 `runBackupToR2` 存入 R2 → 取回解析 
      （需要 D1 权限的凭据）灌入。
 4. **对账**：对恢复后的库跑 `countEntities`（backup.ts）并与备份文件的
    `backupCounts` 逐实体比对，全等才切换流量；另抽查一个百业页、一次
-   登录、一张头像图。
+   登录、一张头像图。如果快照早于 `0045` 和 `0046`，对账后在目标库执行这两份 SQL 文件，补回流派参考数据。
 5. **善后**：在 `hub_audit_log` 之外另行记录事故与恢复所用快照 key
    （恢复进空库时旧审计表不在备份内则以备份文件中的为准）。
 

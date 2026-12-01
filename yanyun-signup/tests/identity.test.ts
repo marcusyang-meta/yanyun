@@ -323,7 +323,7 @@ async function gql(query, { user = userA, variables } = {}) {
   return res.json();
 }
 const joinMut = `mutation($input: JoinGroupingInput!) {
-  joinGrouping(input: $input) { ok error errorCode seats { index nickname uid occupied } }
+  joinGrouping(input: $input) { ok error errorCode seats { index nickname uid occupied weapon role } }
 }`;
 const join = (user, input) => gql(joinMut, { user, variables: { input } });
 const seatsOf = (eventId) => A.tables.signups.filter((r) => r.event_id === eventId).sort((a, b) => a.id - b.id);
@@ -331,11 +331,14 @@ const seatsOf = (eventId) => A.tables.signups.filter((r) => r.event_id === event
 
   it('self-signup: server nickname overwrites fake name', async () => {
 // 1) Self-signup with a fake name -> seated under the server nickname + own stamp.
-r = await join(userA, { groupingId: '101', nickname: '假名', weapon: '破竹·樽', seatIndex: 0 });
+r = await join(userA, { groupingId: '101', nickname: '假名', weapon: '鸣金·霆', seatIndex: 0 });
 check('自报名 ok', r.data?.joinGrouping?.ok === true, JSON.stringify(r).slice(0, 200));
 eq('自报名落座名 = 服昵 (覆盖假名)', seatsOf(101)[0]?.nickname, '服昵A');
 eq('自报名戳 = 本人', seatsOf(101)[0]?.discord_id, 'UA');
+eq('自报名保存鸣金·霆', seatsOf(101)[0]?.weapon, '鸣金·霆');
 eq('自报名响应座位名 = 服昵', r.data?.joinGrouping?.seats?.[0]?.nickname, '服昵A');
+eq('自报名响应流派 = 鸣金·霆', r.data?.joinGrouping?.seats?.[0]?.weapon, '鸣金·霆');
+eq('自报名响应角色 = 输出', r.data?.joinGrouping?.seats?.[0]?.role, '输出');
 
   });
 

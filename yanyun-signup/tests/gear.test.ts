@@ -44,7 +44,7 @@ function toRawRows(sqlText, rows) {
 }
 
 /* ---------------- FakeDB (in-memory tables routed by SQL shape) ---------------- */
-const SECT_NAMES = ['鸣金·虹', '鸣金·影', '牵丝·玉', '牵丝·霖', '牵丝·翊', '裂石·威', '裂石·钧', '破竹·樽', '破竹·鸢', '破竹·尘', '破竹·风'];
+const SECT_NAMES = ['鸣金·虹', '鸣金·影', '牵丝·玉', '牵丝·霖', '牵丝·翊', '裂石·威', '裂石·钧', '破竹·樽', '破竹·鸢', '破竹·尘', '破竹·风', '鸣金·霆'];
 const schoolRows = SECT_NAMES.map((name, i) => ({ name, slug: 'sect-' + i, short: '', family: name.split('·')[0], color: null, attr: '', talent_desc: null }));
 const graduationRecipe = new Map([['鸣金·虹', '劲、劲'], ['鸣金·影', '劲、大属攻'], ['牵丝·玉', '劲、劲']]);
 const graduationAffixMax = [
@@ -311,7 +311,7 @@ eq('GraphQL gearEvals == engine', r.data.gearPlan.gearEvals.map((e) => e.score),
   it('(9) Reference data + copy matrix', async () => {
 /* ---------------- (9) Reference data + copy matrix ---------------- */
 r = await gql('{ gradPage { gearBuilds { idx } gearAffixes { key } gearSlotsBig { slot } } }');
-eq('gearBuilds = 25', r.data.gradPage.gearBuilds.length, 25);
+eq('gearBuilds = 26', r.data.gradPage.gearBuilds.length, 26);
 eq('gearAffixes = 25', r.data.gradPage.gearAffixes.length, 25);
 eq('gearSlotsBig = 7', r.data.gradPage.gearSlotsBig.length, 7);
 const gearKeys = Object.keys(CATALOG.gear);
@@ -397,11 +397,11 @@ eq('paste smoke', [r.data.gearParsePaste.gears.length, r.data.gearParsePaste.unk
   it('(11) Sect graduation-affix builds (sectPage.gradBuilds)', async () => {
 /* ---------------- (11) Sect graduation-affix builds (sectPage.gradBuilds) ---------------- */
 // Pure-data integrity of the recipe table the page derives from.
-eq('GP builds = 25', GP.GP_BUILDS.length, 25);
+eq('GP builds = 26', GP.GP_BUILDS.length, 26);
 const sectCounts = {};
 GP.GP_BUILD_SECT.forEach((s) => { sectCounts[s] = (sectCounts[s] || 0) + 1; });
-const WANT_SECT_COUNTS = { '鸣金·虹': 1, '鸣金·影': 1, '牵丝·玉': 2, '牵丝·霖': 5, '牵丝·翊': 2, '裂石·威': 2, '裂石·钧': 4, '破竹·樽': 2, '破竹·鸢': 2, '破竹·尘': 2, '破竹·风': 2 };
-check('GP_BUILD_SECT covers exactly the 11 sects', Object.keys(sectCounts).length === 11 && Object.entries(WANT_SECT_COUNTS).every(([k, v]) => sectCounts[k] === v), JSON.stringify(sectCounts));
+const WANT_SECT_COUNTS = { '鸣金·虹': 1, '鸣金·影': 1, '鸣金·霆': 1, '牵丝·玉': 2, '牵丝·霖': 5, '牵丝·翊': 2, '裂石·威': 2, '裂石·钧': 4, '破竹·樽': 2, '破竹·鸢': 2, '破竹·尘': 2, '破竹·风': 2 };
+expect(sectCounts).toEqual(WANT_SECT_COUNTS);
 check('every build target counts sum to totalBars = 40', GP.GP_BUILDS.every((b) => b.total === 40 && b.targets.reduce((a, t) => a + t.n, 0) === b.total));
 const affixKeys = new Set(GP.GP_AFFIX.map((a) => a.key));
 check('every non-flex target class resolves to GP_AFFIX or shugong', GP.GP_BUILDS.every((b) => b.targets.every((t) => t.flex || affixKeys.has(t.cls) || t.cls === 'shugong')));
@@ -411,13 +411,19 @@ const GRAD_Q = '{ sectPage { sectTabAffixLabel sectAffixSourceText sects { name 
 r = await gql(GRAD_Q);
 check('sectPage grad query has no errors', !r.errors, r.errors ? JSON.stringify(r.errors).slice(0, 200) : '');
 const gsects = (r.data || {}).sectPage?.sects || [];
-eq('sectPage returns 11 sects', gsects.length, 11);
+eq('sectPage returns 12 sects', gsects.length, 12);
 check('every sect has at least one grad build', gsects.every((s) => s.gradBuilds.length >= 1));
-eq('total grad builds across sects = 25', gsects.reduce((a, s) => a + s.gradBuilds.length, 0), 25);
+eq('total grad builds across sects = 26', gsects.reduce((a, s) => a + s.gradBuilds.length, 0), 26);
 eq('牵丝·霖 has 5 grad builds', gsects.find((s) => s.name === '牵丝·霖')?.gradBuilds.length, 5);
 const hongBuild = gsects.find((s) => s.name === '鸣金·虹')?.gradBuilds[0] || { targets: [] };
 const hongDawai = hongBuild.targets.find((t) => t.label === '大外功') || {};
 eq('鸣金·虹 大外功 target = 12 lines, cap 90.6, resonance 85.2', [hongDawai.count, hongDawai.maxValue, hongDawai.cyValue], [12, 90.6, 85.2]);
+const tingBuild = gsects.find((s) => s.name === '鸣金·霆')?.gradBuilds[0];
+expect(tingBuild).toMatchObject({ setName: '寒芒', dingyinName: '悬锋取月·轻重击派生增伤', totalBars: 40 });
+expect(GP.gpSanitizeSchoolTags(['鸣金·霆', '拨山取月枪'])).toEqual(['鸣金-霆']);
+expect(GP.gpSchoolTagsFromDingyinName('决狱悬锋枪·武学技增伤')).toEqual(['鸣金-霆']);
+expect(GP.gpSchoolTagsFromDingyinName('拨山取月枪·特殊技增伤')).toEqual(['鸣金-霆']);
+expect(GP.gpAffixKeyFromName('枪武学增伤')).toBe('wuqizeng');
 const junFlex = (gsects.find((s) => s.name === '裂石·钧')?.gradBuilds || []).flatMap((b) => b.targets).find((t) => t.flexLabels.length) || {};
 eq('裂石·钧 flex target labels + null caps', [junFlex.flexLabels, junFlex.maxValue, junFlex.cyValue], [['小外功', '属攻'], null, null]);
 eq('zh affix tab label + source text', [r.data.sectPage.sectTabAffixLabel, r.data.sectPage.sectAffixSourceText.includes('100 阶')], ['毕业词缀', true]);
@@ -497,10 +503,10 @@ const VOCAB_Q = '{ tiaolvPage { tlSuitOptions { id label isDefault } tlBowOption
 r = await gql(VOCAB_Q);
 check('vocab query has no errors', !r.errors, r.errors ? JSON.stringify(r.errors).slice(0, 200) : '');
 const tp = (r.data || {}).tiaolvPage || {};
-eq('tlSuitOptions = historical SUITS (order, labels, default)', (tp.tlSuitOptions || []).map((o) => [o.id, o.label, o.isDefault]), [
+eq('tlSuitOptions (order, labels, default)', (tp.tlSuitOptions || []).map((o) => [o.id, o.label, o.isDefault]), [
   ['none', '无', false], ['yuangui', '燕归', false], ['hantian', '撼天', true], ['lianxing', '连星', false],
   ['caiyun', '裁云', false], ['duanyue', '断岳', false], ['yudou', '玉斗', false], ['shiyu', '时雨', false],
-  ['yanliu', '烟柳', false], ['huanhua', '浣花', false], ['feixun', '飞隼', false],
+  ['yanliu', '烟柳', false], ['huanhua', '浣花', false], ['feixun', '飞隼', false], ['hanmang', '寒芒', false],
 ]);
 eq('tlBowOptions = historical BOWS (order, labels, default)', (tp.tlBowOptions || []).map((o) => [o.id, o.label, o.isDefault]), [
   ['none', '无', true], ['jingzhun', '精准', false], ['huixin', '会心', false], ['huiyi', '会意', false],
@@ -514,8 +520,8 @@ eq('tlTuneRows = historical TUNE_ROWS (22 rows, in order)', (tp.tlTuneRows || []
   [17, '最小破竹'], [18, '最大破竹'], [19, '最小无相'], [20, '最大无相'],
   [21, '武学增伤'], [22, '奇术增伤'], [23, '首领增伤'], [24, '全武增伤'],
 ]);
-eq('tlSectWuxue = historical SCHOOL2WUXUE (10 sects, no qiansi-lin)', (tp.tlSectWuxue || []).map((t) => [t.sectSlug, t.wuxue]), [
-  ['mingjin-hong', '鸣金虹'], ['mingjin-ying', '鸣金影'], ['lieshi-wei', '裂石威'], ['lieshi-jun', '裂石钧'],
+eq('tlSectWuxue (11 sects, no qiansi-lin)', (tp.tlSectWuxue || []).map((t) => [t.sectSlug, t.wuxue]), [
+  ['mingjin-hong', '鸣金虹'], ['mingjin-ying', '鸣金影'], ['mingjin-ting', '鸣金霆'], ['lieshi-wei', '裂石威'], ['lieshi-jun', '裂石钧'],
   ['qiansi-yu', '牵丝玉'], ['qiansi-yi', '牵丝翊'], ['pozhu-zun', '破竹樽'], ['pozhu-yuan', '破竹鸢'],
   ['pozhu-chen', '破竹尘'], ['pozhu-feng', '破竹风'],
 ]);
@@ -544,6 +550,14 @@ eq('calcTiaolv id-input rows == canonical-name-input rows (bit-identical)', byId
 const byIdsNone = await gql(TL_MUT, { variables: { i: { ...TL_BASE, suit: 'none', bowSkill: null, wuku: 'self' } } });
 const byNamesNone = await gql(TL_MUT, { variables: { i: { ...TL_BASE, suit: '无', bowSkill: null, wuku: '本系' } } });
 eq('calcTiaolv none/self rows == 无/本系 rows', byIdsNone.data?.calcTiaolv?.rows, byNamesNone.data?.calcTiaolv?.rows);
+const ting = await gql(TL_MUT, { variables: { i: {
+  ...TL_BASE, wuxue: '鸣金霆', suit: 'hanmang', wuku: 'self', tunes: [{ cell: 'K5', value: 188 }],
+} } });
+expect(ting.errors).toBeUndefined();
+const tingRows = new Map(ting.data.calcTiaolv.rows.map((row) => [row.key, row]));
+expect(tingRows.get('elemMin_mj')?.base).toBe(328 + 211);
+expect(tingRows.get('maxAtk')?.final).toBeCloseTo(2565.8 + 304 * 1.36 + 492 * 0.9 + 129.888 + 90.6);
+expect(tingRows.get('insight')?.panel).toBeCloseTo(0.14 + 492 * 0.038 / 100 + 0.074784);
   });
 
   it('counts max elemental attack with power for both Mingjin builds in the legacy calculator', async () => {

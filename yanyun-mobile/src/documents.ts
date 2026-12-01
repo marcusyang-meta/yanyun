@@ -1764,6 +1764,8 @@ export const TiaolvTextQuery = graphql`
       tlColBaseLabel
       tlColPanelLabel
       tlColFinalLabel
+      tlSuitOptions { id label isDefault }
+      tlSectWuxue { sectSlug wuxue }
       suits
       innerSkills
     }
@@ -1891,6 +1893,14 @@ export const GearSectRecipesQuery = graphql`
   }
 `;
 
+export const SectOptionsQuery = graphql`
+  query documentsSectOptionsQuery {
+    dexPage {
+      sectOptions { slug name }
+    }
+  }
+`;
+
 // Sect guide: same fields as Web SectDetailQuery (incl. tuning/graduation
 // tag fields; this batch wires the BiS / rotation / stat-target tabs, tag
 // fields are fetched along for later use).
@@ -1899,6 +1909,7 @@ export const SectPageQuery = graphql`
     sectPage {
       sectEmptyText
       sectBackLabel
+      sectGroups { key label }
       sectTabBisLabel
       sectTabRotationLabel
       sectTabRatesLabel
@@ -1933,6 +1944,7 @@ export const SectPageQuery = graphql`
       sectAffixSourceText
       sects {
         slug
+        groupKey
         name
         weapons
         buildType

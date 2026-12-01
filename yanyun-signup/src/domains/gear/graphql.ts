@@ -70,6 +70,7 @@ export const TIAOLV_MAX = { mainAttr: 88.4, outerAtk: 139.6, accuracy: 0.144, cr
 export const SECT_WEIGHTS = [
   { sectSlug: 'mingjin-hong', critWeight: 1, critDamageWeight: 3 },
   { sectSlug: 'mingjin-ying', critWeight: 1, critDamageWeight: 3 },
+  { sectSlug: 'mingjin-ting', critWeight: 1, critDamageWeight: 3 },
   { sectSlug: 'lieshi-wei', critWeight: 1, critDamageWeight: 1 },
   { sectSlug: 'lieshi-jun', critWeight: 3, critDamageWeight: 1 },
   { sectSlug: 'qiansi-yu', critWeight: 3, critDamageWeight: 1 },
@@ -933,7 +934,7 @@ export const gearResolvers = {
       if (schoolRow) schoolName = schoolRow.name;
 
       // The legacy editor supplies one max elemental attack key for the selected school.
-      const isMingjin = /^(?:鸣金(?:[·-]?[虹影])?|mingjin-(?:hong|ying))$/.test(schoolName);
+      const isMingjin = /^(?:鸣金(?:[·-]?[虹影霆])?|mingjin-(?:hong|ying|ting))$/.test(schoolName);
       const countKey = (key: string) => isMingjin && key === 'class_atk_max' ? 'power' : key;
 
       // Target recipe's affix classes (from school_bis)
@@ -951,7 +952,8 @@ export const gearResolvers = {
             '会意': 'affinity', '会意率': 'affinity',
             '大属攻': 'class_atk_max', '小属攻': 'class_atk_min',
             '外穿': 'phys_pen', '属穿': 'class_pen',
-            '全武学增伤': 'all_weapon', '首领增伤': 'boss_dmg', '调律增伤': 'tuning'
+            '全武学增伤': 'all_weapon', '首领增伤': 'boss_dmg', '调律增伤': 'tuning',
+            '枪武学增伤': 'tuning',
           };
           // bis format: [["部位", "大外（初始）、大外、劲、势"], ...]
           if (Array.isArray(bis)) {
