@@ -1,4 +1,5 @@
 import { SUPPORTED_LOCALES } from '../platform/index.ts';
+import type { Env } from '../platform/context.ts';
 import { isPublicIdOfType } from '../platform/ids.ts';
 import { listDistinctSettingValues, parseGuildSubdomainSlug, guildSubdomainOrigin } from '../guilds/index.ts';
 import { upsertUserOnLogin, getDiscordIdByUserId, getUserLocalePref as getUserLocalePrefRepo, setUserLocalePref as setUserLocalePrefRepo, getUserThemePref as getUserThemePrefRepo, setUserThemePref as setUserThemePrefRepo, resolveThemePref, getUserGuildsJson, getOAuthGrant, getOAuthRefresh, upsertOAuthOnLogin, updateOAuthAfterRefresh, markOAuthNeedsRelogin, upsertNick as upsertNickRepo, touchNick as touchNickRepo, getNickRow, listNickRowsByUser } from './index.ts';
@@ -152,7 +153,22 @@ export function sessionCookieHeaders(jwt: string, maxAgeSec: number, hostname = 
 // and the Domain cookie coexisting, the browser sends both values and
 // the first one that verifies is the session. A present-but-invalid
 // cookie still means signed out, exactly as before.
-export async function getSessionUser(request: any, env: any) {
+//
+// Verification (local crypto, no DB) is split from the users-row reads
+// so the checked entry can run its independent reads — Discord ID
+// resolution, grant completeness, locale preference — in ONE parallel
+// wave instead of three serial round trips to the D1 primary.
+interface SessionJwtPayload {
+  sub?: unknown;
+  name?: string;
+  avatar?: string;
+  iat?: unknown;
+  guilds?: unknown;
+  packedGuilds?: unknown;
+  gm?: unknown;
+}
+
+async function verifySessionJwt(request: Request, env: Env) {
   if (!env || !env.SESSION_SECRET) return null;
   const candidates = parseCookieValues(request, SESSION_COOKIE);
   if (!candidates.length) {
@@ -163,34 +179,48 @@ export async function getSessionUser(request: any, env: any) {
     }
   }
   for (const token of candidates) {
-    const p = await verifyJwt(env.SESSION_SECRET, token);
+    const p: SessionJwtPayload | null = await verifyJwt(env.SESSION_SECRET, token);
     if (p && p.sub) {
       const userId = Number(p.sub);
       // sub must be a minted user ID; a pre-0036 token (sub = Discord
       // ID) or any other shape is not a session.
       if (!isPublicIdOfType(userId, 'user')) continue;
-      // The one sanctioned conversion: numeric ID -> Discord ID via
-      // the users row, materialized here at the session boundary for
-      // the Discord-facing consumers (mentions, membership checks).
-      let discordId = '';
-      try {
-        discordId = (env.DB ? await getDiscordIdByUserId(env.DB, userId) : null) || '';
-      } catch { /* resolution failure degrades to an empty Discord ID; the grant check still gates */ }
-      return {
-        userId,
-        discordId,
-        name: p.name || '',
-        avatar: p.avatar || '',
-        // The session's own issued-at: the OAuth authorize ceremony
-        // uses it to recognize a session minted by the login round
-        // trip that just completed (see oauth-server-routes).
-        iat: Number(p.iat) || 0,
-        guilds: Array.isArray(p.guilds) ? p.guilds.map(String) : unpackGuildIds(p.packedGuilds),
-        guildsMeta: Array.isArray(p.gm) ? p.gm : null, // present only on test-issued sessions
-      };
+      return { payload: p, userId };
     }
   }
   return null;
+}
+
+function composeSessionUser(p: SessionJwtPayload, userId: number, discordId: string) {
+  return {
+    userId,
+    discordId,
+    name: p.name || '',
+    avatar: p.avatar || '',
+    // The session's own issued-at: the OAuth authorize ceremony
+    // uses it to recognize a session minted by the login round
+    // trip that just completed (see oauth-server-routes).
+    iat: Number(p.iat) || 0,
+    guilds: Array.isArray(p.guilds) ? p.guilds.map(String) : unpackGuildIds(p.packedGuilds),
+    guildsMeta: Array.isArray(p.gm) ? p.gm : null, // present only on test-issued sessions
+  };
+}
+
+// The one sanctioned conversion: numeric ID -> Discord ID via the
+// users row, materialized here at the session boundary for the
+// Discord-facing consumers (mentions, membership checks). Resolution
+// failure degrades to an empty Discord ID; the grant check still gates.
+async function resolveSessionDiscordId(env: Env, userId: number): Promise<string> {
+  try {
+    return (env.DB ? await getDiscordIdByUserId(env.DB, userId) : null) || '';
+  } catch { return ''; }
+}
+
+export async function getSessionUser(request: Request, env: Env) {
+  const verified = await verifySessionJwt(request, env);
+  if (!verified) return null;
+  const discordId = await resolveSessionDiscordId(env, verified.userId);
+  return composeSessionUser(verified.payload, verified.userId, discordId);
 }
 
 /* ============ Session validity: the Discord grant must be complete (ruling) ============
@@ -215,14 +245,36 @@ export async function hasCompleteDiscordGrant(env: any, userId: number) {
   } catch { return true; }
 }
 
-// getSessionUser + grant-completeness check -> { user, clearCookie }.
-// Invalid/missing JWT: user=null, cookie kept. Valid JWT but incomplete
-// grant: user=null and clearCookie=true.
+// getSessionUser + grant-completeness check -> { user, clearCookie,
+// localePref }. Invalid/missing JWT: user=null, cookie kept. Valid JWT
+// but incomplete grant: user=null and clearCookie=true. localePref is
+// the RAW stored users.locale_pref (unvalidated, exactly what the
+// repository returns; validate with validateLocalePref before use as
+// an effective locale) so the GraphQL entry can seed its request memo
+// instead of re-reading the same row. It is null whenever there is no
+// surviving session. The three reads depend only on the verified
+// userId, so they run in one parallel wave; each keeps its own
+// failure semantics (Discord ID degrades to '', grant fails open,
+// locale degrades to null).
 export async function getSessionUserChecked(request: any, env: any) {
-  const user = await getSessionUser(request, env);
-  if (!user) return { user: null, clearCookie: false };
-  const ok = await hasCompleteDiscordGrant(env, user.userId);
-  return ok ? { user, clearCookie: false } : { user: null, clearCookie: true };
+  const verified = await verifySessionJwt(request, env);
+  if (!verified) return { user: null, clearCookie: false, localePref: null };
+  const [discordId, ok, localePref] = await Promise.all([
+    resolveSessionDiscordId(env, verified.userId),
+    hasCompleteDiscordGrant(env, verified.userId),
+    (async () => {
+      try {
+        if (!env || !env.DB) return null;
+        return await getUserLocalePrefRepo(env.DB, verified.userId);
+      } catch { return null; }
+    })(),
+  ]);
+  if (!ok) return { user: null, clearCookie: true, localePref: null };
+  return {
+    user: composeSessionUser(verified.payload, verified.userId, discordId),
+    clearCookie: false,
+    localePref,
+  };
 }
 
 /* ================= users table =================
@@ -234,11 +286,16 @@ export async function getSessionUserChecked(request: any, env: any) {
  * null = automatic (follow browser language); a set value beats the
  * browser. Reads and writes validate against the supported set; dirty
  * values count as unset. */
+/** A stored locale preference counts only when it names a supported
+ * locale; anything else (null, dirty data) is unset. */
+export function validateLocalePref(v: unknown): string | null {
+  return typeof v === 'string' && SUPPORTED_LOCALES.includes(v) ? v : null;
+}
+
 export async function getUserLocalePref(env: any, userId: number) {
   try {
     if (!env || !env.DB || !userId) return null;
-    const v = await getUserLocalePrefRepo(env.DB, userId);
-    return v != null && SUPPORTED_LOCALES.includes(v) ? v : null;
+    return validateLocalePref(await getUserLocalePrefRepo(env.DB, userId));
   } catch { return null; }
 }
 

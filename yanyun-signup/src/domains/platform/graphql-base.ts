@@ -7,7 +7,7 @@ import { isPlatformAdmin } from './admin-gate.ts';
 import type { Context, ViewerContext } from './context.ts';
 import { translate, translateError, negotiateLocale, SUPPORTED_LOCALES, CATALOG } from './i18n.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey } from '../guilds/settings.ts';
-import { getTenantRow, getTenantRowById, getTenantSlug, listTenantSlugs, listTenantsDirectory } from '../guilds/tenants.ts';
+import { getTenantRow, getTenantRowById, getTenantSlug, listTenantSlugs, listTenantsDirectory, type TenantRow } from '../guilds/tenants.ts';
 import { getOfficerGrant, parseCapabilities } from '../guilds/governance.ts';
 import { listGuildMembers, getGuildMember } from '../identity/guildMembers.ts';
 import { getUsernameRow, getUserLocalePref, getUserThemePref, resolveThemePref } from '../identity/users.ts';
@@ -44,10 +44,17 @@ export class ShellBase {
   }
   // Request-level memo shared across shells (e.g. gameVersion): stored on ctx
   ctxMemo<T>(key: string, producer: () => T): T {
-    const store = this.ctx._memo || (this.ctx._memo = new Map());
-    if (!store.has(key)) store.set(key, producer());
-    return store.get(key) as T;
+    return ctxMemoOf(this.ctx, key, producer);
   }
+}
+
+/** Request-level memo shared across shells and resolvers (e.g.
+ * gameVersion): the first producer for a key wins for the whole
+ * request, so duplicate reads of the same fact collapse into one. */
+export function ctxMemoOf<T>(ctx: Context, key: string, producer: () => T): T {
+  const store = ctx._memo || (ctx._memo = new Map());
+  if (!store.has(key)) store.set(key, producer());
+  return store.get(key) as T;
 }
 
 /* Batch-define text gen methods: spec = [field, string export name,
@@ -71,14 +78,10 @@ export function defineTextGens(Class: any, spec: any) {
 // users.locale_pref; null = automatic (follow browser). ctx.locale already
 // reflects it (preference beats the header).
 export function loadMyLocalePref(ctx: Context) {
-  const store = ctx._memo || (ctx._memo = new Map());
-  if (!store.has('myLocalePref')) {
-    store.set('myLocalePref', (async () => {
-      if (!ctx.user) return null;
-      return getUserLocalePref(ctx.env.DB, ctx.user.userId).catch(() => null);
-    })());
-  }
-  return store.get('myLocalePref');
+  return ctxMemoOf(ctx, 'myLocalePref', async () => {
+    if (!ctx.user) return null;
+    return getUserLocalePref(ctx.env.DB, ctx.user.userId).catch(() => null);
+  });
 }
 
 // Account theme preference (request-memoized): users.theme_pref. Unlike
@@ -87,15 +90,11 @@ export function loadMyLocalePref(ctx: Context) {
 // choice both get 'classic', the shipped default. Only control-layer
 // chrome consumes it.
 export function loadMyThemePref(ctx: Context) {
-  const store = ctx._memo || (ctx._memo = new Map());
-  if (!store.has('myThemePref')) {
-    store.set('myThemePref', (async () => {
-      if (!ctx.user) return 'classic';
-      const stored = await getUserThemePref(ctx.env.DB, ctx.user.userId).catch(() => null);
-      return resolveThemePref(stored);
-    })());
-  }
-  return store.get('myThemePref');
+  return ctxMemoOf(ctx, 'myThemePref', async () => {
+    if (!ctx.user) return 'classic';
+    const stored = await getUserThemePref(ctx.env.DB, ctx.user.userId).catch(() => null);
+    return resolveThemePref(stored);
+  });
 }
 
 // Server error text: generated from the catalog by stable code + request locale
@@ -134,6 +133,17 @@ export async function assertTenant(db: any, slug: any) {
  * - ctx.user comes from the yy_session session; null when logged out */
 export async function getTenantSetting(db: any, guildId: any, key: any) {
   return getSettingValue(db, guildId, key);
+}
+
+/* The two tenant settings every access verdict reads (dev_only
+ * visibility + Discord binding), fetched in one parallel wave — the
+ * same single-key reads as before, overlapped instead of serial. */
+async function readAccessSettings(db: D1Database, tenantId: number) {
+  const [devOnlyRaw, dgidRaw] = await Promise.all([
+    getTenantSetting(db, tenantId, 'dev_only'),
+    getTenantSetting(db, tenantId, 'discord_guild_id'),
+  ]);
+  return { devOnly: devOnlyRaw === '1', dgid: dgidRaw || '' };
 }
 
 export async function setTenantSetting(db: any, guildId: any, key: any, value: any) {
@@ -193,18 +203,26 @@ export function serverCanManage(sv: any) {
  * viewerContextOf, which yields a plain identity VC; the flag lives
  * on the VC itself, never on the user snapshot, so HTTP callers have
  * no path to an OmniscientViewer. */
-export async function getGuildAdminAccess(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null): Promise<any> {
-  const t = await getTenantRow(db, s(slug, 40));
+export async function getGuildAdminAccess(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null): Promise<any> {
+  // Callers that already hold the tenant row (detail page, manage
+  // verdict) pass it in to skip the slug lookup; undefined = look it
+  // up, null = known missing. The verdict itself is unchanged.
+  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
   if (!t) return { exists: false, slug, tenant: null, discordGuildId: '', isAdmin: false };
   const omni = isOmniscientViewer(vc);
-  const devOnly = (await getTenantSetting(db, t.id, 'dev_only')) === '1';
+  // The viewer's server list depends only on the viewer, so it reads
+  // in the same wave as the tenant settings. It is awaited (and its
+  // errors surface) only on the path that used it before — a bound
+  // guild and a non-omniscient signed-in viewer.
+  const serversP = (!omni && user) ? getServersForUser(db, user) : null;
+  if (serversP) serversP.catch(() => { /* surfaced below only when used */ });
+  const { devOnly, dgid } = await readAccessSettings(db, t.id);
   if (devOnly && !omni && !isDevRequest(request)) {
     return { exists: false, slug, tenant: null, discordGuildId: '', isAdmin: false, devOnly: true };
   }
-  const dgid = (await getTenantSetting(db, t.id, 'discord_guild_id')) || '';
   let isAdmin = omni;
   if (!isAdmin && user && dgid) {
-    const servers = await getServersForUser(db, user);
+    const servers = await serversP;
     const sv = (servers || []).find((g: any) => String(g.id) === String(dgid));
     isAdmin = serverCanManage(sv);
   }
@@ -246,8 +264,17 @@ export interface OfficerVerdict {
   capabilities: string[];
 }
 
-export async function getOfficerVerdict(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null): Promise<OfficerVerdict> {
-  const access = await getGuildAdminAccess(db, user, slug, request, vc);
+export async function getOfficerVerdict(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null): Promise<OfficerVerdict> {
+  // Resolve the tenant row once up front so the officer-grant read
+  // (keyed by tenant ID + viewer) can run in the same wave as the
+  // admin verdict instead of after it. The grant is consulted only
+  // on the non-admin path, exactly as before; reading it early is
+  // unobservable (its failures already degrade to no grant).
+  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
+  const grantP = (t && user)
+    ? getOfficerGrant(db, t.id, Number(user.userId)).catch(() => null)
+    : Promise.resolve(null);
+  const access = await getGuildAdminAccess(db, user, slug, request, vc, t);
   if (!access.exists) {
     return { exists: false, access, isAdmin: false, isOfficer: false, capabilities: [] };
   }
@@ -256,7 +283,7 @@ export async function getOfficerVerdict(db: any, user: any, slug: any, request: 
   }
   let capabilities: string[] = [];
   if (user) {
-    const grant = await getOfficerGrant(db, access.tenant.id, Number(user.userId)).catch(() => null);
+    const grant = await grantP;
     if (grant) capabilities = parseCapabilities(grant.capabilities, OFFICER_CAPABILITIES);
   }
   return { exists: true, access, isAdmin: false, isOfficer: capabilities.length > 0, capabilities };
@@ -291,7 +318,7 @@ export async function getGroupingManageVerdict(db: any, user: any, request: any,
   // The admin verdict is slug-addressed; the event carries the
   // guild ID, so resolve its handle through the tenants row.
   const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const a = await getGuildAdminAccess(db, user, tenantRow ? tenantRow.slug : '', request, vc);
+  const a = await getGuildAdminAccess(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow);
   const isAdmin = !!a.isAdmin;
   if (isAdmin) return { isLeader: false, isAdmin, isOfficer: false, isPlatformAdmin: false, canManage: true };
   // P16 delegation: an officer holding the events capability of the
@@ -299,7 +326,7 @@ export async function getGroupingManageVerdict(db: any, user: any, request: any,
   // Same slug seam as the admin verdict above (getOfficerVerdict is
   // slug-addressed; ev.tenant is the numeric guild ID).
   if (user) {
-    const v = await getOfficerVerdict(db, user, tenantRow ? tenantRow.slug : '', request, vc);
+    const v = await getOfficerVerdict(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow);
     if (hasCapability(v, 'events')) {
       return { isLeader: false, isAdmin: false, isOfficer: true, isPlatformAdmin: false, canManage: true };
     }
@@ -337,15 +364,16 @@ export async function groupingManageGate(db: any, user: any, request: any, vc: V
 
 // The /ws/guild/:slug subscription route reuses this same check —
 // never copy the membership rules elsewhere (single source of truth).
-export async function getGuildAccess(db: any, user: any, slug: any, request: any): Promise<any> {
-  const t = await getTenantRow(db, s(slug, 40));
+export async function getGuildAccess(db: any, user: any, slug: any, request: any, preloadedTenant?: TenantRow | null): Promise<any> {
+  // preloadedTenant: see getGuildAdminAccess (undefined = look up by
+  // slug, null = known missing, row = already resolved by the caller).
+  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
   if (!t) return { exists: false, slug, bound: false, isMember: false, canView: false, canWrite: false, tenant: null, discordGuildId: '' };
+  const { devOnly, dgid } = await readAccessSettings(db, t.id);
   // dev_only guilds: non-dev origins treat them as nonexistent (lists filter naturally; direct hits go Locked/not-found)
-  const devOnly = (await getTenantSetting(db, t.id, 'dev_only')) === '1';
   if (devOnly && !isDevRequest(request)) {
     return { exists: false, slug, bound: false, isMember: false, canView: false, canWrite: false, tenant: null, discordGuildId: '', devOnly: true };
   }
-  const dgid = await getTenantSetting(db, t.id, 'discord_guild_id');
   const bound = !!dgid;
   const isMember = !!(user && bound && (user.guilds || []).includes(dgid));
   return {

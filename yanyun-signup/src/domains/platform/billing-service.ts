@@ -279,8 +279,15 @@ export async function tierSurfaceState(
     ? slugOrGuildId
     : await getGuildIdBySlug(d1, slugOrGuildId).catch(() => null);
   if (guildId == null) return 'absent';
-  if (!(await tierLocked(d1, guildId, minTier))) return 'open';
-  return (await isPaygateEnabled(d1)) ? 'locked' : 'absent';
+  // Entitlement and the master switch are independent reads; overlap
+  // them in one wave. Composition is unchanged: entitled is 'open'
+  // regardless of the switch, unentitled splits on it.
+  const [locked, paygate] = await Promise.all([
+    tierLocked(d1, guildId, minTier),
+    isPaygateEnabled(d1),
+  ]);
+  if (!locked) return 'open';
+  return paygate ? 'locked' : 'absent';
 }
 
 /* ---------------- manual grant / revoke (hub) ---------------- */

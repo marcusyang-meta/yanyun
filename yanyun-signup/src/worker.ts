@@ -9,7 +9,7 @@ import type { Env } from './domains/platform/context.ts';
 import { Hono } from 'hono';
 import { yoga } from './graphql.ts';
 import { getGuildAccess, negotiateLocale } from './domains/platform/graphql-base.ts';
-import { getSessionUserChecked, sessionCookieHeaders, handleDiscordLogin, handleDiscordCallback, handleLogout, getUserLocalePref } from './domains/identity/auth.ts';
+import { getSessionUserChecked, sessionCookieHeaders, handleDiscordLogin, handleDiscordCallback, handleLogout, validateLocalePref } from './domains/identity/auth.ts';
 import { runDueAccountDeletions, recordUserLastTzIfChanged } from './domains/identity/index.ts';
 import { capturedTzOrNull } from './domains/groupings/index.ts';
 import { maybeRunCreatorBackfill } from './creatorbackfill.js';
@@ -72,15 +72,15 @@ app.all('/graphql', async (c: any) => {
   // Sessions with incomplete Discord authorization are voided here
   // (user=null + cookie cleared), same path as having no cookie.
   const checked = await getSessionUserChecked(c.req.raw, c.env)
-    .catch(() => ({ user: null, clearCookie: false }));
+    .catch(() => ({ user: null, clearCookie: false, localePref: null }));
   // Locale: the frontend sends x-locale (mirroring account preference or
   // browser language); the backend negotiates it to a supported locale
   // (zh-TW/en/es/fr, else zh-CN source). A signed-in user's stored
-  // account preference (users.locale_pref) beats the header — server wins.
+  // account preference (users.locale_pref) beats the header — server
+  // wins. The preference rides the session check's parallel read wave
+  // (raw stored value; validated here exactly as getUserLocalePref did).
   const browserLocale = negotiateLocale(c.req.header('x-locale'));
-  const pref = checked.user
-    ? await getUserLocalePref(c.env, checked.user.userId).catch(() => null)
-    : null;
+  const pref = checked.user ? validateLocalePref(checked.localePref) : null;
   // Member timezone capture (migration 0040): persist the signed-in
   // member's current zone from this request's x-tz — change-only, in
   // the background, never blocking or failing the request. This is
@@ -100,7 +100,7 @@ app.all('/graphql', async (c: any) => {
   // Assembly edge: build the three-layer context once — RequestContext
   // (framework) wraps env/request/executionCtx, ViewerContext carries
   // identity only; resolvers and shells receive the Context layer.
-  const res = await yoga.fetch(c.req.raw, buildContext(
+  const gqlCtx = buildContext(
     { env: c.env, request: c.req.raw, executionCtx: c.executionCtx },
     {
       user: checked.user,
@@ -112,7 +112,14 @@ app.all('/graphql', async (c: any) => {
       // Both clients send it (mobile relay + web relay).
       tz: c.req.header('x-tz') || null,
     },
-  ));
+  );
+  // Seed the locale-preference request memo with the raw value the
+  // session check already read, so loadMyLocalePref inside GraphQL
+  // does not re-read the same users row.
+  if (checked.user) {
+    gqlCtx._memo.set('myLocalePref', Promise.resolve(checked.localePref ?? null));
+  }
+  const res = await yoga.fetch(c.req.raw, gqlCtx);
   // One-off lazy backfill (legacy cars without a creator get seat 1
   // registered): guarded inside by a production-host gate + settings
   // flag, never fires on preview/localhost; runs via waitUntil and
