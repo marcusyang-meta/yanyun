@@ -74,8 +74,7 @@ const AST_BY_NAME: Record<string, any> = {
 };
 
 function installFetchStub() {
-  (globalThis as any).fetch = async (_url: string, init: any) => {
-    const body = JSON.parse(init.body);
+  const handleOne = (body: any) => {
     const m = /(query|mutation)\s+(\w+)/.exec(body.query || '');
     const name = m?.[2] || '';
     let data: any;
@@ -97,7 +96,14 @@ function installFetchStub() {
     } else {
       data = {};
     }
-    return { json: async () => ({ data }) };
+    return { data };
+  };
+  // Same-tick queries arrive as one array POST (network-layer
+  // batching); answer per operation, in order.
+  (globalThis as any).fetch = async (_url: string, init: any) => {
+    const body = JSON.parse(init.body);
+    const result = Array.isArray(body) ? body.map(handleOne) : handleOne(body);
+    return { json: async () => result };
   };
 }
 

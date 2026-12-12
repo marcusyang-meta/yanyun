@@ -71,14 +71,20 @@ async function boot(mirror: 'glass' | 'classic' | null) {
 
 describe('theme boot: a fresh load settles on the server value', () => {
   beforeAll(() => {
-    (globalThis as any).fetch = async (_url: string, init: any) => {
-      const body = JSON.parse(init.body);
+    const handleOne = (body: any) => {
       const m = /(query|mutation)\s+(\w+)/.exec(body.query || '');
       const name = m?.[2] || '';
       const data = name === 'AppViewerQuery'
         ? synth(AppViewerQueryNode.operation.selections, 'Query')
         : {};
-      return { json: async () => ({ data }) };
+      return { data };
+    };
+    // Same-tick queries arrive as one array POST (network-layer
+    // batching); answer per operation, in order.
+    (globalThis as any).fetch = async (_url: string, init: any) => {
+      const body = JSON.parse(init.body);
+      const result = Array.isArray(body) ? body.map(handleOne) : handleOne(body);
+      return { json: async () => result };
     };
     (window.HTMLElement.prototype as any).scrollTo = () => {};
     (window.HTMLElement.prototype as any).scrollIntoView = () => {};

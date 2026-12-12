@@ -230,7 +230,9 @@ function installFetchStub() {
       fetchCalls.push({ url: u, method: init?.method, name: 'logout' });
       return { json: async () => ({}) };
     }
-    const body = JSON.parse(init.body);
+    // Same-tick queries arrive as one array POST (network-layer
+    // batching); answer per operation, in order.
+    const handleOne = (body: any) => {
     const name = /(query|mutation)\s+(\w+)/.exec(body.query || '')?.[2] || '';
     let data: any = {};
     if (name === 'useThemeSaveMutation') {
@@ -278,7 +280,11 @@ function installFetchStub() {
     } else {
       fetchCalls.push({ url: u, method: init?.method, name });
     }
-    return { json: async () => ({ data }) };
+    return { data };
+    };
+    const body = JSON.parse(init.body);
+    const result = Array.isArray(body) ? body.map(handleOne) : handleOne(body);
+    return { json: async () => result };
   };
 }
 
