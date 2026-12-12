@@ -100,6 +100,8 @@ function stmt(sql) {
       if (sql.includes('FROM dungeons WHERE name')) { const d = DUNGEONS.find((x) => x.name === q._binds[0]); return { results: d ? [d] : [] }; }
       if (sql.includes('SELECT * FROM dungeons ORDER BY')) return { results: DUNGEONS };
       if (sql.includes('FROM bosses WHERE dungeon')) return { results: BOSSES[q._binds[0]] || [] };
+      // Batched dex read (listAllBosses): every boss row with its dungeon name.
+      if (sql.includes('FROM bosses')) return { results: Object.entries(BOSSES).flatMap(([dungeon, rows]) => rows.map((r) => ({ ...r, dungeon }))) };
       if (sql.includes('FROM schools')) return { results: SCHOOLS };
       if (sql.includes('FROM events WHERE id')) return { results: Number(q._binds[0]) === 42 ? [EVENT] : [] };
       if (sql.includes('FROM events WHERE tenant')) return { results: [EVENT] };
