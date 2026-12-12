@@ -232,24 +232,39 @@ export class HomeRecruitSectionShell extends ShellBase {
   _assembled(){
     return this.memo('assembled', async () => {
       const db = this.db;
-      const results = await listTenantsDirectory(db).catch(() => []);
-      const bindRows = await listSettingsByKey(db, 'discord_guild_id').catch(() => []);
+      // Directory and the two settings scans are independent: one wave.
+      const [results, bindRows, devRows] = await Promise.all([
+        listTenantsDirectory(db).catch(() => []),
+        listSettingsByKey(db, 'discord_guild_id').catch(() => []),
+        listSettingsByKey(db, 'dev_only').catch(() => []),
+      ]);
       // Settings rows key by guild ID since 0036; the directory rows
       // are tenant rows, so membership is tested by ID, not slug.
       const bindSet = new Set((bindRows || []).filter((r: any) => r.value).map((r: any) => Number(r.tenant)));
-      const devRows = await listSettingsByKey(db, 'dev_only').catch(() => []);
       const devSet = new Set((devRows || []).filter((r: any) => String(r.value) === '1').map((r: any) => Number(r.tenant)));
       const devVisible = isDevRequest(this.ctx.request);
-      const guilds: any[] = [];
-      const newcomer: any[] = [];
-      for (const t of results || []) {
-        if (!bindSet.has(Number(t.id))) continue;
-        if (devSet.has(Number(t.id)) && !devVisible) continue;
+      const candidates = (results || []).filter((t) =>
+        bindSet.has(Number(t.id)) && !(devSet.has(Number(t.id)) && !devVisible));
+      // Per-guild membership verdicts (and pairing checks for
+      // non-members) overlap in one wave instead of serial awaits;
+      // assembly order follows the directory order as before.
+      const user = this.ctx.user;
+      const assembled = await Promise.all(candidates.map(async (t) => {
         let isMember = false;
-        if (this.ctx.user) {
-          const a = await getGuildAccess(db, this.ctx.user, t.slug, this.ctx.request).catch(() => null);
+        if (user) {
+          const a = await getGuildAccess(db, user, t.slug, this.ctx.request).catch(() => null);
           isMember = !!(a && a.exists && a.isMember);
         }
+        let paired = false;
+        if (user && !isMember) {
+          const rows = await listPairingsForUser(db, t.id, user.userId).catch(() => []);
+          paired = (rows || []).length > 0;
+        }
+        return { t, isMember, paired };
+      }));
+      const guilds: HomeRecruitGuildShell[] = [];
+      const newcomer: HomeRecruitNewcomerShell[] = [];
+      for (const { t, isMember, paired } of assembled) {
         // The directory lists open guilds only; the newcomer
         // assembly below runs for every bound guild regardless —
         // the switch gates discovery and applying, never a member's
@@ -257,14 +272,9 @@ export class HomeRecruitSectionShell extends ShellBase {
         if (Number(t.recruit_open || 0) === 1) {
           guilds.push(new HomeRecruitGuildShell(this.ctx, { tenant: t, isMember }));
         }
-        if (this.ctx.user) {
+        if (user) {
           // A newcomer entry exists for members, and for anyone the
           // guild has paired (F17 serves the paired, member or not).
-          let paired = false;
-          if (!isMember) {
-            const rows = await listPairingsForUser(db, t.id, this.ctx.user.userId).catch(() => []);
-            paired = (rows || []).length > 0;
-          }
           if (isMember || paired) {
             newcomer.push(new HomeRecruitNewcomerShell(this.ctx, {
               slug: t.slug, guildName: t.guild_name, isMember,

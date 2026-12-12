@@ -296,7 +296,7 @@ export async function combatReportSurfaceForGrouping(
 ): Promise<ShellBase | null> {
   const db = ctx.env.DB;
   const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const state = await tierSurfaceState(db, tenantRow ? tenantRow.slug : '', 2);
+  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 2);
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingCombatReportLockedShell(ctx, {});
   const rows = await listEncountersByGrouping(db, ev.id);

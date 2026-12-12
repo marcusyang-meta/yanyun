@@ -46,7 +46,7 @@ import {
   enAffixSys, enMartialArtName, enClassLabel, enGearSetName,
 } from '../dex/index.ts';
 import {
-  ShellBase, defineTextGens, loadMyLocalePref, errText, assertTenant,
+  ShellBase, defineTextGens, loadMyLocalePref, errText, assertTenant, ctxMemoOf,
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
   serverCanManage, getGuildAccess, getGuildAdminAccess, publishGroupingEvent, requireWrite,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
@@ -200,7 +200,9 @@ export class GuildShell extends ShellBase {
   genHomeTabAlliesLabel(){
     return this.memo('homeTabAlliesLabel', async () => {
       const { tierSurfaceState } = await import('../platform/billing-service.ts');
-      const state = await tierSurfaceState(this.db, this.genSlug(), 3);
+      // The shell already holds the tenant row: address by guild ID
+      // and skip tierSurfaceState's slug resolution read.
+      const state = await tierSurfaceState(this.db, this.guildId || this.genSlug(), 3);
       return state === 'absent' ? null : this.t('guildHome_tabAllies');
     });
   }
@@ -310,29 +312,36 @@ export class HubPageShell extends ShellBase {
   async genGuilds(){
     return this.memo('guilds', async () => {
       const db = this.db;
-      const results = await listTenantsDirectory(db);
+      // Directory, binding/dev settings, and the version string are
+      // independent reads: one parallel wave instead of four serial.
+      const [results, bindRows, devRows, gameVersion] = await Promise.all([
+        listTenantsDirectory(db),
+        listSettingsByKey(db, 'discord_guild_id').catch(() => []),
+        listSettingsByKey(db, 'dev_only').catch(() => []),
+        this.ctxMemo('gameVersion', () => getGameVersion(db)),
+      ]);
       // Bound guilds are visible only to members of their Discord server: anonymous users and non-members are filtered out at this layer.
       // Unbound guilds are visible to signed-in viewers only (access ruling, 2026-10-28: non-shared links require login).
-      const bindRows = await listSettingsByKey(db, 'discord_guild_id').catch(() => []);
       const bindMap: Record<string, any> = {};
       for (const r of bindRows || []) if (r.value) bindMap[r.tenant] = String(r.value);
       // dev_only guilds: do not appear in navigation from non-dev surfaces.
-      const devRows = await listSettingsByKey(db, 'dev_only').catch(() => []);
       const devSet = new Set((devRows || []).filter((r: any) => String(r.value) === '1').map((r: any) => r.tenant));
       const devVisible = isDevRequest(this.ctx.request);
-      const gameVersion = await this.ctxMemo('gameVersion', () => getGameVersion(db));
-      const guilds: any[] = [];
-      for (const t of results || []) {
-        if (devSet.has(t.id) && !devVisible) continue;
+      const visible = (results || []).filter((t) => {
+        if (devSet.has(t.id) && !devVisible) return false;
         const dgid = bindMap[t.slug];
-        if (dgid && !(this.ctx.user && (this.ctx.user.guilds || []).includes(dgid))) continue;
-        if (!dgid && !this.ctx.user) continue;
-        const mc = await countDistinctNicknamesByTenant(db, t.id).catch(() => 0);
-        guilds.push(new GuildCardShell(this.ctx, {
-          slug: t.slug, name: t.guild_name, slogan: t.slogan || '', gameVersion, memberCount: mc,
-        }));
-      }
-      return guilds;
+        if (dgid && !(this.ctx.user && (this.ctx.user.guilds || []).includes(dgid))) return false;
+        if (!dgid && !this.ctx.user) return false;
+        return true;
+      });
+      // Member counts overlap in one wave instead of a serial
+      // per-guild await; card order follows the directory order.
+      const counts = await Promise.all(
+        visible.map((t) => countDistinctNicknamesByTenant(db, t.id).catch(() => 0)),
+      );
+      return visible.map((t, i) => new GuildCardShell(this.ctx, {
+        slug: t.slug, name: t.guild_name, slogan: t.slogan || '', gameVersion, memberCount: counts[i],
+      }));
     });
   }
 }
@@ -362,11 +371,16 @@ export const guildsResolvers = {
     // Legal pages (terms/privacy): public pages, reachable anonymously (login-page footer entry).
     guildPage: async (_: any, { slug }: any, ctx: Context) => {
       const db = ctx.env.DB;
-      const a = await getGuildAccess(db, ctx.user, slug, ctx.request);
+      // The version string is independent of the access verdict and
+      // shared with GuildShell.genGameVersion through the request
+      // memo, so it reads in the same wave and only once per request.
+      const [a, gameVersion] = await Promise.all([
+        getGuildAccess(db, ctx.user, slug, ctx.request),
+        ctxMemoOf(ctx, 'gameVersion', () => getGameVersion(db)),
+      ]);
       if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
       if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
       touchGuildRoster(ctx, a);
-      const gameVersion = await getGameVersion(db);
       return new GuildPageShell(ctx, {
         slug: a.tenant.slug, name: a.tenant.guild_name, gameVersion, currentVersion: gameVersion, tabs: GUILD_TABS,
       });

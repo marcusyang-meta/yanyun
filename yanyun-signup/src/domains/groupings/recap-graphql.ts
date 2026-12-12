@@ -128,10 +128,10 @@ export async function recapSurfaceForGrouping(
   providerOverride?: RecapProvider | null,
 ): Promise<ShellBase | null> {
   const db = ctx.env.DB;
-  // tierSurfaceState addresses guilds by slug; the event row keys
-  // by guild ID, so resolve the tenant row for its slug first.
+  // Resolve the tenant row first: a missing guild must compose
+  // 'absent' (the '' slug form), never a Locked surface.
   const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const state = await tierSurfaceState(db, tenantRow ? tenantRow.slug : '', 3);
+  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 3);
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingRecapLockedShell(ctx, {});
   const provider = providerOverride === undefined ? recapProviderFromEnv(ctx.env) : providerOverride;

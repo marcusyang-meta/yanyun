@@ -133,7 +133,10 @@ export class GroupingShell extends ShellBase {
   genCreatorDiscordId(){
     return this.memo('creatorDiscordId', async () => {
       if (!this.ev.creator_user_id) return null;
-      return getDiscordIdByUserId(this.db, this.ev.creator_user_id).catch(() => null);
+      // Request-scoped dedupe: a list of cars by the same leader
+      // resolves the creator's Discord ID once, not once per card.
+      return this.ctxMemo(`creatorDiscordId:${this.ev.creator_user_id}`, () =>
+        getDiscordIdByUserId(this.db, this.ev.creator_user_id).catch(() => null));
     });
   }
   // F7: this car's own signup-form field definitions (creator data,
@@ -180,8 +183,13 @@ export class GroupingShell extends ShellBase {
   genDungeon(){
     return this.memo('dungeon', async () => {
       if (!this.ev.dungeon) return null;
-      const d = await getDungeonByName(this.db, this.ev.dungeon);
-      return d ? new DungeonShell(this.ctx, d) : null;
+      // Request-scoped dedupe by dungeon name: cards for the same
+      // dungeon share one row read (and one shell, so the batched
+      // bosses memo is shared too).
+      return this.ctxMemo(`dungeonShell:${this.ev.dungeon}`, async () => {
+        const d = await getDungeonByName(this.db, this.ev.dungeon);
+        return d ? new DungeonShell(this.ctx, d) : null;
+      });
     });
   }
 }
@@ -269,8 +277,10 @@ export class GroupingTemplateShell extends ShellBase {
   genStartMinute(){ return (this.row.start_minutes || 0) % 60; }
   genCreatorDiscordId(){
     return this.memo('creatorDiscordId', async () => {
-      if (!this.row.creator_user_id) return null;
-      return getDiscordIdByUserId(this.db, this.row.creator_user_id).catch(() => null);
+      const creatorId = this.row.creator_user_id;
+      if (!creatorId) return null;
+      return this.ctxMemo(`creatorDiscordId:${creatorId}`, () =>
+        getDiscordIdByUserId(this.db, creatorId).catch(() => null));
     });
   }
   // F7: the template's signup-form fields; a car created from this
@@ -289,9 +299,7 @@ export class GroupingTemplateShell extends ShellBase {
   // falling back to the global name snapshot).
   genCreatorName(){
     return this.memo('creatorName', async () => {
-      const cid = this.row.creator_user_id
-        ? await getDiscordIdByUserId(this.db, this.row.creator_user_id).catch(() => null)
-        : null;
+      const cid = await this.genCreatorDiscordId();
       if (!cid) return null;
       const m = await getGuildMember(this.db, this.row.tenant, cid).catch(() => null);
       const nick = m ? String(m.nick || '').trim() : '';
@@ -407,14 +415,24 @@ export class GroupingListPageShell extends ShellBase {
     const v = clampBlocksVersion(blocksVersion);
     const wo = Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
     return this.memo(`blocks:${v}:${wo}`, async () => {
+      // The grouping list depends only on slug/tab, so it loads in
+      // the same wave as the access verdict; the tenant row rides
+      // the verdict when the guild exists (re-read only on the
+      // not-exists path, where the banner composition still wants
+      // it), and the viewer nick overlaps the list load.
+      const shellsP = this.genGroupings();
+      shellsP.catch(() => { /* surfaced at the await below */ });
       const access = await getGuildAccess(this.db, this.ctx.user, this.data.slug, this.ctx.request);
-      const tRow = await getTenantRow(this.db, access.slug).catch(() => null);
-      let viewerNick = null;
-      if (this.ctx.user && access.bound && access.discordGuildId) {
-        viewerNick = await getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null);
-      }
+      const [tRow, viewerNick, shells] = await Promise.all([
+        access.tenant
+          ? Promise.resolve(access.tenant)
+          : getTenantRow(this.db, access.slug).catch(() => null),
+        (this.ctx.user && access.bound && access.discordGuildId)
+          ? getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null)
+          : Promise.resolve(null),
+        shellsP,
+      ]);
       const [ws, we] = weekWindowUtc(wo);
-      const shells = await this.genGroupings();
       const blocks = [];
       if (tRow && tRow.announcement) blocks.push(new BannerBlockShell(this.ctx, { text: tRow.announcement }));
       const inWeek = shells.filter((g: any) => {
@@ -433,6 +451,12 @@ export class GroupingListPageShell extends ShellBase {
         // groupings by start time. Timeless groupings never enter the
         // mobile week (ts != null), so there is no undated group.
         const items = inWeek.map((g: any) => ({ g, ts: startsAtEpoch(g.ev) })).filter((x): x is { g: any; ts: number } & Record<string, any> => x.ts != null);
+        // Occupied counts overlap in one wave instead of a serial
+        // seat read per card; block order is unchanged.
+        const occupiedByShell = new Map<GroupingShell, number>();
+        await Promise.all(inWeek.map(async (g) => {
+          occupiedByShell.set(g, await g.genOccupiedCount());
+        }));
         for (const group of groupByLocalDay(items, this.ctx.tz)) {
           const p = group.parts;
           blocks.push(new SectionHeaderBlockShell(this.ctx, {
@@ -445,17 +469,23 @@ export class GroupingListPageShell extends ShellBase {
               slug: access.slug, groupingId: g.genId(), name: tRow ? tRow.guild_name : access.slug,
               nick: viewerNick || '',
             });
-            blocks.push(new GroupingCardBlockShell(this.ctx, { g, occupied: await g.genOccupiedCount(), action: nav }));
+            blocks.push(new GroupingCardBlockShell(this.ctx, { g, occupied: occupiedByShell.get(g) ?? 0, action: nav }));
           }
         }
       }
       return substituteForVersion(blocks, v, () => new FallbackBlockShell(this.ctx));
     });
   }
+  // Slug -> guild ID, resolved once per request and shared by the
+  // list and template loaders (both address the same guild).
+  resolveGuildId(){
+    return this.ctxMemo(`guildIdBySlug:${s(this.data.slug, 40)}`, () =>
+      getGuildIdBySlug(this.db, s(this.data.slug, 40)));
+  }
   async genGroupings(){
     return this.memo('groupings', async () => {
       // completed, like draft, appears in no list: a completed grouping opens only via a direct detail link. closed stays listed (it merely closed signups) — a separate state from completed.
-      const gid = await getGuildIdBySlug(this.db, s(this.data.slug, 40));
+      const gid = await this.resolveGuildId();
       // The ALL tab is a view over every type, not a type of its own: it
       // reads the unfiltered tenant list. TAB_TO_TYPE deliberately has
       // no ALL entry, so create paths (which resolve a real type through
@@ -471,7 +501,7 @@ export class GroupingListPageShell extends ShellBase {
   // the page's own gate (the list-page query already enforced canView).
   async genGroupingTemplates(){
     return this.memo('groupingTemplates', async () => {
-      const gid = await getGuildIdBySlug(this.db, s(this.data.slug, 40));
+      const gid = await this.resolveGuildId();
       const rows = gid == null ? [] : await listGroupingTemplates(this.db, gid);
       return rows.map((r: GroupingTemplateRow) => new GroupingTemplateShell(this.ctx, r));
     });
@@ -641,11 +671,13 @@ export class GroupingDetailPageShell extends ShellBase {
   async genNudgeCopy(){
     const verdict = await this.genManageVerdict();
     if (!verdict.canManage) return null;
-    const seats = await listSignupsByEvent(this.db, Number(this.data.id)).catch(() => []);
+    const [seats, roster] = await Promise.all([
+      listSignupsByEvent(this.db, Number(this.data.id)).catch(() => []),
+      listGuildMembers(this.db, Number(this.data.tenant)).catch(() => []),
+    ]);
     const signedIds = new Set(
       (seats || []).map((s2: any) => String(s2.discord_id || '')).filter(Boolean),
     );
-    const roster = await listGuildMembers(this.db, Number(this.data.tenant)).catch(() => []);
     const candidates: { discordId: string; displayName: string }[] = [];
     for (const m of roster || []) {
       const discordId = String((m as any).discord_id || '');
@@ -1112,7 +1144,9 @@ export const groupingsResolvers = {
       const evSlug = evTenant ? evTenant.slug : '';
       if (slug != null && s(slug, 40) !== evSlug) throw new Error(errText(ctx, 'groupingNotFound'));
       // Bound guild: non-members are treated as nonexistent — no grouping content leaks.
-      const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request);
+      // The tenant row is already resolved; pass it through so the
+      // verdict does not re-read it by slug.
+      const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request, evTenant);
       if (!a.canView) throw new Error(errText(ctx, 'groupingNotFound'));
       touchGuildRoster(ctx, a);
       return new GroupingDetailPageShell(ctx, ev);
