@@ -39,8 +39,11 @@ function graphqlData(query: string) {
 it('opens every appraisal slot above the page and retains edited affixes when closed', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-    const { query } = JSON.parse(String(init.body));
-    return { json: async () => ({ data: graphqlData(query) }) };
+    // Same-tick queries arrive as one array POST (network-layer
+    // batching); answer per operation, in order.
+    const body = JSON.parse(String(init.body));
+    const one = (entry: { query: string }) => ({ data: graphqlData(entry.query) });
+    return { json: async () => (Array.isArray(body) ? body.map(one) : one(body)) };
   });
 
   const page = document.createElement('main');

@@ -1,6 +1,7 @@
-import { Environment, Network, RecordSource, Store, fetchQuery } from 'relay-runtime';
+import { Environment, Network, RecordSource, Store, fetchQuery, type GraphQLResponse } from 'relay-runtime';
 import { effectiveLocaleTag, onLocaleChanged, clientTimeZone } from './locale';
 import { jsOperationLoader } from './JSResource';
+import { createBatchedFetchGraphQL, type GraphQLBatchItem } from './graphqlBatch';
 
 /* ---------- Registry of executed queries (for locale-change refetch) ----------
  * The environment is a module singleton and the store is never cleared: if a
@@ -126,7 +127,13 @@ export async function refetchAppViewerQueries(): Promise<void> {
   await Promise.all(jobs);
 }
 
-async function fetchGraphQL(operation: any, variables: any) {
+/* One HTTP request carrying 1..N operations. A single item goes as a
+ * single-object POST (byte-identical to the pre-batching wire format);
+ * 2+ go as an array POST and the array response maps back by index.
+ * A non-array response to an array request (whole-request failure,
+ * e.g. a 5xx error object) rejects every queued operation with the
+ * server's message, same as a solo failure would. */
+async function sendGraphQLBatch(items: GraphQLBatchItem[]): Promise<GraphQLResponse[]> {
   // Always same-origin /graphql, on every host. One Worker serves both this
   // app (its public/ assets) and the API: production (yanyun.app) and the
   // workers.dev preview are the same deployment unit at different versions —
@@ -153,15 +160,18 @@ async function fetchGraphQL(operation: any, variables: any) {
       // home timezone of any grouping this client creates or re-times.
       ...(tz ? { 'x-tz': tz } : {}),
     },
-    body: JSON.stringify({
-      query: operation.text,
-      variables,
-    }),
+    body: JSON.stringify(items.length === 1 ? items[0] : items),
   });
-  const json = await res.json();
-  if (json.errors) throw new Error(json.errors[0].message);
-  return json;
+  const json: unknown = await res.json();
+  if (items.length === 1) return [json as GraphQLResponse];
+  if (Array.isArray(json)) return json as GraphQLResponse[];
+  const errors = (json as { errors?: Array<{ message?: string }> } | null)?.errors;
+  throw new Error(errors?.[0]?.message ?? 'GraphQL batch request failed');
 }
+
+/* Queries issued in the same tick coalesce into one array POST (see
+ * graphqlBatch.ts); mutations go solo immediately. */
+const fetchGraphQL = createBatchedFetchGraphQL(sendGraphQLBatch);
 
 /**
  * Record identity is namespaced by type: `${__typename}:${id}`.
