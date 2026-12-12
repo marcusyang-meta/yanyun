@@ -430,6 +430,30 @@ describe('shareaccess: unbound guild login gate (follow-up ruling)', () => {
     check('登录 hub 目录含未绑定百业', (hub.data?.hubPage?.guilds || []).some((x: any) => x.slug === SLUG_FREE), JSON.stringify(hub.data || {}).slice(0, 200));
   });
 
+  /* Hub listing rule (2026-10-24): a Discord-bound guild appears in
+     the hub directory only for members of its bound server. The
+     settings scan keys bindings by guild ID since 0036, so the
+     directory filter must test by ID — a slug lookup silently
+     treats every bound guild as unbound and leaks it to any
+     signed-in viewer. */
+  it('hub directory: bound guilds are member-only, unbound are signed-in public', async () => {
+    const HUB_Q = `query { hubPage { guilds { slug } } }`;
+    const slugsOf = (r: any) => (r.data?.hubPage?.guilds || []).map((x: any) => x.slug);
+    const anon = await gql(HUB_Q, {});
+    check('匿名 hub 无 errors', !anon.errors, JSON.stringify(anon.errors || '').slice(0, 200));
+    check('匿名 hub 不含已绑定百业', !slugsOf(anon).includes(SLUG) && !slugsOf(anon).includes(SLUG_B), JSON.stringify(slugsOf(anon)));
+    check('匿名 hub 不含未绑定百业', !slugsOf(anon).includes(SLUG_FREE), JSON.stringify(slugsOf(anon)));
+    const nm = await gql(HUB_Q, {}, NONMEMBER);
+    check('非成员 hub 无 errors', !nm.errors, JSON.stringify(nm.errors || '').slice(0, 200));
+    check('非成员 hub 不含已绑定百业', !slugsOf(nm).includes(SLUG) && !slugsOf(nm).includes(SLUG_B), JSON.stringify(slugsOf(nm)));
+    check('非成员 hub 含未绑定百业', slugsOf(nm).includes(SLUG_FREE), JSON.stringify(slugsOf(nm)));
+    const m = await gql(HUB_Q, {}, MEMBER);
+    check('成员 hub 无 errors', !m.errors, JSON.stringify(m.errors || '').slice(0, 200));
+    check('成员 hub 含自家已绑定百业', slugsOf(m).includes(SLUG), JSON.stringify(slugsOf(m)));
+    check('成员 hub 不含他家已绑定百业', !slugsOf(m).includes(SLUG_B), JSON.stringify(slugsOf(m)));
+    check('成员 hub 含未绑定百业', slugsOf(m).includes(SLUG_FREE), JSON.stringify(slugsOf(m)));
+  });
+
   it('anonymous via the shared link still reads the public face (the one exception)', async () => {
     const codeFree = (await mintShortLink(db, GID.freetest, 601)).code;
     const g = await gql(`query($code: String!) { sharedGrouping(code: $code) {

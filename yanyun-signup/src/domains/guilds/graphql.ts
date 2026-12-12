@@ -322,6 +322,8 @@ export class HubPageShell extends ShellBase {
       ]);
       // Bound guilds are visible only to members of their Discord server: anonymous users and non-members are filtered out at this layer.
       // Unbound guilds are visible to signed-in viewers only (access ruling, 2026-10-28: non-shared links require login).
+      // Settings rows key by guild ID since 0036; the directory rows
+      // are tenant rows, so the binding is looked up by ID, not slug.
       const bindMap: Record<string, any> = {};
       for (const r of bindRows || []) if (r.value) bindMap[r.tenant] = String(r.value);
       // dev_only guilds: do not appear in navigation from non-dev surfaces.
@@ -329,7 +331,7 @@ export class HubPageShell extends ShellBase {
       const devVisible = isDevRequest(this.ctx.request);
       const visible = (results || []).filter((t) => {
         if (devSet.has(t.id) && !devVisible) return false;
-        const dgid = bindMap[t.slug];
+        const dgid = bindMap[t.id];
         if (dgid && !(this.ctx.user && (this.ctx.user.guilds || []).includes(dgid))) return false;
         if (!dgid && !this.ctx.user) return false;
         return true;
