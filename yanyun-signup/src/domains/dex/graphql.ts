@@ -18,12 +18,12 @@ import { listGuildMembers, getGuildMember } from '../identity/index.ts';
  './bosses.ts';
  './dungeons.ts';
 import {
-  getBossById, listBossesByDungeon,
+  getBossById, listAllBosses, type BossRow,
   listSchoolsFull, listSchoolsNameSlug, getSchoolNameBySlug, listSchoolBis,
   getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues,
 } from './index.ts';
 import {
-  getDungeonByName, getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion,
+  getDungeonByName, getDungeonNameSizeById, listDungeonsDex,
 } from './index.ts';
 import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
@@ -57,7 +57,7 @@ import {
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
   serverCanManage, getGuildAccess, publishGroupingEvent, requireWrite,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
-  TAB_TO_TYPE, TYPE_TO_ENUM, GUILD_TABS, getGameVersion, getCurrentVersionCode,
+  TAB_TO_TYPE, TYPE_TO_ENUM, GUILD_TABS, getGameVersion,
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail,
 } from '../platform/graphql-base.ts';
@@ -86,8 +86,24 @@ export class DungeonShell extends ShellBase {
   genLevel(){ return (this.row.level === null || this.row.level === undefined) ? null : Number(this.row.level); }
   genBosses(){
     return this.memo('bosses', async () => {
-      const results = await listBossesByDungeon(this.db, this.row.name);
-      return (results || []).map((b: any) => new BossShell(this.ctx, { id: b.id, name: b.name, dungeonShell: this }));
+      // One batched read for the whole request (ctx memo): every
+      // dungeon's bosses in a single query, grouped in memory in
+      // the same sort_order/id order the per-dungeon read returned.
+      // Full rows ride into BossShell, so mechanics/talents/shouts
+      // resolve from the row instead of a per-boss fetch. The batch
+      // loads only when some dungeon's bosses field is selected.
+      const byDungeon = await this.ctxMemo('bossesByDungeon', async () => {
+        const rows = await listAllBosses(this.db);
+        const grouped = new Map<string, BossRow[]>();
+        for (const b of rows || []) {
+          const list = grouped.get(b.dungeon);
+          if (list) list.push(b);
+          else grouped.set(b.dungeon, [b]);
+        }
+        return grouped;
+      });
+      return (byDungeon.get(this.row.name) || []).map((b) =>
+        new BossShell(this.ctx, { id: b.id, name: b.name, row: b, dungeonShell: this }));
     });
   }
 }
@@ -335,6 +351,20 @@ export class DexCategoryShell extends ShellBase {
   genDungeons(){ return this.data.dungeons; }
 }
 
+/* Current version code derived from dungeon rows: the version of the
+ * newest dungeon carrying a real version — the in-memory twin of
+ * getLatestDungeonVersion's GROUP BY version ORDER BY MAX(id) DESC
+ * (the version whose newest dungeon is newest overall). */
+export function deriveVersionCode(rows: Array<{ id: number; version?: string | null }>): string | null {
+  let best: { id: number; version: string } | null = null;
+  for (const r of rows || []) {
+    const v = r.version;
+    if (!v || v === 'legacy') continue;
+    if (!best || Number(r.id) > best.id) best = { id: Number(r.id), version: v };
+  }
+  return best ? best.version : null;
+}
+
 export class DexPageShell extends ShellBase {
   /* Canonical sect options for pickers whose chosen value is stored
    * (grouping signup / creation, admin guides): slug + canonical name,
@@ -349,8 +379,19 @@ export class DexPageShell extends ShellBase {
   genAll(){
     return this.memo('all', async () => {
       const db = this.db;
-      const versionCode = await this.ctxMemo('versionCode', () => getCurrentVersionCode(db));
-      const results = await listDungeonsDex(db);
+      // The configured version code and the dungeon list are
+      // independent reads: one parallel wave. When no code is
+      // configured, it derives from the rows just loaded (the same
+      // rule getLatestDungeonVersion applies in SQL) instead of a
+      // second serial query. Precedence matches getCurrentVersionCode
+      // exactly: settings.game_version_code > derived > 'intl-v2.3'.
+      const [configured, results] = await Promise.all([
+        getSettingValue(db, 0, 'game_version_code'),
+        listDungeonsDex(db),
+      ]);
+      const versionCode = configured || deriveVersionCode(results) || 'intl-v2.3';
+      // Share the resolved code with every other shell in this request.
+      this.ctxMemo('versionCode', () => Promise.resolve(versionCode));
       const current: any[] = [], past: any[] = [];
       const all: any[] = [];
       for (const d of results || []) {
