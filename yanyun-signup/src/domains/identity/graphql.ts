@@ -265,9 +265,14 @@ export class ViewerShell extends ShellBase {
     if (!this.ctx.user) return [];
     return this.memo('guilds', async () => {
       const results = await listTenantSlugs(this.db);
+      // Per-guild access verdicts are independent: overlap them in
+      // one wave instead of a serial await per tenant. Order and
+      // filtering are unchanged.
+      const verdicts = await Promise.all(
+        (results || []).map((t) => getGuildAccess(this.db, this.ctx.user, t.slug, this.ctx.request)),
+      );
       const out = [];
-      for (const t of results || []) {
-        const a = await getGuildAccess(this.db, this.ctx.user, t.slug, this.ctx.request);
+      for (const a of verdicts) {
         // Usable guilds = bound Discord server and I am a member (filtered server-side)
         if (a.bound && a.isMember) out.push(guildResult(this.ctx, a));
       }

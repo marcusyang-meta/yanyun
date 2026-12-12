@@ -115,3 +115,146 @@ describe('dex page batching', () => {
     check('dex light: zero bosses statements', bossReads === 0, `got ${bossReads}`);
   });
 });
+
+/* ---------------- session entry: one parallel wave, same verdicts ---------------- */
+import { getSessionUserChecked, signJwt, validateLocalePref } from '../src/domains/identity/auth.ts';
+
+describe('getSessionUserChecked', () => {
+  const SECRET = 'perf-test-secret';
+  const USER_ID = 2029600001;
+  function sessionEnv(grant: any, localePref: any) {
+    const db = {
+      prepare(sql: string) {
+        const clean = sql.replace(/"/g, '');
+        const q = {
+          _binds: [] as unknown[],
+          bind(...a: unknown[]) { this._binds = a; return this; },
+          async raw() { const res = await this.all(); return (res.results || []).map((r: any) => Object.values(r)); },
+          async first() { const res = await this.all(); return (res.results || [])[0] || null; },
+          async all() {
+            if (/FROM user_oauth/.test(clean)) return { results: grant ? [grant] : [] };
+            if (/locale_pref/.test(clean)) return { results: [{ locale_pref: localePref }] };
+            if (/FROM users/.test(clean)) return { results: [{ discord_id: '371484811430461442' }] };
+            return { results: [] };
+          },
+          async run() { return { meta: { changes: 0 } }; },
+        };
+        return q;
+      },
+    };
+    return { DB: db, SESSION_SECRET: SECRET };
+  }
+  async function requestWithSession() {
+    const jwt = await signJwt(SECRET, { sub: USER_ID, name: 'tester', guilds: ['G1'] });
+    return new Request('http://local/graphql', { headers: { cookie: `yy_session=${jwt}` } });
+  }
+
+  it('complete grant: user composed, raw locale pref rides along', async () => {
+    const env = sessionEnv({ refresh_token: 'r', scope: 'identify guilds guilds.members.read', refresh_state: 'ok' }, 'en');
+    const checked = await getSessionUserChecked(await requestWithSession(), env);
+    check('session: user present', !!checked.user && checked.user.userId === USER_ID);
+    check('session: discord id resolved', checked.user.discordId === '371484811430461442');
+    check('session: cookie kept', checked.clearCookie === false);
+    check('session: raw locale pref returned', checked.localePref === 'en');
+    check('session: validated pref usable', validateLocalePref(checked.localePref) === 'en');
+  });
+
+  it('incomplete grant: session voided, no locale pref leaks', async () => {
+    const env = sessionEnv({ refresh_token: 'r', scope: 'identify guilds', refresh_state: 'ok' }, 'en');
+    const checked = await getSessionUserChecked(await requestWithSession(), env);
+    check('session voided: user null', checked.user === null);
+    check('session voided: cookie cleared', checked.clearCookie === true);
+    check('session voided: locale pref null', checked.localePref === null);
+  });
+
+  it('dirty stored locale stays raw; validation rejects it', async () => {
+    const env = sessionEnv({ refresh_token: 'r', scope: 'guilds.members.read', refresh_state: 'ok' }, 'xx-dirty');
+    const checked = await getSessionUserChecked(await requestWithSession(), env);
+    check('dirty locale: raw preserved for memo consumers', checked.localePref === 'xx-dirty');
+    check('dirty locale: validation nulls it', validateLocalePref(checked.localePref) === null);
+  });
+
+  it('no cookie: signed out, nothing read', async () => {
+    const env = sessionEnv(null, null);
+    const checked = await getSessionUserChecked(new Request('http://local/graphql'), env);
+    check('anon: user null, cookie kept, pref null',
+      checked.user === null && checked.clearCookie === false && checked.localePref === null);
+  });
+});
+
+/* ---------------- viewer guilds + hub: overlapped verdicts/counts ---------------- */
+describe('viewer guilds and hub batching', () => {
+  const TENANTS = [
+    { id: 1030100001, slug: 'alpha', guild_name: '甲百业', slogan: '', announcement: '', recruit_open: 1 },
+    { id: 1030100002, slug: 'beta', guild_name: '乙百业', slogan: '', announcement: '', recruit_open: 1 },
+    { id: 1030100003, slug: 'gamma', guild_name: '丙百业', slogan: '', announcement: '', recruit_open: 1 },
+  ];
+  const SETTINGS = new Map<string, string>([
+    ['1030100001|discord_guild_id', 'G1'],
+    ['1030100002|discord_guild_id', 'G2'],
+    // gamma unbound
+  ]);
+  let hubStatements: string[] = [];
+  function stmt2(sql: string) {
+    const clean = sql.replace(/"/g, '').replace(/settings\./g, '');
+    hubStatements.push(clean);
+    const q = {
+      _binds: [] as unknown[],
+      bind(...a: unknown[]) { this._binds = a; return this; },
+      async raw() { const res = await this.all(); return (res.results || []).map((r: any) => Object.values(r)); },
+      async first() { const res = await this.all(); return (res.results || [])[0] || null; },
+      async all() {
+        const b = this._binds;
+        if (/FROM settings/.test(clean)) {
+          if (/key = \?/.test(clean) && !/tenant = \?/.test(clean)) {
+            // listSettingsByKey scan
+            const rows = [...SETTINGS.entries()]
+              .filter(([k]) => k.endsWith('|' + b[0]))
+              .map(([k, value]) => ({ tenant: Number(k.split('|')[0]), value }));
+            return { results: rows };
+          }
+          const v = SETTINGS.get(`${b[0]}|${b[1]}`);
+          return { results: v === undefined ? [] : [{ value: v }] };
+        }
+        if (/FROM tenants WHERE slug/.test(clean)) {
+          const t = TENANTS.find((x) => x.slug === b[0]);
+          return { results: t ? [t] : [] };
+        }
+        if (/FROM tenants/.test(clean)) return { results: TENANTS };
+        if (/COUNT\(DISTINCT/.test(clean)) return { results: [{ c: 7 }] };
+        return { results: [] };
+      },
+      async run() { return { meta: { changes: 0 } }; },
+    };
+    return q;
+  }
+  const env2 = { DB: { prepare: (sql: string) => stmt2(sql) } };
+  const member = { userId: 2029600001, discordId: 'U1', name: 'tester', guilds: ['G1'] };
+  async function gql2(query: string, user: any) {
+    hubStatements = [];
+    const ctx = {
+      env: env2, request: new Request('http://local/graphql'), user,
+      locale: 'zh-CN', browserLocale: 'zh-CN', tz: 'Asia/Shanghai', executionCtx: undefined,
+    };
+    const res = await (yoga as any).fetch(new Request('http://local/graphql', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }),
+    }), ctx);
+    return res.json();
+  }
+
+  it('viewer.guilds: only bound+member guilds, directory order', async () => {
+    const r = await gql2(`{ viewer { guilds { slug name } } }`, member);
+    check('viewer guilds: no errors', !r.errors, JSON.stringify(r.errors || '').slice(0, 200));
+    const slugs = r.data.viewer.guilds.map((g: any) => g.slug);
+    check('viewer guilds: alpha only (beta non-member, gamma unbound)',
+      JSON.stringify(slugs) === JSON.stringify(['alpha']), JSON.stringify(slugs));
+  });
+
+  it('hubPage.guilds: cards with member counts, order preserved', async () => {
+    const r = await gql2(`{ hubPage { guilds { slug memberCount } } }`, member);
+    check('hub: no errors', !r.errors, JSON.stringify(r.errors || '').slice(0, 200));
+    const cards = r.data.hubPage.guilds;
+    check('hub: cards composed for signed-in viewer', cards.length >= 1, JSON.stringify(cards));
+    check('hub: counts composed', cards.every((c: any) => c.memberCount === 7), JSON.stringify(cards));
+  });
+});
