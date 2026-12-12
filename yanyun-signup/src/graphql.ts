@@ -64,6 +64,20 @@ const errorLogPlugin = {
   },
 };
 
+/* Batched operations per HTTP request (GraphQL-over-HTTP batching RFC).
+ * The web client coalesces same-tick queries into one array POST, so the
+ * session/locale entry work and the request context (incl. the memo map)
+ * are resolved once for the whole page-load burst instead of once per
+ * query. Yoga executes batched operations in parallel, each through the
+ * full plugin pipeline (introspection block, error masking, error sink)
+ * with per-operation error isolation; per-mutation rate limiting lives
+ * inside the resolvers and still counts every mutation in a batch.
+ * The cap bounds parallel fan-out from a single HTTP request: page loads
+ * issue a handful of queries, so 10 (Yoga's own default) leaves headroom
+ * without letting one request stampede D1. The web client's batcher
+ * chunks at the same limit (yanyun-web/src/lib/graphqlBatch.ts). */
+export const GRAPHQL_BATCH_LIMIT = 10;
+
 export const yoga = createYoga({
   schema,
   graphqlEndpoint: '/graphql',
@@ -73,4 +87,5 @@ export const yoga = createYoga({
   plugins: [noIntrospectionPlugin, errorLogPlugin],
   // GraphiQL disabled (not needed in production).
   graphiql: false,
+  batching: { limit: GRAPHQL_BATCH_LIMIT },
 });
