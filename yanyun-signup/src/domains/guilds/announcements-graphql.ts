@@ -26,7 +26,7 @@
  * announcement id from another guild reads as not found. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
-import { loadersOf } from '../platform/loaders.ts';
+import { loadersOf, pairKey } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, getGuildAdminAccess,
   getOfficerVerdict, hasCapability, PayloadBase,
@@ -42,7 +42,7 @@ import { listGuildMembers, listUserIdsByDiscordIds } from '../identity/index.ts'
 import { getGuildIdBySlug } from './tenants.ts';
 import {
   insertAnnouncement, listAnnouncements, getAnnouncement, deleteAnnouncement,
-  markAnnouncementRead, listReadAnnouncementIds, listAnnouncementReads,
+  markAnnouncementRead, listReadAnnouncementIds,
   ANNOUNCEMENT_MAX_TITLE, ANNOUNCEMENT_MAX_BODY, ANNOUNCEMENT_LIST_LIMIT,
 } from './announcements.ts';
 import type { AnnouncementRow } from './announcements.ts';
@@ -183,8 +183,8 @@ export class GuildAnnouncementShell extends ShellBase {
     return this.memo('receiptData', async () => {
       if (!this.data.admin) return null;
       const [reads, roster] = await Promise.all([
-        listAnnouncementReads(this.db, this.row.tenant, this.row.id).catch(() => []),
-        listGuildMembers(this.db, this.row.tenant).catch(() => []),
+        loadersOf(this.ctx).announcementReads.load(pairKey(this.row.tenant, this.row.id)).catch(() => []),
+        loadersOf(this.ctx).rosterByTenant.load(this.row.tenant).catch(() => []),
       ]);
       const readAtByUserId = new Map<number, number>();
       for (const r of reads || []) readAtByUserId.set(r.user_id, Number(r.read_at) || 0);
@@ -436,6 +436,9 @@ export const guildAnnouncementMutations = {
     if (ctx.user) {
       await markAnnouncementRead(db, { tenant: access.tenant.id, announcementId: id, userId: ctx.user.userId, readAt: nowSec }).catch(() => {});
     }
+    // The payload shell is the admin variant: its receipt fields
+    // must re-read through the loader, author receipt included.
+    loadersOf(ctx).announcementReads.clear(pairKey(access.tenant.id, id));
     const row = await getAnnouncement(db, access.tenant.id, id);
     await recordGuildAudit(db, {
       tenant: access.tenant.id,
@@ -476,6 +479,7 @@ export const guildAnnouncementMutations = {
       tenant: access.tenant.id, announcementId: row.id,
       userId: ctx.user.userId, readAt: Math.floor(Date.now() / 1000),
     });
+    loadersOf(ctx).announcementReads.clear(pairKey(access.tenant.id, row.id));
     return annOk(ctx, new GuildAnnouncementShell(ctx, { row, admin: false, viewerHasRead: true }));
   },
 
@@ -492,6 +496,7 @@ export const guildAnnouncementMutations = {
     const row = await getAnnouncement(db, access.tenant.id, id);
     if (!row) return annFail(ctx, 'announcementNotFound');
     await deleteAnnouncement(db, access.tenant.id, id);
+    loadersOf(ctx).announcementReads.clear(pairKey(access.tenant.id, id));
     await deleteAnnouncementTranslations(db, access.tenant.id, id).catch(() => {});
     await recordGuildAudit(db, {
       tenant: access.tenant.id,
@@ -522,6 +527,9 @@ export const guildAnnouncementMutations = {
     const translator = createTranslator(ctx.env);
     if (!translator) return annFail(ctx, 'translationNotConfigured');
     await generateAnnouncementTranslations(db, translator, row, Math.floor(Date.now() / 1000));
+    // The payload shell is the admin variant; keep its receipt
+    // fields on a fresh loader read after the write round-trip.
+    loadersOf(ctx).announcementReads.clear(pairKey(access.tenant.id, row.id));
     const translations = await listAnnouncementTranslations(db, access.tenant.id, [row.id]).catch(() => new Map());
     return annOk(ctx, new GuildAnnouncementShell(ctx, {
       row, admin: true, viewerHasRead: true,

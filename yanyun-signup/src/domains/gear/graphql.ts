@@ -1,5 +1,6 @@
 /* gear domain GraphQL: gear-planner/tiaolv shells and all gear mutations/calculations. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf, pairKey } from '../platform/loaders.ts';
 import {
   clampBlocksVersion, substituteForVersion, weekWindowUtc, startsAtEpoch,
   fmtStartsAt, groupByLocalDay, TYPE_SHORT_KEY, HEALER_SECT,
@@ -30,7 +31,7 @@ import {
 import {
   listGearItems, insertGearItem, insertGearItems, updateGearItemRow, deleteGearItemRow,
   listGearBuilds, insertGearBuild, deleteGearBuildRow, countGearItemRows,
-  getBuildShareLink, buildShareUrl, resolveSharedBuild,
+  buildShareUrl, resolveSharedBuild,
   shareGearBuild as shareGearBuildSvc, revokeBuildShare,
 } from './index.ts';
 import {
@@ -856,6 +857,9 @@ export const gearResolvers = {
         xinfa: state.xinfa, extras: { res: state.extras.res ?? 1.85, acc: state.extras.acc || 0, crit: state.extras.crit || 0, int: state.extras.int || 0 },
         bowKind: state.extras.bowKind, gradDingyinOn: state.gradDingyinOn, snapshot,
       });
+      // The payload's shareUrl resolves through the loader; a fresh
+      // build must not inherit a link cached under its (owner, id).
+      if (saved.id) loadersOf(ctx).buildShareLink.clear(pairKey(did, saved.id));
       return { ok: true, build: saved, error: null, errorCode: null };
     },
 
@@ -866,6 +870,7 @@ export const gearResolvers = {
       // A deleted build leaves no live alias behind (resolve would 404
       // anyway; dropping the row now frees the build_id unique slot).
       await revokeBuildShare(ctx.env.DB, ctx.user.userId, Number(id)).catch(() => false);
+      loadersOf(ctx).buildShareLink.clear(pairKey(ctx.user.userId, Number(id)));
       return { ok: true, error: null, errorCode: null };
     },
 
@@ -877,6 +882,9 @@ export const gearResolvers = {
       }
       const link = await shareGearBuildSvc(ctx.env.DB, ctx.user.userId, Number(id));
       if (!link) return { ok: false, shareUrl: null, error: errText(ctx, 'gearNotFound'), errorCode: 'gearNotFound' };
+      // Same-request build lists must see the minted link, not a
+      // shareUrl null cached before this write.
+      loadersOf(ctx).buildShareLink.clear(pairKey(ctx.user.userId, Number(id)));
       return { ok: true, shareUrl: buildShareUrl(link.code), error: null, errorCode: null };
     },
 
@@ -887,6 +895,7 @@ export const gearResolvers = {
       }
       const done = await revokeBuildShare(ctx.env.DB, ctx.user.userId, Number(id));
       if (!done) return { ok: false, error: errText(ctx, 'gearNotFound'), errorCode: 'gearNotFound' };
+      loadersOf(ctx).buildShareLink.clear(pairKey(ctx.user.userId, Number(id)));
       return { ok: true, error: null, errorCode: null };
     },
 
@@ -1176,7 +1185,7 @@ export const gearResolvers = {
     shareUrl: async (p: any, _a: any, ctx: Context) => {
       const did = ctx.user ? ctx.user.userId : null;
       if (!did || !p.id) return null;
-      const link = await getBuildShareLink(ctx.env.DB, did, p.id).catch(() => null);
+      const link = await loadersOf(ctx).buildShareLink.load(pairKey(did, p.id)).catch(() => null);
       return link ? buildShareUrl(link.code) : null;
     },
     id: (p: any) => p.id, name: (p: any) => p.name, targetIdx: (p: any) => p.targetIdx, xinfa: (p: any) => p.xinfa, gradDingyinOn: (p: any) => p.gradDingyinOn

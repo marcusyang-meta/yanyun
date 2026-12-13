@@ -227,10 +227,10 @@ export async function stampSignupDiscordId(
   return metaOf(r);
 }
 
-export async function getSignupTenant(d1: D1Database, signupId: number, tenant: number): Promise<{ id: number } | null> {
+export async function getSignupTenant(d1: D1Database, signupId: number, tenant: number): Promise<{ id: number; event_id: number } | null> {
   const db = createDb(d1);
-  const row = await db.get<{ id: number }>(
-    sql`SELECT s.id FROM ${signups} s JOIN ${events} e ON s.event_id = e.id WHERE s.id = ${signupId} AND e.tenant = ${tenant}`,
+  const row = await db.get<{ id: number; event_id: number }>(
+    sql`SELECT s.id, s.event_id FROM ${signups} s JOIN ${events} e ON s.event_id = e.id WHERE s.id = ${signupId} AND e.tenant = ${tenant}`,
   );
   return row ?? null;
 }

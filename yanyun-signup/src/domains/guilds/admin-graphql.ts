@@ -21,7 +21,7 @@
  *   the public sect pages read. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
-import { loadersOf, invalidateTenant, invalidateSetting } from '../platform/loaders.ts';
+import { loadersOf, invalidateTenant, invalidateSetting, pairKey } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAdminAccess, getOfficerVerdict,
   OFFICER_CAPABILITIES, hasCapability,
@@ -963,7 +963,7 @@ export class GuildAdminShell extends ShellBase {
   genLotteryRoster(){
     return this.memo('lotteryRoster', async () => {
       if (!this.hasCap('tools')) return [];
-      const rows = await listGuildMembers(this.db, this.guildId);
+      const rows = await loadersOf(this.ctx).rosterByTenant.load(this.guildId);
       return rows.map((r) => new GuildAdminLotteryMemberShell(this.ctx, r));
     });
   }
@@ -994,7 +994,7 @@ export class GuildAdminShell extends ShellBase {
   genRecruitRoster(){
     return this.memo('recruitRoster', async () => {
       if (!this.hasCap('recruit')) return [];
-      const rows = await listGuildMembers(this.db, this.guildId);
+      const rows = await loadersOf(this.ctx).rosterByTenant.load(this.guildId);
       const guildId = this.guildId || null;
       const mentors = new Set(guildId == null ? [] : await listMentorIds(this.db, guildId));
       const memberUserIds = await listUserIdsByDiscordIds(
@@ -1019,7 +1019,7 @@ export class GuildAdminShell extends ShellBase {
     return this.memo('newcomerProgress', async () => {
       if (!this.hasCap('recruit')) return [];
       const guildId = await getGuildIdBySlug(this.db, this.genSlug());
-      const rows = guildId == null ? [] : await listGuildMembers(this.db, guildId);
+      const rows = guildId == null ? [] : await loadersOf(this.ctx).rosterByTenant.load(guildId);
       const memberUserIds = await listUserIdsByDiscordIds(
         this.db, (rows || []).map((r) => String(r.discord_id))).catch(() => new Map());
       const out = [];
@@ -1594,6 +1594,10 @@ export const guildAdminMutations = {
       created_tz: capturedTzOrNull(ctx.tz),
     };
     const r = await insertEvent(db, ev);
+    // Fresh ID: drop any same-request probe cached as missing.
+    loadersOf(ctx).eventById.clear(r.last_row_id);
+    loadersOf(ctx).seatsByEvent.clear(r.last_row_id);
+    loadersOf(ctx).customFields.clear(pairKey('event', r.last_row_id));
     const notice = notifyDiscord(ctx.env, g.access.slug, {
       title, type, description: ev.description, starts_at_utc: utc || null, max_slots: maxSlots,
     }).catch(() => {});
@@ -1626,6 +1630,7 @@ export const guildAdminMutations = {
     if (input.dungeon != null) fields.dungeon = s(input.dungeon, 50);
     if (!Object.keys(fields).length) return aFail(ctx, 'noFieldsToUpdate');
     await updateEventFields(db, owned.id, g.access.tenant.id, fields);
+    loadersOf(ctx).eventById.clear(owned.id);
     publishGroupingEvent(ctx, g.access.slug, owned.id, 'updated');
     await recordGuildAudit(db, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'event.update',
@@ -1641,6 +1646,9 @@ export const guildAdminMutations = {
     const owned = await getEventRowByTenant(db, parseInt(eventId, 10), g.access.tenant.id);
     if (!owned) return aFail(ctx, 'groupingNotFound');
     await deleteEventCascade(db, owned.id, g.access.tenant.id);
+    loadersOf(ctx).eventById.clear(owned.id);
+    loadersOf(ctx).seatsByEvent.clear(owned.id);
+    loadersOf(ctx).customFields.clear(pairKey('event', owned.id));
     publishGroupingEvent(ctx, g.access.slug, owned.id, 'deleted');
     await recordGuildAudit(db, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'event.delete',
@@ -1656,6 +1664,7 @@ export const guildAdminMutations = {
     const owned = await getSignupTenant(db, parseInt(signupId, 10), g.access.tenant.id);
     if (!owned) return aFail(ctx, 'signupNotFound');
     await deleteSignupById(db, owned.id);
+    loadersOf(ctx).seatsByEvent.clear(owned.event_id);
     await recordGuildAudit(db, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'signup.remove',
       targetType: 'signup', targetId: owned.id,
@@ -1832,6 +1841,10 @@ export const guildAdminMutations = {
         : null;
       if (applicantDiscordId) {
         await upsertGuildMember(db, g.access.tenant.id, applicantDiscordId, nick || '', app.applicant_name || '');
+        // Roster enrollment: same-request roster/member reads must
+        // see the new row, not a pre-approval cache entry.
+        loadersOf(ctx).rosterByTenant.clear(g.access.tenant.id);
+        loadersOf(ctx).guildMember.clear(pairKey(g.access.tenant.id, applicantDiscordId));
       }
     }
     await recordGuildAudit(db, {
@@ -1852,6 +1865,10 @@ export const guildAdminMutations = {
       const member = await getGuildMember(db, g.access.tenant.id, target).catch(() => null);
       if (!member) return aFail(ctx, 'mentorNotInGuild');
       const mentorUserId = await ensureUserIdByDiscordId(db, target);
+      // ensure may have minted the users row; drop any cached
+      // null for it so same-request verdicts read the real row.
+      loadersOf(ctx).discordIdByUserId.clear(mentorUserId);
+      loadersOf(ctx).userGuildsJson.clear(mentorUserId);
       await insertMentor(db, g.access.tenant.id, mentorUserId, Math.floor(Date.now() / 1000));
     } else {
       const mentorUserId = await getUserIdByDiscordId(db, target).catch(() => null);
@@ -1879,11 +1896,15 @@ export const guildAdminMutations = {
     const mentorRow = await getGuildMember(db, g.access.tenant.id, mentorId).catch(() => null);
     if (!mentorRow) return aFail(ctx, 'mentorNotInGuild');
     const mentorUserId = await ensureUserIdByDiscordId(db, mentorId);
+    loadersOf(ctx).discordIdByUserId.clear(mentorUserId);
+    loadersOf(ctx).userGuildsJson.clear(mentorUserId);
     const designated = await listMentorIds(db, g.access.tenant.id);
     if (!designated.includes(mentorUserId)) return aFail(ctx, 'mentorNotDesignated');
     const menteeRow = await getGuildMember(db, g.access.tenant.id, menteeId).catch(() => null);
     if (!menteeRow) return aFail(ctx, 'menteeNotInGuild');
     const menteeUserId = await ensureUserIdByDiscordId(db, menteeId);
+    loadersOf(ctx).discordIdByUserId.clear(menteeUserId);
+    loadersOf(ctx).userGuildsJson.clear(menteeUserId);
     const active = await getActivePairingForMentee(db, g.access.tenant.id, menteeUserId).catch(() => null);
     if (active) return aFail(ctx, 'menteeAlreadyPaired');
     const nameOf = (r: { nick: string; global_name: string }) =>

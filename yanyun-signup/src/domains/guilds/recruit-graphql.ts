@@ -41,7 +41,7 @@ import {
   listPairingsForUser, computeNewcomerChecklist,
 } from './recruit.ts';
 import type { GuildApplicationRow, MentorPairingRow } from './recruit.ts';
-import { getUsernameRow, getDiscordIdByUserId } from '../identity/index.ts';
+import { getUsernameRow } from '../identity/index.ts';
 
 /* Applicant name snapshot: the stored global name (users.username,
  * written at login), falling back to the session name. A bound-server
@@ -68,7 +68,7 @@ export class RecruitApplicationShell extends ShellBase {
   genApplicantDiscordId(){
     return this.memo('applicantDiscordId', async () => {
       if (!this.data.user_id) return '';
-      return (await getDiscordIdByUserId(this.db, this.data.user_id).catch(() => null)) || '';
+      return (await loadersOf(this.ctx).discordIdByUserId.load(this.data.user_id).catch(() => null)) || '';
     });
   }
   genApplicantName(){ return this.data.applicant_name || ''; }
@@ -90,14 +90,14 @@ export class MentorPairingShell extends ShellBase {
   genMentorDiscordId(){
     return this.memo('mentorDiscordId', async () => {
       if (!this.data.mentor_user_id) return '';
-      return (await getDiscordIdByUserId(this.db, this.data.mentor_user_id).catch(() => null)) || '';
+      return (await loadersOf(this.ctx).discordIdByUserId.load(this.data.mentor_user_id).catch(() => null)) || '';
     });
   }
   genMentorName(){ return this.data.mentor_name || ''; }
   genMenteeDiscordId(){
     return this.memo('menteeDiscordId', async () => {
       if (!this.data.mentee_user_id) return '';
-      return (await getDiscordIdByUserId(this.db, this.data.mentee_user_id).catch(() => null)) || '';
+      return (await loadersOf(this.ctx).discordIdByUserId.load(this.data.mentee_user_id).catch(() => null)) || '';
     });
   }
   genMenteeName(){ return this.data.mentee_name || ''; }

@@ -45,7 +45,6 @@ import {
 } from './seasongoals.ts';
 import type { SeasonGoalRow } from './seasongoals.ts';
 import { exportGuildData } from './guild-export.ts';
-import { getTenantRow, getTenantRowById } from './tenants.ts';
 
 const STATUS_TO_STORED: Record<string, string> = { ACTIVE: 'active', DONE: 'done', DROPPED: 'dropped' };
 const STATUS_LABEL_KEY: Record<string, string> = { active: 'statusActive', done: 'statusDone', dropped: 'statusDropped' };
@@ -80,7 +79,7 @@ export class MemberSeasonGoalShell extends ShellBase {
   genDungeon(){
     return this.memo('dungeon', async (): Promise<DungeonRow | null> => {
       if (this.row.dungeon_id == null) return null;
-      return getDungeonById(this.db, this.row.dungeon_id).catch(() => null);
+      return loadersOf(this.ctx).dungeonById.load(this.row.dungeon_id).catch(() => null);
     });
   }
   async genDungeonName(){
@@ -95,7 +94,7 @@ export class MemberSeasonGoalShell extends ShellBase {
   genUpdatedAtText(){ return fmtStartsAt(this.row.updated_at, this.locale, this.ctx.tz); }
   genGuildName(){
     return this.memo('guildName', async () => {
-      const t = await getTenantRowById(this.db, this.row.tenant).catch(() => null);
+      const t = await loadersOf(this.ctx).tenantById.load(this.row.tenant).catch(() => null);
       return t ? t.guild_name : '';
     });
   }
@@ -251,13 +250,14 @@ export class MySeasonGoalPageShell extends ShellBase {
     return this.memo('guildOptions', async () => {
       if (!this.ctx.user) return [];
       const roster = await listGuildMembersByUser(this.db, this.ctx.user.discordId).catch(() => []);
-      const out: SeasonGoalGuildOptionShell[] = [];
-      for (const m of roster || []) {
-        const t = await getTenantRowById(this.db, m.tenant).catch(() => null);
-        out.push(new SeasonGoalGuildOptionShell(this.ctx, {
+      // The viewer's own roster rows only; tenant rows resolve in
+      // one loader batch.
+      const out: SeasonGoalGuildOptionShell[] = await Promise.all((roster || []).map(async (m) => {
+        const t = await loadersOf(this.ctx).tenantById.load(m.tenant).catch(() => null);
+        return new SeasonGoalGuildOptionShell(this.ctx, {
           slug: t ? t.slug : '', name: t ? t.guild_name : '',
-        }));
-      }
+        });
+      }));
       out.sort((a, b) => String(a.data.name).localeCompare(String(b.data.name), 'zh-Hans-CN'));
       return out;
     });

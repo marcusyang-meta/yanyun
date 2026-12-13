@@ -660,6 +660,10 @@ const platformAdminMutations = {
     if (args.videoTitle !== undefined && args.videoTitle !== null) patch.video_title = String(args.videoTitle || '').slice(0, 80);
     if (!Object.keys(patch).length) return { ok: false, error: errText(ctx, 'noFieldsToUpdate'), errorCode: 'noFieldsToUpdate' };
     await updateDungeonFields(ctx.env.DB, id, patch);
+    // Dungeon rows are loader-cached per request; this rare admin
+    // write drops both dungeon caches wholesale.
+    loadersOf(ctx).dungeonByName.clearAll();
+    loadersOf(ctx).dungeonById.clearAll();
     await audit(ctx, 'dungeon.update', '', { id, fields: Object.keys(patch) });
     return { ok: true };
   },

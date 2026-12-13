@@ -19,7 +19,7 @@
  * form as a prefill; no poll ever creates a grouping by itself. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
-import { loadersOf } from '../platform/loaders.ts';
+import { loadersOf, pairKey } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, errText, getGuildAccess, getGuildAdminAccess,
   requireWrite, getGroupingManageVerdict, groupingManageGate,
@@ -36,7 +36,7 @@ import {
   validatePollCandidates, hasEventsByTenantCreator,
   type TimePollRow,
 } from './index.ts';
-import { getGuildMember, getDiscordIdByUserId, listDiscordIdsByUserIds } from '../identity/index.ts';
+import { getGuildMember, listDiscordIdsByUserIds } from '../identity/index.ts';
 import { composeBestSlotsAdvice, schedulingAdviceResolvers } from './scheduling-graphql.ts';
 import { getGuildIdBySlug, getTenantRow, getTenantRowById } from '../guilds/index.ts';
 
@@ -61,16 +61,17 @@ export class TimePollShell extends ShellBase {
   genCreatorDiscordId(){
     return this.memo('creatorDiscordId', async () => {
       if (!this.row.created_by_user_id) return '';
-      const d = await getDiscordIdByUserId(this.db, this.row.created_by_user_id).catch(() => null);
+      const d = await loadersOf(this.ctx).discordIdByUserId.load(this.row.created_by_user_id).catch(() => null);
       return d || '';
     });
   }
   genCreatorName(){
     return this.memo('creatorName', async () => {
       if (!this.row.created_by_user_id) return null;
-      const discordId = await getDiscordIdByUserId(this.db, this.row.created_by_user_id).catch(() => null);
+      const loaders = loadersOf(this.ctx);
+      const discordId = await loaders.discordIdByUserId.load(this.row.created_by_user_id).catch(() => null);
       if (!discordId) return null;
-      const m = await getGuildMember(this.db, this.row.tenant, discordId).catch(() => null);
+      const m = await loaders.guildMember.load(pairKey(this.row.tenant, discordId)).catch(() => null);
       const name = m ? (String(m.nick || '').trim() || String(m.global_name || '').trim()) : '';
       return name || null;
     });
