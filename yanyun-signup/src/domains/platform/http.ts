@@ -51,10 +51,14 @@ export function isDevRequestC(c: any) {
     return DEV_HOSTS.has(new URL(h).hostname);
   } catch { return false; }
 }
-export async function getDevOnlySlugs(db: D1Database) {
+/* Guild IDs (not slugs) flagged dev_only. Settings rows key by
+ * guild ID since migration 0036, so callers must test directory
+ * rows by id, never by slug — the slug lookup always misses and
+ * dev_only guilds leak into production enumerations. */
+export async function getDevOnlyGuildIds(db: D1Database): Promise<Set<number>> {
   try {
     const rows = await listSettingsByKey(db, 'dev_only');
-    return new Set(rows.filter((r) => String(r.value) === '1').map((r) => r.tenant));
+    return new Set(rows.filter((r) => String(r.value) === '1').map((r) => Number(r.tenant)));
   } catch { return new Set(); }
 }
 export async function isDevOnlyTenant(db: D1Database, slug: string) {
