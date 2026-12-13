@@ -200,3 +200,21 @@ export async function deleteOfficerPost(
   );
   return metaOf(r).changes >= 1;
 }
+
+/* Batch read for the per-request officer-grant loader: grants for a
+ * set of (tenant, userId) pairs in one statement. IN/IN may return
+ * cross pairs; the loader exact-maps by pair. */
+export async function listOfficerGrantsByPairs(
+  d1: D1Database,
+  pairs: { tenant: number; userId: number }[],
+): Promise<OfficerGrantRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join([...new Set(pairs.map((p) => p.tenant))].map((t) => sql`${t}`), sql`, `);
+  const userList = sql.join([...new Set(pairs.map((p) => p.userId))].map((u) => sql`${u}`), sql`, `);
+  const rows = await db.all<OfficerGrantRow>(
+    sql`SELECT ${GRANT_COLS} FROM ${guildOfficerGrants}
+        WHERE ${guildOfficerGrants.tenant} IN (${tenantList}) AND ${guildOfficerGrants.userId} IN (${userList})`,
+  );
+  return rows || [];
+}

@@ -161,3 +161,27 @@ export async function listAnnouncementReads(
   );
   return rows || [];
 }
+
+export interface AnnouncementReadPairRow extends AnnouncementReadRow {
+  tenant: number;
+  announcement_id: number;
+}
+
+/* Batch read for the per-request announcement-reads loader: receipts
+ * for a set of (tenant, announcementId) pairs, read_at order within
+ * each announcement (the loader groups by exact pair). */
+export async function listAnnouncementReadsByPairs(
+  d1: D1Database,
+  pairs: { tenant: number; announcementId: number }[],
+): Promise<AnnouncementReadPairRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join([...new Set(pairs.map((p) => p.tenant))].map((t) => sql`${t}`), sql`, `);
+  const idList = sql.join([...new Set(pairs.map((p) => p.announcementId))].map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<AnnouncementReadPairRow>(
+    sql`SELECT ${guildAnnouncementReads.tenant}, ${guildAnnouncementReads.announcementId}, ${guildAnnouncementReads.userId}, ${guildAnnouncementReads.readAt} FROM ${guildAnnouncementReads}
+        WHERE ${guildAnnouncementReads.tenant} IN (${tenantList}) AND ${guildAnnouncementReads.announcementId} IN (${idList})
+        ORDER BY ${guildAnnouncementReads.readAt} ASC`,
+  );
+  return rows || [];
+}

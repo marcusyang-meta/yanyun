@@ -39,6 +39,7 @@
 import { Hono } from 'hono';
 import { yoga } from '../../graphql.ts';
 import { buildContext, type ViewerRef } from './context.ts';
+import { loadersOf } from './loaders.ts';
 import { negotiateLocale, rateLimitGql, TAB_TO_TYPE } from './graphql-base.ts';
 import { weekWindowUtc, TYPE_SHORT_KEY } from './blocks.ts';
 import { translate } from './i18n.ts';
@@ -367,6 +368,7 @@ async function runPinned(env: any, session: McpSession, query: string, variables
     { env, request: req, executionCtx: undefined },
     { user: session.user, locale: session.locale, browserLocale: session.locale, tz: session.tz },
   );
+  loadersOf(ctx);
   const res = await yoga.fetch(req, ctx);
   return res.json() as Promise<any>;
 }

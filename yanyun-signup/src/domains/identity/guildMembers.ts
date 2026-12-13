@@ -84,3 +84,34 @@ export async function deleteGuildMembersByUser(d1: D1Database, discordId: string
   const r = await db.run(sql`DELETE FROM ${guildMembers} WHERE ${col('discord_id')} = ${discordId}`);
   return metaOf(r).changes;
 }
+
+export interface GuildMemberTenantRow extends GuildMemberRow { tenant: number }
+
+/* Batch reads for the per-request roster/member loaders. Rows carry
+ * tenant so the loader can group/exact-map; single-tenant consumers
+ * keep using listGuildMembers/getGuildMember shapes. */
+export async function listGuildMembersByTenants(
+  d1: D1Database, tenants: number[],
+): Promise<GuildMemberTenantRow[]> {
+  if (!tenants.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(tenants.map((t) => sql`${t}`), sql`, `);
+  const rows = await db.all<GuildMemberTenantRow>(
+    sql`SELECT ${col('tenant')}, ${col('discord_id')}, ${col('nick')}, ${col('global_name')} FROM ${guildMembers} WHERE ${col('tenant')} IN (${idList})`,
+  );
+  return rows || [];
+}
+
+export async function listGuildMembersByPairs(
+  d1: D1Database,
+  pairs: { tenant: number; discordId: string }[],
+): Promise<GuildMemberTenantRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join([...new Set(pairs.map((p) => p.tenant))].map((t) => sql`${t}`), sql`, `);
+  const discordList = sql.join([...new Set(pairs.map((p) => p.discordId))].map((d) => sql`${d}`), sql`, `);
+  const rows = await db.all<GuildMemberTenantRow>(
+    sql`SELECT ${col('tenant')}, ${col('discord_id')}, ${col('nick')}, ${col('global_name')} FROM ${guildMembers} WHERE ${col('tenant')} IN (${tenantList}) AND ${col('discord_id')} IN (${discordList})`,
+  );
+  return rows || [];
+}

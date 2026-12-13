@@ -17,6 +17,12 @@
  *   RequestContext (the TS-ent viewer.context anti-pattern is a leak
  *   channel).
  *
+ * The per-request loader registry (platform/loaders.ts) hangs off
+ * Context as a plain field, materialized by the assembly edge right
+ * after construction: batched GraphQL operations run on an
+ * Object.create child of this Context, so they inherit the one
+ * registry (viewer isolation = one registry per HTTP request).
+ *
  * System paths with no viewer (GuildHub alarm, reminder dispatch) use
  * the distinct OmniscientViewer type — never a plain ViewerContext in
  * disguise.
@@ -27,6 +33,8 @@
  * internal surface keys on; discordId is the Discord identity,
  * materialized at the session boundary for Discord-facing uses
  * (mentions, membership checks) only. */
+import type { Loaders } from './loaders.ts';
+
 export interface ViewerRef {
   userId: number;
   discordId: string;
@@ -145,8 +153,11 @@ export class Context {
   locale: string;
   browserLocale: string;
   tz: string | null;
-  /** Request-scoped loader/cache registry (shared across shells). */
+  /** Request-scoped memo registry (shared across shells). */
   _memo: Map<string, unknown>;
+  /** Per-request entity loaders; null until the assembly edge
+   * materializes them via loadersOf (platform/loaders.ts). */
+  loaders: Loaders | null;
 
   constructor(req: RequestContext, init: { user: ViewerRef | null; locale: string; browserLocale: string; tz: string | null }) {
     this.req = req;
@@ -155,6 +166,7 @@ export class Context {
     this.browserLocale = init.browserLocale;
     this.tz = init.tz;
     this._memo = new Map();
+    this.loaders = null;
   }
 
   get env(): Env { return this.req.env; }
