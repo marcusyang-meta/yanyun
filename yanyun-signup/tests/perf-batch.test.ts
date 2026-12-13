@@ -294,4 +294,24 @@ describe('viewer guilds and hub batching', () => {
     check('hub: cards composed for signed-in viewer', cards.length >= 1, JSON.stringify(cards));
     check('hub: counts composed', cards.every((c: any) => c.memberCount === 7), JSON.stringify(cards));
   });
+
+  /* Loader budget: verdict reads for every guild in the directory
+   * collapse into one tenants IN read and one settings IN read,
+   * however many guilds there are. Before loaders this surface
+   * read tenant + two settings per guild (3 guilds = 9 reads). */
+  it('viewer.guilds: verdict reads batch across guilds', async () => {
+    await gql2(`{ viewer { guilds { slug name } } }`, member);
+    const tenantReads = hubStatements.filter((x) => /FROM tenants/.test(x));
+    const settingReads = hubStatements.filter((x) => /FROM settings/.test(x));
+    check('viewer guilds: tenants read in <=2 statements (directory + one IN batch)',
+      tenantReads.length <= 2, hubStatements.join(' | '));
+    check('viewer guilds: exactly one batched settings statement for all guilds',
+      settingReads.length === 1 && /tenant IN/.test(settingReads[0]), hubStatements.join(' | '));
+  });
+
+  it('hubPage: member verdict settings batch; counts stay per-card probes', async () => {
+    await gql2(`{ hubPage { guilds { slug memberCount } } }`, member);
+    const batched = hubStatements.filter((x) => /FROM settings[\s\S]*tenant IN/.test(x));
+    check('hub: exactly one batched settings statement', batched.length === 1, hubStatements.join(' | '));
+  });
 });
