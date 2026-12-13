@@ -17,6 +17,17 @@ import { yoga } from '../src/graphql.ts';
 import { typeDefs } from '../src/graphql-schema.ts';
 import { buildReminderMessage } from '../src/domains/groupings/reminder.ts';
 import { TAB_TO_TYPE } from '../src/domains/platform/graphql-base.ts';
+import { weekWindowUtc } from '../src/domains/platform/blocks.ts';
+
+/* Seed cars one hour out, clamped inside the current data week: in
+ * the last hour before the Monday 05:00 Beijing boundary, now+3600
+ * lands in next week and weekOffset:0 blocks come back empty
+ * (weekly fixture time-bomb, Sundays 20:00-21:00 UTC). */
+function startsAtInCurrentWeek(): string {
+  const now = Math.floor(Date.now() / 1000);
+  const t = Math.min(now + 3600, weekWindowUtc()[1] - 1);
+  return String(t > now ? t : now + 3600);
+}
 
 function check(name: string, ok: boolean, extra = '') {
   expect(ok, extra ? `${name} — ${extra}` : name).toBe(true);
@@ -287,7 +298,7 @@ check('schema: TAB_TO_TYPE 无 ALL (建车路径解析不到)', !('ALL' in TAB_T
   });
 
   it('(b) seed: one open car per type, then two leave the list states', async () => {
-const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
+const startsAt = startsAtInCurrentWeek();
 const createMut = `mutation($input: CreateGroupingInput!) {
   createGrouping(input: $input) { ok error grouping { id title type } }
 }`;
