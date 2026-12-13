@@ -565,3 +565,35 @@ describe('joinGrouping weekly duplicate confirmation', () => {
     eq('unknownSql empty', unknownSql.size, 0);
   });
 });
+
+/* Loader write-after-read invalidation: mutation fields in one
+ * operation execute serially against one per-request loader
+ * registry. The first payload primes the seats cache; the leave
+ * and the second join must each clear it, or their payload grids
+ * would serve the stale cached seat list. */
+describe('loader invalidation within one request', () => {
+  it('proxy join -> leave -> proxy join: every payload seat grid is fresh', async () => {
+    const a = seedCar('失效验证车', W0 + 26 * 3600);
+    const seedId = seedSeat(a, 'U2', '队员2');
+    const r = await gql(`mutation($join3: JoinGroupingInput!, $leave: LeaveGroupingInput!, $join4: JoinGroupingInput!) {
+      a: joinGrouping(input: $join3) { ok errorCode seats { nickname occupied } }
+      b: leaveGrouping(input: $leave) { ok errorCode seats { nickname occupied } }
+      c: joinGrouping(input: $join4) { ok errorCode seats { nickname occupied } }
+    }`, {
+      user: leader,
+      variables: {
+        join3: { groupingId: String(a), nickname: '队员3', weapon: '破竹·樽', seatIndex: 1, forDiscordId: 'U3' },
+        leave: { groupingId: String(a), uid: 'seed-uid-' + seedId },
+        join4: { groupingId: String(a), nickname: '队员4', weapon: '破竹·樽', seatIndex: 2, forDiscordId: 'U4' },
+      },
+    });
+    const occupied = (p: any) => JSON.stringify((p?.seats || []).filter((s: any) => s.occupied).map((s: any) => s.nickname));
+    eq('proxy join ok', r.data?.a?.ok, true);
+    eq('join payload grid', occupied(r.data?.a), JSON.stringify(['队员2', '队员3']));
+    eq('leave ok', r.data?.b?.ok, true);
+    eq('leave payload grid drops the seat (no stale cache)', occupied(r.data?.b), JSON.stringify(['队员3']));
+    eq('second proxy join ok', r.data?.c?.ok, true);
+    eq('second join payload grid', occupied(r.data?.c), JSON.stringify(['队员3', '队员4']));
+    eq('unknownSql still empty', unknownSql.size, 0);
+  });
+});
