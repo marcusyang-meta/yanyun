@@ -21,6 +21,7 @@
  *   the public sect pages read. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf, invalidateTenant, invalidateSetting } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAdminAccess, getOfficerVerdict,
   OFFICER_CAPABILITIES, hasCapability,
@@ -89,14 +90,14 @@ import type { GuildStatsWeek, GuildStatsBoardEntry } from './stats.ts';
 export async function guildAdminResult(ctx: Context, slug: string) {
   // The VC rides along so the verdict can apply the omniscient
   // doctrine (see getGuildAdminAccess).
-  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   // P16: the officer verdict rides on the shell — a granted officer
   // resolves the GuildAdmin type too (their gated sub-surfaces
   // compose empty / locked per capability inside the shell), while
   // a member with no grant keeps resolving GuildAdminLocked exactly
   // as before.
   const verdict = access.exists
-    ? await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx))
+    ? await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx))
     : null;
   return new GuildAdminShell(ctx, { ...access, officerVerdict: verdict });
 }
@@ -778,7 +779,7 @@ export class GuildAdminShell extends ShellBase {
     return getReminderCustomText(this.db, this.genSlug());
   }
   genDevOnly(){ return !!this.access.devOnly; }
-  genGameVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db)); }
+  genGameVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db, loadersOf(this.ctx))); }
   genEvents(){
     return this.memo('events', async () => {
       if (!this.hasCap('events')) return [];
@@ -836,7 +837,7 @@ export class GuildAdminShell extends ShellBase {
   genOfficerVerdict(): Promise<OfficerVerdict> {
     if (this.data.officerVerdict) return Promise.resolve(this.data.officerVerdict as OfficerVerdict);
     return this.memo('officerVerdictComputed', () =>
-      getOfficerVerdict(this.db, this.ctx.user, this.genSlug(), this.ctx.request, vcOf(this.ctx)));
+      getOfficerVerdict(this.db, this.ctx.user, this.genSlug(), this.ctx.request, vcOf(this.ctx), undefined, loadersOf(this.ctx)));
   }
   async genViewerCapabilities(): Promise<string[]> {
     return (await this.genOfficerVerdict()).capabilities;
@@ -870,7 +871,7 @@ export class GuildAdminShell extends ShellBase {
       if (!this.hasCap('stats')) return new GuildAdminSectionLockedShell(this.ctx, {});
       // Premium read gate: gated guilds get the locked variant —
       // the computed stats are never even produced for them.
-      if (await premiumGate(this.db, this.guildId)) return new GuildAdminStatsLockedShell(this.ctx, {});
+      if (await premiumGate(this.db, this.guildId, loadersOf(this.ctx))) return new GuildAdminStatsLockedShell(this.ctx, {});
       return new GuildAdminStatsShell(this.ctx, await computeGuildStats(this.db, this.genSlug()));
     });
   }
@@ -888,8 +889,8 @@ export class GuildAdminShell extends ShellBase {
       // the profile capability gets the surface's absence, as today
       // when the master switch is off.
       if (!this.hasCap('profile')) return null;
-      if (!(await isPaygateEnabled(this.db))) return null;
-      const eff = await getEffectiveEntitlement(this.db, this.guildId);
+      if (!(await isPaygateEnabled(this.db, loadersOf(this.ctx)))) return null;
+      const eff = await getEffectiveEntitlement(this.db, this.guildId, undefined, loadersOf(this.ctx));
       if (eff.tier > 0) {
         return new GuildAdminPremiumActiveShell(this.ctx, {
           source: eff.source, currentPeriodEnd: eff.currentPeriodEnd,
@@ -908,7 +909,7 @@ export class GuildAdminShell extends ShellBase {
    * composes while the master switch is off. */
   genCustomDomain(){
     return this.memo('customDomain', async () => {
-      const state = await tierSurfaceState(this.db, this.genSlug(), 3);
+      const state = await tierSurfaceState(this.db, this.genSlug(), 3, loadersOf(this.ctx));
       if (state === 'absent') return null;
       if (state === 'locked') {
         return new GuildAdminCustomDomainLockedShell(this.ctx, {});
@@ -1283,7 +1284,7 @@ const aOk = (ctx: Context, extra: any = {}) => new GuildAdminPayloadShell(ctx, {
 const aFail = (ctx: Context, code: string) => new GuildAdminPayloadShell(ctx, { ok: false, errorCode: code });
 
 async function adminGate(ctx: Context, slug: string) {
-  const a = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const a = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!a.exists) return { fail: aFail(ctx, 'guildNotFound') };
   if (!a.isAdmin) return { fail: aFail(ctx, 'adminOnly') };
   return { access: a };
@@ -1299,7 +1300,7 @@ async function adminGate(ctx: Context, slug: string) {
  * writes stay admin-only by design (visibility, premium checkout,
  * officer grants) keep using adminGate. */
 async function capGate(ctx: Context, slug: string, capability: OfficerCapability) {
-  const v = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const v = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!v.exists) return { fail: aFail(ctx, 'guildNotFound') };
   if (!hasCapability(v, capability)) {
     return { fail: aFail(ctx, v.isOfficer ? 'capabilityRequired' : 'adminOnly') };
@@ -1336,6 +1337,7 @@ export const guildAdminMutations = {
       logoUrl: input.logoUrl != null ? s(input.logoUrl, 300) : (t.logo_url || ''),
       bgImageUrl: input.bgImageUrl != null ? s(input.bgImageUrl, 300) : (t.bg_image_url || ''),
     });
+    invalidateTenant(loadersOf(ctx), g.access.tenant.id, g.access.slug);
     await recordGuildAudit(ctx.env.DB, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'profile.update',
       targetType: 'guild', targetLabel: String(name),
@@ -1351,12 +1353,13 @@ export const guildAdminMutations = {
       const w = String(input.webhook).trim();
       if (w && !WEBHOOK_RE.test(w)) return aFail(ctx, 'webhookInvalid');
       await updateTenantWebhook(db, g.access.slug, w);
+      invalidateTenant(loadersOf(ctx), g.access.tenant.id, g.access.slug);
       webhookChanged = true;
     }
     if (input.discordGuildId != null) {
       const d = String(input.discordGuildId).trim();
       if (d && !DGID_RE.test(d)) return aFail(ctx, 'discordIdInvalid');
-      await setTenantSetting(db, g.access.tenant.id, 'discord_guild_id', d);
+      await setTenantSetting(db, g.access.tenant.id, 'discord_guild_id', d, loadersOf(ctx));
     }
     if (webhookChanged) nudgeHub(ctx, g.access.slug);
     if (input.webhook != null || input.discordGuildId != null) {
@@ -1374,13 +1377,13 @@ export const guildAdminMutations = {
   updateGuildReminderSettings: async (_: any, { slug, offsets, customText }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
     // Premium write gate (advanced reminder settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id)) return aFail(ctx, 'premiumRequired');
+    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const db = ctx.env.DB;
     const list = Array.isArray(offsets) ? offsets.map((n: any) => Number(n)) : [];
     if (list.some((n: number) => !REMINDER_OFFSET_PRESETS.includes(n))) return aFail(ctx, 'reminderOffsetsInvalid');
-    await setTenantSetting(db, g.access.tenant.id, 'reminder_offsets', serializeReminderOffsets(list));
+    await setTenantSetting(db, g.access.tenant.id, 'reminder_offsets', serializeReminderOffsets(list), loadersOf(ctx));
     if (customText != null) {
-      await setTenantSetting(db, g.access.tenant.id, 'reminder_custom_text', sanitizeReminderCustomText(customText));
+      await setTenantSetting(db, g.access.tenant.id, 'reminder_custom_text', sanitizeReminderCustomText(customText), loadersOf(ctx));
     }
     nudgeHub(ctx, g.access.slug);
     await recordGuildAudit(db, {
@@ -1395,7 +1398,7 @@ export const guildAdminMutations = {
   updateGuildWhiteLabel: async (_: any, { slug, hideBranding, ogAccent, ogTitleSuffix }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
     // Premium write gate (white-label settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id)) return aFail(ctx, 'premiumRequired');
+    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const accent = String(ogAccent ?? '').trim();
     if (accent && !ogAccentOption(accent)) return aFail(ctx, 'ogAccentInvalid');
     await setWhiteLabelSettings(ctx.env.DB, g.access.slug, {
@@ -1403,6 +1406,9 @@ export const guildAdminMutations = {
       ogAccent: accent,
       ogTitleSuffix: sanitizeOgTitleSuffix(ogTitleSuffix),
     });
+    for (const key of ['whitelabel_hide_branding', 'og_accent', 'og_title_suffix']) {
+      invalidateSetting(loadersOf(ctx), g.access.tenant.id, key);
+    }
     await recordGuildAudit(ctx.env.DB, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'whitelabel.update',
       targetType: 'guild',
@@ -1416,7 +1422,7 @@ export const guildAdminMutations = {
    * are the service's (customdomain.ts). */
   bindGuildCustomDomain: async (_: any, { slug, hostname }: any, ctx: Context) => {
     const g = await adminGate(ctx, slug); if (g.fail) return g.fail;
-    if (await tierLocked(ctx.env.DB, g.access.tenant.id, 3)) return aFail(ctx, 'premiumRequired');
+    if (await tierLocked(ctx.env.DB, g.access.tenant.id, 3, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const r = await bindCustomDomain(
       ctx.env.DB, g.access.tenant.id, hostname,
       ctx.user ? Number(ctx.user.userId) : 0, Math.floor(Date.now() / 1000),
@@ -1431,7 +1437,7 @@ export const guildAdminMutations = {
    * success. */
   verifyGuildCustomDomain: async (_: any, { slug }: any, ctx: Context) => {
     const g = await adminGate(ctx, slug); if (g.fail) return g.fail;
-    if (await tierLocked(ctx.env.DB, g.access.tenant.id, 3)) return aFail(ctx, 'premiumRequired');
+    if (await tierLocked(ctx.env.DB, g.access.tenant.id, 3, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const r = await verifyCustomDomainBinding(
       ctx.env.DB, g.access.tenant.id, ctx.env, Math.floor(Date.now() / 1000),
     );
@@ -1470,8 +1476,8 @@ export const guildAdminMutations = {
   startPremiumCheckout: async (_: any, { slug, tier }: any, ctx: Context) => {
     const g = await adminGate(ctx, slug); if (g.fail) return g.fail;
     const db = ctx.env.DB;
-    if (!(await isPaygateEnabled(db))) return aFail(ctx, 'paygateDisabled');
-    const eff = await getEffectiveEntitlement(db, g.access.tenant.id);
+    if (!(await isPaygateEnabled(db, loadersOf(ctx)))) return aFail(ctx, 'paygateDisabled');
+    const eff = await getEffectiveEntitlement(db, g.access.tenant.id, undefined, loadersOf(ctx));
     const wantTier = tier == null ? null : Number(tier);
     if (wantTier != null && wantTier !== 1 && wantTier !== 2 && wantTier !== 3) {
       return aFail(ctx, 'premiumComingSoon');
@@ -1499,7 +1505,7 @@ export const guildAdminMutations = {
 
   updateGuildVisibility: async (_: any, { slug, devOnly }: any, ctx: Context) => {
     const g = await adminGate(ctx, slug); if (g.fail) return g.fail;
-    await setTenantSetting(ctx.env.DB, g.access.tenant.id, 'dev_only', devOnly ? '1' : '');
+    await setTenantSetting(ctx.env.DB, g.access.tenant.id, 'dev_only', devOnly ? '1' : '', loadersOf(ctx));
     await recordGuildAudit(ctx.env.DB, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'visibility.update',
       targetType: 'guild',
@@ -1515,6 +1521,7 @@ export const guildAdminMutations = {
   updateGuildRecruitOpen: async (_: any, { slug, open }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'recruit'); if (g.fail) return g.fail;
     await updateTenantRecruitOpen(ctx.env.DB, g.access.slug, !!open);
+    invalidateTenant(loadersOf(ctx), g.access.tenant.id, g.access.slug);
     await recordGuildAudit(ctx.env.DB, {
       tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'recruit.open',
       targetType: 'guild', targetId: open ? 'open' : 'closed',

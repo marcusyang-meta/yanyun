@@ -16,6 +16,7 @@
  * a hub_audit_log row whose actor is the acting admin's real user
  * ID, via admin-service's auditAdmin. */
 import type { Context } from './context.ts';
+import { loadersOf, invalidateTenant, invalidateSetting } from './loaders.ts';
 import { ShellBase, defineTextGens, errText, rateLimitGql, getClientIp } from './graphql-base.ts';
 import { s } from './http.ts';
 import { isPlatformAdmin, listPlatformAdminIds, setPlatformAdminRoster } from './admin-gate.ts';
@@ -482,6 +483,7 @@ const platformAdminMutations = {
   platformAdminSetPaygate: async (_: any, { enabled }: any, ctx: Context) => {
     if (!(await viewerIsPlatformAdmin(ctx))) return { ...denied(ctx), billing: null };
     await setPaygateEnabled(ctx.env.DB, !!enabled);
+    invalidateSetting(loadersOf(ctx), 0, 'paygate_enabled');
     await audit(ctx, 'billing.paygate', '', { enabled: !!enabled });
     return { ok: true, billing: await billingPayload(ctx) };
   },
@@ -504,6 +506,7 @@ const platformAdminMutations = {
     const row = tierRaw
       ? await grantTierManual(ctx.env.DB, t.id, tierRaw as 't1' | 't2' | 't3', grantDays)
       : await grantPremiumManual(ctx.env.DB, t.id, grantDays);
+    loadersOf(ctx).entitlement.clear(Number(t.id));
     await audit(ctx, 'billing.grant', tenantSlug, {
       days: grantDays, currentPeriodEnd: (row as any).currentPeriodEnd, source: 'manual',
       plan: (row as any).plan, ...(tierRaw ? { tier: tierRaw } : {}),
@@ -517,6 +520,7 @@ const platformAdminMutations = {
     const t = await getTenantRow(ctx.env.DB, tenantSlug);
     if (!t) return { ok: false, error: errText(ctx, 'guildNotFound'), errorCode: 'guildNotFound', billing: null };
     await revokePremium(ctx.env.DB, t.id);
+    loadersOf(ctx).entitlement.clear(Number(t.id));
     await audit(ctx, 'billing.revoke', tenantSlug, {});
     return { ok: true, billing: await billingPayload(ctx) };
   },
@@ -532,12 +536,13 @@ const platformAdminMutations = {
     const t = await getTenantRow(ctx.env.DB, tenantSlug);
     if (!t) return { ok: false, error: errText(ctx, 'guildNotFound'), errorCode: 'guildNotFound', billing: null };
     if (enabled) {
-      const eff = await getEffectiveEntitlement(ctx.env.DB, t.id);
+      const eff = await getEffectiveEntitlement(ctx.env.DB, t.id, undefined, loadersOf(ctx));
       if (eff.source === 'trial' && eff.tier > 0 && await persistenceCardRequired(ctx.env.DB, t.id)) {
         return { ok: false, error: errText(ctx, 'subdomainTrialCardRequired'), errorCode: 'subdomainTrialCardRequired', billing: null };
       }
     }
     await setGuildSubdomainEnabled(ctx.env.DB, tenantSlug, !!enabled);
+    invalidateSetting(loadersOf(ctx), t.id, 'subdomain_enabled');
     await audit(ctx, 'billing.subdomain', tenantSlug, { enabled: !!enabled });
     return { ok: true, billing: await billingPayload(ctx) };
   },
@@ -568,6 +573,8 @@ const platformAdminMutations = {
     // and lose its guild association.
     const t = await getTenantRow(ctx.env.DB, tenantSlug).catch(() => null);
     await deleteTenantCascade(ctx.env.DB, tenantSlug);
+    invalidateTenant(loadersOf(ctx), t ? t.id : null, tenantSlug);
+    if (t) loadersOf(ctx).entitlement.clear(Number(t.id));
     await audit(ctx, 'tenant.delete', t ? t.id : tenantSlug, {});
     return { ok: true };
   },
@@ -595,6 +602,7 @@ const platformAdminMutations = {
     for (const [key, value] of fields) {
       if (value !== undefined && value !== null) {
         await setSettingValue(ctx.env.DB, 0, key, s(value, 2000));
+        invalidateSetting(loadersOf(ctx), 0, key);
         changed.push(key);
       }
     }
@@ -673,6 +681,7 @@ const platformAdminMutations = {
         return { ok: false, error: errText(ctx, 'webhookFormatInvalid'), errorCode: 'webhookFormatInvalid', reminder: null };
       }
       await updateTenantWebhook(ctx.env.DB, slug, wh);
+      invalidateTenant(loadersOf(ctx), null, slug);
       changes.webhook = wh ? 'replaced' : 'cleared';
     }
     if (args.enabled !== undefined && args.enabled !== null) {

@@ -161,6 +161,20 @@ function makeDb(fx = {}) {
     // grants, so the verdict's grant read answers empty here (the
     // dedicated governance harness covers granted shapes).
     if (/FROM guild_officer_grants/i.test(sql)) return kind === 'first' ? null : all([]);
+    if (/FROM tenants WHERE slug IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE id IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(Number).includes(t.id)));
+    if (/FROM settings WHERE tenant IN \(/.test(sql)) {
+      // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+      const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String);
+      const keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of tables.settings) {
+        const [t, key] = k.split('|');
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+      }
+      return all(rows);
+    }
     if (/FROM tenants WHERE slug/i.test(sql)) return first(tables.tenants.find((t) => t.slug === b[0]));
     if (/FROM tenants WHERE id/i.test(sql)) return first(tables.tenants.find((t) => t.id === Number(b[0])));
     if (/FROM tenants/i.test(sql)) return kind === 'first' ? (tables.tenants[0] ?? null) : all(tables.tenants);
@@ -208,6 +222,9 @@ function makeDb(fx = {}) {
       if (/ORDER BY e\.id DESC/i.test(sql)) rows.sort((a, c) => c.id - a.id);
       return all(rows.map((e) => ({ ...e, signup_count: tables.signups.filter((r) => r.event_id === e.id).length })));
     }
+    if (/FROM events WHERE id IN \(/i.test(sql)) {
+      return all(tables.events.filter((e) => b.map(Number).includes(e.id)));
+    }
     if (/SELECT id, tenant, creator_user_id FROM events WHERE id = \?/i.test(sql)) {
       return first(tables.events.find((e) => e.id === Number(b[0])));
     }
@@ -220,6 +237,9 @@ function makeDb(fx = {}) {
     }
     if (/SELECT \* FROM events WHERE id = \?/i.test(sql)) {
       return first(tables.events.find((e) => e.id === Number(b[0])));
+    }
+    if (/FROM signups WHERE event_id IN \(/i.test(sql)) {
+      return all(tables.signups.filter((r) => b.map(Number).includes(r.event_id)).sort((a, c) => a.id - c.id));
     }
     if (/FROM signups WHERE event_id/i.test(sql) && /COUNT/i.test(sql)) {
       return first({ c: tables.signups.filter((r) => r.event_id === Number(b[0])).length });
@@ -251,6 +271,12 @@ function makeDb(fx = {}) {
       // admin stats window read (listEventsInWindow)
       return all(tables.events.filter((e) => e.tenant === b[0] && e.starts_at_utc != null && e.starts_at_utc >= b[1] && e.starts_at_utc < b[2])
         .sort((a, c) => a.id - c.id));
+    }
+    if (/FROM guild_members WHERE tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(Number);
+      const discordIds = b.slice(n).map(String);
+      return all(tables.guildMembers.filter((m) => tenantIds.includes(m.tenant) && (!discordIds.length || discordIds.includes(String(m.discord_id)))));
     }
     if (/FROM guild_members/i.test(sql)) {
       let rows = tables.guildMembers.filter((m) => m.tenant === b[0]);

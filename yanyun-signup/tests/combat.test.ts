@@ -139,6 +139,33 @@ function makeDb() {
     const first = (row: any) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows: any[]) => ({ results: rows });
 
+    /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(Number).includes(t.id)).map((t) => ({ ...t })));
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(String).includes(t.slug)).map((t) => ({ ...t })));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of state.settings) {
+        const i = k.indexOf('|'); const t = k.slice(0, i), key = k.slice(i + 1);
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM users WHERE (?:\w+\.)?id IN \(/i.test(sql)) {
+      const ids = b.map(String);
+      return all([...state.users.entries()].filter(([id]) => ids.includes(id))
+        .map(([id, gj]) => ({ id: Number(id), discord_id: null, guilds_json: gj, username: state.usernames.get(id) })));
+    }
+    if (/FROM guild_entitlements WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) return all([...state.entitlements.values()].filter((r: any) => b.map(String).includes(String(r.tenant))).map((r: any) => ({ ...r })));
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.events.filter((e) => b.map(Number).includes(e.id)).map((e) => ({ ...e })));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(state.signups.filter((x) => b.map(Number).includes(x.event_id)).sort((x, y) => x.id - y.id).map((x) => ({ ...x })));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      let rows = state.guildMembers.filter((x) => b.slice(0, n).map(String).includes(String(x.tenant)));
+      if (/discord_id IN \(/i.test(sql)) rows = rows.filter((x) => b.slice(n).map(String).includes(String(x.discord_id)));
+      return all(rows);
+    }
     if (/FROM tenants/i.test(sql)) {
       const row = state.tenants.find((t: any) => t.slug === b[0] || t.id === Number(b[0]));
       return first(row ? { ...row } : null);

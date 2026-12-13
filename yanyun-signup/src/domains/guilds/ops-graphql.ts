@@ -28,6 +28,7 @@
  * layer — member-gated only, no tier verdict anywhere on it. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAdminAccess, PayloadBase, s,
 } from '../platform/graphql-base.ts';
@@ -214,7 +215,7 @@ export const OPS_TEXT_RESOLVERS = defineTextGens(GuildAdminOpsShell, OPS_TEXT_SP
  *  tier, Locked below tier with the paygate ON, null (the section
  *  does not exist) below tier with the paygate OFF. */
 export async function opsPageForAdmin(ctx: Context, slug: string) {
-  const state = await tierSurfaceState(ctx.env.DB, slug, OPS_TIER);
+  const state = await tierSurfaceState(ctx.env.DB, slug, OPS_TIER, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new GuildAdminOpsLockedShell(ctx, {});
@@ -292,9 +293,9 @@ export class OpsNudgePreviewShell extends ShellBase {
 export async function targetedNudgePreviewResult(
   ctx: Context, slug: string, eventId: number, segmentKind: string, segmentValue: string,
 ) {
-  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!access.isAdmin) return new GuildAdminOpsLockedShell(ctx, {});
-  const state = await tierSurfaceState(ctx.env.DB, access.slug, OPS_TIER);
+  const state = await tierSurfaceState(ctx.env.DB, access.slug, OPS_TIER, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new GuildAdminOpsLockedShell(ctx, {});
@@ -466,7 +467,7 @@ const opsFail = (ctx: Context, code: string, params: any = undefined) =>
 /* The ops mutations' shared front door: the guild must exist and
  * the caller must clear the guild-admin verdict. */
 async function opsAdminGate(ctx: Context, slug: string) {
-  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const access = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!access.exists) return { fail: opsFail(ctx, 'guildNotFound') };
   if (!access.isAdmin) return { fail: opsFail(ctx, 'adminOnly') };
   return { access };
@@ -479,7 +480,7 @@ async function opsAdminGate(ctx: Context, slug: string) {
 async function opsGate(ctx: Context, slug: string) {
   const g = await opsAdminGate(ctx, slug);
   if ('fail' in g) return g;
-  if (await tierLocked(ctx.env.DB, g.access.tenant.id, OPS_TIER)) {
+  if (await tierLocked(ctx.env.DB, g.access.tenant.id, OPS_TIER, loadersOf(ctx))) {
     return { fail: opsFail(ctx, 'premiumRequired') };
   }
   return g;

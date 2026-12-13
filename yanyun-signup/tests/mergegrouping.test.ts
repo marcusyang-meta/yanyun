@@ -143,6 +143,18 @@ function stmt(sql) {
     async first() { const res = await this.all(); return (res.results && res.results[0]) || null; },
     async all() {
       const b = this._binds;
+      if (/FROM settings\s+WHERE tenant IN \(/.test(sql)) {
+        // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+        const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(String);
+        const keys = b.slice(n).map(String);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const [t, key] = k.split('|');
+          if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+        }
+        return { results: rows };
+      }
       if (/INSERT INTO id_mint_counters/.test(sql)) {
         const key = `${b[0]}|${b[1]}`;
         const seq = (mintCounters.get(key) || 0) + 1;
@@ -161,6 +173,12 @@ function stmt(sql) {
         }
         return { results: rows };
       }
+      if (/FROM tenants WHERE slug IN \(/.test(sql)) {
+        return { results: tenants.filter((t) => b.map(String).includes(t.slug)) };
+      }
+      if (/FROM tenants WHERE id IN \(/.test(sql)) {
+        return { results: tenants.filter((t) => b.map(Number).includes(t.id)) };
+      }
       if (/FROM tenants WHERE slug/.test(sql)) {
         const row = tenants.find((t) => t.slug === b[0]) || null;
         return { results: row ? [row] : [] };
@@ -173,9 +191,15 @@ function stmt(sql) {
       if (/FROM events WHERE tenant = \? AND type = \?/.test(sql)) {
         return { results: listOrder(tables.events.filter((e) => e.tenant === b[0] && e.type === b[1] && !statusExcluded(sql, e.status))) };
       }
+      if (/FROM events WHERE id IN \(/.test(sql)) {
+        return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
+      }
       if (/FROM events WHERE id = \?/.test(sql)) {
         const row = tables.events.find((e) => e.id === Number(b[0])) || null;
         return { results: row ? [row] : [] };
+      }
+      if (/FROM signups WHERE event_id IN \(/.test(sql)) {
+        return { results: tables.signups.filter((r) => b.map(Number).includes(r.event_id)).sort((a, c) => a.id - c.id) };
       }
       if (/FROM signups/.test(sql) && /COUNT\(\*\)/.test(sql)) {
         return { results: [{ c: tables.signups.filter((r) => r.event_id === Number(b[0])).length }] };
@@ -188,6 +212,9 @@ function stmt(sql) {
       }
       if (/FROM signup_answers WHERE event_id\s*=\s*\?/.test(sql)) {
         return { results: tables.answers.filter((r) => r.event_id === Number(b[0])) };
+      }
+      if (/FROM users/.test(sql) && /WHERE id IN \(/.test(sql)) {
+        return { results: users.filter((u) => b.map(Number).includes(u.id)) };
       }
       if (/FROM users/.test(sql) && /guilds_json/.test(sql) && /WHERE id = \?/.test(sql)) {
         const row = users.find((u) => u.id === Number(b[0])) || null;

@@ -36,6 +36,7 @@
 // Stripe event application also lives here: the webhook route only
 // verifies the signature and hands over the parsed event.
 import { getSettingValue, setSettingValue } from '../guilds/settings.ts';
+import { pairKey, type Loaders } from './loaders.ts';
 import { getGuildIdBySlug } from '../guilds/tenants.ts';
 import {
   getEntitlementRow, upsertEntitlementRow, getEntitlementBySubscription,
@@ -105,8 +106,11 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 
 /* ---------------- master switch ---------------- */
 
-export async function isPaygateEnabled(d1: D1Database): Promise<boolean> {
-  return (await getSettingValue(d1, 0, PAYGATE_ENABLED_KEY)) === '1';
+export async function isPaygateEnabled(d1: D1Database, loaders?: Loaders): Promise<boolean> {
+  const value = loaders
+    ? await loaders.setting.load(pairKey(0, PAYGATE_ENABLED_KEY))
+    : await getSettingValue(d1, 0, PAYGATE_ENABLED_KEY);
+  return value === '1';
 }
 
 export async function setPaygateEnabled(d1: D1Database, on: boolean): Promise<void> {
@@ -153,8 +157,11 @@ export async function getEffectiveEntitlement(
   d1: D1Database,
   guildId: number,
   atSec: number = nowSec(),
+  loaders?: Loaders,
 ): Promise<EffectiveEntitlement> {
-  const row = await getEntitlementRow(d1, guildId).catch(() => null);
+  const row = loaders
+    ? await loaders.entitlement.load(Number(guildId)).catch(() => null)
+    : await getEntitlementRow(d1, guildId).catch(() => null);
   if (!row) return FREE_ENTITLEMENT;
   const storedTier = TIER_BY_PLAN[row.plan];
   if (storedTier === undefined || storedTier === 0) return FREE_ENTITLEMENT;
@@ -205,15 +212,15 @@ export const PREMIUM_ACTIVE_GATE_KEY = 'premium_active';
  *  (platform default) locks nobody. The verdict is asked of the
  *  platform gate wrapper with the local computation as fallback —
  *  the two agree by construction (see the mapping note above). */
-export async function premiumGate(d1: D1Database, guildId: number): Promise<boolean> {
+export async function premiumGate(d1: D1Database, guildId: number, loaders?: Loaders): Promise<boolean> {
   // The platform master switch stays a code-level short-circuit,
   // exactly as before the migration: paygate OFF locks nobody, and
   // no entitlement read (and no gate evaluation) happens at all.
   // The console rule mirroring this branch (paygate-off parity in
   // docs/STATSIG.md) is belt-and-braces for direct evaluators; the
   // switch itself is the platform's, not the console's.
-  if (!(await isPaygateEnabled(d1))) return false;
-  const eff = await getEffectiveEntitlement(d1, guildId);
+  if (!(await isPaygateEnabled(d1, loaders))) return false;
+  const eff = await getEffectiveEntitlement(d1, guildId, nowSec(), loaders);
   const legacyLocked = eff.plan !== 'premium';
   const unlocked = await gateOpen(
     PREMIUM_ACCESS_GATE_KEY,
@@ -251,9 +258,10 @@ export async function tierLocked(
   d1: D1Database,
   guildId: number,
   minTier: 1 | 2 | 3,
+  loaders?: Loaders,
 ): Promise<boolean> {
   if (!guildId) return true;
-  const eff = await getEffectiveEntitlement(d1, guildId);
+  const eff = await getEffectiveEntitlement(d1, guildId, nowSec(), loaders);
   return eff.tier < minTier;
 }
 
@@ -270,6 +278,7 @@ export async function tierSurfaceState(
   d1: D1Database,
   slugOrGuildId: string | number,
   minTier: 1 | 2 | 3,
+  loaders?: Loaders,
 ): Promise<TierSurfaceState> {
   // Callers address guilds by slug (page composers) or by guild ID
   // (row composers holding an event/tenant row); the tier verdict
@@ -277,14 +286,16 @@ export async function tierSurfaceState(
   // boundary. An unknown guild has no surface at all.
   const guildId = typeof slugOrGuildId === 'number'
     ? slugOrGuildId
-    : await getGuildIdBySlug(d1, slugOrGuildId).catch(() => null);
+    : loaders
+      ? (await loaders.tenantBySlug.load(slugOrGuildId).catch(() => null))?.id ?? null
+      : await getGuildIdBySlug(d1, slugOrGuildId).catch(() => null);
   if (guildId == null) return 'absent';
   // Entitlement and the master switch are independent reads; overlap
   // them in one wave. Composition is unchanged: entitled is 'open'
   // regardless of the switch, unentitled splits on it.
   const [locked, paygate] = await Promise.all([
-    tierLocked(d1, guildId, minTier),
-    isPaygateEnabled(d1),
+    tierLocked(d1, guildId, minTier, loaders),
+    isPaygateEnabled(d1, loaders),
   ]);
   if (!locked) return 'open';
   return paygate ? 'locked' : 'absent';
@@ -455,10 +466,11 @@ export async function revokePremium(
 export async function isPremiumActive(
   d1: D1Database,
   guildId: number,
+  loaders?: Loaders,
 ): Promise<boolean> {
   if (!guildId) return false;
-  if (!(await isPaygateEnabled(d1))) return false;
-  const eff = await getEffectiveEntitlement(d1, guildId);
+  if (!(await isPaygateEnabled(d1, loaders))) return false;
+  const eff = await getEffectiveEntitlement(d1, guildId, nowSec(), loaders);
   const legacyActive = eff.plan === 'premium';
   return gateOpen(
     PREMIUM_ACTIVE_GATE_KEY,

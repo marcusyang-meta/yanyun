@@ -1,5 +1,6 @@
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
  './events.ts';
 import { mintShortLink, shortLinkUrl, canonicalGroupingUrl, canonicalGuildUrl, subdomainGroupingUrl } from './shortlinks.ts';
 import { GROUPING_DEFAULT_CREATED_BY } from './events.ts';
@@ -318,7 +319,7 @@ export class GroupingTemplateShell extends ShellBase {
   // and the clients render no edit/delete entry; the mutations
   // re-verify with the same verdict.
   async genManageActions(){
-    const verdict = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, this.row, this.ctx.env);
+    const verdict = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, this.row, this.ctx.env, loadersOf(this.ctx));
     if (!verdict.canManage) return null;
     return {
       editLabel: this.t('groupingTemplate_edit'),
@@ -422,7 +423,7 @@ export class GroupingListPageShell extends ShellBase {
       // it), and the viewer nick overlaps the list load.
       const shellsP = this.genGroupings();
       shellsP.catch(() => { /* surfaced at the await below */ });
-      const access = await getGuildAccess(this.db, this.ctx.user, this.data.slug, this.ctx.request);
+      const access = await getGuildAccess(this.db, this.ctx.user, this.data.slug, this.ctx.request, undefined, loadersOf(this.ctx));
       const [tRow, viewerNick, shells] = await Promise.all([
         access.tenant
           ? Promise.resolve(access.tenant)
@@ -516,7 +517,7 @@ export class GroupingListPageShell extends ShellBase {
     return this.memo('weekdayNames', () => [0, 1, 2, 3, 4, 5, 6].map((i: any) => this.t('groupingList_weekday' + i)));
   }
   genCurrentVersion(){
-    return this.ctxMemo('gameVersion', () => getGameVersion(this.db));
+    return this.ctxMemo('gameVersion', () => getGameVersion(this.db, loadersOf(this.ctx)));
   }
 }
 
@@ -598,7 +599,7 @@ export class GroupingDetailPageShell extends ShellBase {
   // the web manageActions object below.
   genManageVerdict(){
     return this.memo('manageVerdict', async () => {
-      return getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, this.data, this.ctx.env);
+      return getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, this.data, this.ctx.env, loadersOf(this.ctx));
     });
   }
   // The manage action set as a composed object: present only when the
@@ -715,7 +716,7 @@ export class GroupingDetailPageShell extends ShellBase {
   async genTemplateSave(){
     return this.memo('templateSave', async () => {
       const tRow = await getTenantRowById(this.db, this.data.tenant).catch(() => null);
-      const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request);
+      const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
       if (!access.canWrite) return null;
       return {
         buttonLabel: this.t('groupingTemplate_saveButton'),
@@ -737,7 +738,7 @@ export class GroupingDetailPageShell extends ShellBase {
     // P20 is a T3 surface: below tier the sharing control is not
     // composed at all (the setGroupingAllySharing mutation
     // re-verifies the same verdict server-side).
-    if (await tierLocked(this.db, this.data.tenant, 3)) return null;
+    if (await tierLocked(this.db, this.data.tenant, 3, loadersOf(this.ctx))) return null;
     return {
       allyVisible: Number(this.data.ally_visible) === 1,
       visitorSlots: Number(this.data.visitor_slots) || 0,
@@ -765,7 +766,7 @@ export class GroupingDetailPageShell extends ShellBase {
     const candidates = [];
     for (const r of rows) {
       if (r.id === ev.id || r.status !== 'open' || r.origin !== 'member') continue;
-      const v = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, r, this.ctx.env);
+      const v = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, r, this.ctx.env, loadersOf(this.ctx));
       if (!v.canManage) continue;
       const occupied = await countSignupsByEvent(this.db, r.id);
       const epoch = startsAtEpoch(r);
@@ -888,7 +889,7 @@ export class GroupingDetailPageShell extends ShellBase {
     return this.memo(`blocks:${v}`, async () => {
       const ev = this.data;
       const tRow = await getTenantRowById(this.db, ev.tenant).catch(() => null);
-      const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request);
+      const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
       const creatorDiscordId = ev.creator_user_id
         ? await getDiscordIdByUserId(this.db, ev.creator_user_id).catch(() => null)
         : null;
@@ -927,7 +928,7 @@ export class GroupingDetailPageShell extends ShellBase {
       if (manage.canManage) {
         try {
           const { tierSurfaceState } = await import('../platform/billing-service.ts');
-          const adviceState = await tierSurfaceState(this.db, ev.tenant, 2);
+          const adviceState = await tierSurfaceState(this.db, ev.tenant, 2, loadersOf(this.ctx));
           if (adviceState === 'locked') {
             blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', text: this.t('schedulingAdvice_lockedBody') }));
           } else if (adviceState === 'open') {
@@ -1128,7 +1129,7 @@ export const groupingsResolvers = {
     groupingListPage: async (_: any, { slug, tab }: any, ctx: Context) => {
       const db = ctx.env.DB;
       // Tenant must exist; bound guilds are members-only (enforced server-side — non-members get no data).
-      const a = await getGuildAccess(db, ctx.user, slug, ctx.request);
+      const a = await getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
       if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
       if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
       touchGuildRoster(ctx, a);
@@ -1146,7 +1147,7 @@ export const groupingsResolvers = {
       // Bound guild: non-members are treated as nonexistent — no grouping content leaks.
       // The tenant row is already resolved; pass it through so the
       // verdict does not re-read it by slug.
-      const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request, evTenant);
+      const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request, evTenant, loadersOf(ctx));
       if (!a.canView) throw new Error(errText(ctx, 'groupingNotFound'));
       touchGuildRoster(ctx, a);
       return new GroupingDetailPageShell(ctx, ev);
@@ -1172,7 +1173,7 @@ export const groupingsResolvers = {
         return gFail(ctx, 'rateLimited');
       }
       const slug = s(input.slug, 40);
-      const gate = await requireWrite(db, ctx.user, slug, ctx.request);
+      const gate = await requireWrite(db, ctx.user, slug, ctx.request, loadersOf(ctx));
       if (gate) return gFail(ctx, gate);
       const title = s(input.title, 40);
       if (!title) return gFail(ctx, 'titleRequired');
@@ -1323,7 +1324,7 @@ export const groupingsResolvers = {
       const gid = parseInt(input.groupingId, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return cloneFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return cloneFail(ctx, manage.writeCode);
       if (ev.origin !== 'member') return cloneFail(ctx, 'officialEvent');
       if (!manage.canManage) {
@@ -1387,7 +1388,7 @@ export const groupingsResolvers = {
       const gid = parseInt(input.groupingId, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return gFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return gFail(ctx, manage.writeCode);
       if (!manage.canManage) {
         return gFail(ctx, ev.creator_user_id ? 'leaderOnlyEdit' : 'noCreatorRecordedEdit');
@@ -1406,7 +1407,7 @@ export const groupingsResolvers = {
         return tFail(ctx, 'rateLimited');
       }
       const slug = s(input.slug, 40);
-      const gate = await requireWrite(db, ctx.user, slug, ctx.request);
+      const gate = await requireWrite(db, ctx.user, slug, ctx.request, loadersOf(ctx));
       if (gate) return tFail(ctx, gate);
       const parsed = await parseTemplateInput(db, input);
       if (parsed.error) return tFail(ctx, parsed.error);
@@ -1442,7 +1443,7 @@ export const groupingsResolvers = {
       const ev = await getEventRow(db, gid);
       if (!ev) return tFail(ctx, 'groupingNotFound');
       const evTenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, evTenantRow ? evTenantRow.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, evTenantRow ? evTenantRow.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return tFail(ctx, gate);
       const name = s(input.name, 40) || s(ev.title, 40);
       if (!name) return tFail(ctx, 'templateNameRequired');
@@ -1485,7 +1486,7 @@ export const groupingsResolvers = {
       const tid = parseInt(id, 10) || 0;
       const row = await getGroupingTemplate(db, tid);
       if (!row) return tFail(ctx, 'templateNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), row, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), row, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return tFail(ctx, manage.writeCode);
       if (!manage.canManage) return tFail(ctx, 'templateForbidden');
       const parsed = await parseTemplateInput(db, input);
@@ -1513,7 +1514,7 @@ export const groupingsResolvers = {
       const tid = parseInt(id, 10) || 0;
       const row = await getGroupingTemplate(db, tid);
       if (!row) return dFail(ctx, 'templateNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), row, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), row, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return dFail(ctx, manage.writeCode);
       if (!manage.canManage) return dFail(ctx, 'templateForbidden');
       await deleteGroupingTemplateRow(db, tid);
@@ -1528,7 +1529,7 @@ export const groupingsResolvers = {
       const gid = parseInt(id, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return gFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return gFail(ctx, manage.writeCode);
       if (ev.origin !== 'member') return gFail(ctx, 'officialEvent');
       // Edit gating: the leader, or an admin of this grouping's own
@@ -1576,7 +1577,7 @@ export const groupingsResolvers = {
           if (!stampByNick.has(key)) stampByNick.set(key, new Set());
           stampByNick.get(key).add(String(os.discord_id));
         }
-        const dgidU = await getTenantSetting(db, ev.tenant, 'discord_guild_id');
+        const dgidU = await getTenantSetting(db, ev.tenant, 'discord_guild_id', loadersOf(ctx));
         const carryCache = new Map();
         const carryStamp = async (nm: any) => {
           const set = stampByNick.get(nm);
@@ -1741,7 +1742,7 @@ export const groupingsResolvers = {
       const gid = parseInt(id, 10) || 0;
       const ev = await getEventTenantCreator(db, gid);
       if (!ev) return dFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return dFail(ctx, manage.writeCode);
       if (!manage.canManage) {
         return dFail(ctx, ev.creator_user_id ? 'leaderOnlyDisband' : 'noCreatorRecorded');
@@ -1775,7 +1776,7 @@ export const groupingsResolvers = {
       const gid = parseInt(id, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return gFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return gFail(ctx, manage.writeCode);
       if (ev.origin !== 'member') return gFail(ctx, 'officialEvent');
       if (!manage.canManage) {
@@ -1807,7 +1808,7 @@ export const groupingsResolvers = {
       const gid = parseInt(id, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return gFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return gFail(ctx, manage.writeCode);
       if (ev.origin !== 'member') return gFail(ctx, 'officialEvent');
       if (!manage.canManage) {
@@ -1846,9 +1847,9 @@ export const groupingsResolvers = {
       // draft is invisible across the whole GraphQL surface (lists
       // filter it): treat as nonexistent, as completeGrouping does.
       if (target.status === 'draft' || source.status === 'draft') return gFail(ctx, 'groupingNotFound');
-      const tGate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), target, ctx.env);
+      const tGate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), target, ctx.env, loadersOf(ctx));
       if (tGate.writeCode) return gFail(ctx, tGate.writeCode);
-      const sGate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), source, ctx.env);
+      const sGate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), source, ctx.env, loadersOf(ctx));
       if (sGate.writeCode) return gFail(ctx, sGate.writeCode);
       if (target.origin !== 'member' || source.origin !== 'member') return gFail(ctx, 'officialEvent');
       if (!tGate.canManage) {
@@ -1922,7 +1923,7 @@ export const groupingsResolvers = {
       if (!ev) return sFail(ctx, 'groupingNotFound');
       if (ev.status !== 'open') return sFail(ctx, 'groupingClosed');
       const evTenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, evTenantRow ? evTenantRow.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, evTenantRow ? evTenantRow.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return sFail(ctx, gate);
       const weapon = s(input.weapon, 40);
       const uid = newUid();
@@ -2003,7 +2004,7 @@ export const groupingsResolvers = {
       const ev0 = await getEventTenant(db, gid);
       if (!ev0) return sFail(ctx, 'groupingNotFound');
       const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return sFail(ctx, gate);
       const r = await deleteSignupByEventUid(db, gid, s(input.uid, 30));
       if (!r.changes) return sFail(ctx, 'seatNotFound');
@@ -2026,7 +2027,7 @@ export const groupingsResolvers = {
       const ev0 = await getEventTenant(db, gid);
       if (!ev0) return sFail(ctx, 'groupingNotFound');
       const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return sFail(ctx, gate);
       const r = await updateSignupWeaponRoleByUid(db, gid, s(input.uid, 30), weapon, roleOf(weapon));
       if (!r.changes) return sFail(ctx, 'seatNotFound');
@@ -2049,7 +2050,7 @@ export const groupingsResolvers = {
       const ev0 = await getEventTenant(db, gid);
       if (!ev0) return sFail(ctx, 'groupingNotFound');
       const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return sFail(ctx, gate);
       const readyAt = input.ready ? Math.floor(Date.now() / 1000) : null;
       const r = await updateSignupReadyByEventDiscord(db, gid, String(ctx.user!.discordId), readyAt);

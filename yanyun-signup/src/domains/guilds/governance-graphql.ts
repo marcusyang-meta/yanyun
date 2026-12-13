@@ -32,6 +32,7 @@
  * state. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf, pairKey } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, PayloadBase, OFFICER_CAPABILITIES,
   getOfficerVerdict, getServersForUser, serverCanManage,
@@ -284,7 +285,7 @@ export class GuildGovernancePageShell extends ShellBase {
         const discordId = String(m.discord_id);
         let isAdmin = false;
         if (dgid) {
-          const servers = await getServersForUser(this.db, { discordId }).catch(() => []);
+          const servers = await getServersForUser(this.db, { discordId }, loadersOf(this.ctx)).catch(() => []);
           const sv = (servers || []).find((g: { id: string }) => String(g.id) === String(dgid));
           isAdmin = serverCanManage(sv);
         }
@@ -335,7 +336,7 @@ export async function governanceResultFor(
   slug: string,
   verdict: OfficerVerdict,
 ): Promise<GuildGovernancePageShell | GuildGovernanceLockedShell | null> {
-  const state = await tierSurfaceState(ctx.env.DB, slug, 3);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 3, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildGovernanceLockedShell(ctx, {});
   return new GuildGovernancePageShell(ctx, { slug, verdict });
@@ -358,11 +359,11 @@ async function governanceGate(
   slug: string,
   level: 'admin' | 'officer',
 ): Promise<{ verdict: OfficerVerdict } | { fail: GuildGovernancePayloadShell }> {
-  const verdict = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const verdict = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!verdict.exists) return { fail: govFail(ctx, 'guildNotFound') };
   if (level === 'admin' && !verdict.isAdmin) return { fail: govFail(ctx, 'adminOnly') };
   if (level === 'officer' && !verdict.isOfficer) return { fail: govFail(ctx, 'capabilityRequired') };
-  if (await tierLocked(ctx.env.DB, verdict.access.tenant.id, 3)) {
+  if (await tierLocked(ctx.env.DB, verdict.access.tenant.id, 3, loadersOf(ctx))) {
     return { fail: govFail(ctx, 'governanceTierRequired') };
   }
   return { verdict };
@@ -391,12 +392,14 @@ export const guildGovernanceMutations = {
     const caps = [...new Set((Array.isArray(capabilities) ? capabilities : [])
       .map((c) => String(c)).filter((c) => known.has(c)))];
     const now = Math.floor(Date.now() / 1000);
+    const targetUserId = await ensureUserIdByDiscordId(db, target);
     await upsertOfficerGrant(db, {
-      tenant, userId: await ensureUserIdByDiscordId(db, target), capabilities: caps,
+      tenant, userId: targetUserId, capabilities: caps,
       grantedBy: ctx.user ? String(ctx.user.discordId) : '',
       grantedByName: ctx.user ? String(ctx.user.name || '') : '',
       at: now,
     });
+    loadersOf(ctx).officerGrant.clear(pairKey(Number(tenant), Number(targetUserId)));
     const displayName = String(member.nick || '').trim() || String(member.global_name || '').trim();
     await recordGuildAudit(db, {
       tenant, actor: actorOf(ctx),
@@ -421,6 +424,7 @@ export const guildGovernanceMutations = {
     const target = String(memberDiscordId || '');
     const targetUserId = await getUserIdByDiscordId(db, target).catch(() => null);
     const removed = targetUserId == null ? false : await deleteOfficerGrant(db, tenant, targetUserId);
+    if (targetUserId != null) loadersOf(ctx).officerGrant.clear(pairKey(Number(tenant), Number(targetUserId)));
     if (removed) {
       const roster = await listGuildMembers(db, tenant).catch(() => []);
       const member = (roster || []).find((m) => String(m.discord_id) === target);

@@ -156,6 +156,27 @@ if (table === 'lotteries') rows = tables.lotteries.filter((l) => l.id === Number
     if (/\b(CREATE TABLE|CREATE INDEX|ALTER TABLE|PRAGMA)\b/i.test(sql)) return kind === 'run' ? { meta: { changes: 0 } } : (kind === 'first' ? null : { results: [] });
     const first = (row) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows) => ({ results: rows });
+    /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(Number).includes(t.id)));
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of tables.settings) {
+        const i = k.indexOf('|'); const t = k.slice(0, i), key = k.slice(i + 1);
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.events.filter((e) => b.map(Number).includes(e.id)));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(tables.signups.filter((x) => b.map(Number).includes(x.event_id)).sort((x, y) => x.id - y.id));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      let rows = tables.guildMembers.filter((x) => b.slice(0, n).map(String).includes(String(x.tenant)));
+      if (/discord_id IN \(/i.test(sql)) rows = rows.filter((x) => b.slice(n).map(String).includes(String(x.discord_id)));
+      return all(rows);
+    }
     if (/FROM tenants WHERE slug/i.test(sql)) return first(tables.tenants.find((t) => t.slug === b[0]));
     if (/FROM tenants/i.test(sql) && /id = \?/i.test(sql)) return first(tables.tenants.find((t) => t.id === Number(b[0])));
     if (/FROM tenants/i.test(sql)) return kind === 'first' ? (tables.tenants[0] ?? null) : all(tables.tenants);

@@ -187,6 +187,22 @@ function stmt(sql) {
         tables.mint.set(key, seq);
         return { seq };
       }
+      if (/FROM users/.test(sql) && /\b(?:users\.)?id IN/.test(sql)) return tables.users.find((u) => b.map(Number).includes(u.id)) || null;
+      if (/FROM tenants\s+WHERE (?:tenants\.)?slug IN/.test(sql)) return tenants.find((t) => b.map(String).includes(t.slug)) || null;
+      if (/FROM tenants\s+WHERE (?:tenants\.)?id IN/.test(sql)) return tenants.find((t) => b.map(Number).includes(t.id)) || null;
+      if (/FROM settings\s+WHERE tenant IN/.test(sql)) {
+        const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
+        const tenantIds = b.slice(0, groups[0]).map(Number);
+        const keys = b.slice(groups[0], groups[0] + (groups[1] || 0)).map(String);
+        for (const [k, v] of settings) {
+          const at = k.indexOf('|');
+          const tenant = Number(k.slice(0, at));
+          const key = k.slice(at + 1);
+          if (tenantIds.includes(tenant) && keys.includes(key)) return { tenant, key, value: v };
+        }
+        return null;
+      }
+      if (/FROM events\s+WHERE (?:events\.)?id IN/.test(sql)) return tables.events.find((e) => b.map(Number).includes(e.id)) || null;
       if (/FROM users/.test(sql) && /WHERE id = \?/.test(sql)) return tables.users.find((u) => u.id === Number(b[0])) || null;
       if (/FROM users/.test(sql) && /discord_id = \?/.test(sql)) return tables.users.find((u) => u.discord_id === String(b[0])) || null;
       if (/FROM tenants WHERE slug/.test(sql)) return tenants.find((t) => t.slug === b[0]) || null;
@@ -212,6 +228,41 @@ function stmt(sql) {
         const seq = (tables.mint.get(key) || 0) + 1;
         tables.mint.set(key, seq);
         return { results: [{ seq }] };
+      }
+      if (/FROM tenants\s+WHERE (?:tenants\.)?slug IN/.test(sql)) return { results: tenants.filter((t) => b.map(String).includes(t.slug)) };
+      if (/FROM tenants\s+WHERE (?:tenants\.)?id IN/.test(sql)) return { results: tenants.filter((t) => b.map(Number).includes(t.id)) };
+      if (/FROM settings\s+WHERE tenant = 0 AND key IN/.test(sql)) {
+        const rows = [];
+        for (const key of b.map(String)) {
+          const v = settings.get(`0|${key}`);
+          if (v !== undefined) rows.push({ tenant: 0, key, value: v });
+        }
+        return { results: rows };
+      }
+      if (/FROM settings\s+WHERE tenant IN/.test(sql)) {
+        const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
+        const tenantIds = b.slice(0, groups[0]).map(Number);
+        const keys = b.slice(groups[0], groups[0] + (groups[1] || 0)).map(String);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const at = k.indexOf('|');
+          const tenant = Number(k.slice(0, at));
+          const key = k.slice(at + 1);
+          if (tenantIds.includes(tenant) && keys.includes(key)) rows.push({ tenant, key, value: v });
+        }
+        return { results: rows };
+      }
+      if (/FROM users/.test(sql) && /\b(?:users\.)?id IN/.test(sql)) return { results: tables.users.filter((x) => b.map(Number).includes(x.id)) };
+      if (/FROM users/.test(sql) && /(?:users\.)?discord_id IN/.test(sql)) return { results: tables.users.filter((x) => b.map(String).includes(String(x.discord_id))) };
+      if (/FROM events\s+WHERE (?:events\.)?id IN/.test(sql)) return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
+      if (/FROM signups\s+WHERE (?:signups\.)?event_id IN/.test(sql)) return { results: tables.signups.filter((x) => b.map(Number).includes(Number(x.event_id))).sort((x, y) => x.id - y.id) };
+      if (/FROM guild_members\s+WHERE (?:guild_members\.)?tenant IN/.test(sql)) {
+        const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
+        const tenantIds = b.slice(0, groups[0]).map(Number);
+        const discordIds = groups[1] ? b.slice(groups[0], groups[0] + groups[1]).map(String) : null;
+        let rows = tables.guild_members.filter((x) => tenantIds.includes(Number(x.tenant)));
+        if (discordIds) rows = rows.filter((x) => discordIds.includes(String(x.discord_id)));
+        return { results: rows };
       }
       if (/FROM users/.test(sql) && /WHERE id = \?/.test(sql)) {
         const u = tables.users.find((x) => x.id === Number(b[0])) || null;

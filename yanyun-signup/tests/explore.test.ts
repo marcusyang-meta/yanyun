@@ -169,6 +169,18 @@ function stmt(sql) {
     },
     async all() {
       const b = this._binds;
+      if (/FROM settings\s+WHERE tenant IN \(/.test(sql)) {
+        // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+        const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(String);
+        const keys = b.slice(n).map(String);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const [t, key] = k.split('|');
+          if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+        }
+        return { results: rows };
+      }
       if (/INSERT INTO id_mint_counters/.test(sql)) {
         const key = `${b[0]}|${b[1]}`;
         const seq = (tables.mint.get(key) || 0) + 1;
@@ -183,6 +195,9 @@ function stmt(sql) {
         const u = tables.users.find((x) => x.discord_id === String(b[0])) || null;
         return { results: u ? [u] : [] };
       }
+      if (/FROM users/.test(sql) && /WHERE id IN \(/.test(sql)) {
+        return { results: tables.users.filter((u) => b.map(Number).includes(u.id)) };
+      }
       if (/FROM users/.test(sql)) return { results: tables.users };
       if (/FROM settings/.test(sql)) {
         // Data-layer point lookups use the .all() channel (drizzle db.get): same shape as first()'s settings branch.
@@ -196,6 +211,9 @@ function stmt(sql) {
           if (key === b[0]) rows.push({ tenant: t, value: v });
         }
         return { results: rows };
+      }
+      if (/FROM events WHERE id IN \(/.test(sql)) {
+        return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
       }
       if (/FROM events WHERE id = \?/.test(sql)) {
         // Data-layer point lookups use the .all() channel (drizzle db.get): same shape as first()'s by-id branch.
@@ -212,8 +230,29 @@ function stmt(sql) {
       if (/FROM events WHERE tenant = \? AND type = \?/.test(sql)) {
         return { results: tables.events.filter((e) => e.tenant === b[0] && e.type === b[1]) };
       }
+      if (/FROM signups WHERE event_id IN \(/.test(sql)) {
+        return { results: tables.signups.filter((r) => b.map(Number).includes(r.event_id)).sort((a, c) => a.id - c.id) };
+      }
       if (/FROM signups WHERE event_id\s*=\s*\?/.test(sql)) {
         return { results: tables.signups.filter((r) => r.event_id === Number(b[0])) };
+      }
+      if (/FROM tenants WHERE slug IN \(/.test(sql)) {
+        return { results: tenants.filter((x) => b.map(String).includes(x.slug)) };
+      }
+      if (/FROM tenants WHERE id IN \(/.test(sql)) {
+        return { results: tenants.filter((x) => b.map(Number).includes(x.id)) };
+      }
+      if (/FROM dungeons WHERE name IN \(/.test(sql)) {
+        return { results: dungeons.filter((d) => b.map(String).includes(d.name)) };
+      }
+      if (/FROM dungeons WHERE id IN \(/.test(sql)) {
+        return { results: dungeons.filter((d) => b.map(Number).includes(d.id)) };
+      }
+      if (/FROM guild_members WHERE tenant IN \(/.test(sql)) {
+        const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(Number);
+        const discordIds = b.slice(n).map(String);
+        return { results: tables.guild_members.filter((m) => tenantIds.includes(m.tenant) && (!discordIds.length || discordIds.includes(String(m.discord_id)))) };
       }
       if (/FROM tenants/.test(sql) && /slug = \?/.test(sql)) {
         const row = tenants.find((x) => x.slug === b[0]) || null;

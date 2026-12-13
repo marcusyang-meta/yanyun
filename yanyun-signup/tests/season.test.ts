@@ -157,9 +157,32 @@ function makeDb(fx = {}) {
 
     /* ---- reads ---- */
     if (/FROM guild_entitlements/i.test(sql)) return kind === 'first' ? null : all([]);
+    if (/FROM tenants WHERE (?:tenants\.)?slug IN/i.test(sql)) return all(tables.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE (?:tenants\.)?id IN/i.test(sql)) return all(tables.tenants.filter((t) => b.map(Number).includes(t.id)));
     if (/FROM tenants WHERE slug/i.test(sql)) return first(tables.tenants.find((t) => t.slug === b[0]));
     if (/FROM tenants/i.test(sql) && /id = \?/i.test(sql)) return first(tables.tenants.find((t) => t.id === Number(b[0])));
     if (/FROM tenants/i.test(sql)) return kind === 'first' ? (tables.tenants[0] ?? null) : all(tables.tenants);
+    if (/FROM settings WHERE (?:settings\.)?tenant = 0 AND (?:settings\.)?key IN/i.test(sql)) {
+      const rows = [];
+      for (const key of b.map(String)) {
+        const v = tables.settings.get(`0|${key}`);
+        if (v !== undefined) rows.push({ tenant: 0, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM settings WHERE (?:settings\.)?tenant IN/i.test(sql)) {
+      const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
+      const tenantIds = b.slice(0, groups[0]).map(Number);
+      const keys = b.slice(groups[0], groups[0] + (groups[1] || 0)).map(String);
+      const rows = [];
+      for (const [k, v] of tables.settings) {
+        const at = k.indexOf('|');
+        const tenant = Number(k.slice(0, at));
+        const key = k.slice(at + 1);
+        if (tenantIds.includes(tenant) && keys.includes(key)) rows.push({ tenant, key, value: v });
+      }
+      return all(rows);
+    }
     if (/FROM settings/i.test(sql) && /tenant = 0/i.test(sql)) {
       const v = tables.settings.get(`0|${b[0]}`);
       return first(v === undefined ? null : { value: v });
@@ -173,6 +196,7 @@ function makeDb(fx = {}) {
       for (const [k, v] of tables.settings) { const [t, key] = k.split('|'); if (key === b[0]) rows.push({ tenant: t, value: v }); }
       return kind === 'first' ? (rows[0] ?? null) : all(rows);
     }
+    if (/FROM users/i.test(sql) && /\b(?:users\.)?id IN/i.test(sql)) return all(tables.users.filter((x) => b.map(Number).includes(x.id)));
     if (/SELECT guilds_json FROM users/i.test(sql)) {
       const u = tables.users.find((x) => x.id === Number(b[0])) || tables.users.find((x) => x.discord_id === String(b[0]));
       return first(u === undefined ? null : { guilds_json: u.guilds_json });
@@ -191,6 +215,8 @@ function makeDb(fx = {}) {
       return kind === 'first' ? (tables.users[0] ?? null) : all(tables.users);
     }
     if (/FROM guild_avatars/i.test(sql)) return first(null);
+    if (/FROM dungeons WHERE (?:dungeons\.)?name IN/i.test(sql)) return all(tables.dungeons.filter((d) => b.map(String).includes(d.name)));
+    if (/FROM dungeons WHERE (?:dungeons\.)?id IN/i.test(sql)) return all(tables.dungeons.filter((d) => b.map(Number).includes(d.id)));
     if (/FROM dungeons/i.test(sql)) {
       const rows = [...tables.dungeons].sort((x, y) => (y.size - x.size) || (y.sort_order - x.sort_order) || (x.id - y.id));
       return all(rows);
@@ -198,6 +224,14 @@ function makeDb(fx = {}) {
     if (/FROM grouping_templates/i.test(sql)) return all(tables.templates.filter((t) => t.tenant === b[0]));
     if (/FROM school_bis/i.test(sql)) return all(tables.schoolBis);
     if (/FROM school_rotations/i.test(sql)) return all(tables.schoolRotations);
+    if (/FROM guild_members WHERE (?:guild_members\.)?tenant IN/i.test(sql)) {
+      const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
+      const tenantIds = b.slice(0, groups[0]).map(Number);
+      const discordIds = groups[1] ? b.slice(groups[0], groups[0] + groups[1]).map(String) : null;
+      let rows = tables.guildMembers.filter((x) => tenantIds.includes(Number(x.tenant)));
+      if (discordIds) rows = rows.filter((x) => discordIds.includes(String(x.discord_id)));
+      return all(rows);
+    }
     if (/FROM guild_members/i.test(sql)) {
       const rows = tables.guildMembers.filter((x) => x.tenant === b[0]);
       return kind === 'first' ? (rows[0] ?? null) : all(rows);

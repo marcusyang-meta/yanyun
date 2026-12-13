@@ -106,6 +106,18 @@ function makeDb(fx = {}) {
     for (const r of rows) Object.assign(r, sets);
     return bi;
   }
+  // Split binds across col IN (?,...) groups in SQL order, for the
+  // batched per-request loader reads.
+  function inBinds(sql, b) {
+    const groups = {};
+    let at = 0;
+    for (const m of sql.matchAll(/(\w+) IN \(([^)]*)\)/gi)) {
+      const n = (m[2].match(/\?/g) || []).length;
+      groups[m[1]] = b.slice(at, at + n);
+      at += n;
+    }
+    return groups;
+  }
   function route(kind, rawSql, b) {
     const sql = norm(rawSql);
     if (/^INSERT INTO error_log/i.test(sql)) return { meta: { changes: 1 } };
@@ -201,6 +213,28 @@ function makeDb(fx = {}) {
     if (/\b(CREATE TABLE|CREATE INDEX|ALTER TABLE|PRAGMA)\b/i.test(sql)) return kind === 'run' ? { meta: { changes: 0 } } : (kind === 'first' ? null : { results: [] });
     const first = (row) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows) => ({ results: rows });
+    /* Batched loader reads: IN lists, binds split by inBinds. */
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(tables.tenants.filter((t) => inBinds(sql, b).slug.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.tenants.filter((t) => inBinds(sql, b).id.map(Number).includes(Number(t.id))));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      const rows = [];
+      for (const [k, v] of tables.settings) {
+        const at = k.indexOf('|');
+        const tenant = Number(k.slice(0, at)); const key = k.slice(at + 1);
+        if (g.tenant.map(Number).includes(tenant) && g.key.map(String).includes(key)) rows.push({ tenant, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.events.filter((e) => inBinds(sql, b).id.map(Number).includes(Number(e.id))));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(tables.signups.filter((r) => inBinds(sql, b).event_id.map(Number).includes(Number(r.event_id))).sort((x, y) => x.id - y.id));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      let rows = tables.guildMembers.filter((x) => g.tenant.map(Number).includes(Number(x.tenant)));
+      if (g.discord_id) rows = rows.filter((x) => g.discord_id.map(String).includes(x.discord_id));
+      return all(rows);
+    }
+    if (/FROM guild_entitlements WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) return all(tables.entitlements.filter((e) => inBinds(sql, b).tenant.map(Number).includes(Number(e.tenant))));
     if (/FROM tenants WHERE slug/i.test(sql)) return first(tables.tenants.find((t) => t.slug === b[0]));
     if (/FROM tenants/i.test(sql) && /id = \?/i.test(sql)) return first(tables.tenants.find((t) => t.id === Number(b[0])));
     if (/FROM tenants ORDER BY/i.test(sql)) return all(tables.tenants.slice().sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))));

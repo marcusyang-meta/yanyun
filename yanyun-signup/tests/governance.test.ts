@@ -145,6 +145,12 @@ function makeDb() {
       state.grants = state.grants.filter((r) => !(r.tenant === b[0] && r.user_id === Number(b[1])));
       return { meta: { changes: before - state.grants.length } };
     }
+    if (/FROM guild_officer_grants/i.test(sql) && /tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(Number);
+      const userIds = b.slice(n).map(Number);
+      return all(state.grants.filter((r) => tenantIds.includes(r.tenant) && userIds.includes(r.user_id)).map((r) => ({ ...r })));
+    }
     if (/FROM guild_officer_grants/i.test(sql)) {
       let rows = state.grants.filter((r) => r.tenant === b[0]);
       if (/user_id = \?/i.test(sql) && b.length > 1) rows = rows.filter((r) => r.user_id === Number(b[1]));
@@ -235,11 +241,17 @@ function makeDb() {
       state.events.push(row);
       return { meta: { changes: 1, last_row_id: row.id } };
     }
+    if (/FROM events WHERE id IN \(/i.test(sql)) {
+      return all(state.events.filter((e) => b.map(Number).includes(e.id)).map((e) => ({ ...e })));
+    }
     if (/FROM events/i.test(sql)) {
       let rows = state.events.filter((e) => e.tenant === b[0]);
       if (/starts_at_utc >= \?/i.test(sql)) rows = rows.filter((e) => e.starts_at_utc != null && e.starts_at_utc >= b[1] && e.starts_at_utc < b[2]);
       if (/ORDER BY .* DESC/i.test(sql)) rows = [...rows].sort((x, y) => y.id - x.id);
       return all(rows.map((e) => ({ ...e, signup_count: state.signups.filter((s) => s.event_id === e.id).length })));
+    }
+    if (/FROM signups WHERE event_id IN \(/i.test(sql)) {
+      return all(state.signups.filter((s) => b.map(Number).includes(s.event_id)).sort((a, c) => a.id - c.id).map((s) => ({ ...s })));
     }
     if (/FROM signups/i.test(sql)) {
       return all(state.signups.filter((s) => s.event_id === Number(b[0])).map((s) => ({ ...s })));
@@ -255,6 +267,20 @@ function makeDb() {
       return { meta: { changes: 1 } };
     }
     /* tenants / settings / users / roster / entitlements */
+    if (/FROM tenants WHERE slug IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE id IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(Number).includes(t.id)));
+    if (/FROM settings WHERE tenant IN \(/.test(sql)) {
+      // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+      const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String);
+      const keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of state.settings) {
+        const [t, key] = k.split('|');
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+      }
+      return all(rows);
+    }
     if (/FROM tenants WHERE slug/i.test(sql)) return first(state.tenants.find((t) => t.slug === b[0]));
     if (/FROM tenants/i.test(sql) && /WHERE id =/i.test(sql)) return first(state.tenants.find((t) => t.id === Number(b[0])));
     if (/FROM tenants/i.test(sql)) return all(state.tenants);
@@ -277,7 +303,7 @@ function makeDb() {
     }
     if (/FROM users/i.test(sql) && /id IN/i.test(sql)) {
       const ids = b.map(Number);
-      return all(state.users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, discord_id: u.discord_id })));
+      return all(state.users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, discord_id: u.discord_id, guilds_json: u.guilds_json })));
     }
     if (/FROM users/i.test(sql) && /discord_id =/i.test(sql)) {
       const u = state.users.find((x) => x.discord_id === String(b[0]));
@@ -288,12 +314,22 @@ function makeDb() {
       return first(u ? { ...u } : null);
     }
     if (/FROM users/i.test(sql)) return first(null);
+    if (/FROM guild_members WHERE tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(Number);
+      const discordIds = b.slice(n).map(String);
+      return all(state.guildMembers.filter((m) => tenantIds.includes(m.tenant) && (!discordIds.length || discordIds.includes(String(m.discord_id)))).map((m) => ({ ...m })));
+    }
     if (/FROM guild_members/i.test(sql)) {
       if (/tenant = \? AND discord_id =/i.test(sql)) {
         const row = state.guildMembers.find((m) => m.tenant === b[0] && m.discord_id === b[1]);
         return first(row ? { nick: row.nick, global_name: row.global_name } : null);
       }
       return all(state.guildMembers.filter((m) => m.tenant === b[0]).map((m) => ({ ...m })));
+    }
+    if (/FROM guild_entitlements/i.test(sql) && /tenant IN \(/i.test(sql)) {
+      const tenantIds = b.map(Number);
+      return all([...state.entitlements.values()].filter((r) => tenantIds.includes(Number(r.tenant))).map((r) => ({ ...r })));
     }
     if (/FROM guild_entitlements/i.test(sql)) {
       const row = state.entitlements.get(b[0]) ?? state.entitlements.get(String(b[0]));

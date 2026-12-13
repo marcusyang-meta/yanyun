@@ -1,5 +1,6 @@
 /* dex domain GraphQL: dungeon/boss shells, dex & sect pages, structured guides. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   clampBlocksVersion, substituteForVersion, weekWindowUtc, startsAtEpoch,
   fmtStartsAt, groupByLocalDay, TYPE_SHORT_KEY, HEALER_SECT,
@@ -420,7 +421,7 @@ export class DexPageShell extends ShellBase {
   async genCurrent(){ return (await this.genAll()).current; }
   async genPast(){ return (await this.genAll()).past; }
   async genCategories(){ return (await this.genAll()).categories; }
-  genCurrentVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db)); }
+  genCurrentVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db, loadersOf(this.ctx))); }
 }
 
 export const DEX_TEXT_RESOLVERS = defineTextGens(DexPageShell, [

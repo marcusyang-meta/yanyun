@@ -134,6 +134,33 @@ function makeDb(fx = {}) {
 
     const first = (row) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows) => ({ results: rows });
+    /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(Number).includes(t.id)));
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(tables.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of tables.settings) {
+        const i = k.indexOf('|'); const t = k.slice(0, i), key = k.slice(i + 1);
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(tables.events.filter((e) => b.map(Number).includes(e.id)));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(tables.signups.filter((x) => b.map(Number).includes(x.event_id)).sort((x, y) => x.id - y.id));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      let rows = tables.guildMembers.filter((x) => b.slice(0, n).map(String).includes(String(x.tenant)));
+      if (/discord_id IN \(/i.test(sql)) rows = rows.filter((x) => b.slice(n).map(String).includes(String(x.discord_id)));
+      return all(rows);
+    }
+    if (/FROM grouping_custom_fields WHERE (?:\w+\.)?owner_kind IN \(/i.test(sql)) {
+      const n = (sql.match(/owner_kind IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const kinds = b.slice(0, n).map(String), ownerIds = b.slice(n).map(Number);
+      return all(tables.customFields.filter((x) => kinds.includes(x.owner_kind) && ownerIds.includes(x.owner_id))
+        .sort((a, c) => ((a.sort || 0) - (c.sort || 0)) || (a.id - c.id)));
+    }
     if (/FROM guild_entitlements/i.test(sql)) return kind === 'first' ? null : all([]);
     if (/FROM guild_officer_grants/i.test(sql)) return kind === 'first' ? null : all([]);
     if (/FROM tenants WHERE slug/i.test(sql)) return first(tables.tenants.find((t) => t.slug === b[0]));

@@ -32,6 +32,7 @@
  *   a lapse — re-subscribing restores the board as it was). */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, getGuildAdminAccess, PayloadBase, s,
 } from '../platform/graphql-base.ts';
@@ -219,7 +220,7 @@ export class RaceSeasonBoardShell extends ShellBase {
  * when the guild is below tier 1 with the paygate OFF. */
 
 export async function reliabilityForAdmin(ctx: Context, slug: string) {
-  const state = await tierSurfaceState(ctx.env.DB, slug, 1);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 1, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildInsightsLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null)) ?? 0;
@@ -227,7 +228,7 @@ export async function reliabilityForAdmin(ctx: Context, slug: string) {
 }
 
 export async function heatmapForAdmin(ctx: Context, slug: string) {
-  const state = await tierSurfaceState(ctx.env.DB, slug, 1);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 1, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildInsightsLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null)) ?? 0;
@@ -236,7 +237,7 @@ export async function heatmapForAdmin(ctx: Context, slug: string) {
 }
 
 export async function gearBoardForAdmin(ctx: Context, slug: string) {
-  const state = await tierSurfaceState(ctx.env.DB, slug, 1);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 1, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildInsightsLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null)) ?? 0;
@@ -244,7 +245,7 @@ export async function gearBoardForAdmin(ctx: Context, slug: string) {
 }
 
 export async function raceBoardForViewer(ctx: Context, slug: string) {
-  const state = await tierSurfaceState(ctx.env.DB, slug, 1);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 1, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildInsightsLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null)) ?? 0;
@@ -253,7 +254,7 @@ export async function raceBoardForViewer(ctx: Context, slug: string) {
 
 export async function gearSelfForMember(ctx: Context, slug: string) {
   if (!ctx.user) return new GuildInsightsLockedShell(ctx, {});
-  const state = await tierSurfaceState(ctx.env.DB, slug, 1);
+  const state = await tierSurfaceState(ctx.env.DB, slug, 1, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GuildInsightsLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null)) ?? 0;
@@ -360,10 +361,10 @@ const gOk = (ctx: Context, extra: any = {}) => new GearStandardPayloadShell(ctx,
 const gFail = (ctx: Context, code: string) => new GearStandardPayloadShell(ctx, { ok: false, errorCode: code });
 
 async function insightsAdminGate(ctx: Context, slug: string) {
-  const a = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const a = await getGuildAdminAccess(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!a.exists) return { fail: gFail(ctx, 'guildNotFound') };
   if (!a.isAdmin) return { fail: gFail(ctx, 'adminOnly') };
-  if (await tierLocked(ctx.env.DB, a.tenant.id, 1)) return { fail: gFail(ctx, 'premiumRequired') };
+  if (await tierLocked(ctx.env.DB, a.tenant.id, 1, loadersOf(ctx))) return { fail: gFail(ctx, 'premiumRequired') };
   return { access: a };
 }
 

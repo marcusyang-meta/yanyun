@@ -169,6 +169,18 @@ function makeDb() {
     rows.push(row);
     return { meta: { changes: 1, last_row_id: row.id } };
   }
+  // Split binds across col IN (?,...) groups in SQL order, for the
+  // batched per-request loader reads.
+  function inBinds(sql, b) {
+    const groups = {};
+    let at = 0;
+    for (const m of sql.matchAll(/(\w+) IN \(([^)]*)\)/gi)) {
+      const n = (m[2].match(/\?/g) || []).length;
+      groups[m[1]] = b.slice(at, at + n);
+      at += n;
+    }
+    return groups;
+  }
   function route(kind, rawSql, b) {
     const sql = norm(rawSql);
     if (/^INSERT INTO id_mint_counters/i.test(sql)) {
@@ -227,6 +239,31 @@ function makeDb() {
       return { meta: { changes: 1 } };
     }
 
+    /* Batched loader reads: IN lists, binds split by inBinds. */
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(state.tenants.filter((t) => inBinds(sql, b).slug.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.tenants.filter((t) => inBinds(sql, b).id.map(Number).includes(Number(t.id))));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      const rows = [];
+      for (const [k, v] of state.settings) {
+        const at = k.indexOf('|');
+        const tenant = Number(k.slice(0, at)); const key = k.slice(at + 1);
+        if (g.tenant.map(Number).includes(tenant) && g.key.map(String).includes(key)) rows.push({ tenant, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.events.filter((e) => inBinds(sql, b).id.map(Number).includes(Number(e.id))).map((r) => ({ ...r })));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(state.signups.filter((r) => inBinds(sql, b).event_id.map(Number).includes(Number(r.event_id))).sort((x, y) => x.id - y.id).map((r) => ({ ...r })));
+    if (/FROM users WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.users.filter((u) => inBinds(sql, b).id.map(Number).includes(Number(u.id))).map((r) => ({ ...r })));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      let rows = state.guildMembers.filter((x) => g.tenant.map(Number).includes(Number(x.tenant)));
+      if (g.discord_id) rows = rows.filter((x) => g.discord_id.map(String).includes(x.discord_id));
+      return all(rows.map((r) => ({ ...r })));
+    }
+    if (/FROM guild_entitlements WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) return all(state.entitlements.filter((e) => inBinds(sql, b).tenant.map(Number).includes(Number(e.tenant))).map((r) => ({ ...r })));
+    if (/FROM dungeons WHERE (?:\w+\.)?name IN \(/i.test(sql)) return all(state.dungeons.filter((d) => inBinds(sql, b).name.map(String).includes(d.name)).map((r) => ({ ...r })));
+    if (/FROM dungeons WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.dungeons.filter((d) => inBinds(sql, b).id.map(Number).includes(Number(d.id))).map((r) => ({ ...r })));
     if (/FROM ops_nudge_sends/i.test(sql)) {
       return all(state.nudgeSends.filter((x) => x.tenant === b[0] && Number(x.sent_at) >= Number(b[1])));
     }

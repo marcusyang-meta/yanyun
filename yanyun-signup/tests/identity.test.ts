@@ -139,6 +139,18 @@ function makeDb(fx = {}) {
       },
       async all() {
         const b = this._binds;
+        if (/FROM settings\s+WHERE tenant IN \(/.test(sql)) {
+          // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+          const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+          const tenantIds = b.slice(0, n).map(String);
+          const keys = b.slice(n).map(String);
+          const rows = [];
+          for (const [k, v] of tables.settings) {
+            const [t, key] = k.split('|');
+            if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+          }
+          return { results: rows };
+        }
         if (/INSERT INTO id_mint_counters/.test(sql)) {
           const key = `${b[0]}|${b[1]}`;
           const seq = (tables.mint.get(key) || 0) + 1;
@@ -157,6 +169,9 @@ function makeDb(fx = {}) {
             if (key === b[0]) rows.push({ tenant: t, value: v });
           }
           return { results: rows };
+        }
+        if (/FROM events WHERE id IN \(/.test(sql)) {
+          return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
         }
         if (/FROM events WHERE id = \?/.test(sql)) {
           // Data-layer point lookups use the .all() channel (drizzle db.get): same shape as first()'s by-id branch.
@@ -179,8 +194,20 @@ function makeDb(fx = {}) {
         if (/FROM events/.test(sql) && /origin = 'member'/.test(sql)) {
           return { results: tables.events.filter((e) => e.origin === 'member' && (e.creator_user_id == null || e.creator_user_id === 0)).sort((a, c) => a.id - c.id) };
         }
+        if (/FROM signups WHERE event_id IN \(/.test(sql)) {
+          return { results: tables.signups.filter((r) => b.map(Number).includes(r.event_id)).sort((a, c) => a.id - c.id) };
+        }
         if (/FROM signups WHERE event_id/.test(sql)) {
           return { results: tables.signups.filter((r) => r.event_id === Number(b[0])).sort((a, c) => a.id - c.id) };
+        }
+        if (/FROM guild_members WHERE tenant IN \(/.test(sql)) {
+          const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+          const tenantIds = b.slice(0, n).map(Number);
+          const discordIds = b.slice(n).map(String);
+          return { results: tables.guildMembers.filter((m) => tenantIds.includes(m.tenant) && (!discordIds.length || discordIds.includes(String(m.discord_id)))) };
+        }
+        if (/FROM users/.test(sql) && /WHERE id IN \(/.test(sql)) {
+          return { results: [...tables.users.entries()].filter(([, u]) => b.map(Number).includes(u.id)).map(([did, u]) => ({ id: u.id, discord_id: did, username: u.username })) };
         }
         if (/FROM guild_members/.test(sql) && /discord_id = \?/.test(sql)) {
           // Data-layer point lookups use the .all() channel (drizzle
@@ -191,6 +218,12 @@ function makeDb(fx = {}) {
         }
         if (/FROM guild_members WHERE tenant = \?/.test(sql)) {
           return { results: tables.guildMembers.filter((m) => m.tenant === b[0]) };
+        }
+        if (/FROM tenants WHERE slug IN \(/.test(sql)) {
+          return { results: tables.tenants.filter((t) => b.map(String).includes(t.slug)) };
+        }
+        if (/FROM tenants WHERE id IN \(/.test(sql)) {
+          return { results: tables.tenants.filter((t) => b.map(Number).includes(t.id)) };
         }
         if (/FROM tenants/.test(sql) && /slug = \?/.test(sql)) {
           const row = tables.tenants.find((t) => t.slug === b[0]) || null;

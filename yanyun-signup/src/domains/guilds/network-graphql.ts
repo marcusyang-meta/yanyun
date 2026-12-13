@@ -56,6 +56,7 @@
  * repository so raced repeats settle as no-ops with stable error
  * codes. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, getGuildAdminAccess,
   getGroupingManageVerdict, groupingManageGate, PayloadBase, s,
@@ -226,7 +227,7 @@ export class FillRequestShell extends ShellBase {
       if (!this.ctx.user) return null;
       const ev = await getEventRow(this.db, this.data.event_id).catch(() => null);
       if (!ev) return null;
-      const verdict = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, ev, this.ctx.env);
+      const verdict = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, ev, this.ctx.env, loadersOf(this.ctx));
       if (!verdict.canManage) return null;
       const invites = await listInvitesByRequest(this.db, this.data.id).catch(() => []);
       const inviteShells = [];
@@ -363,7 +364,7 @@ export class FillMarketPageShell extends ShellBase {
   }
   genDemand(){
     return this.memo('demand', async () => {
-      const state = await tierSurfaceState(this.db, this.data.slug, 3);
+      const state = await tierSurfaceState(this.db, this.data.slug, 3, loadersOf(this.ctx));
       if (state === 'absent') return null;
       if (state === 'locked') return new FillDemandLockedShell(this.ctx, {});
       return new FillDemandSectionShell(this.ctx, {
@@ -389,7 +390,7 @@ export const MARKET_LOCKED_TEXT_RESOLVERS = defineTextGens(FillMarketLockedShell
 ]);
 
 export async function fillMarketResult(ctx: Context, slug: string) {
-  const a = await getGuildAccess(ctx.env.DB, ctx.user, slug, ctx.request);
+  const a = await getGuildAccess(ctx.env.DB, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
   if (!ctx.user || !a.exists || !a.isMember) {
     return new FillMarketLockedShell(ctx, { slug: String(slug || '') });
   }
@@ -402,7 +403,7 @@ export async function fillMarketResult(ctx: Context, slug: string) {
   const open = (week || []).filter((ev) => ev.status === 'open');
   const mine: EventRow[] = [];
   for (const ev of open) {
-    const verdict = await getGroupingManageVerdict(ctx.env.DB, ctx.user, ctx.request, undefined, ev, ctx.env);
+    const verdict = await getGroupingManageVerdict(ctx.env.DB, ctx.user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (verdict.canManage) mine.push(ev);
   }
   if (mine.length) manageGroupings = mine;
@@ -575,7 +576,7 @@ export const ALLIES_LOCKED_TEXT_RESOLVERS = {
 };
 
 export async function guildAlliesResult(ctx: Context, slug: string) {
-  const a = await getGuildAccess(ctx.env.DB, ctx.user, slug, ctx.request);
+  const a = await getGuildAccess(ctx.env.DB, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
   if (!ctx.user || !a.exists || !a.isMember) {
     return new GuildAlliesLockedShell(ctx, { slug: String(slug || '') });
   }
@@ -585,12 +586,12 @@ export async function guildAlliesResult(ctx: Context, slug: string) {
   // paygate OFF the field resolves null — the page does not exist
   // for this guild. The mutations below re-verify the pure
   // tierLocked verdict.
-  const state = await tierSurfaceState(ctx.env.DB, a.tenant.slug, 3);
+  const state = await tierSurfaceState(ctx.env.DB, a.tenant.slug, 3, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new GuildAlliesLockedShell(ctx, { slug: a.tenant.slug, tierLocked: true });
   }
-  const admin = await getGuildAdminAccess(ctx.env.DB, ctx.user, a.tenant.slug, ctx.request).catch(() => null);
+  const admin = await getGuildAdminAccess(ctx.env.DB, ctx.user, a.tenant.slug, ctx.request, undefined, undefined, loadersOf(ctx)).catch(() => null);
   return new GuildAlliesPageShell(ctx, {
     slug: a.tenant.slug, tenant: a.tenant, isAdmin: !!(admin && admin.isAdmin),
   });
@@ -629,14 +630,14 @@ export const networkMutations = {
       return oFail(ctx, 'createRateLimited');
     }
     const gate = await (async () => {
-      const a = await getGuildAccess(db, user, slug, ctx.request);
+      const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
       if (!a.exists) return 'guildNotFound';
       if (!a.bound) return 'guildUnboundWrite';
       if (!a.isMember) return 'memberOnly';
       return null;
     })();
     if (gate) return oFail(ctx, gate);
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     const schoolV = s(school, 40);
     if (!schoolV) return oFail(ctx, 'fillSchoolRequired');
     const parsed = validateAvailabilitySlots(windows || []);
@@ -678,12 +679,12 @@ export const networkMutations = {
     if (!rateLimit('mut:createFillRequest:' + getClientIp(ctx.request), 20, 3600000)) {
       return qFail(ctx, 'createRateLimited');
     }
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return qFail(ctx, 'guildNotFound');
-    if (await tierLocked(db, a.tenant.id, 3)) return qFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return qFail(ctx, 'premiumRequired');
     const ev = await getEventRowByTenant(db, Number(groupingId), a.tenant.id).catch(() => null);
     if (!ev) return qFail(ctx, 'groupingNotFound');
-    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env);
+    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (gate.writeCode) return qFail(ctx, gate.writeCode);
     if (!gate.canManage) return qFail(ctx, 'marketManageOnly');
     const role = s(neededRole, 10);
@@ -705,14 +706,14 @@ export const networkMutations = {
     const db = ctx.env.DB;
     const user = ctx.user;
     if (!user) return nFail(ctx, 'loginRequired');
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return nFail(ctx, 'guildNotFound');
-    if (await tierLocked(db, a.tenant.id, 3)) return nFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return nFail(ctx, 'premiumRequired');
     const req = await getFillRequestByTenant(db, Number(requestId), a.tenant.id).catch(() => null);
     if (!req) return nFail(ctx, 'fillRequestNotFound');
     const ev = await getEventRow(db, req.event_id).catch(() => null);
     if (!ev) return nFail(ctx, 'groupingNotFound');
-    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env);
+    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (gate.writeCode) return nFail(ctx, gate.writeCode);
     if (!gate.canManage) return nFail(ctx, 'marketManageOnly');
     const r = await closeFillRequest(db, req.id, nowSec());
@@ -729,15 +730,15 @@ export const networkMutations = {
     if (!rateLimit('mut:inviteFillSupplier:' + getClientIp(ctx.request), 30, 3600000)) {
       return iFail(ctx, 'createRateLimited');
     }
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return iFail(ctx, 'guildNotFound');
-    if (await tierLocked(db, a.tenant.id, 3)) return iFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return iFail(ctx, 'premiumRequired');
     const req = await getFillRequestByTenant(db, Number(requestId), a.tenant.id).catch(() => null);
     if (!req) return iFail(ctx, 'fillRequestNotFound');
     if (req.status !== 'open') return iFail(ctx, 'fillRequestNotOpen');
     const ev = await getEventRow(db, req.event_id).catch(() => null);
     if (!ev) return iFail(ctx, 'groupingNotFound');
-    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env);
+    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (gate.writeCode) return iFail(ctx, gate.writeCode);
     if (!gate.canManage) return iFail(ctx, 'marketManageOnly');
     const offer = await getFillOfferById(db, Number(offerId)).catch(() => null);
@@ -799,15 +800,15 @@ export const networkMutations = {
     const db = ctx.env.DB;
     const user = ctx.user;
     if (!user) return nFail(ctx, 'loginRequired');
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return nFail(ctx, 'guildNotFound');
-    if (await tierLocked(db, a.tenant.id, 3)) return nFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return nFail(ctx, 'premiumRequired');
     const inv = await getFillInviteById(db, Number(inviteId)).catch(() => null);
     if (!inv || inv.tenant !== a.tenant.id) return nFail(ctx, 'fillInviteNotFound');
     if (inv.status !== 'accepted') return nFail(ctx, 'fillInviteNotAccepted');
     const ev = await getEventRow(db, inv.event_id).catch(() => null);
     if (!ev) return nFail(ctx, 'groupingNotFound');
-    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env);
+    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (gate.writeCode) return nFail(ctx, gate.writeCode);
     if (!gate.canManage) return nFail(ctx, 'marketManageOnly');
     const supplierDiscordId = await getDiscordIdByUserId(db, inv.to_user_id).catch(() => null);
@@ -835,10 +836,10 @@ export const networkMutations = {
     if (!rateLimit('mut:inviteAlliance:' + getClientIp(ctx.request), 10, 3600000)) {
       return aFail(ctx, 'createRateLimited');
     }
-    const admin = await getGuildAdminAccess(db, user, slug, ctx.request);
+    const admin = await getGuildAdminAccess(db, user, slug, ctx.request, undefined, undefined, loadersOf(ctx));
     if (!admin.exists) return aFail(ctx, 'guildNotFound');
     if (!admin.isAdmin) return aFail(ctx, 'adminOnly');
-    if (await tierLocked(db, admin.tenant.id, 3)) return aFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, admin.tenant.id, 3, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const target = String(targetSlug || '');
     if (target === admin.slug) return aFail(ctx, 'allianceSelf');
     const t = await getTenantRow(db, target).catch(() => null);
@@ -867,7 +868,7 @@ export const networkMutations = {
     const db = ctx.env.DB;
     const user = ctx.user;
     if (!user) return aFail(ctx, 'loginRequired');
-    const admin = await getGuildAdminAccess(db, user, slug, ctx.request);
+    const admin = await getGuildAdminAccess(db, user, slug, ctx.request, undefined, undefined, loadersOf(ctx));
     if (!admin.exists) return aFail(ctx, 'guildNotFound');
     if (!admin.isAdmin) return aFail(ctx, 'adminOnly');
     const row = await getAllianceById(db, Number(allianceId)).catch(() => null);
@@ -878,7 +879,7 @@ export const networkMutations = {
     // Accepting activates a T3 feature for this guild, so the
     // accept path re-verifies the tier; rejecting is an exit
     // path and stays open at every tier.
-    if (accept && await tierLocked(db, admin.tenant.id, 3)) return aFail(ctx, 'premiumRequired');
+    if (accept && await tierLocked(db, admin.tenant.id, 3, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const r = await respondAlliance(db, row.id, admin.tenant.id, !!accept, nowSec());
     if (!r.changes) return aFail(ctx, 'allianceNotPending');
     const after = await getAllianceById(db, row.id).catch(() => null);
@@ -897,7 +898,7 @@ export const networkMutations = {
     const db = ctx.env.DB;
     const user = ctx.user;
     if (!user) return aFail(ctx, 'loginRequired');
-    const admin = await getGuildAdminAccess(db, user, slug, ctx.request);
+    const admin = await getGuildAdminAccess(db, user, slug, ctx.request, undefined, undefined, loadersOf(ctx));
     if (!admin.exists) return aFail(ctx, 'guildNotFound');
     if (!admin.isAdmin) return aFail(ctx, 'adminOnly');
     const row = await getAllianceById(db, Number(allianceId)).catch(() => null);
@@ -919,15 +920,15 @@ export const networkMutations = {
     const db = ctx.env.DB;
     const user = ctx.user;
     if (!user) return nFail(ctx, 'loginRequired');
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return nFail(ctx, 'guildNotFound');
     // P20 is T3: the sharing switch re-verifies this guild's tier
     // (the grouping detail page stops composing the control below
     // tier, and the mutation is the real gate).
-    if (await tierLocked(db, a.tenant.id, 3)) return nFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return nFail(ctx, 'premiumRequired');
     const ev = await getEventRowByTenant(db, Number(groupingId), a.tenant.id).catch(() => null);
     if (!ev) return nFail(ctx, 'groupingNotFound');
-    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env);
+    const gate = await groupingManageGate(db, user, ctx.request, undefined, ev, ctx.env, loadersOf(ctx));
     if (gate.writeCode) return nFail(ctx, gate.writeCode);
     if (!gate.canManage) return nFail(ctx, 'marketManageOnly');
     const slots = Number(visitorSlots);
@@ -952,7 +953,7 @@ export const networkMutations = {
     if (!rateLimit('mut:joinAllyGrouping:' + getClientIp(ctx.request), 20, 3600000)) {
       return nFail(ctx, 'createRateLimited');
     }
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return nFail(ctx, 'guildNotFound');
     if (!a.isMember) return nFail(ctx, 'memberOnly');
     const ev = await getEventRow(db, Number(groupingId)).catch(() => null);
@@ -963,7 +964,7 @@ export const networkMutations = {
     // Visitor seats are this guild's T3 alliance surface: the
     // allies page that offers them is tier-locked below T3, and
     // the mutation re-verifies the same verdict for this guild.
-    if (await tierLocked(db, a.tenant.id, 3)) return nFail(ctx, 'premiumRequired');
+    if (await tierLocked(db, a.tenant.id, 3, loadersOf(ctx))) return nFail(ctx, 'premiumRequired');
     if (ev.status !== 'open' || Number(ev.ally_visible) !== 1 || !(Number(ev.visitor_slots) > 0)) {
       return nFail(ctx, 'allyNotShared');
     }

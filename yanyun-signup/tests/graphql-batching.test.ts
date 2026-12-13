@@ -32,8 +32,24 @@ function stmt(sql: string) {
     async first() { const res = await this.all(); return (res.results || [])[0] || null; },
     async all() {
       if (explode) throw new Error('D1_ERROR: internal table layout detail');
+      if (/FROM settings/.test(clean) && /tenant IN \(/.test(clean)) {
+        // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+        const n = (clean.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+        const tenantIds = this._binds.slice(0, n);
+        const keys = this._binds.slice(n);
+        const rows = keys.includes('game_version')
+          ? tenantIds.map((tenant) => ({ tenant, key: 'game_version', value: '国际服 V2.4「滹沱」' }))
+          : [];
+        return { results: rows };
+      }
       if (/FROM settings/.test(clean)) {
         return { results: this._binds[1] === 'game_version' ? [{ value: '国际服 V2.4「滹沱」' }] : [] };
+      }
+      if (/FROM dungeons WHERE name IN \(/.test(clean)) {
+        return { results: DUNGEONS.filter((d) => this._binds.map(String).includes(d.name)) };
+      }
+      if (/FROM dungeons WHERE id IN \(/.test(clean)) {
+        return { results: DUNGEONS.filter((d) => this._binds.map(Number).includes(d.id)) };
       }
       if (/FROM dungeons/.test(clean)) return { results: DUNGEONS };
       if (/FROM bosses/.test(clean)) return { results: BOSSES };

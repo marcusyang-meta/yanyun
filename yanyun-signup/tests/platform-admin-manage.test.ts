@@ -81,6 +81,18 @@ const auditRows = [];
 const mintCounters = new Map();
 const unknownSql = new Set();
 
+// Split binds across col IN (?,...) groups in SQL order, for the
+// batched per-request loader reads.
+function inBinds(sql, b) {
+  const groups = {};
+  let at = 0;
+  for (const m of sql.matchAll(/(\w+) IN \(([^)]*)\)/gi)) {
+    const n = (m[2].match(/\?/g) || []).length;
+    groups[m[1]] = b.slice(at, at + n);
+    at += n;
+  }
+  return groups;
+}
 function stmt(sql) {
   sql = sql.replace(/"/g, '').replace(/settings\./g, '');
   const q = {
@@ -90,6 +102,22 @@ function stmt(sql) {
     async first() { const res = await this.all(); return (res.results && res.results[0]) || null; },
     async all() {
       const b = this._binds;
+      /* Batched loader reads: IN lists, binds split by inBinds. */
+      if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return { results: tenants.filter((t) => inBinds(sql, b).slug.map(String).includes(t.slug)) };
+      if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return { results: tenants.filter((t) => inBinds(sql, b).id.map(Number).includes(Number(t.id))) };
+      if (/FROM settings\s+WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+        const g = inBinds(sql, b);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const at = k.indexOf('|');
+          const tenant = Number(k.slice(0, at)); const key = k.slice(at + 1);
+          if (g.tenant.map(Number).includes(tenant) && g.key.map(String).includes(key)) rows.push({ tenant, key, value: v });
+        }
+        return { results: rows };
+      }
+      if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return { results: tables.events.filter((e) => inBinds(sql, b).id.map(Number).includes(Number(e.id))) };
+      if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return { results: tables.signups.filter((r) => inBinds(sql, b).event_id.map(Number).includes(Number(r.event_id))).sort((x, y) => x.id - y.id) };
+      if (/FROM users WHERE (?:\w+\.)?id IN \(/i.test(sql)) return { results: users.filter((u) => inBinds(sql, b).id.map(Number).includes(Number(u.id))) };
       if (/INSERT INTO id_mint_counters/.test(sql)) {
         const key = `${b[0]}|${b[1]}`;
         const seq = (mintCounters.get(key) || 0) + 1;
