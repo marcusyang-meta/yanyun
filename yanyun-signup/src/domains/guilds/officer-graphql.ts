@@ -23,6 +23,7 @@
  * free features, gate-free by design. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, getGuildAdminAccess,
   getOfficerVerdict, hasCapability, PayloadBase,
@@ -139,7 +140,7 @@ export class GuildOfficerPageShell extends ShellBase {
       // (its copy fields are the tab's own), but no member, note or
       // goal datum is composed into it.
       if (this.data.denied) return [];
-      const access = await getGuildAdminAccess(this.db, this.ctx.user, this.slug, this.ctx.request, this.vc).catch(() => null);
+      const access = await getGuildAdminAccess(this.db, this.ctx.user, this.slug, this.ctx.request, this.vc, undefined, loadersOf(this.ctx)).catch(() => null);
       const guildId = access && access.tenant ? access.tenant.id : 0;
       const [roster, notes, goals] = await Promise.all([
         listGuildMembers(this.db, guildId).catch(() => []),
@@ -309,7 +310,7 @@ export const guildOfficerMutations = {
    * verdict first, then roster membership, then body shape. */
   addGuildMemberNote: async (_: unknown, { slug, memberDiscordId, body }: { slug: string; memberDiscordId: string; body: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) return noteFail(ctx, 'guildNotFound');
     if (!hasCapability(verdict, 'officer')) {
       return noteFail(ctx, verdict.isOfficer ? 'capabilityRequired' : 'adminOnly');
@@ -350,7 +351,7 @@ export const guildOfficerMutations = {
    * note id is indistinguishable from a missing one. */
   updateGuildMemberNote: async (_: unknown, { slug, noteId, body }: { slug: string; noteId: string; body: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) return noteFail(ctx, 'guildNotFound');
     if (!hasCapability(verdict, 'officer')) {
       return noteFail(ctx, verdict.isOfficer ? 'capabilityRequired' : 'adminOnly');
@@ -378,7 +379,7 @@ export const guildOfficerMutations = {
   /* F12: delete one note. Admin verdict, guild-scoped. */
   deleteGuildMemberNote: async (_: unknown, { slug, noteId }: { slug: string; noteId: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) return noteFail(ctx, 'guildNotFound');
     if (!hasCapability(verdict, 'officer')) {
       return noteFail(ctx, verdict.isOfficer ? 'capabilityRequired' : 'adminOnly');
@@ -402,7 +403,7 @@ export const guildOfficerMutations = {
    * and leaves the audit row. */
   exportGuildDataPackage: async (_: unknown, { slug }: { slug: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) {
       return new GuildExportPayloadShell(ctx, { ok: false, errorCode: 'guildNotFound', slug });
     }
@@ -431,7 +432,7 @@ export const guildOfficerMutations = {
     const db = ctx.env.DB;
     if (!ctx.user) return goalFail(ctx, 'loginRequired');
     const userId = ctx.user.userId;
-    const access = await getGuildAccess(db, ctx.user, input.slug, ctx.request);
+    const access = await getGuildAccess(db, ctx.user, input.slug, ctx.request, undefined, loadersOf(ctx));
     if (!access.exists) return goalFail(ctx, 'guildNotFound');
     if (!access.canWrite) return goalFail(ctx, 'memberOnly');
     let existing: SeasonGoalRow | null = null;

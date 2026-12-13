@@ -25,6 +25,7 @@
  * the guild admin shell composes its list from them. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, PayloadBase, getGroupingManageVerdict, groupingManageGate,
   rateLimitGql as rateLimit, getClientIp,
@@ -131,7 +132,7 @@ export async function recapSurfaceForGrouping(
   // Resolve the tenant row first: a missing guild must compose
   // 'absent' (the '' slug form), never a Locked surface.
   const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 3);
+  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 3, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingRecapLockedShell(ctx, {});
   const provider = providerOverride === undefined ? recapProviderFromEnv(ctx.env) : providerOverride;
@@ -140,7 +141,7 @@ export async function recapSurfaceForGrouping(
   const paragraphs = row ? recapParagraphs(row) : [];
   let canManage = false;
   if (ev.status === 'completed') {
-    const verdict = await getGroupingManageVerdict(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+    const verdict = await getGroupingManageVerdict(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
     canManage = verdict.canManage;
   }
   if (row && paragraphs.length) {
@@ -173,12 +174,12 @@ export const recapResolvers = {
       const gid = parseInt(id, 10) || 0;
       const ev = await getEventRow(db, gid);
       if (!ev) return rFail(ctx, 'groupingNotFound');
-      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+      const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return rFail(ctx, manage.writeCode);
       if (!manage.canManage) return rFail(ctx, 'recapForbidden');
       if (ev.origin !== 'member') return rFail(ctx, 'officialEvent');
       if (ev.status !== 'completed') return rFail(ctx, 'recapNotCompleted');
-      if (await tierLocked(db, ev.tenant, 3)) return rFail(ctx, 'recapTierLocked');
+      if (await tierLocked(db, ev.tenant, 3, loadersOf(ctx))) return rFail(ctx, 'recapTierLocked');
       const provider = recapProviderFromEnv(ctx.env);
       if (!provider) return rFail(ctx, 'recapNotEnabled');
       const result = await generateRecap(db, ctx.env, ev, Number(ctx.user!.userId), provider);
@@ -234,7 +235,7 @@ export class GuildAdminRecapListShell extends ShellBase {
  *  as ''. */
 export async function adminRecapsForGuild(ctx: Context, slug: string): Promise<ShellBase | null> {
   const db = ctx.env.DB;
-  const state = await tierSurfaceState(db, slug, 3);
+  const state = await tierSurfaceState(db, slug, 3, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingRecapLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(db, slug).catch(() => null)) ?? 0;

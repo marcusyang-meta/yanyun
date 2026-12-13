@@ -153,6 +153,18 @@ function stmt(sql) {
     },
     async all() {
       const b = this._binds;
+      if (/FROM settings\s+WHERE tenant IN \(/.test(sql)) {
+        // Batched setting loader: binds are tenant ids (deduped) then keys (deduped).
+        const n = (sql.match(/tenant IN \(([^)]*)\)/)[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(String);
+        const keys = b.slice(n).map(String);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const [t, key] = k.split('|');
+          if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: Number(t), key, value: v });
+        }
+        return { results: rows };
+      }
       if (/FROM settings/.test(sql)) {
         // Data-layer point lookups use the .all() channel (drizzle db.get): same shape as first()'s settings branch.
         if (/tenant = \?/.test(sql)) {
@@ -170,6 +182,9 @@ function stmt(sql) {
         // Data-layer point lookups use the .all() channel (drizzle db.get): same shape as first()'s MIN branch.
         const rows = pendingFilter(b, false);
         return { results: [{ m: rows.length ? Math.min(...rows.map((e) => e.starts_at_utc)) : null }] };
+      }
+      if (/FROM events WHERE id IN \(/.test(sql)) {
+        return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
       }
       if (/FROM events WHERE id = \?/.test(sql)) {
         // Data-layer point lookups use the .all() channel (drizzle db.get): full row/subset, same as first()'s by-id branch.
@@ -203,8 +218,14 @@ function stmt(sql) {
         // No beat in this fixture ever settles.
         return { results: [] };
       }
+      if (/FROM signups WHERE event_id IN \(/.test(sql)) {
+        return { results: tables.signups.filter((r) => b.map(Number).includes(r.event_id)).sort((a, c) => a.id - c.id) };
+      }
       if (/FROM signups WHERE event_id\s*=\s*\?/.test(sql)) {
         return { results: tables.signups.filter((r) => r.event_id === Number(b[0])).sort((a, c) => a.id - c.id) };
+      }
+      if (/FROM users/.test(sql) && /WHERE id IN \(/.test(sql)) {
+        return { results: users.filter((u) => b.map(Number).includes(u.id)) };
       }
       if (/FROM users/.test(sql) && /WHERE id = \?/.test(sql)) {
         const row = users.find((u) => u.id === Number(b[0])) || null;
@@ -213,6 +234,12 @@ function stmt(sql) {
       if (/FROM users/.test(sql) && /discord_id = \?/.test(sql)) {
         const row = users.find((u) => u.discord_id === String(b[0])) || null;
         return { results: row ? [row] : [] };
+      }
+      if (/FROM tenants WHERE slug IN \(/.test(sql)) {
+        return { results: tenants.filter((t) => b.map(String).includes(t.slug)) };
+      }
+      if (/FROM tenants WHERE id IN \(/.test(sql)) {
+        return { results: tenants.filter((t) => b.map(Number).includes(t.id)) };
       }
       if (/FROM tenants/.test(sql) && /WHERE id = \?/.test(sql)) {
         const row = tenants.find((t) => t.id === Number(b[0])) || null;

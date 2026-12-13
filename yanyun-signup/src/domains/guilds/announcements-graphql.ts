@@ -26,6 +26,7 @@
  * announcement id from another guild reads as not found. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, getGuildAdminAccess,
   getOfficerVerdict, hasCapability, PayloadBase,
@@ -67,7 +68,7 @@ async function translationEntryState(ctx: Context, slug: string): Promise<{ visi
   const db = ctx.env.DB;
   const guildId = await getGuildIdBySlug(db, slug).catch(() => null);
   if (guildId == null) return { visible: false, enabled: false };
-  if (await tierLocked(db, guildId, 2).catch(() => true)) return { visible: false, enabled: false };
+  if (await tierLocked(db, guildId, 2, loadersOf(ctx)).catch(() => true)) return { visible: false, enabled: false };
   return { visible: true, enabled: isTranslationConfigured(ctx.env) };
 }
 
@@ -398,7 +399,7 @@ export const guildAnnouncementMutations = {
    * the in-app row is already durable when the mutation returns. */
   postGuildAnnouncement: async (_: unknown, { slug, kind, title, body }: { slug: string; kind: string; title: string; body: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) return annFail(ctx, 'guildNotFound');
     if (!hasCapability(verdict, 'announce')) {
       return annFail(ctx, verdict.isOfficer ? 'capabilityRequired' : 'adminOnly');
@@ -466,7 +467,7 @@ export const guildAnnouncementMutations = {
   markGuildAnnouncementRead: async (_: unknown, { slug, announcementId }: { slug: string; announcementId: string }, ctx: Context) => {
     const db = ctx.env.DB;
     if (!ctx.user) return annFail(ctx, 'loginRequired');
-    const access = await getGuildAccess(db, ctx.user, slug, ctx.request);
+    const access = await getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!access.exists) return annFail(ctx, 'guildNotFound');
     if (!access.canWrite) return annFail(ctx, 'memberOnly');
     const row = await getAnnouncement(db, access.tenant.id, parseInt(String(announcementId), 10) || 0);
@@ -481,7 +482,7 @@ export const guildAnnouncementMutations = {
   /* Delete a broadcast and its receipts. Admin verdict, guild-scoped. */
   deleteGuildAnnouncement: async (_: unknown, { slug, announcementId }: { slug: string; announcementId: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const verdict = await getOfficerVerdict(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!verdict.exists) return annFail(ctx, 'guildNotFound');
     if (!hasCapability(verdict, 'announce')) {
       return annFail(ctx, verdict.isOfficer ? 'capabilityRequired' : 'adminOnly');
@@ -510,7 +511,7 @@ export const guildAnnouncementMutations = {
    * original was never at risk. */
   generateGuildAnnouncementTranslations: async (_: unknown, { slug, announcementId }: { slug: string; announcementId: string }, ctx: Context) => {
     const db = ctx.env.DB;
-    const access = await getGuildAdminAccess(db, ctx.user, slug, ctx.request, vcOf(ctx));
+    const access = await getGuildAdminAccess(db, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
     if (!access.exists) return annFail(ctx, 'guildNotFound');
     if (!access.isAdmin) return annFail(ctx, 'adminOnly');
     const id = parseInt(String(announcementId), 10) || 0;

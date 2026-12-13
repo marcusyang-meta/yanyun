@@ -1,5 +1,6 @@
 /* guilds domain GraphQL: Guild shells, the rally page, and guild creation. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   clampBlocksVersion, substituteForVersion, weekWindowUtc, startsAtEpoch,
   fmtStartsAt, groupByLocalDay, TYPE_SHORT_KEY, HEALER_SECT,
@@ -122,7 +123,7 @@ export class GuildShell extends ShellBase {
     });
   }
   genSlogan(){ return this.access.tenant.slogan || ''; }
-  genGameVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db)); }
+  genGameVersion(){ return this.ctxMemo('gameVersion', () => getGameVersion(this.db, loadersOf(this.ctx))); }
   genMemberCount(){
     return this.memo('memberCount', async () => {
       return countDistinctNicknamesByTenant(this.db, this.guildId).catch(() => 0);
@@ -187,7 +188,7 @@ export class GuildShell extends ShellBase {
   // advertised (variant-granularity ruling, 2026-10-26).
   genHomeAdminLabel(){
     return this.memo('homeAdminLabel', async () => {
-      const access = await getGuildAdminAccess(this.db, this.ctx.user, this.genSlug(), this.ctx.request, this.vc).catch(() => null);
+      const access = await getGuildAdminAccess(this.db, this.ctx.user, this.genSlug(), this.ctx.request, this.vc, undefined, loadersOf(this.ctx)).catch(() => null);
       return access && access.isAdmin ? this.t('guildHome_adminLink') : null;
     });
   }
@@ -202,7 +203,7 @@ export class GuildShell extends ShellBase {
       const { tierSurfaceState } = await import('../platform/billing-service.ts');
       // The shell already holds the tenant row: address by guild ID
       // and skip tierSurfaceState's slug resolution read.
-      const state = await tierSurfaceState(this.db, this.guildId || this.genSlug(), 3);
+      const state = await tierSurfaceState(this.db, this.guildId || this.genSlug(), 3, loadersOf(this.ctx));
       return state === 'absent' ? null : this.t('guildHome_tabAllies');
     });
   }
@@ -318,7 +319,7 @@ export class HubPageShell extends ShellBase {
         listTenantsDirectory(db),
         listSettingsByKey(db, 'discord_guild_id').catch(() => []),
         listSettingsByKey(db, 'dev_only').catch(() => []),
-        this.ctxMemo('gameVersion', () => getGameVersion(db)),
+        this.ctxMemo('gameVersion', () => getGameVersion(db, loadersOf(this.ctx))),
       ]);
       // Bound guilds are visible only to members of their Discord server: anonymous users and non-members are filtered out at this layer.
       // Unbound guilds are visible to signed-in viewers only (access ruling, 2026-10-28: non-shared links require login).
@@ -377,8 +378,8 @@ export const guildsResolvers = {
       // shared with GuildShell.genGameVersion through the request
       // memo, so it reads in the same wave and only once per request.
       const [a, gameVersion] = await Promise.all([
-        getGuildAccess(db, ctx.user, slug, ctx.request),
-        ctxMemoOf(ctx, 'gameVersion', () => getGameVersion(db)),
+        getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx)),
+        ctxMemoOf(ctx, 'gameVersion', () => getGameVersion(db, loadersOf(ctx))),
       ]);
       if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
       if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
@@ -420,7 +421,7 @@ export const guildsResolvers = {
       if (exists) return cFail(ctx, 'slugTaken');
       const dgid = String(input.discordGuildId || '');
       if (!/^\d{5,25}$/.test(dgid)) return cFail(ctx, 'serverRequired');
-      const servers = await getServersForUser(db, user);
+      const servers = await getServersForUser(db, user, loadersOf(ctx));
       const sv = servers.find((x: any) => x.id === dgid);
       if (!sv) return cFail(ctx, 'notInServer');
       if (!serverCanManage(sv)) {
@@ -434,7 +435,7 @@ export const guildsResolvers = {
       // path.
       const hash = await sha256hexLocal(crypto.randomUUID() + ':' + user.discordId + ':' + Date.now());
       const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash, announcement: '' });
-      await setTenantSetting(db, newGuildId, 'discord_guild_id', dgid);
+      await setTenantSetting(db, newGuildId, 'discord_guild_id', dgid, loadersOf(ctx));
       // Trial arming (lifecycle ruling, 2026-10-28): creating the
       // guild IS completing the create/bind flow — the tenant row
       // and its Discord binding both exist at this point — so the
@@ -443,7 +444,13 @@ export const guildsResolvers = {
       // idempotent by construction (trial_used stamp), so no retry
       // or re-entry can ever issue a second one.
       await grantTrialEntitlement(db, newGuildId);
-      const a = await getGuildAccess(db, user, slug, ctx.request);
+      // The slug/id may have been probed (and cached as missing)
+      // earlier in this request; the access verdict below must see
+      // the guild that was just created and bound.
+      loadersOf(ctx).tenantBySlug.clear(slug);
+      loadersOf(ctx).tenantById.clear(Number(newGuildId));
+      loadersOf(ctx).entitlement.clear(Number(newGuildId));
+      const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
       return new CreateGuildPayloadShell(ctx, { ok: true, guild: guildResult(ctx, a) });
     },
 

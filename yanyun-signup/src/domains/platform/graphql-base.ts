@@ -13,6 +13,7 @@ import { listGuildMembers, getGuildMember } from '../identity/guildMembers.ts';
 import { getUsernameRow, getUserLocalePref, getUserThemePref, resolveThemePref } from '../identity/users.ts';
 import { getLatestDungeonVersion } from '../dex/dungeons.ts';
 import { getUserServers, getGuildNick, maybeRefreshGuildNicks } from '../identity/auth.ts';
+import { pairKey, invalidateSetting, type Loaders } from './loaders.ts';
 
 export { negotiateLocale };
 /* ================= Shell architecture =================
@@ -119,9 +120,9 @@ export function errText(ctx: Context, code: any) {
  * =================================================== */
 
 /* ---------- Tenant check ---------- */
-export async function assertTenant(db: any, slug: any) {
+export async function assertTenant(db: any, slug: any, loaders?: Loaders) {
   const sslug = s(slug, 30);
-  const t = await getTenantRow(db, sslug);
+  const t = loaders ? await loaders.tenantBySlug.load(sslug) : await getTenantRow(db, sslug);
   if (!t) throw new Error('百业不存在');
   return t;
 }
@@ -131,23 +132,24 @@ export async function assertTenant(db: any, slug: any) {
  *   to signed-in viewers, closed to anonymous (see header)
  * - Bound guild: members only (canView); write = login + bound + member
  * - ctx.user comes from the yy_session session; null when logged out */
-export async function getTenantSetting(db: any, guildId: any, key: any) {
-  return getSettingValue(db, guildId, key);
+export async function getTenantSetting(db: any, guildId: any, key: any, loaders?: Loaders) {
+  return loaders ? loaders.setting.load(pairKey(Number(guildId), String(key))) : getSettingValue(db, guildId, key);
 }
 
 /* The two tenant settings every access verdict reads (dev_only
  * visibility + Discord binding), fetched in one parallel wave — the
  * same single-key reads as before, overlapped instead of serial. */
-async function readAccessSettings(db: D1Database, tenantId: number) {
+async function readAccessSettings(db: D1Database, tenantId: number, loaders?: Loaders) {
   const [devOnlyRaw, dgidRaw] = await Promise.all([
-    getTenantSetting(db, tenantId, 'dev_only'),
-    getTenantSetting(db, tenantId, 'discord_guild_id'),
+    getTenantSetting(db, tenantId, 'dev_only', loaders),
+    getTenantSetting(db, tenantId, 'discord_guild_id', loaders),
   ]);
   return { devOnly: devOnlyRaw === '1', dgid: dgidRaw || '' };
 }
 
-export async function setTenantSetting(db: any, guildId: any, key: any, value: any) {
+export async function setTenantSetting(db: any, guildId: any, key: any, value: any, loaders?: Loaders) {
   await setSettingValue(db, guildId, key, value);
+  if (loaders) invalidateSetting(loaders, Number(guildId), String(key));
 }
 
 /* ---------- Dev-surface detection (dev_only visibility exception) ----------
@@ -165,9 +167,20 @@ export function isDevRequest(request: any) {
 }
 
 // User's server details (incl. permission bits): users table first (stored at login); fall back to session gm (test-issued only)
-export async function getServersForUser(db: any, user: any) {
+export async function getServersForUser(db: any, user: any, loaders?: Loaders) {
   if (!user) return [];
-  const rows = await getUserServers(db, user.userId);
+  // Raw stored list through the request loader when present; the
+  // session-snapshot fallback composition below is unchanged, and a
+  // loader read failure degrades to it exactly like getUserServers.
+  const rows = loaders && user.userId != null
+    ? await loaders.userGuildsJson.load(Number(user.userId))
+        .then((json) => {
+          if (json === null) return null;
+          const arr = JSON.parse(json || '[]');
+          return Array.isArray(arr) ? arr : [];
+        })
+        .catch(() => null)
+    : await getUserServers(db, user.userId);
   if (rows) return rows;
   if (Array.isArray(user.guildsMeta)) {
     return user.guildsMeta.map((g: any) => ({
@@ -203,20 +216,22 @@ export function serverCanManage(sv: any) {
  * viewerContextOf, which yields a plain identity VC; the flag lives
  * on the VC itself, never on the user snapshot, so HTTP callers have
  * no path to an OmniscientViewer. */
-export async function getGuildAdminAccess(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null): Promise<any> {
+export async function getGuildAdminAccess(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null, loaders?: Loaders): Promise<any> {
   // Callers that already hold the tenant row (detail page, manage
   // verdict) pass it in to skip the slug lookup; undefined = look it
   // up, null = known missing. The verdict itself is unchanged.
-  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
+  const t = preloadedTenant !== undefined ? preloadedTenant
+    : loaders ? await loaders.tenantBySlug.load(s(slug, 40))
+    : await getTenantRow(db, s(slug, 40));
   if (!t) return { exists: false, slug, tenant: null, discordGuildId: '', isAdmin: false };
   const omni = isOmniscientViewer(vc);
   // The viewer's server list depends only on the viewer, so it reads
   // in the same wave as the tenant settings. It is awaited (and its
   // errors surface) only on the path that used it before — a bound
   // guild and a non-omniscient signed-in viewer.
-  const serversP = (!omni && user) ? getServersForUser(db, user) : null;
+  const serversP = (!omni && user) ? getServersForUser(db, user, loaders) : null;
   if (serversP) serversP.catch(() => { /* surfaced below only when used */ });
-  const { devOnly, dgid } = await readAccessSettings(db, t.id);
+  const { devOnly, dgid } = await readAccessSettings(db, t.id, loaders);
   if (devOnly && !omni && !isDevRequest(request)) {
     return { exists: false, slug, tenant: null, discordGuildId: '', isAdmin: false, devOnly: true };
   }
@@ -264,17 +279,21 @@ export interface OfficerVerdict {
   capabilities: string[];
 }
 
-export async function getOfficerVerdict(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null): Promise<OfficerVerdict> {
+export async function getOfficerVerdict(db: any, user: any, slug: any, request: any, vc?: ViewerContext | null, preloadedTenant?: TenantRow | null, loaders?: Loaders): Promise<OfficerVerdict> {
   // Resolve the tenant row once up front so the officer-grant read
   // (keyed by tenant ID + viewer) can run in the same wave as the
   // admin verdict instead of after it. The grant is consulted only
   // on the non-admin path, exactly as before; reading it early is
   // unobservable (its failures already degrade to no grant).
-  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
+  const t = preloadedTenant !== undefined ? preloadedTenant
+    : loaders ? await loaders.tenantBySlug.load(s(slug, 40))
+    : await getTenantRow(db, s(slug, 40));
   const grantP = (t && user)
-    ? getOfficerGrant(db, t.id, Number(user.userId)).catch(() => null)
+    ? (loaders
+        ? loaders.officerGrant.load(pairKey(Number(t.id), Number(user.userId)))
+        : getOfficerGrant(db, t.id, Number(user.userId))).catch(() => null)
     : Promise.resolve(null);
-  const access = await getGuildAdminAccess(db, user, slug, request, vc, t);
+  const access = await getGuildAdminAccess(db, user, slug, request, vc, t, loaders);
   if (!access.exists) {
     return { exists: false, access, isAdmin: false, isOfficer: false, capabilities: [] };
   }
@@ -311,14 +330,16 @@ export function hasCapability(verdict: OfficerVerdict, capability: OfficerCapabi
  * guild-admin and officer verdicts above are untouched — this grants
  * no guild governance, only car management. Callers that pass no env
  * get no lane (fail closed: an unconfigured roster names nobody). */
-export async function getGroupingManageVerdict(db: any, user: any, request: any, vc: ViewerContext | null | undefined, ev: { tenant: number; creator_user_id?: number | null }, env?: any): Promise<{ isLeader: boolean; isAdmin: boolean; isOfficer: boolean; isPlatformAdmin: boolean; canManage: boolean }> {
+export async function getGroupingManageVerdict(db: any, user: any, request: any, vc: ViewerContext | null | undefined, ev: { tenant: number; creator_user_id?: number | null }, env?: any, loaders?: Loaders): Promise<{ isLeader: boolean; isAdmin: boolean; isOfficer: boolean; isPlatformAdmin: boolean; canManage: boolean }> {
   const isLeader = !!(user && ev.creator_user_id != null
     && Number(ev.creator_user_id) === Number(user.userId));
   if (isLeader) return { isLeader: true, isAdmin: false, isOfficer: false, isPlatformAdmin: false, canManage: true };
   // The admin verdict is slug-addressed; the event carries the
   // guild ID, so resolve its handle through the tenants row.
-  const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const a = await getGuildAdminAccess(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow);
+  const tenantRow = loaders
+    ? await loaders.tenantById.load(Number(ev.tenant)).catch(() => null)
+    : await getTenantRowById(db, ev.tenant).catch(() => null);
+  const a = await getGuildAdminAccess(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow, loaders);
   const isAdmin = !!a.isAdmin;
   if (isAdmin) return { isLeader: false, isAdmin, isOfficer: false, isPlatformAdmin: false, canManage: true };
   // P16 delegation: an officer holding the events capability of the
@@ -326,7 +347,7 @@ export async function getGroupingManageVerdict(db: any, user: any, request: any,
   // Same slug seam as the admin verdict above (getOfficerVerdict is
   // slug-addressed; ev.tenant is the numeric guild ID).
   if (user) {
-    const v = await getOfficerVerdict(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow);
+    const v = await getOfficerVerdict(db, user, tenantRow ? tenantRow.slug : '', request, vc, tenantRow, loaders);
     if (hasCapability(v, 'events')) {
       return { isLeader: false, isAdmin: false, isOfficer: true, isPlatformAdmin: false, canManage: true };
     }
@@ -351,25 +372,29 @@ export async function getGroupingManageVerdict(db: any, user: any, request: any,
  * platform admin acting outside their own guilds would otherwise be
  * stopped by a membership check that was never aimed at them. Their
  * actions still land in the guild audit under their real identity. */
-export async function groupingManageGate(db: any, user: any, request: any, vc: ViewerContext | null | undefined, ev: { tenant: number; creator_user_id?: number | null }, env?: any): Promise<{ writeCode: string | null; isLeader: boolean; isAdmin: boolean; isOfficer: boolean; isPlatformAdmin: boolean; canManage: boolean }> {
+export async function groupingManageGate(db: any, user: any, request: any, vc: ViewerContext | null | undefined, ev: { tenant: number; creator_user_id?: number | null }, env?: any, loaders?: Loaders): Promise<{ writeCode: string | null; isLeader: boolean; isAdmin: boolean; isOfficer: boolean; isPlatformAdmin: boolean; canManage: boolean }> {
   const padmin = !!(user && env && await isPlatformAdmin(env, String(user.userId)).catch(() => false));
   if (!isOmniscientViewer(vc) && !padmin) {
-    const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-    const w = await requireWrite(db, user, tenantRow ? tenantRow.slug : '', request);
+    const tenantRow = loaders
+      ? await loaders.tenantById.load(Number(ev.tenant)).catch(() => null)
+      : await getTenantRowById(db, ev.tenant).catch(() => null);
+    const w = await requireWrite(db, user, tenantRow ? tenantRow.slug : '', request, loaders);
     if (w) return { writeCode: w, isLeader: false, isAdmin: false, isOfficer: false, isPlatformAdmin: false, canManage: false };
   }
-  const v = await getGroupingManageVerdict(db, user, request, vc, ev, env);
+  const v = await getGroupingManageVerdict(db, user, request, vc, ev, env, loaders);
   return { writeCode: null, ...v };
 }
 
 // The /ws/guild/:slug subscription route reuses this same check —
 // never copy the membership rules elsewhere (single source of truth).
-export async function getGuildAccess(db: any, user: any, slug: any, request: any, preloadedTenant?: TenantRow | null): Promise<any> {
+export async function getGuildAccess(db: any, user: any, slug: any, request: any, preloadedTenant?: TenantRow | null, loaders?: Loaders): Promise<any> {
   // preloadedTenant: see getGuildAdminAccess (undefined = look up by
   // slug, null = known missing, row = already resolved by the caller).
-  const t = preloadedTenant !== undefined ? preloadedTenant : await getTenantRow(db, s(slug, 40));
+  const t = preloadedTenant !== undefined ? preloadedTenant
+    : loaders ? await loaders.tenantBySlug.load(s(slug, 40))
+    : await getTenantRow(db, s(slug, 40));
   if (!t) return { exists: false, slug, bound: false, isMember: false, canView: false, canWrite: false, tenant: null, discordGuildId: '' };
-  const { devOnly, dgid } = await readAccessSettings(db, t.id);
+  const { devOnly, dgid } = await readAccessSettings(db, t.id, loaders);
   // dev_only guilds: non-dev origins treat them as nonexistent (lists filter naturally; direct hits go Locked/not-found)
   if (devOnly && !isDevRequest(request)) {
     return { exists: false, slug, bound: false, isMember: false, canView: false, canWrite: false, tenant: null, discordGuildId: '', devOnly: true };
@@ -430,8 +455,8 @@ export function publishGroupingEvent(ctx: Context, slug: any, groupingId: any, k
 
 // Write gate: null = pass; rejection returns a stable error code (text is
 // generated by the payload shell's genError from the catalog, never hardcoded here)
-export async function requireWrite(db: any, user: any, slug: any, request: any) {
-  const a = await getGuildAccess(db, user, slug, request);
+export async function requireWrite(db: any, user: any, slug: any, request: any, loaders?: Loaders) {
+  const a = await getGuildAccess(db, user, slug, request, undefined, loaders);
   if (!a.exists) return 'guildNotFound';
   if (!user) return 'loginRequired';
   if (!a.bound) return 'guildUnboundWrite';
@@ -494,8 +519,8 @@ export const TAB_TO_TYPE: Record<string, string> = { ACTIVITY: 'activity', TALEN
 export const TYPE_TO_ENUM: Record<string, string> = { activity: 'ACTIVITY', talent: 'TALENT', race: 'RACE', tower: 'TOWER', explore: 'EXPLORE' };
 export const GUILD_TABS = ['双十人本', '天赋组队', '竞速报名', '攻略', '流派攻略'];
 
-export async function getGameVersion(db: any) {
-  return (await getSettingValue(db, 0, 'game_version')) || 'intl-v2.3';
+export async function getGameVersion(db: any, loaders?: Loaders) {
+  return (await getTenantSetting(db, 0, 'game_version', loaders)) || 'intl-v2.3';
 }
 
 // Current version code (e.g. intl-v2.3): same namespace as dungeons.version,
@@ -505,8 +530,8 @@ export async function getGameVersion(db: any) {
 // Precedence: settings.game_version_code > derived from dungeons > 'intl-v2.3'.
 // Derivation: the current tier is the only non-legacy version code; take the
 // code containing the newest dungeon, so rotation follows automatically.
-export async function getCurrentVersionCode(db: any) {
-  const configured = await getSettingValue(db, 0, 'game_version_code');
+export async function getCurrentVersionCode(db: any, loaders?: Loaders) {
+  const configured = await getTenantSetting(db, 0, 'game_version_code', loaders);
   if (configured) return configured;
   try {
     const derived = await getLatestDungeonVersion(db);

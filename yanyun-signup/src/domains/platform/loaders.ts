@@ -354,6 +354,18 @@ export function createLoaders(db: D1Database): Loaders {
  * is an Object.create child of the request Context — inherit the one
  * registry instead of forking it per operation. Plain-object test
  * contexts get a registry attached on first use. */
+/* Write-side invalidation: mutations clear the keys they wrote so
+ * same-request composition (payload fields, follow-up verdicts)
+ * reads fresh rows. Clears are cheap and unconditional — clearing a
+ * key nobody loaded is a no-op. */
+export function invalidateTenant(loaders: Loaders, id?: number | null, slug?: string | null): void {
+  if (id != null) loaders.tenantById.clear(Number(id));
+  if (slug) loaders.tenantBySlug.clear(slug);
+}
+export function invalidateSetting(loaders: Loaders, tenant: number, key: string): void {
+  loaders.setting.clear(pairKey(Number(tenant), key));
+}
+
 export function loadersOf(ctx: Context): Loaders {
   if (!ctx.loaders) ctx.loaders = createLoaders(ctx.env.DB);
   return ctx.loaders;

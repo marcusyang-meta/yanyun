@@ -24,6 +24,7 @@
  */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, errText, getGuildAdminAccess, getGroupingManageVerdict,
   groupingManageGate, rateLimitGql as rateLimit, getClientIp, s, PayloadBase,
@@ -116,9 +117,9 @@ export class GroupingSchedulingAdviceShell extends ShellBase {
 }
 
 export async function composeGroupingSchedulingAdvice(ctx: Context, ev: any): Promise<any> {
-  const verdict = await getGroupingManageVerdict(ctx.env.DB, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+  const verdict = await getGroupingManageVerdict(ctx.env.DB, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
   if (!verdict.canManage) return null;
-  const state = await tierSurfaceState(ctx.env.DB, ev.tenant, SCHEDULING_REQUIRED_TIER);
+  const state = await tierSurfaceState(ctx.env.DB, ev.tenant, SCHEDULING_REQUIRED_TIER, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new SchedulingAdviceLockedShell(ctx, {});
@@ -177,12 +178,12 @@ export class SchedulingBestSlotsShell extends ShellBase {
 export async function composeBestSlotsAdvice(ctx: Context, slug: string): Promise<any> {
   const db = ctx.env.DB;
   const user = ctx.user;
-  const admin = await getGuildAdminAccess(db, user, slug, ctx.request, vcOf(ctx));
+  const admin = await getGuildAdminAccess(db, user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   const guildId = admin.tenant ? admin.tenant.id : 0;
   let allowed = !!admin.isAdmin;
   if (!allowed && user) allowed = await hasEventsByTenantCreator(db, guildId, Number(user.userId));
   if (!allowed) return null;
-  const state = await tierSurfaceState(db, slug, SCHEDULING_REQUIRED_TIER);
+  const state = await tierSurfaceState(db, slug, SCHEDULING_REQUIRED_TIER, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new SchedulingAdviceLockedShell(ctx, {});
@@ -213,12 +214,12 @@ export class SchedulingCrossCarShell extends ShellBase {
 export async function composeCrossCarAdvice(ctx: Context, slug: string): Promise<any> {
   const db = ctx.env.DB;
   const user = ctx.user;
-  const admin = await getGuildAdminAccess(db, user, slug, ctx.request, vcOf(ctx));
+  const admin = await getGuildAdminAccess(db, user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   const guildId = admin.tenant ? admin.tenant.id : 0;
   let allowed = !!admin.isAdmin;
   if (!allowed && user) allowed = await hasEventsByTenantCreator(db, guildId, Number(user.userId));
   if (!allowed) return null;
-  const state = await tierSurfaceState(db, slug, SCHEDULING_REQUIRED_TIER);
+  const state = await tierSurfaceState(db, slug, SCHEDULING_REQUIRED_TIER, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') {
     return new SchedulingAdviceLockedShell(ctx, {});
@@ -277,10 +278,10 @@ export const schedulingAdviceResolvers = {
       const { getEventRow } = await import('./index.ts');
       const ev: any = await getEventRow(db, groupingId).catch(() => null);
       if (!ev) return sFail(ctx, 'groupingNotFound');
-      const gate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), { tenant: ev.tenant, creator_user_id: ev.creator_user_id }, ctx.env);
+      const gate = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), { tenant: ev.tenant, creator_user_id: ev.creator_user_id }, ctx.env, loadersOf(ctx));
       if (gate.writeCode) return sFail(ctx, gate.writeCode);
       if (!gate.canManage) return sFail(ctx, 'groupingForbidden');
-      if (await tierLocked(db, ev.tenant, SCHEDULING_REQUIRED_TIER)) return sFail(ctx, 'premiumRequired');
+      if (await tierLocked(db, ev.tenant, SCHEDULING_REQUIRED_TIER, loadersOf(ctx))) return sFail(ctx, 'premiumRequired');
       const seats = await listSignupsByEvent(db, ev.id);
       const facts = await buildMemberFacts(db, ev.tenant, ev.starts_at_utc ?? null);
       const byId = new Map(facts.map((f) => [f.discordId, f]));

@@ -154,6 +154,32 @@ function makeDb() {
       state.reads = state.reads.filter((r) => !(r.tenant === b[0] && r.announcement_id === Number(b[1])));
       return { meta: { changes: 1 } };
     }
+    /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(Number).includes(t.id)));
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(state.tenants.filter((t) => b.map(String).includes(t.slug)));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+      const rows = [];
+      for (const [k, v] of state.settings) {
+        const i = k.indexOf('|'); const t = k.slice(0, i), key = k.slice(i + 1);
+        if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM users WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.users.filter((u) => b.map(Number).includes(u.id)));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      let rows = state.guildMembers.filter((x) => b.slice(0, n).map(String).includes(String(x.tenant)));
+      if (/discord_id IN \(/i.test(sql)) rows = rows.filter((x) => b.slice(n).map(String).includes(String(x.discord_id)));
+      return all(rows);
+    }
+    if (/FROM guild_announcement_reads WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+      const tenantIds = b.slice(0, n).map(String), annIds = b.slice(n).map(Number);
+      return all(state.reads.filter((r) => tenantIds.includes(String(r.tenant)) && annIds.includes(r.announcement_id))
+        .sort((x, y) => x.read_at - y.read_at).map((r) => ({ ...r })));
+    }
     if (/FROM guild_announcements/i.test(sql)) {
       let rows = state.announcements.filter((r) => r.tenant === b[0]);
       if (/AND id =/i.test(sql)) {

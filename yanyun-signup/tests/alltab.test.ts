@@ -178,6 +178,30 @@ function stmt(sql) {
         tables.mint.set(key, seq);
         return { results: [{ seq }] };
       }
+      /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+      if (/FROM tenants\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) return { results: tenants.filter((t) => b.map(Number).includes(t.id)) };
+      if (/FROM tenants\s+WHERE\s+(?:\w+\.)?slug IN \(/i.test(sql)) return { results: tenants.filter((t) => b.map(String).includes(t.slug)) };
+      if (/FROM settings\s+WHERE\s+(?:\w+\.)?tenant IN \(/i.test(sql)) {
+        const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+        const rows = [];
+        for (const [k, v] of settings) {
+          const i = k.indexOf('|'); const t = k.slice(0, i), key = k.slice(i + 1);
+          if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+        }
+        return { results: rows };
+      }
+      if (/FROM users\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) return { results: tables.users.filter((u) => b.map(Number).includes(u.id)) };
+      if (/FROM events\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) return { results: tables.events.filter((e) => b.map(Number).includes(e.id)) };
+      if (/FROM signups\s+WHERE\s+(?:\w+\.)?event_id IN \(/i.test(sql)) return { results: tables.signups.filter((x) => b.map(Number).includes(x.event_id)).sort((x, y) => x.id - y.id) };
+      if (/FROM guild_members\s+WHERE\s+(?:\w+\.)?tenant IN \(/i.test(sql)) {
+        const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+        let rows = tables.guild_members.filter((x) => b.slice(0, n).map(String).includes(String(x.tenant)));
+        if (/discord_id IN \(/i.test(sql)) rows = rows.filter((x) => b.slice(n).map(String).includes(String(x.discord_id)));
+        return { results: rows };
+      }
+      if (/FROM dungeons\s+WHERE\s+(?:\w+\.)?name IN \(/i.test(sql)) return { results: dungeons.filter((d) => b.map(String).includes(d.name)) };
+      if (/FROM dungeons\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) return { results: dungeons.filter((d) => b.map(Number).includes(d.id)) };
       if (/FROM users/.test(sql) && /WHERE id = \?/.test(sql)) {
         const u = tables.users.find((x) => x.id === Number(b[0])) || null;
         return { results: u ? [u] : [] };

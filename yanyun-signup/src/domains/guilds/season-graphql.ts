@@ -30,6 +30,7 @@
  * users) is never created, altered or deleted by this feature. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAdminAccess, getOfficerVerdict, hasCapability, getGameVersion,
   getCurrentVersionCode, errText, rateLimitGql as rateLimit, getClientIp, s,
@@ -306,7 +307,7 @@ function rosterFailP(ctx: Context, code: string, params: Record<string, number>)
 /* ---------------- gate + mutations -------------------------------- */
 
 async function gateFail(ctx: Context, slug: string): Promise<string | null> {
-  const v = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx));
+  const v = await getOfficerVerdict(ctx.env.DB, ctx.user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
   if (!v.exists) return 'guildNotFound';
   if (!hasCapability(v, 'season')) return v.isOfficer ? 'capabilityRequired' : 'adminOnly';
   return null;

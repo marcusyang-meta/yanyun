@@ -26,6 +26,7 @@
  * the platform holds no bot token and no Discord write grant — and
  * approvedNextStep names exactly that, verbatim, in this section. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, isDevRequest, PayloadBase, s,
   rateLimitGql as rateLimit, getClientIp,
@@ -252,7 +253,7 @@ export class HomeRecruitSectionShell extends ShellBase {
       const assembled = await Promise.all(candidates.map(async (t) => {
         let isMember = false;
         if (user) {
-          const a = await getGuildAccess(db, user, t.slug, this.ctx.request).catch(() => null);
+          const a = await getGuildAccess(db, user, t.slug, this.ctx.request, undefined, loadersOf(this.ctx)).catch(() => null);
           isMember = !!(a && a.exists && a.isMember);
         }
         let paired = false;
@@ -333,7 +334,7 @@ export const recruitMutations = {
     if (!rateLimit('mut:applyToGuild:' + getClientIp(ctx.request), 10, 3600000)) {
       return rFail(ctx, 'createRateLimited');
     }
-    const a = await getGuildAccess(db, user, slug, ctx.request);
+    const a = await getGuildAccess(db, user, slug, ctx.request, undefined, loadersOf(ctx));
     if (!a.exists) return rFail(ctx, 'guildNotFound');
     if (!a.bound) return rFail(ctx, 'recruitUnavailable');
     if (a.isMember) return rFail(ctx, 'alreadyMember');

@@ -1,5 +1,6 @@
 /* Identity GraphQL: Viewer/Discord shells, settings page and updateMyLocale. */
 import type { Context } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   clampBlocksVersion, substituteForVersion, weekWindowUtc, startsAtEpoch,
   fmtStartsAt, groupByLocalDay, TYPE_SHORT_KEY, HEALER_SECT,
@@ -269,7 +270,7 @@ export class ViewerShell extends ShellBase {
       // one wave instead of a serial await per tenant. Order and
       // filtering are unchanged.
       const verdicts = await Promise.all(
-        (results || []).map((t) => getGuildAccess(this.db, this.ctx.user, t.slug, this.ctx.request)),
+        (results || []).map((t) => getGuildAccess(this.db, this.ctx.user, t.slug, this.ctx.request, undefined, loadersOf(this.ctx))),
       );
       const out = [];
       for (const a of verdicts) {
@@ -280,7 +281,7 @@ export class ViewerShell extends ShellBase {
     });
   }
   async genGuild({ slug }: any){
-    const a = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request);
+    const a = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
     touchGuildRoster(this.ctx, a); // entering a guild records the roster (non-viewable/anonymous filtered inside the helper)
     // Guilds the viewer may not view (missing, or bound + non-member)
     // return null: the absence is the verdict; no content is composed.
@@ -317,7 +318,7 @@ export class ViewerShell extends ShellBase {
   async genDiscordServers(){
     if (!this.ctx.user) return [];
     return this.memo('discordServers', async () => {
-      const servers = await getServersForUser(this.db, this.ctx.user);
+      const servers = await getServersForUser(this.db, this.ctx.user, loadersOf(this.ctx));
       // Server-side filter: only servers I can manage (permission bits are never sent for frontend judging)
       return servers.filter(serverCanManage).map((sv: any) => new DiscordServerShell(this.ctx, sv));
     });
@@ -439,7 +440,7 @@ export class SettingsPageShell extends ShellBase {
       const tenants = await listTenantsDirectory(this.db);
       const out: SettingsAvailabilityGuildShell[] = [];
       for (const t of tenants) {
-        const a = await getGuildAccess(this.db, user, t.slug, this.ctx.request);
+        const a = await getGuildAccess(this.db, user, t.slug, this.ctx.request, undefined, loadersOf(this.ctx));
         if (!a.exists || !a.isMember) continue;
         const row = await getMemberAvailability(this.db, t.id, user.userId).catch(() => null);
         out.push(new SettingsAvailabilityGuildShell(this.ctx, {

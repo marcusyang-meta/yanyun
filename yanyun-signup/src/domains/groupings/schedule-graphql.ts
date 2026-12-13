@@ -19,6 +19,7 @@
  * form as a prefill; no poll ever creates a grouping by itself. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, errText, getGuildAccess, getGuildAdminAccess,
   requireWrite, getGroupingManageVerdict, groupingManageGate,
@@ -102,7 +103,7 @@ export class TimePollShell extends ShellBase {
   genManageVerdict(){
     return this.memo('manageVerdict', async () => {
       return getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc,
-        { tenant: this.row.tenant, creator_user_id: this.row.created_by_user_id }, this.ctx.env);
+        { tenant: this.row.tenant, creator_user_id: this.row.created_by_user_id }, this.ctx.env, loadersOf(this.ctx));
     });
   }
   async genCloseActions(){
@@ -194,7 +195,7 @@ export class GuildSchedulePageShell extends ShellBase {
     return this.memo('availabilitySummary', async () => {
       const user = this.ctx.user;
       if (!user) return null;
-      const admin = await getGuildAdminAccess(this.db, user, this.data.slug, this.ctx.request, this.vc);
+      const admin = await getGuildAdminAccess(this.db, user, this.data.slug, this.ctx.request, this.vc, undefined, loadersOf(this.ctx));
       let allowed = !!admin.isAdmin;
       const guildId = await this.guildId();
       if (guildId == null) return null;
@@ -248,7 +249,7 @@ export const scheduleResolvers = {
   Query: {
     guildSchedulePage: async (_: any, { slug }: any, ctx: Context) => {
       const db = ctx.env.DB;
-      const a = await getGuildAccess(db, ctx.user, slug, ctx.request);
+      const a = await getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
       if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
       if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
       touchGuildRoster(ctx, a);
@@ -262,7 +263,7 @@ export const scheduleResolvers = {
         return aFail(ctx, 'rateLimited');
       }
       const slug = s(input.slug, 40);
-      const gate = await requireWrite(db, ctx.user, slug, ctx.request);
+      const gate = await requireWrite(db, ctx.user, slug, ctx.request, loadersOf(ctx));
       if (gate) return aFail(ctx, gate);
       const parsed = validateAvailabilitySlots(input.slots);
       if ('error' in parsed) return aFail(ctx, parsed.error);
@@ -282,7 +283,7 @@ export const scheduleResolvers = {
         return pFail(ctx, 'rateLimited');
       }
       const slug = s(input.slug, 40);
-      const gate = await requireWrite(db, ctx.user, slug, ctx.request);
+      const gate = await requireWrite(db, ctx.user, slug, ctx.request, loadersOf(ctx));
       if (gate) return pFail(ctx, gate);
       const title = s(input.title, 40);
       if (!title) return pFail(ctx, 'pollTitleRequired');
@@ -311,7 +312,7 @@ export const scheduleResolvers = {
       const poll = await getTimePoll(db, pollId);
       if (!poll) return pFail(ctx, 'pollNotFound');
       const pollTenant = await getTenantRowById(db, poll.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, pollTenant ? pollTenant.slug : '', ctx.request);
+      const gate = await requireWrite(db, ctx.user, pollTenant ? pollTenant.slug : '', ctx.request, loadersOf(ctx));
       if (gate) return pFail(ctx, gate);
       if (poll.status !== 'open') return pFail(ctx, 'pollClosed');
       const options = await listTimePollOptions(db, pollId);
@@ -338,7 +339,7 @@ export const scheduleResolvers = {
       const poll = await getTimePoll(db, pollId);
       if (!poll) return pFail(ctx, 'pollNotFound');
       const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx),
-        { tenant: poll.tenant, creator_user_id: poll.created_by_user_id }, ctx.env);
+        { tenant: poll.tenant, creator_user_id: poll.created_by_user_id }, ctx.env, loadersOf(ctx));
       if (manage.writeCode) return pFail(ctx, manage.writeCode);
       if (!manage.canManage) return pFail(ctx, 'pollForbidden');
       if (poll.status !== 'open') return pFail(ctx, 'pollClosed');

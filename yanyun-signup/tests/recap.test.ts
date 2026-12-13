@@ -144,6 +144,18 @@ function makeDb() {
       .replace(/\s+/g, ' ');
   }
 
+  // Split binds across col IN (?,...) groups in SQL order, for the
+  // batched per-request loader reads.
+  function inBinds(sql: string, b: any[]) {
+    const groups: Record<string, any[]> = {};
+    let at = 0;
+    for (const m of sql.matchAll(/(\w+) IN \(([^)]*)\)/gi)) {
+      const n = (m[2].match(/\?/g) || []).length;
+      groups[m[1]] = b.slice(at, at + n);
+      at += n;
+    }
+    return groups;
+  }
   function route(kind: string, rawSql: string, b: any[]) {
     const sql = norm(rawSql);
     if (/^INSERT INTO id_mint_counters/i.test(sql)) {
@@ -156,6 +168,32 @@ function makeDb() {
     if (/^INSERT INTO guild_members/i.test(sql)) return { meta: { changes: 1 } };
     const first = (row: any) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
     const all = (rows: any[]) => ({ results: rows });
+    /* Batched loader reads: IN lists, binds split by inBinds. */
+    if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/i.test(sql)) return all(state.tenants.filter((t: any) => inBinds(sql, b).slug.map(String).includes(t.slug)));
+    if (/FROM tenants WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.tenants.filter((t: any) => inBinds(sql, b).id.map(Number).includes(Number(t.id))));
+    if (/FROM settings WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      const rows: any[] = [];
+      for (const [k, v] of state.settings) {
+        const at = k.indexOf('|');
+        const tenant = Number(k.slice(0, at)); const key = k.slice(at + 1);
+        if (g.tenant.map(Number).includes(tenant) && g.key.map(String).includes(key)) rows.push({ tenant, key, value: v });
+      }
+      return all(rows);
+    }
+    if (/FROM events WHERE (?:\w+\.)?id IN \(/i.test(sql)) return all(state.events.filter((e: any) => inBinds(sql, b).id.map(Number).includes(Number(e.id))).map((r) => ({ ...r })));
+    if (/FROM signups WHERE (?:\w+\.)?event_id IN \(/i.test(sql)) return all(state.signups.filter((r: any) => inBinds(sql, b).event_id.map(Number).includes(Number(r.event_id))).sort((x: any, y: any) => x.id - y.id).map((r) => ({ ...r })));
+    if (/FROM guild_members WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) {
+      const g = inBinds(sql, b);
+      let rows = state.guildMembers.filter((x: any) => g.tenant.map(Number).includes(Number(x.tenant)));
+      if (g.discord_id) rows = rows.filter((x: any) => g.discord_id.map(String).includes(x.discord_id));
+      return all(rows.map((r) => ({ ...r })));
+    }
+    if (/FROM guild_entitlements WHERE (?:\w+\.)?tenant IN \(/i.test(sql)) return all([...state.entitlements.values()].filter((e: any) => inBinds(sql, b).tenant.map(Number).includes(Number(e.tenant))).map((r) => ({ ...r })));
+    if (/FROM users WHERE (?:\w+\.)?id IN \(/i.test(sql) && /guilds_json/i.test(sql)) {
+      const ids = inBinds(sql, b).id.map(Number);
+      return all([...state.users.entries()].filter(([id]: any) => ids.includes(Number(id))).map(([id, v]: any) => ({ id: Number(id), guilds_json: v })));
+    }
 
     if (/FROM tenants/i.test(sql)) {
       const row = state.tenants.find((t: any) => t.slug === b[0] || t.id === Number(b[0]));

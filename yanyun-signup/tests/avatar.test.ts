@@ -92,6 +92,26 @@ function makeDb({ tenants = [], settings = {}, users = {} } = {}) {
       }
       return { meta: {} }; // CREATE TABLE
     }
+    /* Batched loader reads (IN lists): binds are the deduped keys, in clause order. */
+    {
+      const wrap = (rows) => (kind === 'first' ? (rows[0] ?? null) : { results: rows });
+      if (/FROM tenants\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) return wrap(state.tenants.filter((t) => b.map(Number).includes(t.id)));
+      if (/FROM tenants\s+WHERE\s+(?:\w+\.)?slug IN \(/i.test(sql)) return wrap(state.tenants.filter((t) => b.map(String).includes(t.slug)));
+      if (/FROM settings\s+WHERE\s+(?:\w+\.)?tenant IN \(/i.test(sql)) {
+        const n = (sql.match(/tenant IN \(([^)]*)\)/i)?.[1].match(/\?/g) || []).length;
+        const tenantIds = b.slice(0, n).map(String), keys = b.slice(n).map(String);
+        const rows = [];
+        for (const [k, v] of state.settings) {
+          const i = k.indexOf('::'); const t = k.slice(0, i), key = k.slice(i + 2);
+          if (tenantIds.includes(t) && keys.includes(key)) rows.push({ tenant: /^\d+$/.test(t) ? Number(t) : t, key, value: v });
+        }
+        return wrap(rows);
+      }
+      if (/FROM users\s+WHERE\s+(?:\w+\.)?id IN \(/i.test(sql)) {
+        return wrap([...state.users.entries()].map(([discord_id, u]) => ({ discord_id, ...u }))
+          .filter((u) => b.map(Number).includes(u.id)));
+      }
+    }
     if (/FROM users/.test(sql)) {
       if (/WHERE id = \?/.test(sql)) {
         const row = [...state.users.entries()].map(([discord_id, u]) => ({ discord_id, ...u })).find((u) => u.id === Number(b[0])) || null;

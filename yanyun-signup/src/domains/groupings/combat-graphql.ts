@@ -26,6 +26,7 @@
  * live here; the guild admin shell composes its list from them. */
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
+import { loadersOf } from '../platform/loaders.ts';
 import {
   ShellBase, PayloadBase, getGroupingManageVerdict, groupingManageGate,
   getGuildAccess, rateLimitGql as rateLimit, getClientIp, errText,
@@ -296,7 +297,7 @@ export async function combatReportSurfaceForGrouping(
 ): Promise<ShellBase | null> {
   const db = ctx.env.DB;
   const tenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
-  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 2);
+  const state = await tierSurfaceState(db, tenantRow ? tenantRow.id : '', 2, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingCombatReportLockedShell(ctx, {});
   const rows = await listEncountersByGrouping(db, ev.id);
@@ -305,7 +306,7 @@ export async function combatReportSurfaceForGrouping(
     return new GroupingCombatReportEmptyShell(ctx, { failed: !!failed });
   }
   const verdict = ctx.user
-    ? await getGroupingManageVerdict(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env).catch(() => null)
+    ? await getGroupingManageVerdict(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx)).catch(() => null)
     : null;
   const canManage = !!verdict?.canManage;
   const viewerId = ctx.user ? Number(ctx.user.userId) : 0;
@@ -361,7 +362,7 @@ export const combatResolvers = {
       if (slug != null && String(slug).slice(0, 40) !== evSlug) {
         throw new Error(errText(ctx, 'groupingNotFound'));
       }
-      const access = await getGuildAccess(db, ctx.user, evSlug, ctx.request);
+      const access = await getGuildAccess(db, ctx.user, evSlug, ctx.request, undefined, loadersOf(ctx));
       if (!access.canView) throw new Error(errText(ctx, 'groupingNotFound'));
       return combatReportSurfaceForGrouping(
         ctx, ev, encounterId != null ? parseInt(encounterId, 10) || 0 : null,
@@ -383,10 +384,10 @@ export const combatResolvers = {
       if (!row) return cFail(ctx, 'combatEncounterNotFound');
       const ev = await getEventRow(db, row.event_id);
       if (!ev) return cFail(ctx, 'groupingNotFound');
-      if (await tierLocked(db, ev.tenant, 2)) return cFail(ctx, 'combatTierLocked');
+      if (await tierLocked(db, ev.tenant, 2, loadersOf(ctx))) return cFail(ctx, 'combatTierLocked');
       const isUploader = row.uploader_user_id === Number(ctx.user.userId);
       if (!isUploader) {
-        const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env);
+        const manage = await groupingManageGate(db, ctx.user, ctx.request, vcOf(ctx), ev, ctx.env, loadersOf(ctx));
         if (manage.writeCode) return cFail(ctx, manage.writeCode);
         if (!manage.canManage) return cFail(ctx, 'combatReportForbidden');
       }
@@ -442,7 +443,7 @@ export class GuildAdminCombatReportListShell extends ShellBase {
  *  missing event here composes as ''. */
 export async function adminCombatReportsForGuild(ctx: Context, slug: string): Promise<ShellBase | null> {
   const db = ctx.env.DB;
-  const state = await tierSurfaceState(db, slug, 2);
+  const state = await tierSurfaceState(db, slug, 2, loadersOf(ctx));
   if (state === 'absent') return null;
   if (state === 'locked') return new GroupingCombatReportLockedShell(ctx, {});
   const guildId = (await getGuildIdBySlug(db, slug).catch(() => null)) ?? 0;

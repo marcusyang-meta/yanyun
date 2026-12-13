@@ -12,6 +12,19 @@ function check(name: string, ok: boolean, extra = '') {
   expect(ok, extra ? `${name} — ${extra}` : name).toBe(true);
 }
 
+// Split binds across col IN (?,...) groups in SQL order, for the
+// batched per-request loader reads.
+function inBinds(sql, b) {
+  const groups = {};
+  let at = 0;
+  for (const m of sql.matchAll(/(\w+) IN \(([^)]*)\)/gi)) {
+    const n = (m[2].match(/\?/g) || []).length;
+    groups[m[1]] = b.slice(at, at + n);
+    at += n;
+  }
+  return groups;
+}
+
 describe('deriveVersionCode', () => {
   it('empty and legacy-only rows derive nothing', () => {
     expect(deriveVersionCode([])).toBeNull();
@@ -59,6 +72,17 @@ function stmt(sql: string) {
     async raw() { const res = await this.all(); return (res.results || []).map((r: any) => Object.values(r)); },
     async first() { const res = await this.all(); return (res.results || [])[0] || null; },
     async all() {
+      /* Batched loader reads: IN lists, binds split by inBinds. */
+      if (/FROM settings\s+WHERE (?:\w+\.)?tenant IN \(/.test(clean)) {
+        const g = inBinds(clean, this._binds);
+        const rows: { tenant: number; key: string; value: string }[] = [];
+        if (g.tenant.map(Number).includes(0) && g.key.map(String).includes('game_version')) {
+          rows.push({ tenant: 0, key: 'game_version', value: '国际服 V2.4「滹沱」' });
+        }
+        return { results: rows };
+      }
+      if (/FROM dungeons WHERE (?:\w+\.)?name IN \(/.test(clean)) return { results: DUNGEONS.filter((d) => inBinds(clean, this._binds).name.map(String).includes(d.name)) };
+      if (/FROM dungeons WHERE (?:\w+\.)?id IN \(/.test(clean)) return { results: DUNGEONS.filter((d) => inBinds(clean, this._binds).id.map(Number).includes(Number(d.id))) };
       if (/FROM settings/.test(clean)) {
         // game_version display string configured; game_version_code unset
         // (production state: the code derives from dungeon rows).
@@ -205,6 +229,19 @@ describe('viewer guilds and hub batching', () => {
       async first() { const res = await this.all(); return (res.results || [])[0] || null; },
       async all() {
         const b = this._binds;
+        /* Batched loader reads: IN lists, binds split by inBinds. */
+        if (/FROM settings\s+WHERE (?:\w+\.)?tenant IN \(/.test(clean)) {
+          const g = inBinds(clean, this._binds);
+          const rows: { tenant: number; key: string; value: string }[] = [];
+          for (const [k, v] of SETTINGS) {
+            const at = k.indexOf('|');
+            const tenant = Number(k.slice(0, at)); const key = k.slice(at + 1);
+            if (g.tenant.map(Number).includes(tenant) && g.key.map(String).includes(key)) rows.push({ tenant, key, value: v });
+          }
+          return { results: rows };
+        }
+        if (/FROM tenants WHERE (?:\w+\.)?slug IN \(/.test(clean)) return { results: TENANTS.filter((t) => inBinds(clean, this._binds).slug.map(String).includes(t.slug)) };
+        if (/FROM tenants WHERE (?:\w+\.)?id IN \(/.test(clean)) return { results: TENANTS.filter((t) => inBinds(clean, this._binds).id.map(Number).includes(Number(t.id))) };
         if (/FROM settings/.test(clean)) {
           if (/key = \?/.test(clean) && !/tenant = \?/.test(clean)) {
             // listSettingsByKey scan

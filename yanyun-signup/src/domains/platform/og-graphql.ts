@@ -6,6 +6,7 @@
  * signup details (never nicknames). dev_only guilds do not exist from
  * non-dev origins, exactly as everywhere else. */
 import type { Context } from './context.ts';
+import { loadersOf } from './loaders.ts';
 import { ShellBase, getTenantSetting, isDevRequest, s } from './graphql-base.ts';
 import { getTenantRow, getEffectiveWhiteLabelSettings, ogAccentHex } from '../guilds/index.ts';
 import { listTenantsDirectory } from '../guilds/tenants.ts';
@@ -21,7 +22,7 @@ import { getDiscordIdByUserId, getGuildMember, getUsernameRow } from '../identit
 async function ogTenant(ctx: Context, slug: string) {
   const t = await getTenantRow(ctx.env.DB, s(slug, 40));
   if (!t) return null;
-  const devOnly = (await getTenantSetting(ctx.env.DB, t.id, 'dev_only')) === '1';
+  const devOnly = (await getTenantSetting(ctx.env.DB, t.id, 'dev_only', loadersOf(ctx))) === '1';
   if (devOnly && !isDevRequest(ctx.request)) return null;
   return t;
 }
