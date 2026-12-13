@@ -1594,7 +1594,7 @@ export const guildAdminMutations = {
       created_tz: capturedTzOrNull(ctx.tz),
     };
     const r = await insertEvent(db, ev);
-    // Fresh ID: drop any same-request probe cached as missing.
+    // Fresh ID: drop a same-request probe cached as missing.
     loadersOf(ctx).eventById.clear(r.last_row_id);
     loadersOf(ctx).seatsByEvent.clear(r.last_row_id);
     loadersOf(ctx).customFields.clear(pairKey('event', r.last_row_id));
@@ -1865,7 +1865,7 @@ export const guildAdminMutations = {
       const member = await getGuildMember(db, g.access.tenant.id, target).catch(() => null);
       if (!member) return aFail(ctx, 'mentorNotInGuild');
       const mentorUserId = await ensureUserIdByDiscordId(db, target);
-      // ensure may have minted the users row; drop any cached
+      // ensure may have minted the users row; drop cached
       // null for it so same-request verdicts read the real row.
       loadersOf(ctx).discordIdByUserId.clear(mentorUserId);
       loadersOf(ctx).userGuildsJson.clear(mentorUserId);

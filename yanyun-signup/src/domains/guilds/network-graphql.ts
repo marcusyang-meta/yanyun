@@ -955,7 +955,7 @@ export const networkMutations = {
     await updateEventFields(db, ev.id, a.tenant.id, {
       ally_visible: allyVisible ? 1 : 0, visitor_slots: slots,
     });
-    // Event row changed: drop any same-request cached copy.
+    // Event row changed: drop the same-request cached copy.
     loadersOf(ctx).eventById.clear(ev.id);
     publishGroupingEvent(ctx, a.tenant.slug, ev.id, 'updated');
     return new NetworkOkPayloadShell(ctx, { ok: true, errorCode: null });
