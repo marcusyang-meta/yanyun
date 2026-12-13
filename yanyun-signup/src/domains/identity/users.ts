@@ -533,3 +533,20 @@ export async function listNickEntriesByUser(
   );
   return rows || [];
 }
+
+/** Batch stored-server-list read for the per-request loader: userId
+ * -> guilds_json ('' when the row exists without a list; absent
+ * from the Map when no user row, mirroring getUserGuildsJson null). */
+export async function listUserGuildsJsonByIds(
+  d1: D1Database, userIds: number[],
+): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  if (!userIds.length) return out;
+  const db = createDb(d1);
+  const idList = sql.join(userIds.map((u) => sql`${u}`), sql`, `);
+  const rows = await db.all<{ id: number; guilds_json: string }>(
+    sql`SELECT ${col('id')}, ${col('guilds_json')} FROM ${users} WHERE ${col('id')} IN (${idList})`,
+  );
+  for (const r of rows || []) out.set(Number(r.id), String(r.guilds_json ?? ''));
+  return out;
+}

@@ -505,3 +505,17 @@ export async function findSeatByEventAndDiscord(
   );
   return row ?? null;
 }
+
+/* Batch read for the per-request seats loader: full seat rows for a
+ * set of groupings in one statement, id order within each grouping
+ * (the loader groups by event_id; full rows are a superset of the
+ * seats/basic column subsets the list surfaces read). */
+export async function listSignupsByEventIds(d1: D1Database, eventIds: number[]): Promise<SignupRow[]> {
+  if (!eventIds.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(eventIds.map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<SignupRow>(
+    sql`SELECT * FROM ${signups} WHERE ${col('event_id')} IN (${idList}) ORDER BY ${col('id')} ASC`,
+  );
+  return rows || [];
+}

@@ -15,7 +15,7 @@
  * ownership for mint/revoke is enforced by the same discord_id
  * scoping as every other gear row. */
 import {
-  getGearBuildRow, getBuildShareLinkRowByCode, getBuildShareLinkRowByBuild,
+  getGearBuildRow, getBuildShareLinkRowByCode, getBuildShareLinkRowByBuild, listBuildShareLinkRowsByPairs,
   insertBuildShareLinkRow, deleteBuildShareLinkRow,
   type BuildShareLinkRow,
 } from './gear.ts';
@@ -170,4 +170,13 @@ export async function resolveSharedBuild(
     },
     items: sharedItems,
   };
+}
+
+/** Batch link read for the per-request share-link loader. */
+export async function listBuildShareLinksByPairs(
+  db: D1Database,
+  pairs: { userId: number; buildId: number }[],
+): Promise<BuildShareLink[]> {
+  const rows = await listBuildShareLinkRowsByPairs(db, pairs);
+  return rows.map(linkOf);
 }

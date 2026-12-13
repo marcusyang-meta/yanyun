@@ -130,3 +130,24 @@ export async function deleteDungeonById(d1: D1Database, id: number): Promise<Run
   const r = await db.run(sql`DELETE FROM ${dungeons} WHERE ${col('id')} = ${id}`);
   return metaOf(r);
 }
+
+/* Batch reads for the per-request dungeon loaders (public data). */
+export async function listDungeonsByNames(d1: D1Database, names: string[]): Promise<DungeonRow[]> {
+  if (!names.length) return [];
+  const db = createDb(d1);
+  const nameList = sql.join(names.map((n) => sql`${n}`), sql`, `);
+  const rows = await db.all<DungeonRow>(
+    sql`SELECT * FROM ${dungeons} WHERE ${col('name')} IN (${nameList})`,
+  );
+  return rows || [];
+}
+
+export async function listDungeonsByIds(d1: D1Database, ids: number[]): Promise<DungeonRow[]> {
+  if (!ids.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<DungeonRow>(
+    sql`SELECT * FROM ${dungeons} WHERE ${col('id')} IN (${idList})`,
+  );
+  return rows || [];
+}

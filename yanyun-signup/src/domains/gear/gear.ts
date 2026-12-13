@@ -217,3 +217,20 @@ export async function deleteBuildShareLinkRow(d1: D1Database, userId: number, bu
   const r = await db.run(sql`DELETE FROM ${buildShareLinks} WHERE ${col('build_id')} = ${buildId} AND ${col('user_id')} = ${userId}`);
   return metaOf(r);
 }
+
+/* Batch read for the per-request share-link loader: link rows for a
+ * set of (userId, buildId) pairs. IN/IN may return cross pairs; the
+ * loader exact-maps by pair (owner scoping preserved by the key). */
+export async function listBuildShareLinkRowsByPairs(
+  d1: D1Database,
+  pairs: { userId: number; buildId: number }[],
+): Promise<BuildShareLinkRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const userList = sql.join([...new Set(pairs.map((p) => p.userId))].map((u) => sql`${u}`), sql`, `);
+  const buildList = sql.join([...new Set(pairs.map((p) => p.buildId))].map((b) => sql`${b}`), sql`, `);
+  const rows = await db.all<BuildShareLinkRow>(
+    sql`SELECT ${col('code')}, ${col('build_id')}, ${col('user_id')}, ${col('created_at')} FROM ${buildShareLinks} WHERE ${col('user_id')} IN (${userList}) AND ${col('build_id')} IN (${buildList})`,
+  );
+  return rows || [];
+}

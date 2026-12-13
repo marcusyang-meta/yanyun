@@ -489,3 +489,14 @@ export async function listAllySharedEvents(
   );
   return rows || [];
 }
+
+/* Batch read for the per-request event loader: full rows by ID set. */
+export async function listEventRowsByIds(d1: D1Database, ids: number[]): Promise<EventRow[]> {
+  if (!ids.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<EventRow>(
+    sql`SELECT * FROM ${events} WHERE ${col('id')} IN (${idList})`,
+  );
+  return rows || [];
+}

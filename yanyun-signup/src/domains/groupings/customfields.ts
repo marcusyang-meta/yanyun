@@ -241,3 +241,21 @@ export async function moveSignupAnswersToEvent(
   );
   return metaOf(r);
 }
+
+/* Batch read for the per-request custom-fields loader: definitions
+ * for a set of (owner_kind, owner_id) pairs in one statement, same
+ * sort order as listCustomFields. IN/IN may return cross pairs; the
+ * loader groups by exact pair. */
+export async function listCustomFieldsByOwners(
+  d1: D1Database,
+  pairs: { scope: string; ownerId: number }[],
+): Promise<CustomFieldRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const kindList = sql.join([...new Set(pairs.map((p) => p.scope))].map((k) => sql`${k}`), sql`, `);
+  const idList = sql.join([...new Set(pairs.map((p) => p.ownerId))].map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<CustomFieldRow>(
+    sql`SELECT * FROM ${groupingCustomFields} WHERE ${col('owner_kind')} IN (${kindList}) AND ${col('owner_id')} IN (${idList}) ORDER BY ${col('sort')} ASC, ${col('id')} ASC`,
+  );
+  return rows || [];
+}

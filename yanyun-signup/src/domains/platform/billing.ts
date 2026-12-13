@@ -159,3 +159,19 @@ export async function markStripeEventProcessed(
   const changes = Number((res as { meta?: { changes?: number } })?.meta?.changes ?? 0);
   return changes > 0;
 }
+
+/* Batch read for the per-request entitlement loader: raw rows for a
+ * guild ID set, same mapping as getEntitlementRow. */
+export async function listEntitlementRowsByTenants(
+  d1: D1Database,
+  tenants: number[],
+): Promise<GuildEntitlementRow[]> {
+  if (!tenants.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(tenants.map((t) => sql`${t}`), sql`, `);
+  const rows = await db.all<RawEntitlementRow>(
+    sql`SELECT ${COLS} FROM ${guildEntitlements}
+        WHERE ${guildEntitlements.tenant} IN (${idList})`,
+  );
+  return (rows || []).map(toRow);
+}

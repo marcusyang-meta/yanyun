@@ -116,3 +116,25 @@ export async function listGlobalSettings(
   );
   return rows || [];
 }
+
+export interface SettingPairRow { tenant: number; key: string; value: string }
+
+/** Batch read for the per-request settings loader: rows for a set of
+ * (tenant, key) pairs in one statement. The IN/IN shape may return
+ * cross pairs nobody asked for; the loader exact-maps by pair and
+ * never exposes the rest. Errors propagate — the loader applies
+ * getSettingValue's error-to-'' contract for the whole batch. */
+export async function listSettingValuesByPairs(
+  d1: D1Database,
+  pairs: { tenant: number; key: string }[],
+): Promise<SettingPairRow[]> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join([...new Set(pairs.map((p) => p.tenant))].map((t) => sql`${t}`), sql`, `);
+  const keyList = sql.join([...new Set(pairs.map((p) => p.key))].map((k) => sql`${k}`), sql`, `);
+  const rows = await db.all<SettingPairRow>(
+    sql`SELECT ${settings.tenant}, ${settings.key}, ${settings.value} FROM ${settings}
+        WHERE ${settings.tenant} IN (${tenantList}) AND ${settings.key} IN (${keyList})`,
+  );
+  return (rows || []).map((r) => ({ tenant: Number(r.tenant), key: String(r.key), value: String(r.value || '') }));
+}

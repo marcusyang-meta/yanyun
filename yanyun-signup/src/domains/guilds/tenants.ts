@@ -208,3 +208,26 @@ export async function deleteTenantCascade(d1: D1Database, slug: string): Promise
     d1.prepare('DELETE FROM tenants WHERE id = ?').bind(guildId),
   ]);
 }
+
+/* Batch reads for the per-request tenant loaders (platform/loaders.ts):
+ * full rows for a set of IDs / slugs in one statement. Callers chunk
+ * under D1's bound-parameter limit; missing keys simply absent. */
+export async function listTenantRowsByIds(d1: D1Database, ids: number[]): Promise<TenantRow[]> {
+  if (!ids.length) return [];
+  const db = createDb(d1);
+  const idList = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const rows = await db.all<TenantRow>(
+    sql`SELECT * FROM ${tenants} WHERE ${col('id')} IN (${idList})`,
+  );
+  return rows || [];
+}
+
+export async function listTenantRowsBySlugs(d1: D1Database, slugs: string[]): Promise<TenantRow[]> {
+  if (!slugs.length) return [];
+  const db = createDb(d1);
+  const slugList = sql.join(slugs.map((slug) => sql`${slug}`), sql`, `);
+  const rows = await db.all<TenantRow>(
+    sql`SELECT * FROM ${tenants} WHERE ${col('slug')} IN (${slugList})`,
+  );
+  return rows || [];
+}

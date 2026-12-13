@@ -5,6 +5,7 @@
 
 export { SeatHub, GuildHub } from './domains/groupings/index.ts';
 import { buildContext } from './domains/platform/context.ts';
+import { loadersOf } from './domains/platform/loaders.ts';
 import type { Env } from './domains/platform/context.ts';
 import { Hono } from 'hono';
 import { yoga } from './graphql.ts';
@@ -119,6 +120,10 @@ app.all('/graphql', async (c: any) => {
   if (checked.user) {
     gqlCtx._memo.set('myLocalePref', Promise.resolve(checked.localePref ?? null));
   }
+  // Materialize the per-request loader registry on the parent
+  // Context: batched operations inherit it through their
+  // Object.create child context instead of forking per operation.
+  loadersOf(gqlCtx);
   const res = await yoga.fetch(c.req.raw, gqlCtx);
   // One-off lazy backfill (legacy cars without a creator get seat 1
   // registered): guarded inside by a production-host gate + settings
