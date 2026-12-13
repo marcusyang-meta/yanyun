@@ -56,7 +56,7 @@
  * repository so raced repeats settle as no-ops with stable error
  * codes. */
 import type { Context } from '../platform/context.ts';
-import { loadersOf } from '../platform/loaders.ts';
+import { loadersOf, pairKey, type Loaders } from '../platform/loaders.ts';
 import {
   ShellBase, defineTextGens, getGuildAccess, getGuildAdminAccess,
   getGroupingManageVerdict, groupingManageGate, PayloadBase, s,
@@ -89,9 +89,13 @@ import type { EventRow } from '../groupings/index.ts';
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-/** Roster-first display name for snapshots (schedule-graphql caliber). */
-async function displayNameFor(db: D1Database, tenant: number, user: { discordId: string; name?: string }): Promise<string> {
-  const m = await getGuildMember(db, tenant, String(user.discordId)).catch(() => null);
+/** Roster-first display name for snapshots (schedule-graphql caliber).
+ * With loaders, the roster row comes from the per-request guildMember
+ * loader (same row, batched/cached); without, a direct read. */
+async function displayNameFor(db: D1Database, tenant: number, user: { discordId: string; name?: string }, loaders?: Loaders): Promise<string> {
+  const m = loaders
+    ? await loaders.guildMember.load(pairKey(tenant, String(user.discordId))).catch(() => null)
+    : await getGuildMember(db, tenant, String(user.discordId)).catch(() => null);
   const nick = m ? String(m.nick || '').trim() : '';
   if (nick) return nick;
   const globalName = m ? String(m.global_name || '').trim() : '';
@@ -99,13 +103,17 @@ async function displayNameFor(db: D1Database, tenant: number, user: { discordId:
   return String(user.name || '').trim();
 }
 
-async function tenantName(db: D1Database, guildId: number): Promise<string> {
-  const t = await getTenantRowById(db, guildId).catch(() => null);
+async function tenantName(db: D1Database, guildId: number, loaders?: Loaders): Promise<string> {
+  const t = loaders
+    ? await loaders.tenantById.load(guildId).catch(() => null)
+    : await getTenantRowById(db, guildId).catch(() => null);
   return t ? String(t.guild_name || '') : '';
 }
 
-async function tenantSlug(db: D1Database, guildId: number): Promise<string> {
-  const t = await getTenantRowById(db, guildId).catch(() => null);
+async function tenantSlug(db: D1Database, guildId: number, loaders?: Loaders): Promise<string> {
+  const t = loaders
+    ? await loaders.tenantById.load(guildId).catch(() => null)
+    : await getTenantRowById(db, guildId).catch(() => null);
   return t ? String(t.slug || '') : '';
 }
 
@@ -131,10 +139,10 @@ export class FillOfferShell extends ShellBase {
   genRoleLabel(){ return this.t(roleOf(this.data.school) === '奶' ? 'market_roleHealer' : 'market_roleDps'); }
   genNote(){ return this.data.note || ''; }
   genHomeTenant(){
-    return this.memo('homeTenantSlug', async () => tenantSlug(this.db, this.data.home_tenant));
+    return this.memo('homeTenantSlug', async () => tenantSlug(this.db, this.data.home_tenant, loadersOf(this.ctx)));
   }
   genHomeGuildName(){
-    return this.memo('homeGuildName', async () => tenantName(this.db, this.data.home_tenant));
+    return this.memo('homeGuildName', async () => tenantName(this.db, this.data.home_tenant, loadersOf(this.ctx)));
   }
   genHomeGuildPattern(){
     return this.memo('homeGuildPattern', async () =>
@@ -163,11 +171,11 @@ export class FillInviteShell extends ShellBase {
   genFromName(){ return this.row.from_name || ''; }
   genToName(){ return this.row.to_name || ''; }
   genGuildName(){
-    return this.memo('guildName', async () => tenantName(this.db, this.row.tenant));
+    return this.memo('guildName', async () => tenantName(this.db, this.row.tenant, loadersOf(this.ctx)));
   }
   genGroupingTitle(){
     return this.memo('groupingTitle', async () => {
-      const ev = await getEventRow(this.db, this.row.event_id).catch(() => null);
+      const ev = await loadersOf(this.ctx).eventById.load(this.row.event_id).catch(() => null);
       return ev ? String(ev.title || '') : '';
     });
   }
@@ -190,19 +198,19 @@ export class FillRequestShell extends ShellBase {
   genGroupingId(){ return String(this.data.event_id); }
   genGroupingTitle(){
     return this.memo('groupingTitle', async () => {
-      const ev = await getEventRow(this.db, this.data.event_id).catch(() => null);
+      const ev = await loadersOf(this.ctx).eventById.load(this.data.event_id).catch(() => null);
       return ev ? String(ev.title || '') : '';
     });
   }
   genDungeon(){
     return this.memo('dungeon', async () => {
-      const ev = await getEventRow(this.db, this.data.event_id).catch(() => null);
+      const ev = await loadersOf(this.ctx).eventById.load(this.data.event_id).catch(() => null);
       return ev ? String(ev.dungeon || '') : '';
     });
   }
   genStartsAtText(){
     return this.memo('startsAtText', async () => {
-      const ev = await getEventRow(this.db, this.data.event_id).catch(() => null);
+      const ev = await loadersOf(this.ctx).eventById.load(this.data.event_id).catch(() => null);
       return ev && ev.starts_at_utc ? fmtStartsAt(ev.starts_at_utc, this.locale, this.ctx.tz) : '';
     });
   }
@@ -225,16 +233,22 @@ export class FillRequestShell extends ShellBase {
   genManageActions(){
     return this.memo('manageActions', async () => {
       if (!this.ctx.user) return null;
-      const ev = await getEventRow(this.db, this.data.event_id).catch(() => null);
+      const ev = await loadersOf(this.ctx).eventById.load(this.data.event_id).catch(() => null);
       if (!ev) return null;
       const verdict = await getGroupingManageVerdict(this.db, this.ctx.user, this.ctx.request, this.vc, ev, this.ctx.env, loadersOf(this.ctx));
       if (!verdict.canManage) return null;
       const invites = await listInvitesByRequest(this.db, this.data.id).catch(() => []);
+      // Accepted suppliers' Discord IDs resolve in one loader batch;
+      // the seat probe stays a direct per-invite read.
+      const supplierDiscordIds = await Promise.all(invites.map((inv) =>
+        inv.status === 'accepted'
+          ? loadersOf(this.ctx).discordIdByUserId.load(inv.to_user_id).catch(() => null)
+          : null));
       const inviteShells = [];
-      for (const inv of invites) {
+      for (const [i, inv] of invites.entries()) {
         let canSeat = false;
         if (inv.status === 'accepted') {
-          const supplierDiscordId = await getDiscordIdByUserId(this.db, inv.to_user_id).catch(() => null);
+          const supplierDiscordId = supplierDiscordIds[i];
           const seat = supplierDiscordId
             ? await findSeatByEventAndDiscord(this.db, inv.event_id, supplierDiscordId).catch(() => null)
             : null;
@@ -428,11 +442,11 @@ export class AllianceRelationShell extends ShellBase {
   genId(){ return String(this.row.id); }
   genOtherSlug(){
     return this.memo('otherSlug', async () =>
-      tenantSlug(this.db, allianceOtherGuildId(this.row, this.data.viewerGuildId)));
+      tenantSlug(this.db, allianceOtherGuildId(this.row, this.data.viewerGuildId), loadersOf(this.ctx)));
   }
   genOtherName(){
     return this.memo('otherName', async () =>
-      tenantName(this.db, allianceOtherGuildId(this.row, this.data.viewerGuildId)));
+      tenantName(this.db, allianceOtherGuildId(this.row, this.data.viewerGuildId), loadersOf(this.ctx)));
   }
   genStatus(){ return ALLIANCE_STATUS_ENUM[this.row.status] || 'PENDING'; }
   genStatusLabel(){ return this.t(ALLIANCE_STATUS_TEXT[this.row.status] || 'allies_statusPending'); }
@@ -482,10 +496,10 @@ export class AllySharedGroupingShell extends ShellBase {
   get ev(): EventRow { return this.data.ev; }
   genId(){ return String(this.ev.id); }
   genHostSlug(){
-    return this.memo('hostSlug', async () => tenantSlug(this.db, this.ev.tenant));
+    return this.memo('hostSlug', async () => tenantSlug(this.db, this.ev.tenant, loadersOf(this.ctx)));
   }
   genHostName(){
-    return this.memo('hostName', async () => tenantName(this.db, this.ev.tenant));
+    return this.memo('hostName', async () => tenantName(this.db, this.ev.tenant, loadersOf(this.ctx)));
   }
   genHostPattern(){
     return this.memo('hostPattern', async () =>
@@ -512,15 +526,16 @@ export class GuildAlliesPageShell extends ShellBase {
   genAllies(){
     return this.memo('allies', async () => {
       const rows = await listAlliancesForGuild(this.db, this.data.tenant.id).catch(() => []);
-      const out = [];
-      for (const r of rows) {
-        if (r.status !== 'active') continue;
+      // Filter to active alliances first; only then resolve the
+      // other guilds' tenant rows, batched through the loader.
+      const active = rows.filter((r) => r.status === 'active');
+      return Promise.all(active.map(async (r) => {
         const other = allianceOtherGuildId(r, this.data.tenant.id);
-        out.push(new AllyGuildShell(this.ctx, {
-          slug: await tenantSlug(this.db, other), name: await tenantName(this.db, other),
-        }));
-      }
-      return out;
+        return new AllyGuildShell(this.ctx, {
+          slug: await tenantSlug(this.db, other, loadersOf(this.ctx)),
+          name: await tenantName(this.db, other, loadersOf(this.ctx)),
+        });
+      }));
     });
   }
   genAdminSection(){
@@ -644,7 +659,7 @@ export const networkMutations = {
     if ('error' in parsed) return oFail(ctx, parsed.error === 'availabilityTooManySlots' ? 'availabilityTooManySlots' : 'fillWindowsInvalid');
     const existing = await getOpenOfferForUser(db, user.userId).catch(() => null);
     if (existing) return oFail(ctx, 'fillOfferExists');
-    const name = await displayNameFor(db, a.tenant.id, user);
+    const name = await displayNameFor(db, a.tenant.id, user, loadersOf(ctx));
     let id: number;
     try {
       id = await insertFillOffer(db, {
@@ -689,7 +704,7 @@ export const networkMutations = {
     if (!gate.canManage) return qFail(ctx, 'marketManageOnly');
     const role = s(neededRole, 10);
     if (role !== '奶' && role !== '输出') return qFail(ctx, 'paramsIncomplete');
-    const name = await displayNameFor(db, a.tenant.id, user);
+    const name = await displayNameFor(db, a.tenant.id, user, loadersOf(ctx));
     const id = await insertFillRequest(db, {
       tenant: a.tenant.id, eventId: ev.id, neededRole: role,
       neededSchool: s(neededSchool, 40), note: s(note, FILL_NOTE_MAX),
@@ -746,7 +761,7 @@ export const networkMutations = {
     if (offer.user_id === user.userId) return iFail(ctx, 'fillSelfInvite');
     const live = await getLiveInviteForPair(db, req.id, offer.user_id).catch(() => null);
     if (live) return iFail(ctx, 'fillInviteExists');
-    const name = await displayNameFor(db, a.tenant.id, user);
+    const name = await displayNameFor(db, a.tenant.id, user, loadersOf(ctx));
     let id: number;
     try {
       id = await insertFillInvite(db, {
@@ -824,6 +839,8 @@ export const networkMutations = {
     });
     if (outcome.outcome === 'full') return nFail(ctx, 'groupingFull');
     if (outcome.outcome === 'needsHealer') return nFail(ctx, 'lastSeatHealer');
+    // Seat written: same-request seat reads must see it.
+    loadersOf(ctx).seatsByEvent.clear(ev.id);
     publishGroupingEvent(ctx, a.tenant.slug, ev.id, 'updated');
     return new NetworkOkPayloadShell(ctx, { ok: true, errorCode: null });
   },
@@ -846,7 +863,7 @@ export const networkMutations = {
     if (!t) return aFail(ctx, 'guildNotFound');
     const live = await getLiveAllianceBetween(db, admin.tenant.id, t.id).catch(() => null);
     if (live) return aFail(ctx, 'allianceExists');
-    const name = await displayNameFor(db, admin.tenant.id, user);
+    const name = await displayNameFor(db, admin.tenant.id, user, loadersOf(ctx));
     let id: number;
     try {
       id = await insertAlliance(db, {
@@ -938,6 +955,8 @@ export const networkMutations = {
     await updateEventFields(db, ev.id, a.tenant.id, {
       ally_visible: allyVisible ? 1 : 0, visitor_slots: slots,
     });
+    // Event row changed: drop any same-request cached copy.
+    loadersOf(ctx).eventById.clear(ev.id);
     publishGroupingEvent(ctx, a.tenant.slug, ev.id, 'updated');
     return new NetworkOkPayloadShell(ctx, { ok: true, errorCode: null });
   },
@@ -974,7 +993,7 @@ export const networkMutations = {
     if (seated) return nFail(ctx, 'alreadyJoined');
     const taken = await countVisitorSeatsByEvent(db, ev.id).catch(() => 0);
     if (taken >= Number(ev.visitor_slots)) return nFail(ctx, 'visitorSlotsFull');
-    const name = await displayNameFor(db, a.tenant.id, user);
+    const name = await displayNameFor(db, a.tenant.id, user, loadersOf(ctx));
     const outcome = await insertSignupWithCapacityGuard(db, {
       event_id: ev.id, nickname: name, uid: newUid(),
       role: roleOf(school), weapon: school, contact: '', note: '',
@@ -982,7 +1001,9 @@ export const networkMutations = {
     });
     if (outcome.outcome === 'full') return nFail(ctx, 'groupingFull');
     if (outcome.outcome === 'needsHealer') return nFail(ctx, 'lastSeatHealer');
-    const hostTenant = await getTenantRowById(db, ev.tenant).catch(() => null);
+    // Visitor seat written: same-request seat reads must see it.
+    loadersOf(ctx).seatsByEvent.clear(ev.id);
+    const hostTenant = await loadersOf(ctx).tenantById.load(ev.tenant).catch(() => null);
     publishGroupingEvent(ctx, hostTenant ? hostTenant.slug : '', ev.id, 'updated');
     return new NetworkOkPayloadShell(ctx, { ok: true, errorCode: null });
   },

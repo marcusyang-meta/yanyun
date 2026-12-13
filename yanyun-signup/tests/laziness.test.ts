@@ -91,6 +91,8 @@ function stmt(sql: string) {
         return { results: tables.events.filter((e) => e.tenant === b[0]) };
       }
       if (/FROM signups WHERE event_id\s*=\s*\?/.test(sql)) return { results: tables.signups.filter((r) => r.event_id === Number(b[0])) };
+      // Loader batch shape: seats for one or more cars in one IN read.
+      if (/FROM signups WHERE event_id\s+IN\s*\(/.test(sql)) return { results: tables.signups.filter((r) => b.map(Number).includes(r.event_id)) };
       if (/FROM tenants/.test(sql)) return { results: tenants };
       if (/CREATE|ALTER|PRAGMA/.test(sql)) return { results: [] };
       return { results: [] };

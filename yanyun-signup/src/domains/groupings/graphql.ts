@@ -1,6 +1,6 @@
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
-import { loadersOf } from '../platform/loaders.ts';
+import { loadersOf, pairKey } from '../platform/loaders.ts';
  './events.ts';
 import { mintShortLink, shortLinkUrl, canonicalGroupingUrl, canonicalGuildUrl, subdomainGroupingUrl } from './shortlinks.ts';
 import { GROUPING_DEFAULT_CREATED_BY } from './events.ts';
@@ -19,9 +19,9 @@ import { logError } from '../platform/index.ts';
 import { getGuildAvatarMeta, avatarPath, recordGuildAudit } from '../guilds/index.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey, parseGuildSubdomainSlug, isGuildSubdomainEnabled, guildSubdomainOrigin, isLiveCustomDomainHost } from '../guilds/index.ts';
 import { getUsernameRow, getDiscordIdByUserId } from '../identity/index.ts';
-import { listGuildMembers, getGuildMember } from '../identity/index.ts';
+import { getGuildMember } from '../identity/index.ts';
 import { getBossById, listBossesByDungeon, listSchoolsFull, listSchoolsNameSlug, getSchoolNameBySlug, listSchoolBis, getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues } from '../dex/index.ts';
-import { getDungeonByName, getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion } from '../dex/index.ts';
+import { getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion } from '../dex/index.ts';
 import {
   getTenantRow, getTenantRowById, getGuildIdBySlug, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
@@ -134,17 +134,17 @@ export class GroupingShell extends ShellBase {
   genCreatorDiscordId(){
     return this.memo('creatorDiscordId', async () => {
       if (!this.ev.creator_user_id) return null;
-      // Request-scoped dedupe: a list of cars by the same leader
-      // resolves the creator's Discord ID once, not once per card.
-      return this.ctxMemo(`creatorDiscordId:${this.ev.creator_user_id}`, () =>
-        getDiscordIdByUserId(this.db, this.ev.creator_user_id).catch(() => null));
+      // Per-request loader: a list of cars by the same leader
+      // resolves the creator's Discord ID once, batched with any
+      // other same-tick identity reads, not once per card.
+      return loadersOf(this.ctx).discordIdByUserId.load(this.ev.creator_user_id).catch(() => null);
     });
   }
   // F7: this car's own signup-form field definitions (creator data,
   // copied from its template at creation when one was used).
   genCustomFields(){
     return this.memo('customFields', async () => {
-      const rows = await listCustomFields(this.db, 'event', this.ev.id);
+      const rows = await loadersOf(this.ctx).customFields.load(pairKey('event', this.ev.id));
       return rows.map((r) => ({
         id: String(r.id), label: r.label,
         fieldType: r.field_type === 'choice' ? 'CHOICE' : 'TEXT',
@@ -154,7 +154,10 @@ export class GroupingShell extends ShellBase {
   }
   genSeatRows(){
     return this.memo('seatRows', async () => {
-      return listSignupSeats(this.db, this.ev.id);
+      // Full seat rows via the per-request loader (a superset of
+      // the old seat projection, same id order); seat writes in
+      // this file clear the key so payloads read fresh rows.
+      return loadersOf(this.ctx).seatsByEvent.load(this.ev.id);
     });
   }
   genSeats(){
@@ -188,7 +191,7 @@ export class GroupingShell extends ShellBase {
       // dungeon share one row read (and one shell, so the batched
       // bosses memo is shared too).
       return this.ctxMemo(`dungeonShell:${this.ev.dungeon}`, async () => {
-        const d = await getDungeonByName(this.db, this.ev.dungeon);
+        const d = await loadersOf(this.ctx).dungeonByName.load(this.ev.dungeon);
         return d ? new DungeonShell(this.ctx, d) : null;
       });
     });
@@ -268,7 +271,7 @@ export class GroupingTemplateShell extends ShellBase {
   genDungeonId(){
     return this.memo('dungeonId', async () => {
       if (!this.row.dungeon) return null;
-      const d = await getDungeonByName(this.db, this.row.dungeon);
+      const d = await loadersOf(this.ctx).dungeonByName.load(this.row.dungeon);
       return d ? String(d.id) : null;
     });
   }
@@ -280,15 +283,14 @@ export class GroupingTemplateShell extends ShellBase {
     return this.memo('creatorDiscordId', async () => {
       const creatorId = this.row.creator_user_id;
       if (!creatorId) return null;
-      return this.ctxMemo(`creatorDiscordId:${creatorId}`, () =>
-        getDiscordIdByUserId(this.db, creatorId).catch(() => null));
+      return loadersOf(this.ctx).discordIdByUserId.load(creatorId).catch(() => null);
     });
   }
   // F7: the template's signup-form fields; a car created from this
   // template receives a copy of this set as its own definitions.
   genCustomFields(){
     return this.memo('customFields', async () => {
-      const rows = await listCustomFields(this.db, 'template', this.row.id);
+      const rows = await loadersOf(this.ctx).customFields.load(pairKey('template', this.row.id));
       return rows.map((r) => ({
         id: String(r.id), label: r.label,
         fieldType: r.field_type === 'choice' ? 'CHOICE' : 'TEXT',
@@ -302,7 +304,7 @@ export class GroupingTemplateShell extends ShellBase {
     return this.memo('creatorName', async () => {
       const cid = await this.genCreatorDiscordId();
       if (!cid) return null;
-      const m = await getGuildMember(this.db, this.row.tenant, cid).catch(() => null);
+      const m = await loadersOf(this.ctx).guildMember.load(pairKey(this.row.tenant, cid)).catch(() => null);
       const nick = m ? String(m.nick || '').trim() : '';
       if (nick) return nick;
       const globalName = m ? String(m.global_name || '').trim() : '';
@@ -390,6 +392,13 @@ export function touchGuildRoster(ctx: Context, access: any) {
       const u = await getUsernameRow(db, String(user.discordId)).catch(() => null);
       if (u && String(u.username || '').trim()) globalName = String(u.username).trim();
       await upsertGuildMember(db, slug, user.discordId, nick, globalName);
+      // The touch just wrote this viewer's roster row; drop any
+      // roster rows cached earlier in this request so a later
+      // read cannot serve the pre-touch snapshot. (Clearing after
+      // the response is harmless — the registry dies with it.)
+      const loaders = loadersOf(ctx);
+      loaders.rosterByTenant.clear(Number(access.tenant.id));
+      loaders.guildMember.clear(pairKey(Number(access.tenant.id), user.discordId));
     } catch { /* roster recording failures are silent */ }
   })();
   if (ctx.executionCtx && typeof ctx.executionCtx.waitUntil === 'function') {
@@ -672,9 +681,10 @@ export class GroupingDetailPageShell extends ShellBase {
   async genNudgeCopy(){
     const verdict = await this.genManageVerdict();
     if (!verdict.canManage) return null;
+    const loaders = loadersOf(this.ctx);
     const [seats, roster] = await Promise.all([
-      listSignupsByEvent(this.db, Number(this.data.id)).catch(() => []),
-      listGuildMembers(this.db, Number(this.data.tenant)).catch(() => []),
+      loaders.seatsByEvent.load(Number(this.data.id)).catch(() => []),
+      loaders.rosterByTenant.load(Number(this.data.tenant)).catch(() => []),
     ]);
     const signedIds = new Set(
       (seats || []).map((s2: any) => String(s2.discord_id || '')).filter(Boolean),
@@ -816,10 +826,11 @@ export class GroupingDetailPageShell extends ShellBase {
       const verdict = await this.genManageVerdict();
       if (!verdict.canManage) return null;
       const ev = this.data;
+      const loaders = loadersOf(this.ctx);
       const [fields, answers, seats] = await Promise.all([
-        listCustomFields(this.db, 'event', ev.id),
+        loaders.customFields.load(pairKey('event', ev.id)),
         listSignupAnswersByEvent(this.db, ev.id),
-        listSignupSeats(this.db, ev.id),
+        loaders.seatsByEvent.load(ev.id),
       ]);
       if (!answers.length) return [];
       const labelOf = new Map(fields.map((f) => [f.id, f.label]));
@@ -891,9 +902,9 @@ export class GroupingDetailPageShell extends ShellBase {
       const tRow = await getTenantRowById(this.db, ev.tenant).catch(() => null);
       const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
       const creatorDiscordId = ev.creator_user_id
-        ? await getDiscordIdByUserId(this.db, ev.creator_user_id).catch(() => null)
+        ? await loadersOf(this.ctx).discordIdByUserId.load(ev.creator_user_id).catch(() => null)
         : null;
-      const rows = await listSignupSeats(this.db, ev.id);
+      const rows = await loadersOf(this.ctx).seatsByEvent.load(ev.id);
       const entries = [];
       for (let i = 0; i < ev.max_slots; i++) {
         entries.push(new SeatEntryShell(this.ctx, { row: rows[i] || null, index: i, ev, access, creatorDiscordId }));
@@ -1297,6 +1308,13 @@ export const groupingsResolvers = {
           tz: capturedTzOrNull(ctx.tz), creatorUserId: ctx.user!.userId, nowSec: now,
         });
       }
+      // Fresh car: drop any same-request cache slots for its ID so
+      // the payload shell's seat/field reads see the rows just
+      // written (pre-seats, custom fields, recurrence link).
+      const loaders = loadersOf(ctx);
+      loaders.eventById.clear(eventId);
+      loaders.seatsByEvent.clear(eventId);
+      loaders.customFields.clear(pairKey('event', eventId));
       const ev = await getEventRow(db, eventId);
       publishGroupingEvent(ctx, slug, eventId, 'created');
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, ev) });
@@ -1368,6 +1386,13 @@ export const groupingsResolvers = {
           discord_id: p.discord_id, is_visitor: p.is_visitor,
         })));
       }
+      // Fresh car: clear its cache slots so the payload shell's
+      // seat/field reads see the copied rows (the source car is
+      // untouched and keeps its cached rows).
+      const loaders = loadersOf(ctx);
+      loaders.eventById.clear(eventId);
+      loaders.seatsByEvent.clear(eventId);
+      loaders.customFields.clear(pairKey('event', eventId));
       const nev = await getEventRow(db, eventId);
       publishGroupingEvent(ctx, slug, eventId, 'created');
       return new CloneGroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, nev), skippedNames: plan.skippedNames });
@@ -1425,6 +1450,7 @@ export const groupingsResolvers = {
       if (fieldParse.defs.length) {
         await replaceCustomFields(db, 'template', r.last_row_id, fieldParse.defs);
       }
+      loadersOf(ctx).customFields.clear(pairKey('template', r.last_row_id));
       const row = await getGroupingTemplate(db, r.last_row_id);
       return new TemplatePayloadShell(ctx, { ok: true, template: row ? toGroupingTemplate(ctx, row) : null });
     },
@@ -1470,6 +1496,7 @@ export const groupingsResolvers = {
           options: parseFieldOptions(f.options_json), required: !!f.required,
         }) as CustomFieldDef));
       }
+      loadersOf(ctx).customFields.clear(pairKey('template', r.last_row_id));
       const row = await getGroupingTemplate(db, r.last_row_id);
       return new TemplatePayloadShell(ctx, { ok: true, template: row ? toGroupingTemplate(ctx, row) : null });
     },
@@ -1502,6 +1529,9 @@ export const groupingsResolvers = {
         start_days_ahead: parsed.daysAhead, start_minutes: parsed.startMinutes,
         updated_at: Math.floor(Date.now() / 1000),
       });
+      // Field definitions may have been replaced above; the
+      // payload shell must not serve the pre-edit set from cache.
+      loadersOf(ctx).customFields.clear(pairKey('template', tid));
       const nrow = await getGroupingTemplate(db, tid);
       return new TemplatePayloadShell(ctx, { ok: true, template: nrow ? toGroupingTemplate(ctx, nrow) : null });
     },
@@ -1518,6 +1548,7 @@ export const groupingsResolvers = {
       if (manage.writeCode) return dFail(ctx, manage.writeCode);
       if (!manage.canManage) return dFail(ctx, 'templateForbidden');
       await deleteGroupingTemplateRow(db, tid);
+      loadersOf(ctx).customFields.clear(pairKey('template', tid));
       return new DeletePayloadShell(ctx, { ok: true });
     },
 
@@ -1723,6 +1754,12 @@ export const groupingsResolvers = {
           })));
         }
       }
+      // Event fields and/or the whole seat table were rewritten;
+      // drop both cache slots so the payload shell (and any
+      // same-request follow-up) reads the post-write rows.
+      const loaders = loadersOf(ctx);
+      loaders.eventById.clear(gid);
+      loaders.seatsByEvent.clear(gid);
       const nev = await getEventRow(db, gid);
       publishGroupingEvent(ctx, (await getTenantRowById(db, ev.tenant).catch(() => null))?.slug || '', gid, 'updated');
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, nev) });
@@ -1752,6 +1789,12 @@ export const groupingsResolvers = {
       // not) — read it before the cascade deletes the car.
       const evFull = await getEventRow(db, gid);
       await deleteEventCascade(db, gid, null);
+      // The car, its seats and its field definitions are gone;
+      // nothing cached for this ID may be served again.
+      const loaders = loadersOf(ctx);
+      loaders.eventById.clear(gid);
+      loaders.seatsByEvent.clear(gid);
+      loaders.customFields.clear(pairKey('event', gid));
       const evTenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
       publishGroupingEvent(ctx, evTenantRow ? evTenantRow.slug : '', gid, 'deleted');
       // A disbanded series instance skips its week: the next
@@ -1786,6 +1829,7 @@ export const groupingsResolvers = {
       // draft is invisible across the whole GraphQL surface (lists filter it): treat as nonexistent.
       if (ev.status !== 'open' && ev.status !== 'closed') return gFail(ctx, 'groupingNotFound');
       await setEventStatus(db, gid, 'completed');
+      loadersOf(ctx).eventById.clear(gid);
       const nev = await getEventRow(db, gid);
       // kind=updated: live-remove from lists + GuildHub reschedules alarms (a completed grouping is no longer a pending reminder).
       publishGroupingEvent(ctx, (await getTenantRowById(db, ev.tenant).catch(() => null))?.slug || '', gid, 'updated');
@@ -1816,6 +1860,7 @@ export const groupingsResolvers = {
       }
       if (ev.status !== 'completed') return gFail(ctx, 'groupingNotCompleted');
       await setEventStatus(db, gid, 'open');
+      loadersOf(ctx).eventById.clear(gid);
       const nev = await getEventRow(db, gid);
       publishGroupingEvent(ctx, (await getTenantRowById(db, ev.tenant).catch(() => null))?.slug || '', gid, 'updated');
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, nev) });
@@ -1909,6 +1954,17 @@ export const groupingsResolvers = {
       });
       publishGroupingEvent(ctx, slug, sourceId, 'deleted');
       publishGroupingEvent(ctx, slug, targetId, 'seats');
+      // Seats moved between the two cars and the source is gone:
+      // drop both cars' seat/event slots (and the source's field
+      // definitions, removed by the cascade) so the payload shell
+      // reads the merged roster, not a pre-merge cache entry. The
+      // target's own field definitions were not touched.
+      const loaders = loadersOf(ctx);
+      loaders.seatsByEvent.clear(targetId);
+      loaders.seatsByEvent.clear(sourceId);
+      loaders.eventById.clear(targetId);
+      loaders.eventById.clear(sourceId);
+      loaders.customFields.clear(pairKey('event', sourceId));
       const nev = await getEventRow(db, targetId);
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, nev) });
     },
@@ -1990,6 +2046,9 @@ export const groupingsResolvers = {
       for (const a of answerRows) {
         await insertSignupAnswer(db, { eventId: gid, signupUid: uid, fieldId: a.fieldId, value: a.value });
       }
+      // The payload seat grid reads through the loader; drop the
+      // pre-join cache entry so it includes the new seat.
+      loadersOf(ctx).seatsByEvent.clear(gid);
       const g = toGrouping(ctx, ev);
       publishGroupingEvent(ctx, (await getTenantRowById(db, ev.tenant).catch(() => null))?.slug || '', gid, 'seats');
       return new SeatPayloadShell(ctx, { ok: true, seats: await g.genSeats() });
@@ -2010,6 +2069,7 @@ export const groupingsResolvers = {
       if (!r.changes) return sFail(ctx, 'seatNotFound');
       // F7: the seat's form answers leave with the seat.
       await deleteSignupAnswersByEventUid(db, gid, s(input.uid, 30));
+      loadersOf(ctx).seatsByEvent.clear(gid);
       const ev = await getEventRow(db, gid);
       const g = ev ? toGrouping(ctx, ev) : null;
       publishGroupingEvent(ctx, ev0TenantRow ? ev0TenantRow.slug : '', gid, 'seats');
@@ -2031,6 +2091,7 @@ export const groupingsResolvers = {
       if (gate) return sFail(ctx, gate);
       const r = await updateSignupWeaponRoleByUid(db, gid, s(input.uid, 30), weapon, roleOf(weapon));
       if (!r.changes) return sFail(ctx, 'seatNotFound');
+      loadersOf(ctx).seatsByEvent.clear(gid);
       const ev = await getEventRow(db, gid);
       const g = ev ? toGrouping(ctx, ev) : null;
       publishGroupingEvent(ctx, ev0TenantRow ? ev0TenantRow.slug : '', gid, 'seats');
@@ -2055,6 +2116,7 @@ export const groupingsResolvers = {
       const readyAt = input.ready ? Math.floor(Date.now() / 1000) : null;
       const r = await updateSignupReadyByEventDiscord(db, gid, String(ctx.user!.discordId), readyAt);
       if (!r.changes) return sFail(ctx, 'notSeated');
+      loadersOf(ctx).seatsByEvent.clear(gid);
       const ev = await getEventRow(db, gid);
       const g = ev ? toGrouping(ctx, ev) : null;
       publishGroupingEvent(ctx, ev0TenantRow ? ev0TenantRow.slug : '', gid, 'seats');

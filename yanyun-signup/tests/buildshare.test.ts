@@ -77,6 +77,10 @@ function stmt(sqlText) {
         let rows = tables.build_share_links;
         if (/WHERE build_id = \? AND user_id = \?/.test(sql)) {
           rows = rows.filter((r) => r.build_id === Number(b[0]) && r.user_id === Number(b[1]));
+        } else if (/WHERE user_id IN \(/.test(sql)) {
+          const nu = (sql.match(/user_id IN \(([^)]*)\)/)?.[1].match(/\?/g) || []).length;
+          rows = rows.filter((r) => b.slice(0, nu).map(Number).includes(r.user_id)
+            && b.slice(nu).map(Number).includes(r.build_id));
         } else if (/WHERE code = \?/.test(sql)) {
           rows = rows.filter((r) => r.code === String(b[0]));
         }

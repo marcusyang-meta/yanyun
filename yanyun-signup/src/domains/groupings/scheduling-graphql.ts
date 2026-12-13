@@ -127,7 +127,7 @@ export async function composeGroupingSchedulingAdvice(ctx: Context, ev: any): Pr
   const db = ctx.env.DB;
   const shell = new GroupingSchedulingAdviceShell(ctx, {});
   const tt = (k: string, p?: any) => (shell as any).t(k, p);
-  const seats = await listSignupsByEvent(db, ev.id);
+  const seats = await loadersOf(ctx).seatsByEvent.load(ev.id);
   const seatedIds = new Set((seats as any[]).map((x) => String(x.discord_id || '')).filter(Boolean));
   const facts = await buildMemberFacts(db, ev.tenant, ev.starts_at_utc ?? null);
   const byId = new Map(facts.map((f) => [f.discordId, f]));
@@ -230,7 +230,9 @@ export async function composeCrossCarAdvice(ctx: Context, slug: string): Promise
   for (const type of ['activity', 'talent', 'race', 'tower']) {
     const evs = await listEventsByTenantType(db, guildId, type).catch(() => []);
     for (const ev of evs as any[]) {
-      const seats = await listSignupsByEvent(db, ev.id).catch(() => []);
+      // Loader read: shares the request cache with the list-page
+      // cards composed alongside this advice surface.
+      const seats = await loadersOf(ctx).seatsByEvent.load(ev.id).catch(() => []);
       cars.push({
         id: ev.id, title: ev.title, startsAtUtc: ev.starts_at_utc ?? null, maxSlots: ev.max_slots || 0,
         seats: (seats as any[]).map((x) => ({ discordId: String(x.discord_id || ''), displayName: x.nickname || '' })),
