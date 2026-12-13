@@ -9,7 +9,7 @@ import type { Context } from './context.ts';
 import { ShellBase, getTenantSetting, isDevRequest, s } from './graphql-base.ts';
 import { getTenantRow, getEffectiveWhiteLabelSettings, ogAccentHex } from '../guilds/index.ts';
 import { listTenantsDirectory } from '../guilds/tenants.ts';
-import { getDevOnlySlugs } from './http.ts';
+import { getDevOnlyGuildIds } from './http.ts';
 import {
   listEventsWeekView, getEventRowByTenant, countSignupsByEvent, getShortLinkByTarget,
   fmtCarTimeDualZones,
@@ -167,8 +167,10 @@ export const ogCardResolvers = {
     ogGuildSlugs: async (_: any, _a: any, ctx: Context) => {
       const rows = await listTenantsDirectory(ctx.env.DB);
       if (isDevRequest(ctx.request)) return rows.map((r: any) => r.slug);
-      const devSet = await getDevOnlySlugs(ctx.env.DB);
-      return rows.filter((r: any) => !devSet.has(r.slug)).map((r: any) => r.slug);
+      // Settings rows key by guild ID since 0036 — the dev_only set
+      // holds IDs, so it is tested against the row id, not the slug.
+      const devSet = await getDevOnlyGuildIds(ctx.env.DB);
+      return rows.filter((r) => !devSet.has(r.id)).map((r) => r.slug);
     },
     ogGuildCard: async (_: any, { slug }: any, ctx: Context) => {
       const tenant = await ogTenant(ctx, slug);
