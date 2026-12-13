@@ -135,7 +135,7 @@ export class GroupingShell extends ShellBase {
     return this.memo('creatorDiscordId', async () => {
       if (!this.ev.creator_user_id) return null;
       // Per-request loader: a list of cars by the same leader
-      // resolves the creator's Discord ID once, batched with any
+      // resolves the creator's Discord ID once, batched with every
       // other same-tick identity reads, not once per card.
       return loadersOf(this.ctx).discordIdByUserId.load(this.ev.creator_user_id).catch(() => null);
     });
@@ -392,7 +392,7 @@ export function touchGuildRoster(ctx: Context, access: any) {
       const u = await getUsernameRow(db, String(user.discordId)).catch(() => null);
       if (u && String(u.username || '').trim()) globalName = String(u.username).trim();
       await upsertGuildMember(db, slug, user.discordId, nick, globalName);
-      // The touch just wrote this viewer's roster row; drop any
+      // The touch just wrote this viewer's roster row; drop the
       // roster rows cached earlier in this request so a later
       // read cannot serve the pre-touch snapshot. (Clearing after
       // the response is harmless — the registry dies with it.)
@@ -1308,7 +1308,7 @@ export const groupingsResolvers = {
           tz: capturedTzOrNull(ctx.tz), creatorUserId: ctx.user!.userId, nowSec: now,
         });
       }
-      // Fresh car: drop any same-request cache slots for its ID so
+      // Fresh car: drop same-request cache slots for its ID so
       // the payload shell's seat/field reads see the rows just
       // written (pre-seats, custom fields, recurrence link).
       const loaders = loadersOf(ctx);
@@ -1755,7 +1755,7 @@ export const groupingsResolvers = {
         }
       }
       // Event fields and/or the whole seat table were rewritten;
-      // drop both cache slots so the payload shell (and any
+      // drop both cache slots so the payload shell (and every
       // same-request follow-up) reads the post-write rows.
       const loaders = loadersOf(ctx);
       loaders.eventById.clear(gid);

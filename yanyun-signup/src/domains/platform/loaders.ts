@@ -5,7 +5,7 @@
  * isolation, cache-key normalization, clear/prime/clearAll, chunking
  * under D1's bound-parameter limit), the package is not in the tree
  * at all (adding it means a lockfile change), and a typed local core
- * keeps the any-budget gate honest. Behavior mirrors canonical
+ * keeps the type-budget gate honest. Behavior mirrors canonical
  * DataLoader where it matters:
  *   - loads issued in the same microtask coalesce into one batch call;
  *   - the same key loads once per request (promise cached);
@@ -227,7 +227,7 @@ export function createLoaders(db: D1Database): Loaders {
     tenantById,
     tenantBySlug,
     setting: new Loader<string, string>(async (keys) => {
-      // Preserve getSettingValue's contract: any read error reads as
+      // Preserve getSettingValue's contract: a read error reads as
       // '' for every key in the batch (verdicts fail open on '').
       try {
         const pairs = keys.map((key) => {
