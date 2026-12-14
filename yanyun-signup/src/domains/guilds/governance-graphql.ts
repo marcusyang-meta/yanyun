@@ -280,22 +280,30 @@ export class GuildGovernancePageShell extends ShellBase {
       for (const g of grants || []) {
         capsById.set(String(g.user_id), parseCapabilities(g.capabilities, OFFICER_CAPABILITIES));
       }
-      const out: GuildGovernanceRosterMemberShell[] = [];
-      for (const m of roster || []) {
+      // The admin mark reads each member's stored server rows via
+      // getServersForUser, which keys on the platform userId —
+      // resolved above into userByDiscord. Members with no
+      // platform account have no stored rows and stay unmarked.
+      // Mapped in parallel so the userGuildsJson loader coalesces
+      // the same-tick loads into one batched read.
+      const loaders = loadersOf(this.ctx);
+      const out = await Promise.all((roster || []).map(async (m) => {
         const discordId = String(m.discord_id);
         let isAdmin = false;
         if (dgid) {
-          const servers = await getServersForUser(this.db, { discordId }, loadersOf(this.ctx)).catch(() => []);
+          const servers = await getServersForUser(
+            this.db, { userId: userByDiscord.get(discordId) }, loaders,
+          ).catch(() => []);
           const sv = (servers || []).find((g: { id: string }) => String(g.id) === String(dgid));
           isAdmin = serverCanManage(sv);
         }
-        out.push(new GuildGovernanceRosterMemberShell(this.ctx, {
+        return new GuildGovernanceRosterMemberShell(this.ctx, {
           discordId,
           displayName: String(m.nick || '').trim() || String(m.global_name || '').trim(),
           isAdmin,
           capabilities: capsById.get(String(userByDiscord.get(discordId) || 0)) || [],
-        }));
-      }
+        });
+      }));
       out.sort((a, b) => String(a.data.displayName).localeCompare(String(b.data.displayName), 'zh-Hans-CN'));
       return out;
     });
