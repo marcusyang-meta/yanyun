@@ -657,4 +657,42 @@ describe('governance', () => {
 }
   });
 
+  it('G. Roster admin mark: per-member Discord-admin flag', async () => {
+/* ---- G. Roster admin mark ---- */
+{
+  // Two extra roster rows: X9 has no platform account (no stored
+  // server rows, mark must stay false); B1 is Discord admin of
+  // beta's bound server DG2 only (cross-server mark must stay
+  // false for alpha, bound to DG1).
+  state.guildMembers.push(
+    { tenant: GID.alpha, discord_id: 'X9', nick: '未登录成员', global_name: 'NoAccount' },
+    { tenant: GID.alpha, discord_id: 'B1', nick: '乙管理员', global_name: 'AdminB' },
+  );
+  const ROSTER_Q = `query { viewer { guildAdmin(slug: "alpha") {
+    __typename
+    ... on GuildAdmin { governance {
+      ... on GuildGovernancePage { roster { discordId isAdmin capabilities } } } }
+  } } }`;
+  const r = await gql(ROSTER_Q);
+  const roster = r.data?.viewer?.guildAdmin?.governance?.roster || [];
+  eq('名册六人齐全', roster.length, 6);
+  const mark = Object.fromEntries(roster.map((m) => [m.discordId, m.isAdmin]));
+  eq('名册标记: A1 是绑定服 Discord 管理员', mark.A1, true);
+  eq('名册标记: 普通成员 M1/M2/M3 非管理员', [mark.M1, mark.M2, mark.M3], [false, false, false]);
+  eq('名册标记: 无平台账号 X9 非管理员', mark.X9, false);
+  eq('名册标记: 他服管理员 B1 在本服非管理员', mark.B1, false);
+  const caps = Object.fromEntries(roster.map((m) => [m.discordId, [...m.capabilities].sort()]));
+  eq('名册能力构成不受标记修复影响', caps.M2, ['announce', 'officer']);
+  eq('名册能力: 无账号成员为空集', caps.X9, []);
+
+  // Viewer gating unchanged: an officer (non-admin) composes the
+  // page but the roster stays empty; another guild's admin holds
+  // no admin surface here at all.
+  const ro = await gql(ROSTER_Q, { user: member2 });
+  eq('军官视角名册零下发(门控不变)', ro.data?.viewer?.guildAdmin?.governance?.roster, []);
+  const rb = await gql(ROSTER_Q, { user: adminB });
+  eq('他百业管理员无本百业管理面(门控不变)', rb.data?.viewer?.guildAdmin?.__typename, 'GuildAdminLocked');
+}
+  });
+
 });
