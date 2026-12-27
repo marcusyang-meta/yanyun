@@ -20,11 +20,16 @@ export async function upsertGuildMember(
 ): Promise<void> {
   const db = createDb(d1);
   const now = Math.floor(Date.now() / 1000);
+  // An empty incoming nick/global name means "not fetched this
+  // time", never "cleared": preserve the stored snapshot instead
+  // of overwriting it with '' (the roster touch path passes ''
+  // whenever the nick snapshot is missing or stale-empty).
   await db.run(
     sql`INSERT INTO ${guildMembers} (${col('tenant')}, ${col('discord_id')}, ${col('nick')}, ${col('global_name')}, ${col('updated_at')})
         VALUES (${tenant}, ${discordId}, ${nick}, ${globalName}, ${now})
         ON CONFLICT (${col('tenant')}, ${col('discord_id')}) DO UPDATE SET
-          ${col('nick')} = excluded.nick, ${col('global_name')} = excluded.global_name,
+          ${col('nick')} = CASE WHEN excluded.nick = '' THEN ${guildMembers.nick} ELSE excluded.nick END,
+          ${col('global_name')} = CASE WHEN excluded.global_name = '' THEN ${guildMembers.globalName} ELSE excluded.global_name END,
           ${col('updated_at')} = excluded.updated_at`,
   );
 }

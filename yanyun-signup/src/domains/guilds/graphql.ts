@@ -15,7 +15,7 @@ import { logError, grantTrialEntitlement } from '../platform/index.ts';
 import { getGuildAvatarMeta, avatarPath } from './index.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey, getGuildIdBySlug } from './index.ts';
 import { getUsernameRow } from '../identity/index.ts';
-import { listGuildMembers, getGuildMember } from '../identity/index.ts';
+import { listGuildMembers, getGuildMember, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { getBossById, listBossesByDungeon, listSchoolsFull, listSchoolsNameSlug, getSchoolNameBySlug, listSchoolBis, getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues } from '../dex/index.ts';
 import { getDungeonByName, getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion } from '../dex/index.ts';
 import {
@@ -157,10 +157,13 @@ export class GuildShell extends ShellBase {
   // sent — picking one could never seat.
   genMemberRoster(){
     return this.memo('memberRoster', async () => {
-      const results = await listGuildMembers(this.db, this.guildId).catch(() => []);
+      const [results, liveNicks] = await Promise.all([
+        listGuildMembers(this.db, this.guildId).catch(() => []),
+        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
+      ]);
       const out = [];
       for (const r of results || []) {
-        const displayName = String(r.nick || '').trim() || String(r.global_name || '').trim();
+        const displayName = rosterDisplayName(liveNicks, r);
         if (!displayName) continue;
         out.push(new GuildRosterMemberShell(this.ctx, {
           discordId: String(r.discord_id),

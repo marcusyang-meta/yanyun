@@ -35,7 +35,7 @@ import { listSignupsByEventIds, type SignupRow } from '../groupings/signups.ts';
 import { listCustomFieldsByOwners, type CustomFieldRow } from '../groupings/customfields.ts';
 import { listOfficerGrantsByPairs, type OfficerGrantRow } from '../guilds/governance.ts';
 import { listEntitlementRowsByTenants, type GuildEntitlementRow } from './billing.ts';
-import { listDiscordIdsByUserIds, listUserGuildsJsonByIds } from '../identity/users.ts';
+import { listDiscordIdsByUserIds, listUserGuildsJsonByIds, listNicksByPairs } from '../identity/users.ts';
 import { listGuildMembersByTenants, listGuildMembersByPairs, type GuildMemberRow } from '../identity/guildMembers.ts';
 import { listDungeonsByNames, listDungeonsByIds, type DungeonRow } from '../dex/dungeons.ts';
 import { listBuildShareLinksByPairs, type BuildShareLink } from '../gear/buildshare.ts';
@@ -193,6 +193,10 @@ export interface Loaders {
   rosterByTenant: Loader<number, GuildMemberRow[]>;
   /** One roster row by pairKey(tenant, discordId); null when absent. */
   guildMember: Loader<string, { nick: string; global_name: string } | null>;
+  /** Server nickname snapshot by pairKey(discordGuildId, discordId);
+   * '' when missing or empty — display falls back to the snapshot
+   * string frozen into the seat/roster row. */
+  guildNick: Loader<string, string>;
   /** Dungeon row by canonical name (public game data). */
   dungeonByName: Loader<string, DungeonRow | null>;
   /** Dungeon row by legacy numeric ID (public game data). */
@@ -312,6 +316,15 @@ export function createLoaders(db: D1Database): Loaders {
       const map = new Map(rows.map((r) => [pairKey(Number(r.tenant), r.discord_id), { nick: r.nick, global_name: r.global_name }]));
       return keys.map((key) => map.get(key) ?? null);
     }, { maxBatchSize: 45 }),
+    guildNick: new Loader<string, string>(async (keys) => {
+      const pairs = keys.map((key) => {
+        const [guildId, discordId] = splitPairKey(key);
+        return { guildId, discordId };
+      });
+      const rows = await listNicksByPairs(db, pairs);
+      const map = new Map(rows.map((r) => [pairKey(r.guild_id, r.discord_id), String(r.nick || '').trim()]));
+      return keys.map((key) => map.get(key) ?? '');
+    }, { maxBatchSize: 45 }),
     dungeonByName: new Loader<string, DungeonRow | null>(async (names) => {
       const rows = await listDungeonsByNames(db, [...names]);
       const map = new Map(rows.map((r) => [r.name, r]));
@@ -364,6 +377,28 @@ export function invalidateTenant(loaders: Loaders, id?: number | null, slug?: st
 }
 export function invalidateSetting(loaders: Loaders, tenant: number, key: string): void {
   loaders.setting.clear(pairKey(Number(tenant), key));
+}
+
+/** Live server nicknames for a set of Discord IDs in one guild:
+ * resolves the bound Discord server through the setting loader,
+ * then batch-loads nick snapshots through guildNick — a list of
+ * cars/roster rows in one request coalesces into one setting read
+ * plus one nick batch, never one query per person. Returns only
+ * non-empty nicknames; callers fall back to their snapshot string
+ * for anyone absent. Unbound guilds resolve to an empty map. */
+export async function liveNicksForTenant(
+  loaders: Loaders, tenantId: number, discordIds: readonly (string | null | undefined)[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ids = [...new Set(discordIds.filter((d): d is string => !!d).map(String))];
+  if (!ids.length || !tenantId) return out;
+  const dgid = await loaders.setting.load(pairKey(Number(tenantId), 'discord_guild_id')).catch(() => '');
+  if (!dgid) return out;
+  const nicks = await Promise.all(
+    ids.map((id) => loaders.guildNick.load(pairKey(dgid, id)).catch(() => '')),
+  );
+  ids.forEach((id, i) => { if (nicks[i]) out.set(id, nicks[i]); });
+  return out;
 }
 
 export function loadersOf(ctx: Context): Loaders {

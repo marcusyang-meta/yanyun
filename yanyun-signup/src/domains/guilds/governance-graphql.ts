@@ -39,7 +39,7 @@ import {
 } from '../platform/graphql-base.ts';
 import type { OfficerCapability, OfficerVerdict } from '../platform/graphql-base.ts';
 import { fmtStartsAt, tierLocked, tierSurfaceState } from '../platform/index.ts';
-import { listGuildMembers, ensureUserIdByDiscordId, getUserIdByDiscordId, listDiscordIdsByUserIds, listUserIdsByDiscordIds } from '../identity/index.ts';
+import { listGuildMembers, ensureUserIdByDiscordId, getUserIdByDiscordId, listDiscordIdsByUserIds, listUserIdsByDiscordIds, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import {
   listOfficerGrants, upsertOfficerGrant, deleteOfficerGrant,
   parseCapabilities, insertOfficerPost, getOfficerPost,
@@ -231,13 +231,14 @@ export class GuildGovernancePageShell extends ShellBase {
   genOfficers(){
     return this.memo('officers', async () => {
       if (!this.verdict.isAdmin) return [];
-      const [grants, roster] = await Promise.all([
+      const [grants, roster, liveNicks] = await Promise.all([
         listOfficerGrants(this.db, this.guildId).catch(() => []),
         listGuildMembers(this.db, this.guildId).catch(() => []),
+        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
       ]);
       const nameById = new Map<string, string>();
       for (const m of roster || []) {
-        const display = String(m.nick || '').trim() || String(m.global_name || '').trim();
+        const display = rosterDisplayName(liveNicks, m);
         if (display) nameById.set(String(m.discord_id), display);
       }
       // Grants are keyed by user ID; the surface keeps speaking
@@ -270,9 +271,10 @@ export class GuildGovernancePageShell extends ShellBase {
     return this.memo('roster', async () => {
       if (!this.verdict.isAdmin) return [];
       const dgid = this.verdict.access.discordGuildId || '';
-      const [roster, grants] = await Promise.all([
+      const [roster, grants, liveNicks] = await Promise.all([
         listGuildMembers(this.db, this.guildId).catch(() => []),
         listOfficerGrants(this.db, this.guildId).catch(() => []),
+        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
       ]);
       const userByDiscord = await listUserIdsByDiscordIds(
         this.db, (roster || []).map((m) => String(m.discord_id))).catch(() => new Map<string, number>());
@@ -299,7 +301,7 @@ export class GuildGovernancePageShell extends ShellBase {
         }
         return new GuildGovernanceRosterMemberShell(this.ctx, {
           discordId,
-          displayName: String(m.nick || '').trim() || String(m.global_name || '').trim(),
+          displayName: rosterDisplayName(liveNicks, m),
           isAdmin,
           capabilities: capsById.get(String(userByDiscord.get(discordId) || 0)) || [],
         });

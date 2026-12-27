@@ -59,7 +59,7 @@ import {
   insertLottery, insertLotteryEntry, insertLotteryWinner, markLotteryDrawn,
   drawWinners, capturedTzOrNull,
 } from '../groupings/index.ts';
-import { listGuildMembers, getGuildMember, upsertGuildMember, listUserIdsByDiscordIds, getDiscordIdByUserId, getUserIdByDiscordId, ensureUserIdByDiscordId } from '../identity/index.ts';
+import { listGuildMembers, getGuildMember, upsertGuildMember, listUserIdsByDiscordIds, getDiscordIdByUserId, getUserIdByDiscordId, ensureUserIdByDiscordId, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { getGuildNick } from '../identity/auth.ts';
 import {
   listApplicationsByTenant, getApplicationByTenant, reviewApplication,
@@ -504,7 +504,7 @@ export class GuildAdminLotteryShell extends ShellBase {
 
 export class GuildAdminLotteryMemberShell extends ShellBase {
   genDiscordId(){ return this.data.discord_id; }
-  genDisplayName(){ return this.data.nick || this.data.global_name || ''; }
+  genDisplayName(){ return this.data.display_name || this.data.nick || this.data.global_name || ''; }
 }
 
 /* ---------------- the admin shell ---------------- */
@@ -961,8 +961,13 @@ export class GuildAdminShell extends ShellBase {
   genLotteryRoster(){
     return this.memo('lotteryRoster', async () => {
       if (!this.hasCap('tools')) return [];
-      const rows = await loadersOf(this.ctx).rosterByTenant.load(this.guildId);
-      return rows.map((r) => new GuildAdminLotteryMemberShell(this.ctx, r));
+      const [rows, liveNicks] = await Promise.all([
+        loadersOf(this.ctx).rosterByTenant.load(this.guildId),
+        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
+      ]);
+      return rows.map((r) => new GuildAdminLotteryMemberShell(this.ctx, {
+        ...r, display_name: rosterDisplayName(liveNicks, r),
+      }));
     });
   }
   /* Recruitment line (F16/F17/F24, free — no gate): the review
@@ -992,14 +997,17 @@ export class GuildAdminShell extends ShellBase {
   genRecruitRoster(){
     return this.memo('recruitRoster', async () => {
       if (!this.hasCap('recruit')) return [];
-      const rows = await loadersOf(this.ctx).rosterByTenant.load(this.guildId);
+      const [rows, liveNicks] = await Promise.all([
+        loadersOf(this.ctx).rosterByTenant.load(this.guildId),
+        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
+      ]);
       const guildId = this.guildId || null;
       const mentors = new Set(guildId == null ? [] : await listMentorIds(this.db, guildId));
       const memberUserIds = await listUserIdsByDiscordIds(
         this.db, (rows || []).map((r) => String(r.discord_id))).catch(() => new Map());
       const out = [];
       for (const r of rows || []) {
-        const displayName = String(r.nick || '').trim() || String(r.global_name || '').trim();
+        const displayName = rosterDisplayName(liveNicks, r);
         if (!displayName) continue;
         out.push(new RecruitMemberShell(this.ctx, {
           discordId: String(r.discord_id), displayName,
@@ -1017,12 +1025,17 @@ export class GuildAdminShell extends ShellBase {
     return this.memo('newcomerProgress', async () => {
       if (!this.hasCap('recruit')) return [];
       const guildId = await getGuildIdBySlug(this.db, this.genSlug());
-      const rows = guildId == null ? [] : await loadersOf(this.ctx).rosterByTenant.load(guildId);
+      const [rows, liveNicks] = guildId == null
+        ? [[], new Map<string, string>()]
+        : await Promise.all([
+          loadersOf(this.ctx).rosterByTenant.load(guildId),
+          liveNickMapForGuild(this.db, guildId).catch(() => new Map<string, string>()),
+        ]);
       const memberUserIds = await listUserIdsByDiscordIds(
         this.db, (rows || []).map((r) => String(r.discord_id))).catch(() => new Map());
       const out = [];
       for (const r of rows || []) {
-        const displayName = String(r.nick || '').trim() || String(r.global_name || '').trim();
+        const displayName = rosterDisplayName(liveNicks, r);
         if (!displayName) continue;
         const facts = await computeNewcomerChecklist(
           this.db, guildId!, String(r.discord_id), memberUserIds.get(String(r.discord_id)) || 0);

@@ -1,6 +1,6 @@
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
-import { loadersOf, pairKey } from '../platform/loaders.ts';
+import { loadersOf, pairKey, liveNicksForTenant } from '../platform/loaders.ts';
  './events.ts';
 import { mintShortLink, shortLinkUrl, canonicalGroupingUrl, canonicalGuildUrl, subdomainGroupingUrl } from './shortlinks.ts';
 import { GROUPING_DEFAULT_CREATED_BY } from './events.ts';
@@ -172,11 +172,20 @@ export class GroupingShell extends ShellBase {
     return this.memo('seats', async () => {
       const rows = await this.genSeatRows();
       const myId = this.ctx.user ? String((this.ctx.user as any).discordId) : '';
+      // Display name is the person's nickname in the guild's bound
+      // Discord server, resolved live from the nick snapshot —
+      // the string frozen into the seat at signup is only the
+      // fallback (placeholder seats, no stamp, no snapshot).
+      const liveNicks = await liveNicksForTenant(
+        loadersOf(this.ctx), Number(this.ev.tenant),
+        rows.map((r) => r.discord_id),
+      ).catch(() => new Map<string, string>());
       const seats = [];
       for (let i = 0; i < this.ev.max_slots; i++) {
         const r = rows[i];
         seats.push(r ? {
-          index: i, nickname: r.nickname, weapon: enSectName(this.locale, r.weapon),
+          index: i,
+          nickname: (r.discord_id && liveNicks.get(String(r.discord_id))) || r.nickname, weapon: enSectName(this.locale, r.weapon),
           role: r.role === '奶' || r.role === '治疗' ? this.t('seat_roleHealer') : this.t('seat_roleDps'),
           uid: r.uid, occupied: true,
           mine: !!(myId && r.discord_id && String(r.discord_id) === myId),
@@ -302,12 +311,15 @@ export class GroupingTemplateShell extends ShellBase {
       }));
     });
   }
-  // Creator display name, roster-first like seat names (guild nickname,
-  // falling back to the global name snapshot).
+  // Creator display name: live bound-server nickname first, then
+  // the roster snapshot, then the global name.
   genCreatorName(){
     return this.memo('creatorName', async () => {
       const cid = await this.genCreatorDiscordId();
       if (!cid) return null;
+      const live = await liveNicksForTenant(loadersOf(this.ctx), Number(this.row.tenant), [cid])
+        .catch(() => new Map<string, string>());
+      if (live.get(String(cid))) return live.get(String(cid));
       const m = await loadersOf(this.ctx).guildMember.load(pairKey(this.row.tenant, cid)).catch(() => null);
       const nick = m ? String(m.nick || '').trim() : '';
       if (nick) return nick;
