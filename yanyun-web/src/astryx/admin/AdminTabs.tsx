@@ -737,8 +737,6 @@ export function SeasonTab({ ctx }: { ctx: AdminCtx }) {
 
 /* ================= Insights ================= */
 
-const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
-
 export function InsightsTab({ ctx }: { ctx: AdminCtx }) {
   const text = ctx.text;
   const reliability: Rec | null = ctx.data.reliability ?? null;
@@ -780,13 +778,7 @@ export function InsightsTab({ ctx }: { ctx: AdminCtx }) {
                     <Text weight="semibold">{e.displayName}</Text>
                     <Text color="secondary">{text.adminInsightsSignupsLabel} {e.signupCount}</Text>
                     <Text color="secondary">{text.adminInsightsAttendedLabel} {e.attendedCount}</Text>
-                    <Text color="secondary">{text.adminInsightsNoShowLabel} {e.noShowCount}</Text>
                   </HStack>
-                )}
-                endContent={(
-                  <Text weight="semibold" hasTabularNumbers>
-                    {text.adminInsightsRateLabel} {e.settledCount ? pct(e.attendanceRate) : '—'}
-                  </Text>
                 )}
               />
             ))}
