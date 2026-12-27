@@ -641,6 +641,22 @@ export class GroupingDetailPageShell extends ShellBase {
   genGrouping(){
     return this.memo('grouping', () => new GroupingShell(this.ctx, this.data));
   }
+  // State-aware roster hint beside the signup status: composed
+  // server-side from the car's own state — open with an empty seat
+  // invites joining, open and full says so, and every other state
+  // (closed / completed / draft) gets no hint here (completed
+  // carries its own detailCompletedHint). Null is the verdict;
+  // clients render the string as-is and never branch on state.
+  genDetailOpenHint(){
+    return this.memo('detailOpenHint', async () => {
+      const ev = this.data;
+      if (ev.status !== 'open') return null;
+      const rows = await loadersOf(this.ctx).seatsByEvent.load(ev.id);
+      return rows.length >= (ev.max_slots || 0)
+        ? this.t('groupingDetail_fullHint')
+        : this.t('groupingDetail_openHint');
+    });
+  }
   // Manage verdict for this page's grouping (leader, or an admin of
   // the grouping's own guild — the single shared verdict in
   // graphql-base). Drives both the block-tree action composition and
@@ -984,11 +1000,15 @@ export class GroupingDetailPageShell extends ShellBase {
       blocks.push(new TextBlockShell(this.ctx, {
         variant: 'meta', epoch: startsAtEpoch(ev), occupied: rows.length, max: ev.max_slots,
       }));
-      blocks.push(new TextBlockShell(this.ctx, {
-        variant: 'muted',
-        textRef: ev.status === 'completed' ? ['groupingDetail_completedHint']
-          : ['groupingDetail_openHint'],
-      }));
+      // Same state rule as genDetailOpenHint: completed explains
+      // itself, open invites or reports full, closed stays silent.
+      const hintRef = ev.status === 'completed' ? 'groupingDetail_completedHint'
+        : ev.status !== 'open' ? null
+        : rows.length >= (ev.max_slots || 0) ? 'groupingDetail_fullHint'
+        : 'groupingDetail_openHint';
+      if (hintRef) {
+        blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', textRef: [hintRef] }));
+      }
       blocks.push(new SectionBlockShell(this.ctx, {
         title: null,
         children: [
@@ -1141,7 +1161,6 @@ export const DETAIL_TEXT_RESOLVERS = {
     ['detailDisbandingLabel', 'groupingDetail_disbanding'],
     ['detailStatusOpenLabel', 'groupingDetail_statusOpen'],
     ['detailPeopleTemplate', 'groupingDetail_people'],
-    ['detailOpenHint', 'groupingDetail_openHint'],
     ['detailToastDisbanded', 'groupingDetail_toastDisbanded'],
     ['detailToastDisbandFailedTemplate', 'groupingDetail_toastDisbandFailed'],
     ['detailCompleteLabel', 'groupingDetail_complete'],
@@ -2484,6 +2503,7 @@ export const groupingsResolvers = {
     nudgeCopy: (p: any) => p.genNudgeCopy(),
     blocks: (p: any, args: any) => p.genBlocks(args),
     manageActions: (p: any) => p.genManageActions(),
+    detailOpenHint: (p: GroupingDetailPageShell) => p.genDetailOpenHint(),
     allySharing: (p: any) => p.genAllySharing(),
     merge: (p: any) => p.genMerge(),
     ...DETAIL_TEXT_RESOLVERS,

@@ -865,11 +865,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "{occupied}/{max} 人"
     },
     "openHint": {
-      "zh-CN": "人人可管 · 无需管理码 — 点空位即可落座",
-      "en": "Anyone can manage · No code needed — tap an empty seat to join",
-      "es": "Cualquiera puede gestionar · Sin códigos: toca un asiento vacío para unirte",
-      "fr": "Tout le monde peut gérer · Aucun code — touchez un siège libre pour rejoindre",
-      "zh-TW": "人人可管 · 無需管理碼 — 點空位即可落座"
+      "zh-CN": "点空位即可落座",
+      "en": "Tap an empty seat to join",
+      "es": "Toca un asiento libre para unirte",
+      "fr": "Touchez une place libre pour rejoindre",
+      "zh-TW": "點空位即可落座"
+    },
+    "fullHint": {
+      "zh-CN": "已满员",
+      "en": "Squad full",
+      "es": "Equipo completo",
+      "fr": "Équipe complète",
+      "zh-TW": "已滿員"
     },
     "toastDisbanded": {
       "zh-CN": "车队已解散",
@@ -1437,11 +1444,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "落座 · {n} 號位"
     },
     "modalSubtitle": {
-      "zh-CN": "人人可管 · 无需管理码",
-      "en": "Anyone can manage · No code needed",
-      "es": "Cualquiera puede gestionar · Sin códigos",
-      "fr": "Tout le monde peut gérer · Aucun code",
-      "zh-TW": "人人可管 · 無需管理碼"
+      "zh-CN": "确认名字与流派后落座",
+      "en": "Confirm your name and sect to take the seat",
+      "es": "Confirma tu nombre y escuela para ocupar el asiento",
+      "fr": "Confirmez votre nom et votre école pour prendre la place",
+      "zh-TW": "確認名字與流派後落座"
     },
     "nameLabel": {
       "zh-CN": "名字",

@@ -656,7 +656,7 @@ type GroupingDetailPage {
   detailDisbandingLabel: String!
   detailStatusOpenLabel: String!
   detailPeopleTemplate: String!
-  detailOpenHint: String!
+  detailOpenHint: String
   detailToastDisbanded: String!
   detailToastDisbandFailedTemplate: String!
   detailLinkCopied: String!
