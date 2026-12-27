@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d95fea84bf8f6204d97b3b2b74f896bd>>
+ * @generated SignedSource<<8dc8267e74649f6af7cc516e32a10074>>
  * @lightSyntaxTransform
  */
 
@@ -63,7 +63,14 @@ v6 = [
 v7 = [
   (v0/*:: as any*/)
 ],
-v8 = [
+v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "text",
+  "storageKey": null
+},
+v9 = [
   {
     "alias": null,
     "args": null,
@@ -171,6 +178,92 @@ v8 = [
     "selections": (v7/*:: as any*/),
     "type": "UncompleteAction",
     "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "route",
+        "storageKey": null
+      },
+      {
+        "alias": "routeSlug",
+        "args": null,
+        "kind": "ScalarField",
+        "name": "slug",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "id",
+        "storageKey": null
+      }
+    ],
+    "type": "NavigateRouteAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "dialogId",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "title",
+        "storageKey": null
+      }
+    ],
+    "type": "OpenDialogAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "actionType",
+        "storageKey": null
+      }
+    ],
+    "type": "CloseDialogAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      (v8/*:: as any*/),
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "url",
+        "storageKey": null
+      }
+    ],
+    "type": "ShareAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      (v8/*:: as any*/)
+    ],
+    "type": "CopyTextAction",
+    "abstractKey": null
   }
 ];
 return {
@@ -242,7 +335,7 @@ return {
       "kind": "LinkedField",
       "name": "action",
       "plural": false,
-      "selections": (v8/*:: as any*/),
+      "selections": (v9/*:: as any*/),
       "storageKey": null
     },
     {
@@ -252,7 +345,7 @@ return {
       "kind": "LinkedField",
       "name": "joinAction",
       "plural": false,
-      "selections": (v8/*:: as any*/),
+      "selections": (v9/*:: as any*/),
       "storageKey": null
     },
     {
@@ -262,7 +355,7 @@ return {
       "kind": "LinkedField",
       "name": "leaveAction",
       "plural": false,
-      "selections": (v8/*:: as any*/),
+      "selections": (v9/*:: as any*/),
       "storageKey": null
     },
     {
@@ -272,7 +365,7 @@ return {
       "kind": "LinkedField",
       "name": "proxyAction",
       "plural": false,
-      "selections": (v8/*:: as any*/),
+      "selections": (v9/*:: as any*/),
       "storageKey": null
     }
   ]

@@ -94,4 +94,34 @@ export const blockStyles = StyleSheet.create({
     paddingVertical: 7, paddingHorizontal: 16, alignItems: 'center',
   },
   btnDangerText: { fontFamily: fonts.serif, color: '#e08080', fontSize: 13.5 },
+  // Vocabulary v5 generic leaves: same ink-gold card language as the
+  // grouping card; tier tokens (gap/size/aspect) map to these values
+  // in the leaf views, never to server-sent numbers.
+  genericCard: {
+    backgroundColor: theme.ink2, borderWidth: 1, borderColor: theme.cardBorder,
+    borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 10,
+  },
+  genericCardMuted: { backgroundColor: 'transparent' },
+  genericCardAccent: { borderColor: theme.gold },
+  genericCardTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  divider: { height: 1, backgroundColor: theme.border, marginVertical: 12 },
+  keyValueRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 6 },
+  keyValueLabel: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, width: 96 },
+  keyValueValue: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13.5, flex: 1, lineHeight: 19 },
+  genericImage: { width: '100%', borderRadius: 10, marginBottom: 10, backgroundColor: theme.ink2 },
+  avatar: {
+    borderRadius: 999, borderWidth: 1, borderColor: theme.cardBorder,
+    backgroundColor: 'rgba(201,163,92,.12)', alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarText: { fontFamily: fonts.serif, color: theme.goldHi, fontWeight: '700' },
+  listRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingVertical: 12, paddingHorizontal: 4,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
+  },
+  listRowMain: { flex: 1 },
+  listRowTitle: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5, lineHeight: 20 },
+  listRowSubtitle: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  listRowValue: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
 });

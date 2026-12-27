@@ -67,6 +67,25 @@ export const BlockActionFragment = graphql`
     ... on UncompleteAction {
       groupingId
     }
+    ... on NavigateRouteAction {
+      route
+      routeSlug: slug
+      id
+    }
+    ... on OpenDialogAction {
+      dialogId
+      title
+    }
+    ... on CloseDialogAction {
+      actionType
+    }
+    ... on ShareAction {
+      text
+      url
+    }
+    ... on CopyTextAction {
+      text
+    }
   }
 `;
 
@@ -166,6 +185,48 @@ export const ActionButtonBlockFragment = graphql`
   }
 `;
 
+// Vocabulary v5 generic leaves (mobile rewrite Phase 0). Layout
+// fields are semantic tier tokens; hosts map tiers to their theme.
+export const DividerBlockFragment = graphql`
+  fragment fragments_DividerBlock on DividerBlock {
+    __typename
+  }
+`;
+
+export const KeyValueBlockFragment = graphql`
+  fragment fragments_KeyValueBlock on KeyValueBlock {
+    label
+    value
+  }
+`;
+
+export const ImageBlockFragment = graphql`
+  fragment fragments_ImageBlock on ImageBlock {
+    url
+    alt
+    aspect
+  }
+`;
+
+export const AvatarBlockFragment = graphql`
+  fragment fragments_AvatarBlock on AvatarBlock {
+    avatarUrl: url
+    name
+    avatarSize: size
+  }
+`;
+
+export const ListRowBlockFragment = graphql`
+  fragment fragments_ListRowBlock on ListRowBlock {
+    rowTitle: title
+    subtitle
+    rowValue: value
+    action {
+      ...fragments_BlockAction
+    }
+  }
+`;
+
 // Section arm fragments (two layers): own fields + children via the next
 // layer's match. fragmentPropName is SectionNode1 / SectionNode2 -- the
 // matched component receives this fragment's reference under the same
@@ -188,7 +249,69 @@ export const SectionNode1Fragment = graphql`
   }
 `;
 
-// Leaf-layer match: every concrete type except SectionBlock gets an @module arm.
+// Vocabulary v5 containers follow the Section layering exactly:
+// Node1 arms take children via Node2, Node2 arms via Leaf, and no
+// container has a Leaf arm (depth cap 3, deeper containers fall back
+// to the Unknown placeholder instead of crashing).
+export const CardNode2Fragment = graphql`
+  fragment fragments_CardNode2 on CardBlock {
+    title
+    variant
+    children {
+      ...fragments_BlockLeafMatch
+    }
+  }
+`;
+
+export const CardNode1Fragment = graphql`
+  fragment fragments_CardNode1 on CardBlock {
+    title
+    variant
+    children {
+      ...fragments_BlockNode2Match
+    }
+  }
+`;
+
+export const RowNode2Fragment = graphql`
+  fragment fragments_RowNode2 on RowBlock {
+    align
+    gap
+    children {
+      ...fragments_BlockLeafMatch
+    }
+  }
+`;
+
+export const RowNode1Fragment = graphql`
+  fragment fragments_RowNode1 on RowBlock {
+    align
+    gap
+    children {
+      ...fragments_BlockNode2Match
+    }
+  }
+`;
+
+export const ColumnNode2Fragment = graphql`
+  fragment fragments_ColumnNode2 on ColumnBlock {
+    gap
+    children {
+      ...fragments_BlockLeafMatch
+    }
+  }
+`;
+
+export const ColumnNode1Fragment = graphql`
+  fragment fragments_ColumnNode1 on ColumnBlock {
+    gap
+    children {
+      ...fragments_BlockNode2Match
+    }
+  }
+`;
+
+// Leaf-layer match: every leaf type gets an @module arm; containers have none here.
 // @module(name:) is the component reference the server returns, matching the host loader registry keys.
 export const BlockLeafMatchFragment = graphql`
   fragment fragments_BlockLeafMatch on Block {
@@ -202,6 +325,11 @@ export const BlockLeafMatchFragment = graphql`
     ...fragments_EmptyStateBlock @module(name: "EmptyStateBlock")
     ...fragments_SpacerBlock @module(name: "SpacerBlock")
     ...fragments_FallbackBlock @module(name: "FallbackBlock")
+    ...fragments_DividerBlock @module(name: "DividerBlock")
+    ...fragments_KeyValueBlock @module(name: "KeyValueBlock")
+    ...fragments_ImageBlock @module(name: "ImageBlock")
+    ...fragments_AvatarBlock @module(name: "AvatarBlock")
+    ...fragments_ListRowBlock @module(name: "ListRowBlock")
   }
 `;
 
@@ -218,7 +346,15 @@ export const BlockNode2MatchFragment = graphql`
     ...fragments_EmptyStateBlock @module(name: "EmptyStateBlock")
     ...fragments_SpacerBlock @module(name: "SpacerBlock")
     ...fragments_FallbackBlock @module(name: "FallbackBlock")
+    ...fragments_DividerBlock @module(name: "DividerBlock")
+    ...fragments_KeyValueBlock @module(name: "KeyValueBlock")
+    ...fragments_ImageBlock @module(name: "ImageBlock")
+    ...fragments_AvatarBlock @module(name: "AvatarBlock")
+    ...fragments_ListRowBlock @module(name: "ListRowBlock")
     ...fragments_SectionNode2 @module(name: "SectionNode2")
+    ...fragments_CardNode2 @module(name: "CardNode2")
+    ...fragments_RowNode2 @module(name: "RowNode2")
+    ...fragments_ColumnNode2 @module(name: "ColumnNode2")
   }
 `;
 
@@ -235,6 +371,14 @@ export const BlockNode1MatchFragment = graphql`
     ...fragments_EmptyStateBlock @module(name: "EmptyStateBlock")
     ...fragments_SpacerBlock @module(name: "SpacerBlock")
     ...fragments_FallbackBlock @module(name: "FallbackBlock")
+    ...fragments_DividerBlock @module(name: "DividerBlock")
+    ...fragments_KeyValueBlock @module(name: "KeyValueBlock")
+    ...fragments_ImageBlock @module(name: "ImageBlock")
+    ...fragments_AvatarBlock @module(name: "AvatarBlock")
+    ...fragments_ListRowBlock @module(name: "ListRowBlock")
     ...fragments_SectionNode1 @module(name: "SectionNode1")
+    ...fragments_CardNode1 @module(name: "CardNode1")
+    ...fragments_RowNode1 @module(name: "RowNode1")
+    ...fragments_ColumnNode1 @module(name: "ColumnNode1")
   }
 `;

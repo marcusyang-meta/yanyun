@@ -27,6 +27,18 @@ const MODULE_LOADERS: Record<string, () => ComponentType<any>> = {
   FallbackBlock: () => require('./modules/FallbackBlockView').default,
   SectionNode1: () => require('./modules/SectionNode1View').default,
   SectionNode2: () => require('./modules/SectionNode2View').default,
+  // Vocabulary v5 generic leaves and containers.
+  DividerBlock: () => require('./modules/DividerBlockView').default,
+  KeyValueBlock: () => require('./modules/KeyValueBlockView').default,
+  ImageBlock: () => require('./modules/ImageBlockView').default,
+  AvatarBlock: () => require('./modules/AvatarBlockView').default,
+  ListRowBlock: () => require('./modules/ListRowBlockView').default,
+  CardNode1: () => require('./modules/CardNode1View').default,
+  CardNode2: () => require('./modules/CardNode2View').default,
+  RowNode1: () => require('./modules/RowNode1View').default,
+  RowNode2: () => require('./modules/RowNode2View').default,
+  ColumnNode1: () => require('./modules/ColumnNode1View').default,
+  ColumnNode2: () => require('./modules/ColumnNode2View').default,
 };
 
 const moduleCache = new Map<string, ComponentType<any>>();

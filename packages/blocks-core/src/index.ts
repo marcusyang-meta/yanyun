@@ -26,3 +26,14 @@ export type { fragments_SectionNode2$key } from './__generated__/fragments_Secti
 export type { fragments_BlockLeafMatch$key } from './__generated__/fragments_BlockLeafMatch.graphql';
 export type { fragments_BlockNode1Match$key } from './__generated__/fragments_BlockNode1Match.graphql';
 export type { fragments_BlockNode2Match$key } from './__generated__/fragments_BlockNode2Match.graphql';
+export type { fragments_DividerBlock$key } from './__generated__/fragments_DividerBlock.graphql';
+export type { fragments_KeyValueBlock$key } from './__generated__/fragments_KeyValueBlock.graphql';
+export type { fragments_ImageBlock$key } from './__generated__/fragments_ImageBlock.graphql';
+export type { fragments_AvatarBlock$key } from './__generated__/fragments_AvatarBlock.graphql';
+export type { fragments_ListRowBlock$key } from './__generated__/fragments_ListRowBlock.graphql';
+export type { fragments_CardNode1$key } from './__generated__/fragments_CardNode1.graphql';
+export type { fragments_CardNode2$key } from './__generated__/fragments_CardNode2.graphql';
+export type { fragments_RowNode1$key } from './__generated__/fragments_RowNode1.graphql';
+export type { fragments_RowNode2$key } from './__generated__/fragments_RowNode2.graphql';
+export type { fragments_ColumnNode1$key } from './__generated__/fragments_ColumnNode1.graphql';
+export type { fragments_ColumnNode2$key } from './__generated__/fragments_ColumnNode2.graphql';

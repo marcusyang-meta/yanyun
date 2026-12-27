@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<bb9d1b7ece7f9afcf75b1e6bac9f2eae>>
+ * @generated SignedSource<<dd8feeca2f6c01b09f772060dfff3b0d>>
  * @lightSyntaxTransform
  */
 
@@ -10,12 +10,20 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type fragments_BlockAction$data = {
+  readonly __typename: "CloseDialogAction";
+  readonly actionType: string;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
   readonly __typename: "CompleteAction";
   readonly cancelLabel: string;
   readonly confirmMessage: string;
   readonly confirmTitle: string;
   readonly groupingId: string;
   readonly okLabel: string;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
+  readonly __typename: "CopyTextAction";
+  readonly text: string;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
   readonly __typename: "DisbandAction";
@@ -52,9 +60,25 @@ export type fragments_BlockAction$data = {
   readonly slug: string;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
+  readonly __typename: "NavigateRouteAction";
+  readonly id: string | null | undefined;
+  readonly route: string;
+  readonly routeSlug: string | null | undefined;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
+  readonly __typename: "OpenDialogAction";
+  readonly dialogId: string;
+  readonly title: string | null | undefined;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
   readonly __typename: "ProxyJoinAction";
   readonly groupingId: string;
   readonly seatIndex: number;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
+  readonly __typename: "ShareAction";
+  readonly text: string;
+  readonly url: string | null | undefined;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
   readonly __typename: "UncompleteAction";
@@ -123,7 +147,14 @@ v6 = [
 ],
 v7 = [
   (v0/*:: as any*/)
-];
+],
+v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "text",
+  "storageKey": null
+};
 return {
   "argumentDefinitions": [],
   "kind": "Fragment",
@@ -233,6 +264,92 @@ return {
       "selections": (v7/*:: as any*/),
       "type": "UncompleteAction",
       "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "route",
+          "storageKey": null
+        },
+        {
+          "alias": "routeSlug",
+          "args": null,
+          "kind": "ScalarField",
+          "name": "slug",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "id",
+          "storageKey": null
+        }
+      ],
+      "type": "NavigateRouteAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "dialogId",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "title",
+          "storageKey": null
+        }
+      ],
+      "type": "OpenDialogAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "actionType",
+          "storageKey": null
+        }
+      ],
+      "type": "CloseDialogAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        (v8/*:: as any*/),
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "url",
+          "storageKey": null
+        }
+      ],
+      "type": "ShareAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        (v8/*:: as any*/)
+      ],
+      "type": "CopyTextAction",
+      "abstractKey": null
     }
   ],
   "type": "Action",
@@ -240,6 +357,6 @@ return {
 };
 })();
 
-(node as any).hash = "d2237167313d2d8dfb3e82486038789c";
+(node as any).hash = "01b46bd43bbc7af8625e71d4c76281b1";
 
 export default node;
