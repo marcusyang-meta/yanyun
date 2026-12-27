@@ -63,6 +63,11 @@ export function useSettingsHost(): SettingsHostApi {
 export interface SettingsHostProps {
   user: SettingsUser;
   unknownErrorText: string;
+  // Legal destinations (backend labels): the shell keeps legal
+  // links in the page footer and here, never in primary nav.
+  termsLabel: string;
+  privacyLabel: string;
+  onOpenLegal: (path: string) => void;
   logoutLabel: string;
   loggingOutLabel: string;
   leaving: boolean;
@@ -631,6 +636,21 @@ function SettingsPages(props: SettingsHostProps & {
           </VStack>
         )}
       </VStack>
+
+      <HStack gap={2} hAlign="center">
+        <Button
+          label={props.termsLabel}
+          variant="ghost"
+          size="sm"
+          onClick={() => { props.onClose(); props.onOpenLegal('/terms'); }}
+        />
+        <Button
+          label={props.privacyLabel}
+          variant="ghost"
+          size="sm"
+          onClick={() => { props.onClose(); props.onOpenLegal('/privacy'); }}
+        />
+      </HStack>
 
       <Button
         label={props.leaving ? props.loggingOutLabel : props.logoutLabel}

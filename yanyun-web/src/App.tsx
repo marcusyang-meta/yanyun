@@ -17,20 +17,18 @@ import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
+import { SideNav, SideNavHeading, SideNavItem } from '@astryxdesign/core/SideNav';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  ArrowRightOnRectangleIcon, BookOpenIcon, ChevronRightIcon, ComputerDesktopIcon,
-  MoonIcon, PlusIcon, ShieldCheckIcon, SunIcon, UserGroupIcon,
+  ArrowsRightLeftIcon, ArrowRightOnRectangleIcon, BookOpenIcon,
+  CalendarDaysIcon, ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
+  ComputerDesktopIcon, LinkIcon, MegaphoneIcon, MoonIcon, SparklesIcon, SunIcon,
+  UserGroupIcon,
 } from '@heroicons/react/24/outline';
-import {
-  BookOpenIcon as BookOpenSolidIcon,
-  ShieldCheckIcon as ShieldCheckSolidIcon,
-} from '@heroicons/react/24/solid';
 import { useOperationQuery } from './lib/graphql';
 import { hostGuildSlug } from './lib/hostGuild';
 import {
@@ -52,9 +50,13 @@ import {
 import { appTheme } from './astryx/theme';
 import { GuildMark } from './astryx/GuildMark';
 import { GuildSwitcher, currentGuildSlug } from './astryx/GuildSwitcher';
+import {
+  ALL_SECTIONS, PRIMARY_SECTIONS, guildSectionPath, isSectionKey, sectionLabel,
+  type SectionKey,
+} from './astryx/guildNav';
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
-import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
+import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
 import { GuildAdminPage } from './astryx/admin/GuildAdminPage';
@@ -285,10 +287,17 @@ function Shell() {
           <Route path="/car/:carId" element={<HostCarRoute render={(carId) => guildRoute(hostSlug, carId)} />} />
           <Route path="/car/:carId/report" element={<HostCarRoute render={(carId) => reportRoute(hostSlug, carId)} />} />
           <Route path="/admin" element={adminRoute(hostSlug)} />
-          <Route path="/recruit" element={<Navigate to="/" replace />} />
+          <Route
+            path="/recruit"
+            element={<RecruitPage viewer={viewer} onViewerChanged={refetch} />}
+          />
         </>
       ) : null}
       <Route path="/settings" element={<Navigate to="/" replace />} />
+      <Route
+        path="/recruit"
+        element={<RecruitPage viewer={viewer} onViewerChanged={refetch} />}
+      />
       <Route path="/terms" element={<LegalPage viewer={viewer} kind="TERMS" />} />
       <Route path="/privacy" element={<LegalPage viewer={viewer} kind="PRIVACY" />} />
       <Route path="/b/:code" element={<BuildSharePage viewer={viewer} />} />
@@ -303,7 +312,7 @@ function Shell() {
       <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
       <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
       <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />
-      <Route path="/:slug/recruit" element={<Navigate to="/" replace />} />
+      <Route path="/:slug/recruit" element={<Navigate to="/recruit" replace />} />
       <Route path="/:slug" element={<SlugRoute render={(slug) => guildRoute(slug)} />} />
     </Routes>
   );
@@ -331,13 +340,27 @@ function Shell() {
   ) : null;
 
   const path = location.pathname;
-  const primaryTab = path === '/create'
-    ? 'create'
-    : path === '/terms'
-      ? 'terms'
-      : path === '/privacy'
-        ? 'privacy'
-        : '';
+  // Shell guild nav (sidebar / mobile tab bar) follows the guild
+  // the route selects, falling back to the landing guild on
+  // platform pages so the nav never vanishes mid-session. Labels
+  // ride viewer.guilds; a null label is a gated-away section.
+  const routeSlug = currentGuildSlug(path, hostSlug);
+  const navGuild = viewer.guilds.find((guild) => guild.slug === routeSlug)
+    ?? viewer.guilds.find((guild) => guild.slug === landingSlug)
+    ?? null;
+  const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  const activeSection: SectionKey | '' = inNavGuild && !path.endsWith('/admin')
+    ? (isSectionKey(tabParam) ? tabParam : 'team')
+    : '';
+  const navSections = navGuild
+    ? ALL_SECTIONS
+      .map((key) => ({ key, label: sectionLabel(navGuild, key) }))
+      .filter((t): t is { key: SectionKey; label: string } => !!t.label)
+    : [];
+  const goSection = (key: SectionKey) => {
+    if (navGuild) navigate(guildSectionPath(navGuild.slug, key, hostSlug));
+  };
 
   const shell = (
       <AppShell
@@ -359,6 +382,7 @@ function Shell() {
                 path={path}
                 hostSlug={hostSlug}
                 navigate={navigate}
+                fallbackGuild={navGuild}
               />
             ) : (
               /* Signed out there is no guild to select: brand
@@ -432,36 +456,36 @@ function Shell() {
             )}
           >
             <div className="sidebar-nav">
-              {/* No guild-collection row in the rail body: guild
-                  destinations live in the header switcher dropdown,
-                  and a "my guilds" entry would only duplicate it
-                  (marcus ruling 2026-12-27). */}
-              {/* Legal links are utility destinations, not a feature
-                  group: header hidden (the landing slogan that used
-                  to title this section stays on the landing), rows
-                  one size down, anchored above the footer. */}
-              <SideNavSection
-                title={viewer.landingFeaturesTitle}
-                isHeaderHidden
-                className="sidebar-legal"
-              >
-                <SideNavItem
-                  label={viewer.footerTermsLabel}
-                  size="sm"
-                  icon={<Icon icon={BookOpenIcon} size="sm" color="inherit" />}
-                  selectedIcon={<Icon icon={BookOpenSolidIcon} size="sm" color="inherit" />}
-                  isSelected={path === '/terms'}
-                  onClick={() => navigate('/terms')}
-                />
-                <SideNavItem
-                  label={viewer.footerPrivacyLabel}
-                  size="sm"
-                  icon={<Icon icon={ShieldCheckIcon} size="sm" color="inherit" />}
-                  selectedIcon={<Icon icon={ShieldCheckSolidIcon} size="sm" color="inherit" />}
-                  isSelected={path === '/privacy'}
-                  onClick={() => navigate('/privacy')}
-                />
-              </SideNavSection>
+              {/* Guild section nav fills the rail body (shell audit
+                  2026-12-27): primary and secondary sections plus
+                  the admin entry, labels backend-served per guild.
+                  Legal links live only in the page footer (and the
+                  settings dialog), never duplicated here. */}
+              {navGuild && navSections.length > 0 ? (
+                <div className="sidebar-guild-nav">
+                  {navSections.map((section) => (
+                    <SideNavItem
+                      key={section.key}
+                      label={section.label}
+                      icon={(
+                        <Icon icon={SECTION_ICONS[section.key]} size="sm" color="inherit" />
+                      )}
+                      isSelected={activeSection === section.key}
+                      onClick={() => goSection(section.key)}
+                    />
+                  ))}
+                  {navGuild.homeAdminLabel ? (
+                    <SideNavItem
+                      label={navGuild.homeAdminLabel}
+                      icon={<Icon icon={Cog6ToothIcon} size="sm" color="inherit" />}
+                      isSelected={inNavGuild && path.endsWith('/admin')}
+                      onClick={() => navigate(
+                        `${hostSlug === navGuild.slug ? '' : `/${navGuild.slug}`}/admin`,
+                      )}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </SideNav>
         )}
@@ -478,57 +502,63 @@ function Shell() {
                   path={path}
                   hostSlug={hostSlug}
                   navigate={navigate}
+                  fallbackGuild={navGuild}
                 />
               </div>
             ) : null}
-            <StackItem size="fill" isScrollable className="mobile-scroll">
+            <StackItem
+              size="fill"
+              isScrollable
+              className={user ? 'mobile-scroll' : 'mobile-scroll mobile-scroll-notab'}
+            >
               {routes}
               {footer}
             </StackItem>
-            <span className="glass-edge glass-edge-bottom" aria-hidden="true" />
-            <VStack gap={0} className="glass-tabbar">
-              <TabList
-                value={primaryTab}
-                onChange={(value) => {
-                  // 'profile' never reaches here: ProfileTab opens
-                  // the dialog from its own onClick and stops the
-                  // selection — settings is a dialog, not a route,
-                  // so the tab is never the selected one. There is
-                  // no hub tab either: guild switching is the top
-                  // switcher bar, same as the desktop corner.
-                  if (value === 'create') {
-                    if (user) navigate('/create');
-                    else window.location.href = loginHref(path + location.search);
-                  } else if (value === 'terms') navigate('/terms');
-                  else if (value === 'privacy') navigate('/privacy');
-                }}
-                size="md"
-                layout="fill"
-                edge="bleed"
-              >
-                <Tab
-                  value="create"
-                  label={user ? viewer.pickerCreateGuildLabel : viewer.loginButtonLabel}
-                  icon={<Icon icon={user ? PlusIcon : UserGroupIcon} size="sm" />}
-                />
-                <Tab
-                  value="terms"
-                  label={viewer.footerTermsLabel}
-                  icon={<Icon icon={primaryTab === 'terms' ? BookOpenSolidIcon : BookOpenIcon} size="sm" />}
-                />
-                <Tab
-                  value="privacy"
-                  label={viewer.footerPrivacyLabel}
-                  icon={<Icon icon={primaryTab === 'privacy' ? ShieldCheckSolidIcon : ShieldCheckIcon} size="sm" />}
-                />
-                {/* Mobile personal entry: the sidebar footer row is
-                    unreachable on mobile, so signed-in members get
-                    themselves (avatar + Discord name) in the tab
-                    bar; tapping opens the settings dialog.
-                    Anonymous viewers keep the login tab instead. */}
-                {user ? <ProfileTab user={user} label={viewer.userBarSettingsLabel} /> : null}
-              </TabList>
-            </VStack>
+            {user ? (
+              <>
+                <span className="glass-edge glass-edge-bottom" aria-hidden="true" />
+                <VStack gap={0} className="glass-tabbar">
+                  <TabList
+                    value={activeSection}
+                    onChange={(value) => {
+                      // 'profile' never reaches here: ProfileTab
+                      // opens the dialog from its own onClick and
+                      // stops the selection — settings is a dialog,
+                      // not a route, so the tab is never selected.
+                      // The tab bar is guild sections + profile
+                      // only (shell audit 2026-12-27): create lives
+                      // in the switcher dropdown, legal in the
+                      // footer/settings, guild switching in the top
+                      // switcher bar.
+                      if (isSectionKey(value)) goSection(value);
+                    }}
+                    size="md"
+                    layout="fill"
+                    edge="bleed"
+                  >
+                    {navSections
+                      .filter((section) => (
+                        (PRIMARY_SECTIONS as readonly string[]).includes(section.key)
+                      ))
+                      .map((section) => (
+                        <Tab
+                          key={section.key}
+                          value={section.key}
+                          label={section.label}
+                          icon={(
+                            <Icon icon={SECTION_ICONS[section.key]} size="sm" />
+                          )}
+                        />
+                      ))}
+                    <ProfileTab
+                      user={user}
+                      label={navGuild?.homeRailProfileLabel ?? user.name}
+                      ariaLabel={viewer.userBarSettingsLabel}
+                    />
+                  </TabList>
+                </VStack>
+              </>
+            ) : null}
           </VStack>
         ) : (
           // One wrapper child, not routes + footer as siblings: the
@@ -555,6 +585,9 @@ function Shell() {
           loggingOutLabel={viewer.userBarLoggingOutLabel}
           leaving={leaving}
           onLogout={() => { void logout(); }}
+          termsLabel={viewer.footerTermsLabel}
+          privacyLabel={viewer.footerPrivacyLabel}
+          onOpenLegal={(legalPath) => navigate(legalPath)}
           serverTheme={serverTheme}
           onAppearanceChange={changeAppearance}
           onThemeConfirmed={refetch}
@@ -565,6 +598,18 @@ function Shell() {
     </Theme>
   );
 }
+
+// Section glyphs for the shell nav (sidebar + mobile tab bar).
+const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
+  team: UserGroupIcon,
+  dex: BookOpenIcon,
+  sect: SparklesIcon,
+  announcements: MegaphoneIcon,
+  schedule: CalendarDaysIcon,
+  market: ArrowsRightLeftIcon,
+  allies: LinkIcon,
+  insights: ChartBarIcon,
+};
 
 // Bottom-left personal row (marcus ruling 2026-12-27): avatar +
 // Discord name replaces the settings gear; clicking yourself
@@ -593,16 +638,21 @@ function ProfileButton({ user, label }: { user: ViewerUser; label: string }) {
   );
 }
 
-// Mobile tab-bar twin of ProfileButton: yourself, not a gear.
+// Mobile tab-bar twin of ProfileButton: yourself (avatar + the
+// backend profile label), not a gear.
 // preventDefault keeps TabList from treating the tap as a tab
 // selection (see the onChange note in Shell).
-function ProfileTab({ user, label }: { user: ViewerUser; label: string }) {
+function ProfileTab({ user, label, ariaLabel }: {
+  user: ViewerUser;
+  label: string;
+  ariaLabel: string;
+}) {
   const { openSettings } = useSettingsHost();
   return (
     <Tab
       value="profile"
-      label={user.name}
-      aria-label={label}
+      label={label}
+      aria-label={ariaLabel}
       icon={(
         <Avatar
           name={user.name}

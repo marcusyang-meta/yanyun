@@ -171,7 +171,6 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
   return (
     <Page
       title={text.adminTitle ?? guildAdmin.name ?? slug}
-      subtitle={guildAdmin.name}
       contentWidth={960}
       toolbar={(
         <TabList value={activeTab} onChange={setTab} size="md">

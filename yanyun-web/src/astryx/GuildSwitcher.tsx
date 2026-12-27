@@ -1,26 +1,26 @@
 // Guild switcher for the shell's top-left corner (marcus rulings
 // 2026-12-27): the corner names the guild currently selected, not
 // the static site title, and opens a dropdown listing every guild
-// the viewer belongs to. The dropdown is guilds plus create only:
-// no hub row (selecting a guild here makes a "my guilds" row
-// redundant) and no identity row (personal info lives bottom-left,
-// where clicking yourself opens the settings dialog). Adding or
-// creating a guild is never inline clutter here: the dropdown's
-// last row leaves for the separate /create page, which is also the
-// only destination offered when the viewer has no guilds yet.
+// the viewer belongs to. The dropdown is guilds plus the two ways
+// into another guild: join-other (the /recruit directory) and
+// create (the separate /create page). No hub row (selecting a
+// guild here makes a "my guilds" row redundant) and no identity
+// row (personal info lives bottom-left, where clicking yourself
+// opens the settings dialog). Adding or creating a guild is never
+// inline clutter here: both rows leave for their own pages.
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  CheckIcon, ChevronUpDownIcon, PlusIcon,
+  CheckIcon, ChevronUpDownIcon, PlusIcon, UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import type { Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
 
 // First path segments that are platform routes, never guild slugs.
 const RESERVED_SEGMENTS = new Set([
-  'terms', 'privacy', 'create', 'settings', 'gear', 'b', 's',
+  'terms', 'privacy', 'create', 'recruit', 'settings', 'gear', 'b', 's',
 ]);
 
 // The guild the current route selects: the subdomain guild wins,
@@ -32,19 +32,22 @@ export function currentGuildSlug(path: string, hostSlug: string | null): string 
   return segment;
 }
 
-export function GuildSwitcher({ viewer, path, hostSlug, navigate }: {
+export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild }: {
   viewer: Viewer;
   path: string;
   hostSlug: string | null;
   navigate: (to: string) => void;
+  // The guild the shell nav follows on platform pages (landing
+  // guild); the corner names it too so switcher and nav agree.
+  fallbackGuild?: Viewer['guilds'][number] | null;
 }) {
   const slug = currentGuildSlug(path, hostSlug);
-  const current = viewer.guilds.find((guild) => guild.slug === slug) ?? null;
-  // On the onboarding hub (or a platform page) no guild is
-  // selected, so the corner falls back to the site title; on a
-  // guild the viewer does not belong to, the shell payload carries
-  // no display name for it and the slug the member navigated to is
-  // the honest label.
+  const current = viewer.guilds.find((guild) => guild.slug === slug)
+    ?? (slug ? null : fallbackGuild ?? null);
+  // On the onboarding hub no guild exists yet, so the corner falls
+  // back to the site title; on a guild the viewer does not belong
+  // to, the shell payload carries no display name for it and the
+  // slug the member navigated to is the honest label.
   const primary = current?.name ?? slug ?? viewer.siteTitle;
 
   const items = [
@@ -57,7 +60,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate }: {
           <Text type="supporting" color="secondary" hasTabularNumbers>
             {guild.memberCount}
           </Text>
-          {guild.slug === slug
+          {guild.slug === current?.slug
             ? <Icon icon={CheckIcon} size="sm" color="inherit" />
             : null}
         </HStack>
@@ -65,6 +68,12 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate }: {
       onClick: () => navigate(`/${guild.slug}`),
     })),
     ...(viewer.guilds.length > 0 ? [{ type: 'divider' as const }] : []),
+    {
+      id: 'recruit',
+      label: viewer.pickerJoinOtherGuildLabel,
+      icon: <Icon icon={UserGroupIcon} size="md" color="inherit" />,
+      onClick: () => navigate('/recruit'),
+    },
     {
       id: 'create',
       label: viewer.pickerCreateGuildLabel,

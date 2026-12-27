@@ -35,6 +35,7 @@ function guildPayload() {
         homeTabScheduleLabel: null,
         homeTabMarketLabel: null,
         homeTabAlliesLabel: null,
+        homeTabInsightsLabel: null,
         homeAdminLabel: null,
         homeInsightsRaceTitle: 'InsightsTitle',
         raceSeasonBoard: { __typename: 'GuildInsightsLocked', premiumTitle: 'LockedTitle' },
@@ -367,13 +368,16 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).not.toContain('TeamTab');
   });
 
-  it('member guild home renders backend tabs and the empty car list', async () => {
+  it('member guild home heads with the section, not the guild name', async () => {
     installFetch({ guild: guildPayload(), joinResults: [] });
     await renderGuild('/alpha');
     const text = container.textContent ?? '';
-    expect(text).toContain('Alpha Guild');
-    expect(text).toContain('TeamTab');
-    expect(text).toContain('DexTab');
+    // Header dedupe (shell audit 2026-12-27): the switcher names
+    // the guild; the page header names the active section and
+    // section nav lives in the shell, not in-page tabs.
+    expect(container.querySelector('h1')?.textContent).toBe('TeamTab');
+    expect(text).not.toContain('Alpha Guild');
+    expect(text).not.toContain('DexTab');
     expect(text).toContain('NoCarsText');
     expect(text).toContain('NewCarLabel');
     // Locked insights board composes no tab.
