@@ -1,0 +1,353 @@
+// @vitest-environment jsdom
+// Settings dialog + platform admin with GraphQL stubbed at fetch:
+// locale save shape + mirror, theme save shape + mirror +
+// appearance mapping, intern entry gating by response type, and
+// the platform paygate toggle variable shape. Copy values are
+// sentinels proving text comes from the payload.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { SettingsHost, useSettingsHost } from './SettingsDialog';
+import { PlatformAdmin } from './PlatformAdmin';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+interface Call { query: string; variables: Record<string, unknown> }
+
+function settingsPayload(platformTypename: string) {
+  return {
+    viewer: {
+      commonUnknownErrorText: 'UnknownError',
+      platformAdmin: { __typename: platformTypename },
+    },
+    settingsPage: {
+      settingsTitle: 'SettingsTitle',
+      settingsDiscordLabel: 'DiscordLabel',
+      settingsLanguageLabel: 'LanguageLabel',
+      settingsLanguageHint: 'LanguageHint',
+      settingsAutoLabel: 'LangAuto',
+      settingsLangZhCnLabel: 'LangZhCn',
+      settingsLangZhTwLabel: 'LangZhTw',
+      settingsLangEnLabel: 'LangEn',
+      settingsLangEsLabel: 'LangEs',
+      settingsLangFrLabel: 'LangFr',
+      settingsSavedText: 'SavedText',
+      settingsThemeLabel: 'ThemeLabel',
+      settingsThemeHint: 'ThemeHint',
+      settingsThemeClassicLabel: 'ThemeClassic',
+      settingsThemeGlassLabel: 'ThemeGlass',
+      feedbackEntryLabel: 'FeedbackEntry',
+      feedbackTitle: 'FeedbackTitle',
+      localePref: null,
+      effectiveLocale: 'zh-CN',
+      themePref: 'classic',
+      accountSectionTitle: 'AccountSection',
+      accountExportLabel: 'ExportLabel',
+      accountExportHint: 'ExportHint',
+      accountDeleteLabel: 'DeleteLabel',
+      accountDeleteHint: 'DeleteHint',
+      accountReauthHint: 'ReauthHint',
+      freshAuthAt: Math.floor(Date.now() / 1000),
+      seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', goals: [] },
+      accountPendingDeletion: null,
+      availabilityTitle: 'AvailabilityTitle',
+      availabilityHint: 'AvailabilityHint',
+      availabilityWeekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      availabilityGuilds: [],
+      calendarFeed: null,
+      agentGrants: null,
+    },
+    gradPage: { gearMyLibTitle: 'GearLibTitle' },
+  };
+}
+
+function platformPayload() {
+  return {
+    viewer: {
+      platformAdmin: {
+        __typename: 'PlatformAdmin',
+        title: 'PlatformTitle',
+        subtitle: 'PlatformSubtitle',
+        tenantsTitle: 'TenantsTitle',
+        tenantsEmpty: 'TenantsEmpty',
+        billingTitle: 'BillingTitle',
+        paygateLabel: 'PaygateLabel',
+        paygateOnText: 'PaygateOn',
+        paygateOffText: 'PaygateOff',
+        stripeLabel: 'StripeLabel',
+        stripeConfiguredText: 'StripeConfigured',
+        stripeMissingText: 'StripeMissing',
+        saasLabel: 'SaasLabel',
+        saasConfiguredText: 'SaasConfigured',
+        saasMissingText: 'SaasMissing',
+        plansTitle: 'PlansTitle',
+        billingTenantsTitle: 'BillingTenantsTitle',
+        errorsTitle: 'ErrorsTitle',
+        errorsEmpty: 'ErrorsEmpty',
+        auditTitle: 'AuditTitle',
+        auditEmpty: 'AuditEmpty',
+        feedbackTitle: 'FeedbackTitle',
+        feedbackEmpty: 'FeedbackEmpty',
+        settingsTitle: 'SettingsSectionTitle',
+        gameVersionLabel: 'GameVersionLabel',
+        gameNoticeLabel: 'GameNoticeLabel',
+        gameVersionCodeLabel: 'GameVersionCodeLabel',
+        bossesTitle: 'BossesTitle',
+        bossesEmpty: 'BossesEmpty',
+        dungeonsTitle: 'DungeonsTitle',
+        dungeonsEmpty: 'DungeonsEmpty',
+        remindersTitle: 'RemindersTitle',
+        remindersEmpty: 'RemindersEmpty',
+        heirloomsTitle: 'HeirloomsTitle',
+        heirloomsEmpty: 'HeirloomsEmpty',
+        backupsTitle: 'BackupsTitle',
+        backupsEmpty: 'BackupsEmpty',
+        backupsUnavailableText: 'BackupsUnavailable',
+        rosterTitle: 'RosterTitle',
+        rosterNote: 'RosterNote',
+        backfillsTitle: 'BackfillsTitle',
+        saveLabel: 'SaveLabel',
+        testLabel: 'TestLabel',
+        runLabel: 'RunLabel',
+        dryRunLabel: 'DryRunLabel',
+        deleteTenantLabel: 'DeleteTenantLabel',
+        grantLabel: 'GrantLabel',
+        revokeLabel: 'RevokeLabel',
+        subdomainLabel: 'SubdomainLabel',
+        customDomainLabel: 'CustomDomainLabel',
+        enabledText: 'EnabledText',
+        disabledText: 'DisabledText',
+        webhookSetText: 'WebhookSet',
+        webhookUnsetText: 'WebhookUnset',
+        runBackupLabel: 'RunBackupLabel',
+        downloadLabel: 'DownloadLabel',
+        exportLabel: 'ExportLabel',
+        backfillReminderIdentityLabel: 'BackfillReminderLabel',
+        backfillCreatorsLabel: 'BackfillCreatorsLabel',
+        backfillKunpengDexLabel: 'BackfillKunpengLabel',
+        migrateBossGuidesLabel: 'MigrateBossGuidesLabel',
+        statusOpenText: 'StatusOpen',
+        statusResolvedText: 'StatusResolved',
+        lastStatusLabel: 'LastStatusLabel',
+        nextAlarmLabel: 'NextAlarmLabel',
+        periodEndLabel: 'PeriodEndLabel',
+        sourceLabel: 'SourceLabel',
+        tierLabel: 'TierLabel',
+        planLabel: 'PlanLabel',
+        hasCardText: 'HasCard',
+        noCardText: 'NoCard',
+        trialUsedText: 'TrialUsed',
+        tenants: [],
+        billing: {
+          paygateEnabled: false,
+          stripeConfigured: true,
+          customDomainSaasConfigured: false,
+          plans: [],
+          tenants: [],
+        },
+        errors: [],
+        errorCount24h: 0,
+        auditEntries: { total: 0, entries: [] },
+        feedbackEntries: { total: 0, entries: [] },
+        settings: { gameVersion: 'V1', gameNotice: '', gameVersionCode: '1' },
+        bosses: [],
+        dungeons: [],
+        reminders: [],
+        heirlooms: [],
+        backups: { available: false, entries: [] },
+        adminRoster: [],
+      },
+    },
+  };
+}
+
+function installFetch(platformTypename = 'PlatformAdminLocked') {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
+    const parsed = JSON.parse(init.body) as Call | Call[];
+    const items = Array.isArray(parsed) ? parsed : [parsed];
+    const results = items.map((item) => {
+      calls.push(item);
+      const q = item.query;
+      if (q.includes('query SettingsDialogQuery')) {
+        return { data: settingsPayload(platformTypename) };
+      }
+      if (q.includes('query PlatformAdminPageQuery')) {
+        return { data: platformPayload() };
+      }
+      if (q.includes('mutation SettingsDialogUpdateMutation')) {
+        return {
+          data: {
+            updateMyLocale: {
+              ok: true, error: null,
+              localePref: item.variables.locale, effectiveLocale: 'en',
+            },
+          },
+        };
+      }
+      if (q.includes('mutation useThemeSaveMutation')) {
+        return {
+          data: {
+            updateMyTheme: {
+              ok: true, error: null, errorCode: null,
+              themePref: item.variables.theme,
+            },
+          },
+        };
+      }
+      if (q.includes('mutation PlatformAdminPageSetPaygateMutation')) {
+        return { data: { platformAdminSetPaygate: { ok: true, error: null, errorCode: null } } };
+      }
+      return { data: {} };
+    });
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => (Array.isArray(parsed) ? results : results[0]),
+    };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+}
+
+function buttonByText(text: string): HTMLButtonElement {
+  const buttons = [...container.querySelectorAll('button')];
+  const found = buttons.find((b) => (b.textContent ?? '').includes(text));
+  if (!found) {
+    throw new Error(`button "${text}" not found; buttons: ${buttons.map((b) => b.textContent).join(' | ')}`);
+  }
+  return found as HTMLButtonElement;
+}
+
+async function click(el: HTMLElement) {
+  await act(async () => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await settle();
+}
+
+function OpenButton() {
+  const { openSettings } = useSettingsHost();
+  return <button type="button" onClick={() => openSettings()}>OpenSettingsMarker</button>;
+}
+
+async function renderSettings() {
+  const appearances: string[] = [];
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <SettingsHost
+        user={{ discordId: '42', name: 'Member Name', avatar: null }}
+        unknownErrorText="UnknownError"
+        logoutLabel="LogoutLabel"
+        loggingOutLabel="LoggingOutLabel"
+        leaving={false}
+        onLogout={() => {}}
+        serverTheme="classic"
+        onAppearanceChange={(next) => appearances.push(next)}
+        onThemeConfirmed={() => {}}
+      >
+        <OpenButton />
+      </SettingsHost>,
+    );
+  });
+  await settle();
+  await click(buttonByText('OpenSettingsMarker'));
+  return appearances;
+}
+
+beforeEach(() => {
+  window.matchMedia = window.matchMedia || ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+    onchange: null,
+  }) as MediaQueryList);
+  globalThis.ResizeObserver = globalThis.ResizeObserver || class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+  proto.showModal = function showModal(this: HTMLDialogElement) { this.open = true; };
+  proto.close = function close(this: HTMLDialogElement) { this.open = false; };
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); });
+  container.remove();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+describe('settings dialog', () => {
+  it('saves locale with {locale} shape and writes the mirror', async () => {
+    const calls = installFetch();
+    await renderSettings();
+    expect(container.textContent).toContain('SettingsTitle');
+    // Non-admin response type: no intern entry row.
+    expect(container.textContent).not.toContain('[intern only] internal settings');
+
+    await click(buttonByText('LangEn'));
+    const mutation = calls.find((c) => c.query.includes('SettingsDialogUpdateMutation'));
+    expect(mutation?.variables).toEqual({ locale: 'en' });
+    expect(window.localStorage.getItem('yy_locale_pref')).toBe('en');
+  });
+
+  it('saves theme glass, mirrors yy_theme_pref and maps to dark', async () => {
+    const calls = installFetch('PlatformAdmin');
+    const appearances = await renderSettings();
+    // Admin response type: the literal intern entry renders.
+    expect(container.textContent).toContain('[intern only] internal settings');
+
+    await click(buttonByText('ThemeGlass'));
+    const mutation = calls.find((c) => c.query.includes('useThemeSaveMutation'));
+    expect(mutation?.variables).toEqual({ theme: 'glass' });
+    expect(window.localStorage.getItem('yy_theme_pref')).toBe('glass');
+    expect(appearances).toContain('dark');
+  });
+});
+
+describe('platform admin', () => {
+  it('toggles paygate with exactly {enabled} and refetches', async () => {
+    const calls = installFetch();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<PlatformAdmin unknownErrorText="UnknownError" />);
+    });
+    await settle();
+    expect(container.textContent).toContain('PaygateLabel');
+    expect(container.textContent).toContain('PaygateOff');
+
+    const toggle = container.querySelector(
+      '[role="switch"], input[type="checkbox"]',
+    ) as HTMLElement | null;
+    expect(toggle).not.toBeNull();
+    await click(toggle as HTMLElement);
+
+    const mutation = calls.find(
+      (c) => c.query.includes('PlatformAdminPageSetPaygateMutation'),
+    );
+    expect(mutation?.variables).toEqual({ enabled: true });
+    const queries = calls.filter((c) => c.query.includes('query PlatformAdminPageQuery'));
+    expect(queries.length).toBeGreaterThanOrEqual(2);
+  });
+});

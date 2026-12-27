@@ -43,7 +43,9 @@ import { avatarToneClass } from './astryx/avatarTone';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
-import { GuildAdminPlaceholder } from './astryx/PlaceholderPages';
+import { GuildAdminPage } from './astryx/admin/GuildAdminPage';
+import { SettingsHost, useSettingsHost } from './astryx/account/SettingsDialog';
+import { useThemeSave } from './lib/useThemeSave';
 import { GuildPage } from './astryx/guild/GuildPage';
 import { CombatReportPage } from './astryx/guild/CombatReport';
 import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
@@ -130,6 +132,7 @@ function Shell() {
     setAppearance(next);
     writeStoredAppearance(next);
   };
+  const { saveTheme } = useThemeSave();
 
   const { data, error, loading, refetch } = useOperationQuery<{ viewer: Viewer }>('AppViewerQuery');
   const viewer = data?.viewer ?? null;
@@ -175,6 +178,23 @@ function Shell() {
     }
   }, [viewer]);
 
+  // Shell appearance toggle: light/dark also save the account
+  // theme (classic/glass) when signed in; system has no server
+  // equivalent and stays local-only. The settings dialog saves
+  // through its own picker and uses the local-only handler.
+  const serverTheme = resolveThemePref(viewer?.myThemePref);
+  const changeAppearanceAndSave = (next: Appearance) => {
+    changeAppearance(next);
+    if (!viewer?.user || next === 'system') return;
+    const theme = next === 'dark' ? 'glass' : 'classic';
+    if (theme === serverTheme) return;
+    saveTheme(theme, {
+      rollbackTo: serverTheme,
+      onConfirmed: () => refetch(),
+      onFailed: () => changeAppearance(appearanceForThemePref(serverTheme)),
+    });
+  };
+
   const [leaving, setLeaving] = useState(false);
   const logout = async () => {
     setLeaving(true);
@@ -202,7 +222,7 @@ function Shell() {
     user ? <GuildPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
   const adminRoute = (slug: string) => (
-    user ? <GuildAdminPlaceholder viewer={viewer} slug={slug} /> : loginGate
+    user ? <GuildAdminPage viewer={viewer} slug={slug} /> : loginGate
   );
   const reportRoute = (slug: string, carId: string) => (
     user ? <CombatReportPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
@@ -277,8 +297,7 @@ function Shell() {
           ? 'privacy'
           : '';
 
-  return (
-    <Theme theme={appTheme} mode={appearance}>
+  const shell = (
       <AppShell
         height={isMobile ? 'fill' : 'auto'}
         contentPadding={0}
@@ -326,7 +345,7 @@ function Shell() {
                   label={viewer.userBarSettingsLabel}
                   value={appearance}
                   onChange={(value) => {
-                    if (isAppearance(value)) changeAppearance(value);
+                    if (isAppearance(value)) changeAppearanceAndSave(value);
                   }}
                   size="md"
                   layout="fill"
@@ -335,6 +354,7 @@ function Shell() {
                   <SegmentedControlItem value="dark" label="☾" />
                   <SegmentedControlItem value="system" label="◐" />
                 </SegmentedControl>
+                {user ? <SettingsButton label={viewer.userBarSettingsLabel} /> : null}
                 {user ? (
                   <Button
                     label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
@@ -451,7 +471,38 @@ function Shell() {
           </>
         )}
       </AppShell>
+  );
+  return (
+    <Theme theme={appTheme} mode={appearance}>
+      {user ? (
+        <SettingsHost
+          user={user}
+          unknownErrorText={viewer.commonUnknownErrorText}
+          logoutLabel={viewer.userBarLogoutLabel}
+          loggingOutLabel={viewer.userBarLoggingOutLabel}
+          leaving={leaving}
+          onLogout={() => { void logout(); }}
+          serverTheme={serverTheme}
+          onAppearanceChange={changeAppearance}
+          onThemeConfirmed={refetch}
+        >
+          {shell}
+        </SettingsHost>
+      ) : shell}
     </Theme>
+  );
+}
+
+function SettingsButton({ label }: { label: string }) {
+  const { openSettings } = useSettingsHost();
+  return (
+    <Button
+      label={label}
+      variant="secondary"
+      size="md"
+      width="100%"
+      onClick={() => openSettings()}
+    />
   );
 }
 

@@ -1,4 +1,6 @@
-import { graphql, useMutation } from 'react-relay';
+import { useContext, useState } from 'react';
+import { ReactRelayContext, graphql } from 'react-relay';
+import { commitMutation } from 'relay-runtime';
 import {
   applyTheme,
   confirmThemePref,
@@ -7,18 +9,28 @@ import {
   writeThemeMirror,
   type ThemePref,
 } from './theme';
+import { executeOperation } from './graphql';
 
 // The ONE theme-save path (extracted from SettingsDialog, which was
 // its first caller): every surface that saves the account theme —
-// the settings dialog's theme picker and the guild rail's more menu
-// — goes through this hook, so the #153–#155 mechanism can never
-// diverge between callers:
-//   - the pick applies immediately (root data-theme + local mirror);
-//   - the updateMyTheme mutation carries the store updater
+// the settings dialog's theme picker, the shell appearance toggle
+// and the guild rail's more menu — goes through this hook, so the
+// #153–#155 mechanism can never diverge between callers:
+//   - the pick applies immediately: on the legacy Relay surfaces
+//     that is the root data-theme marker; in the Astryx shell
+//     html[data-theme] is Astryx's light/dark attribute and must
+//     never carry the glass/classic marker, so there the caller
+//     maps the pick onto appearance (glass -> dark, classic ->
+//     light, lib/appearance.ts) and this hook only writes the
+//     yy_theme_pref mirror;
+//   - when a Relay environment is mounted (the legacy surfaces) the
+//     updateMyTheme mutation carries the store updater
 //     (writeThemeBackToStore), so the confirmed theme is published
 //     into Viewer.myThemePref / SettingsPage.themePref in the same
 //     store publish — without it their stale snapshots outvote the
-//     pick for the rest of the session;
+//     pick for the rest of the session. The Astryx shell mounts no
+//     Relay environment, so there the same catalogued operation runs
+//     over the plain transport (lib/graphql.ts) and callers refetch;
 //   - on success the confirmed value is anchored for the session
 //     (confirmThemePref): a query response whose snapshot predates
 //     the save can land afterwards, and reconciliation holds the
@@ -47,35 +59,52 @@ export interface ThemeSaveCallbacks {
   onFailed?: (error?: string) => void;
 }
 
+type ThemePayload = { ok?: unknown; error?: unknown; themePref?: unknown };
+
 export function useThemeSave() {
-  const [commit, inFlight] = useMutation<any>(UseThemeSaveMutationNode);
+  const relayContext = useContext(ReactRelayContext);
+  const [inFlight, setInFlight] = useState(false);
 
   const saveTheme = (value: ThemePref, callbacks: ThemeSaveCallbacks) => {
-    applyTheme(value);
+    const environment = relayContext?.environment;
+    if (environment) applyTheme(value);
     writeThemeMirror(value);
-    commit({
-      variables: { theme: value },
-      updater: (store: any, data: any) => { writeThemeBackToStore(store, data); },
-      onCompleted: (resp: any) => {
-        const payload = resp?.updateMyTheme;
-        if (payload?.ok) {
-          const effective = resolveThemePref(payload.themePref);
-          confirmThemePref(effective);
-          applyTheme(effective);
-          writeThemeMirror(effective);
-          callbacks.onConfirmed?.(effective);
-        } else {
-          applyTheme(callbacks.rollbackTo);
-          writeThemeMirror(callbacks.rollbackTo);
-          callbacks.onFailed?.(payload?.error || undefined);
-        }
-      },
-      onError: () => {
-        applyTheme(callbacks.rollbackTo);
+    setInFlight(true);
+    const settle = (payload: ThemePayload | null | undefined) => {
+      setInFlight(false);
+      if (payload?.ok) {
+        const effective = resolveThemePref(payload.themePref);
+        confirmThemePref(effective);
+        if (environment) applyTheme(effective);
+        writeThemeMirror(effective);
+        callbacks.onConfirmed?.(effective);
+      } else {
+        if (environment) applyTheme(callbacks.rollbackTo);
         writeThemeMirror(callbacks.rollbackTo);
-        callbacks.onFailed?.(undefined);
-      },
-    });
+        callbacks.onFailed?.(
+          typeof payload?.error === 'string' && payload.error ? payload.error : undefined,
+        );
+      }
+    };
+    const fail = () => {
+      setInFlight(false);
+      if (environment) applyTheme(callbacks.rollbackTo);
+      writeThemeMirror(callbacks.rollbackTo);
+      callbacks.onFailed?.(undefined);
+    };
+    if (environment) {
+      commitMutation(environment, {
+        mutation: UseThemeSaveMutationNode,
+        variables: { theme: value },
+        updater: (store, data) => { writeThemeBackToStore(store, data); },
+        onCompleted: (resp: { updateMyTheme?: ThemePayload }) => settle(resp?.updateMyTheme),
+        onError: fail,
+      });
+    } else {
+      executeOperation<{ updateMyTheme?: ThemePayload }>('useThemeSaveMutation', { theme: value })
+        .then((data) => settle(data?.updateMyTheme))
+        .catch(fail);
+    }
   };
 
   return { saveTheme, themeSaveInFlight: inFlight };
