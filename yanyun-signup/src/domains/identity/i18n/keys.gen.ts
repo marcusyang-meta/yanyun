@@ -42,6 +42,7 @@ export type IdentityStringKey =
   | 'picker_emptyBody'
   | 'picker_createGuild'
   | 'picker_createGuildMore'
+  | 'picker_joinOtherGuild'
   | 'create_backLink'
   | 'create_title'
   | 'create_subtitle'
@@ -175,6 +176,7 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'picker_emptyBody',
   'picker_createGuild',
   'picker_createGuildMore',
+  'picker_joinOtherGuild',
   'create_backLink',
   'create_title',
   'create_subtitle',

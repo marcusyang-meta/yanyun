@@ -362,6 +362,7 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['pickerEmptyBody', 'picker_emptyBody'],
   ['pickerCreateGuildLabel', 'picker_createGuild'],
   ['pickerCreateGuildMoreLabel', 'picker_createGuildMore'],
+  ['pickerJoinOtherGuildLabel', 'picker_joinOtherGuild'],
   ['createBackLinkLabel', 'create_backLink'],
   ['createTitle', 'create_title'],
   ['createSubtitle', 'create_subtitle'],

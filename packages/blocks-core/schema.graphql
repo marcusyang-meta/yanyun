@@ -2662,6 +2662,7 @@ type Guild {
   homeTabScheduleLabel: String!
   homeTabMarketLabel: String!
   homeTabAlliesLabel: String
+  homeTabInsightsLabel: String
   homeAdminLabel: String
   homeRailProfileLabel: String!
   homeRailMoreLabel: String!
@@ -2717,6 +2718,7 @@ type Viewer {
   pickerEmptyBody: String!
   pickerCreateGuildLabel: String!
   pickerCreateGuildMoreLabel: String!
+  pickerJoinOtherGuildLabel: String!
   createBackLinkLabel: String!
   createTitle: String!
   createSubtitle: String!
