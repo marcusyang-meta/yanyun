@@ -211,6 +211,15 @@ type GroupingCardBlock implements Block {
   peopleText: String!
   statusText: String!
   action: Action
+  # Inline signup/cancel on the card (mobile sync 2026-12-27):
+  # joinAction present only when the viewer may take a seat now
+  # (one-click with defaultWeapon), leaveAction only when seated.
+  # Presence is the verdict; null renders no button (full cars
+  # show the muted full label from page copy instead).
+  joinAction: Action
+  leaveAction: Action
+  occupiedCount: Int!
+  maxSlots: Int!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -278,6 +287,9 @@ type JoinAction implements Action {
   actionType: String!
   groupingId: ID!
   seatIndex: Int!
+  # One-click signup default sect: viewer's most recently used
+  # sect from signup history; null falls back to the join dialog.
+  defaultWeapon: String
 }
 
 type LeaveAction implements Action {

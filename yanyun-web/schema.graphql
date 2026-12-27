@@ -196,6 +196,10 @@ type GroupingCardBlock implements Block {
   peopleText: String!
   statusText: String!
   action: Action
+  joinAction: Action
+  leaveAction: Action
+  occupiedCount: Int!
+  maxSlots: Int!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -259,6 +263,7 @@ type JoinAction implements Action {
   actionType: String!
   groupingId: ID!
   seatIndex: Int!
+  defaultWeapon: String
 }
 
 type LeaveAction implements Action {
@@ -359,6 +364,9 @@ type GroupingListPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -749,6 +757,9 @@ type GroupingDetailPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -2602,6 +2613,9 @@ type GuildRosterMember {
   discordId: ID!
   displayName: String!
   globalName: String
+  avatarUrl: String
+  lastWeapon: String
+  signupCount: Int!
 }
 
 type Guild {
