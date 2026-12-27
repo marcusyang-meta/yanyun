@@ -56,7 +56,7 @@ import {
   listSignupsByEvent, countSignupsByEvent,
   insertSignups, insertSignupWithCapacityGuard, deleteSignupByEventUid, deleteSignupsByEvent,
   deleteSignupByIdAndEvent, moveSignupToEvent,
-  updateSignupWeaponRoleByUid, updateSignupReadyByEventDiscord,
+  updateSignupWeaponRoleByUid,
 } from './index.ts';
 import { planCloneSeats, nextCloneDefaultStart } from './clone.ts';
 import {
@@ -172,18 +172,14 @@ export class GroupingShell extends ShellBase {
           index: i, nickname: r.nickname, weapon: enSectName(this.locale, r.weapon),
           role: r.role === '奶' || r.role === '治疗' ? this.t('seat_roleHealer') : this.t('seat_roleDps'),
           uid: r.uid, occupied: true,
-          ready: !!r.ready_at,
           mine: !!(myId && r.discord_id && String(r.discord_id) === myId),
-        } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, ready: false, mine: false });
+        } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, mine: false });
       }
       return seats;
     });
   }
   genOccupiedCount(){
     return this.memo('occupiedCount', async () => (await this.genSeatRows()).length);
-  }
-  genReadyCount(){
-    return this.memo('readyCount', async () => (await this.genSeatRows()).filter((r: any) => r.ready_at).length);
   }
   genDungeon(){
     return this.memo('dungeon', async () => {
@@ -1117,15 +1113,7 @@ export const DETAIL_TEXT_RESOLVERS = {
     ['seatToastJoinFailedTemplate', 'seat_toastJoinFailed'],
     ['seatToastLeft', 'seat_toastLeft'],
     ['seatToastLeaveFailedTemplate', 'seat_toastLeaveFailed'],
-    ['detailReadyProgressTemplate', 'groupingDetail_readyProgress'],
     ['rosterAnswersTitle', 'groupingDetail_rosterAnswersTitle'],
-    ['seatReadyLabel', 'seat_readyMark'],
-    ['seatNotReadyLabel', 'seat_notReadyMark'],
-    ['seatReadyActionLabel', 'seat_readyAction'],
-    ['seatUnreadyActionLabel', 'seat_unreadyAction'],
-    ['seatToastReady', 'seat_toastReady'],
-    ['seatToastUnready', 'seat_toastUnready'],
-    ['seatToastReadyFailedTemplate', 'seat_toastReadyFailed'],
     ['seatLeaveConfirmTitle', 'seat_leaveConfirmTitle'],
     ['seatLeaveConfirmMessageTemplate', 'seat_leaveConfirmMessage'],
     ['seatWeekDuplicateTitle', 'seat_weekDuplicateTitle'],
@@ -1913,7 +1901,7 @@ export const groupingsResolvers = {
       // identity stamp) seated in BOTH cars keeps the target's
       // seat, and their source seat is discarded with its answers;
       // every other source seat moves as a whole row — id and uid
-      // survive, so readiness and custom-field answers follow, and
+      // survive, so custom-field answers follow, and
       // the seat's place in the merged roster is its signup order,
       // the id ordering every seat read uses. Unstamped seats
       // cannot be proven to belong to anyone in the target and
@@ -2100,30 +2088,6 @@ export const groupingsResolvers = {
       return new SeatPayloadShell(ctx, { ok: true, seats: g ? await g.genSeats() : null });
     },
 
-    /* Readiness toggle: marks every seat stamped with the caller's
-     * own discord_id in this grouping (one person may hold two
-     * seats — one readiness fact). Zero touched seats = the caller
-     * is not seated here. Later reminder beats skip ready members. */
-    setSeatReady: async (_: any, { input }: any, ctx: Context) => {
-      const db = ctx.env.DB;
-      if (!rateLimit('mut:ready:' + getClientIp(ctx.request), 30)) {
-        return sFail(ctx, 'rateLimited');
-      }
-      const gid = parseInt(input.groupingId, 10) || 0;
-      const ev0 = await getEventTenant(db, gid);
-      if (!ev0) return sFail(ctx, 'groupingNotFound');
-      const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
-      if (gate) return sFail(ctx, gate);
-      const readyAt = input.ready ? Math.floor(Date.now() / 1000) : null;
-      const r = await updateSignupReadyByEventDiscord(db, gid, String(ctx.user!.discordId), readyAt);
-      if (!r.changes) return sFail(ctx, 'notSeated');
-      loadersOf(ctx).seatsByEvent.clear(gid);
-      const ev = await getEventRow(db, gid);
-      const g = ev ? toGrouping(ctx, ev) : null;
-      publishGroupingEvent(ctx, ev0TenantRow ? ev0TenantRow.slug : '', gid, 'seats');
-      return new SeatPayloadShell(ctx, { ok: true, seats: g ? await g.genSeats() : null });
-    },
   },
   types: {
     ...scheduleResolvers.types,
@@ -2139,7 +2103,7 @@ export const groupingsResolvers = {
     // Explicit field resolvers for plain-data result types: every field
     // delegates to the same-named property of the computed result object
     // (previously these relied on GraphQL default field resolution).
-    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, ready: (p: any) => p.ready, mine: (p: any) => p.mine },
+    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine },
   Grouping: {
     id: (p: any) => p.genId(),
     title: (p: any) => p.genTitle(),
@@ -2149,7 +2113,6 @@ export const groupingsResolvers = {
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),
-    readyCount: (p: any) => p.genReadyCount(),
     maxSlots: (p: any) => p.genMaxSlots(),
     status: (p: any) => p.genStatus(),
     creatorDiscordId: (p: any) => p.genCreatorDiscordId(),

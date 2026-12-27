@@ -2,7 +2,7 @@
 
 Squad signup and guild management for *Where Winds Meet* (global server):
 guilds （百业） create squads ("cars") for activities, talent runs, races and
-tower climbs; members sign up, mark readiness, and get departure reminders
+tower climbs; members sign up and get departure reminders
 over Discord webhooks and mobile push.
 
 Production: <https://yanyun.app> · OG images: <https://og.yanyun.app>

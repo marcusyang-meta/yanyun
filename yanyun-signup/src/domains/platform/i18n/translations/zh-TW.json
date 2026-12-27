@@ -11355,90 +11355,6 @@
       ],
       "types": []
     },
-    "JDOsGcksg2A7dBU7H6W1Nw==": {
-      "description": "Title text for the reliability profiles section in the insights tab, used as the section heading.",
-      "id": "guilds/guildAdmin_insightsReliabilityTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "可靠性檔案",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ZMKPJvt25st65JiBAYBl0w==": {
-      "description": "Hint text for the reliability profiles section, used to state the attendance and no-show definitions the counts follow.",
-      "id": "guilds/guildAdmin_insightsReliabilityHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "出席 = 已完成車輛上落座且已就位；鴿 = 已完成車輛上落座但始終未就位。未完成的車輛不計入出席率。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "vj1XlElMQpLzdBZ8SHVfjg==": {
-      "description": "Column label for the reliability profiles section, used for the signup count column.",
-      "id": "guilds/guildAdmin_insightsSignupsLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "報名",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KxB0XeUWzPIHX3b9xvYgRg==": {
-      "description": "Column label for the reliability profiles section, used for the attended count column.",
-      "id": "guilds/guildAdmin_insightsAttendedLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "出席",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HIR2fx1hdo7XZkbm1vB+NQ==": {
-      "description": "Column label for the reliability profiles section, used for the no-show count column.",
-      "id": "guilds/guildAdmin_insightsNoShowLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "鴿",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dX48iWS8/HaGuDYzd4GLHw==": {
-      "description": "Column label for the reliability profiles section, used for the attendance rate column.",
-      "id": "guilds/guildAdmin_insightsRateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "出席率",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KvKpECiOQkfEpkQJ4SjXPw==": {
-      "description": "Empty-state text for the reliability profiles section, used when no member has a stamped signup record.",
-      "id": "guilds/guildAdmin_insightsReliabilityEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "暫無帶身份戳的報名記錄。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "5i1mC3E8/dEnEKKK5hlTHg==": {
       "description": "Title text for the participation heatmap section in the insights tab, used as the section heading.",
       "id": "guilds/guildAdmin_insightsHeatmapTitle",
@@ -12920,6 +12836,66 @@
       "translations": [
         {
           "translation": "結盟、查看盟友與共享活動需要百業開通盟主檔（T3）。解除既有結盟不受檔位限制。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "on6dszugpqeB1UUiHz54Hg==": {
+      "description": "Title text for the participation profiles section in the insights tab, used as the section heading.",
+      "id": "guilds/guildAdmin_insightsReliabilityTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "參與檔案",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tVeo9FCrH98Shgfp0xIwcA==": {
+      "description": "Hint text for the participation profiles section, used to state the attendance definition the counts follow.",
+      "id": "guilds/guildAdmin_insightsReliabilityHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "出席 = 已完成車輛上落座。未完成的車輛只計報名。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0+E/3Na99/UJOGcpHwUL5g==": {
+      "description": "Column label for the participation profiles section, used for the signup count column.",
+      "id": "guilds/guildAdmin_insightsSignupsLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "v48OPDNaGVytt0IWiSzQnA==": {
+      "description": "Column label for the participation profiles section, used for the attended count column.",
+      "id": "guilds/guildAdmin_insightsAttendedLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "出席",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Wuqpqx6r5XoQdDnqIVxoQQ==": {
+      "description": "Empty-state text for the participation profiles section, used when no member has a stamped signup record.",
+      "id": "guilds/guildAdmin_insightsReliabilityEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "暫無帶身份戳的報名記錄。",
           "variations": {}
         }
       ],

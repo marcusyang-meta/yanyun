@@ -231,7 +231,7 @@ describe('GraphQL surface on typed public IDs', () => {
     expect(rows.map((r: any) => r.discord_id)).toContain('222222222222222222');
   });
 
-  it('seat mutations (ready toggle, leave) work against the numeric tenant', async () => {
+  it('seat mutations (leave) work against the numeric tenant', async () => {
     const rig = await bootRig();
     const gid = await createRigCar(rig.call);
     const joined: any = await rig.call2(
@@ -242,15 +242,6 @@ describe('GraphQL surface on typed public IDs', () => {
     );
     expect(joined.data.joinGrouping.ok).toBe(true);
     const uid = joined.data.joinGrouping.seats.find((s: any) => s.mine).uid;
-    const ready: any = await rig.call2(
-      `mutation($input: SetSeatReadyInput!) {
-        setSeatReady(input: $input) { ok errorCode seats { mine ready } }
-      }`,
-      { input: { groupingId: gid, ready: true } },
-    );
-    expect(ready.errors).toBeUndefined();
-    expect(ready.data.setSeatReady.ok, JSON.stringify(ready.data.setSeatReady)).toBe(true);
-    expect(ready.data.setSeatReady.seats.find((s: any) => s.mine).ready).toBe(true);
     const left: any = await rig.call2(
       `mutation($input: LeaveGroupingInput!) {
         leaveGrouping(input: $input) { ok errorCode seats { mine } }

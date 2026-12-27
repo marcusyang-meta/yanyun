@@ -14,8 +14,8 @@ import { upsertGuildMember as upsertGuildMemberRepo, listGuildMembers, getGuildM
 // Shape: admins configure one channel webhook per guild in the
 // portal (tenants.discord_webhook, the same one as the legacy
 // "new grouping" notice); the toggle and state live in settings
-// (tenant=slug). Ten minutes before departure, one readiness-check
-// message @s everyone seated. Scheduling is not a cron scan: the
+// (tenant=slug). Before departure, each configured beat @s
+// everyone seated. Scheduling is not a cron scan: the
 // GuildHub DO alarm wakes at the set time (see guildhub), and D1
 // is always the single source of truth — the alarm is just a bell.
 // Sender identity: the webhook itself, with the username
@@ -199,7 +199,6 @@ export interface DueBeat {
   ev: any;
   offsetMin: number;
   superseded: number[];
-  isFirst: boolean;
   isLast: boolean;
 }
 
@@ -207,8 +206,7 @@ export interface DueBeat {
  * sent; larger due beats in the same pass (the alarm slept through
  * them, or the grouping appeared inside several lead windows at
  * once) settle as superseded instead of spamming the channel.
- * isFirst = no beat of this grouping has settled before, so the
- * send behaves like the single legacy reminder (@ everyone). */
+ * Every beat @s everyone seated. */
 export async function dueReminderBeats(db: any, slug: string, nowSec: number, offsets?: number[]): Promise<DueBeat[]> {
 const offs = offsets !== undefined ? offsets : await getReminderOffsets(db, slug);
 if (!offs.length) return [];
@@ -217,11 +215,11 @@ if (guildId == null) return [];
 const pending = await listPendingReminderEvents(db, guildId, nowSec);
 if (!pending.length) return [];
 const settled = await settledBeatMap(db, pending.map((p) => p.id));
-const plan = new Map<number, { due: number[]; settledCount: number }>();
+const plan = new Map<number, { due: number[] }>();
 for (const p of pending) {
 const done = settled.get(p.id) || new Set<number>();
 const due = offs.filter((off) => !done.has(off) && Number(p.starts_at_utc) - off * 60 <= nowSec);
-if (due.length) plan.set(p.id, { due, settledCount: done.size });
+if (due.length) plan.set(p.id, { due });
 }
 if (!plan.size) return [];
 const rows = await listPendingReminderEventRows(db, guildId, [...plan.keys()]);
@@ -240,7 +238,6 @@ out.push({
 ev,
 offsetMin: sendOffset,
 superseded: info.due.filter((o) => o !== sendOffset),
-isFirst: info.settledCount === 0,
 isLast: sendOffset === smallest,
 });
 }
@@ -341,8 +338,7 @@ return guildName || '车头';
  * back to the unique seat whose nickname equals the header's
  * leader display name (legacy groupings without a creator record
  * carry that name as created_by — same definition); else none. */
-export async function buildReminderMessage(db: any, ev: any, slug: string, nowSec: number, opts?: { isFirst?: boolean; customText?: string }) {
-const isFirst = !opts || opts.isFirst !== false;
+export async function buildReminderMessage(db: any, ev: any, slug: string, nowSec: number, opts?: { customText?: string }) {
 // Custom line: sanitized again here (callers may pass raw config);
 // empty after sanitizing = the legacy card, unchanged.
 const customText = opts && opts.customText ? neutralizeMentions(sanitizeReminderCustomText(opts.customText)) : '';
@@ -364,14 +360,11 @@ const nick = String(seat.nickname || '').trim();
 if (!nick) continue;
 const stamped = seat.discord_id ? String(seat.discord_id) : '';
 const id = stamped || resolveUnique(roster, nick) || resolveUnique(pool, nick);
-const ready = !!(seat as any).ready_at;
-// Nag rule: the first beat @s everyone (legacy behavior); later
-// beats @ only the not-yet-ready — ready members stay listed in
-// the roster as plain names. Push (last beat only) also targets
-// just the not-ready.
-const pinged = !!(id && (isFirst || !ready));
+// Every beat @s everyone seated; push (last beat only) targets
+// the same seated set. There is no check-in state to filter on.
+const pinged = !!id;
 if (id && pinged && !userIds.includes(id)) userIds.push(id);
-if (id && !ready && !pushUserIds.includes(id)) pushUserIds.push(id);
+if (id && !pushUserIds.includes(id)) pushUserIds.push(id);
 parsed.push({
 nick,
 token: pinged && id ? `<@${id}>` : nick,
@@ -397,7 +390,7 @@ const total = Number(ev.max_slots) || occupied; // Capacity matches the site's t
 const mins = Math.max(1, Math.round((Number(ev.starts_at_utc) - nowSec) / 60));
 // Header (plain-text content): frozen line 1 verbatim + the grouping-name line — the two key facts a plain-text reader gets first, visible above the card.
 const content = [
-`${leader} 发起了就位确认：你准备好了吗？`,
+`${leader} 发起了发车提醒：你准备好了吗？`,
 `【${ev.title}】`,
 ].join('\n');
 // Card body: frozen line 2 verbatim; the dungeon line in wuxia tone;
@@ -478,13 +471,13 @@ if (eventTitle) await setReminderSetting(db, slug, 'reminder_last_event', String
  * When every configured beat has settled, the legacy whole-grouping
  * marks follow (one success -> reminder_sent_at; all failed ->
  * reminder_error), so every existing "settled" predicate keeps
- * working. Push fires only on the LAST beat and only to members
- * who have not marked themselves ready. Returns the send result. */
-export async function sendReminderBeat(db: any, slug: string, ev: any, beat: { offsetMin: number; isFirst?: boolean; isLast?: boolean; superseded?: number[] }, cfg: any, nowSec: number, expoBase?: string) {
+ * working. Push fires only on the LAST beat, to everyone seated.
+ * Returns the send result. */
+export async function sendReminderBeat(db: any, slug: string, ev: any, beat: { offsetMin: number; isLast?: boolean; superseded?: number[] }, cfg: any, nowSec: number, expoBase?: string) {
 for (const off of beat.superseded || []) {
 await markBeatError(db, ev.id, off, 'superseded');
 }
-const { content, embeds, userIds, pushUserIds } = await buildReminderMessage(db, ev, slug, nowSec, { isFirst: beat.isFirst !== false, customText: cfg && cfg.customText });
+const { content, embeds, userIds, pushUserIds } = await buildReminderMessage(db, ev, slug, nowSec, { customText: cfg && cfg.customText });
 const identity = await webhookIdentity(db, slug).catch(() => null);
 const res = await postWebhook(cfg.webhook, content, userIds, undefined, identity, embeds);
 if (res.ok) {
@@ -507,7 +500,7 @@ await markReminderSent(db, ev.id, nowSec);
 await markReminderError(db, ev.id, String(res.error || '发送失败').slice(0, 300));
 }
 }
-// App push channel: last beat only, not-ready members only.
+// App push channel: last beat only, everyone seated.
 // Fully isolated: a push failure never changes settlement state.
 if (beat.isLast) {
 try { await sendDeparturePush(db, slug, ev, cfg, pushUserIds, nowSec, expoBase); } catch { /* Push failures are silent. */ }
@@ -519,5 +512,5 @@ return res;
  * the one-shot shape): the default 10-minute beat, first and last. */
 export async function sendReminderForEvent(db: any, slug: string, ev: any, cfg: any, nowSec: number, expoBase?: string) {
 const c = cfg && Array.isArray(cfg.offsets) ? cfg : { ...(cfg || {}), offsets: [REMINDER_LEAD_SEC / 60], customText: cfg ? cfg.customText : '' };
-return sendReminderBeat(db, slug, ev, { offsetMin: REMINDER_LEAD_SEC / 60, isFirst: true, isLast: true, superseded: [] }, c, nowSec, expoBase);
+return sendReminderBeat(db, slug, ev, { offsetMin: REMINDER_LEAD_SEC / 60, isLast: true, superseded: [] }, c, nowSec, expoBase);
 }

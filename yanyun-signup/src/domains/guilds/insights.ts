@@ -1,5 +1,5 @@
 /* guilds domain service: premium insights (data layer line, T1) —
- * P2 reliability profiles, P9 gear readiness board, P10 participation
+ * P2 participation profiles, P9 gear readiness board, P10 participation
  * heatmap, P15 race season board. All four are cross-period
  * aggregations over records the platform already keeps; the records
  * themselves stay free (complexity-gate ruling: records free, insight
@@ -13,17 +13,12 @@
  *   discord_id on a non-draft car of this guild that has a start
  *   time. Proxy signups credit the proxied member, exactly like P1
  *   (the stamp IS the proxied member).
- * - The platform has no separate attendance register: the seat's
- *   ready mark (signups.ready_at, the check-in the reminder engine
- *   itself nudges on) is the only presence signal the data carries.
- *   So on a COMPLETED car, a stamped seat with ready_at set counts
- *   as ATTENDED, and a stamped seat without it counts as NO-SHOW.
- *   Seats on cars that never completed settle neither way —
- *   they count in signups only, because a cancelled / abandoned car
- *   says nothing about the member.
- * - attendanceRate = attended / (attended + noShow); a member with
- *   no settled seat ships rate 0 with settledCount 0 so clients can
- *   render "no settled runs yet" instead of a fake percentage.
+ * - The platform keeps no attendance register and no check-in
+ *   state, so ATTENDED is simply a stamped seat on a COMPLETED
+ *   car. Seats on cars that never completed count in signups
+ *   only, because a cancelled / abandoned car says nothing about
+ *   the member. No no-show or attendance-rate metric is shipped:
+ *   the data cannot support one.
  * Display names resolve the roster's way (the stats.ts rule): roster
  * nick, then roster global name, then the member's own signup
  * nickname, then the account username, then the raw id.
@@ -103,19 +98,14 @@ async function listTimedCars(db: D1Database, guildId: number) {
   return rows.filter((e) => e.status !== 'draft' && e.starts_at_utc != null);
 }
 
-/* ---------------- P2 reliability profiles ---------------- */
+/* ---------------- P2 participation profiles ---------------- */
 
 export interface ReliabilityEntry {
   discordId: string;
   displayName: string;
   signupCount: number;
   attendedCount: number;
-  noShowCount: number;
-  settledCount: number;
-  attendanceRate: number;
 }
-
-function round2(n: number): number { return Math.round(n * 100) / 100; }
 
 export async function computeReliability(db: D1Database, guildId: number): Promise<ReliabilityEntry[]> {
   const cars = await listTimedCars(db, guildId);
@@ -126,7 +116,7 @@ export async function computeReliability(db: D1Database, guildId: number): Promi
     if (!e) {
       e = {
         discordId: did, displayName: did,
-        signupCount: 0, attendedCount: 0, noShowCount: 0, settledCount: 0, attendanceRate: 0,
+        signupCount: 0, attendedCount: 0,
       };
       byMember.set(did, e);
     }
@@ -140,19 +130,14 @@ export async function computeReliability(db: D1Database, guildId: number): Promi
       names.noteSeat(did, seat.nickname || '');
       const e = entryOf(did);
       e.signupCount += 1;
-      if (ev.status === 'completed') {
-        e.settledCount += 1;
-        if (seat.ready_at) e.attendedCount += 1;
-        else e.noShowCount += 1;
-      }
+      if (ev.status === 'completed') e.attendedCount += 1;
     }
   }
   const out = [...byMember.values()];
   for (const e of out) {
     e.displayName = await names.resolve(e.discordId);
-    e.attendanceRate = e.settledCount > 0 ? round2(e.attendedCount / e.settledCount) : 0;
   }
-  out.sort((a, b) => (b.noShowCount - a.noShowCount)
+  out.sort((a, b) => (b.attendedCount - a.attendedCount)
     || (b.signupCount - a.signupCount)
     || (a.displayName < b.displayName ? -1 : a.displayName > b.displayName ? 1 : 0)
     || (a.discordId < b.discordId ? -1 : 1));
@@ -199,7 +184,7 @@ export async function computeParticipationHeatmap(
   for (const ev of cars) {
     if (ev.status !== 'completed' || ev.starts_at_utc == null) continue;
     const seats: SignupRow[] = await listSignupsByEvent(db, ev.id);
-    const attended = seats.filter((seat) => seat.discord_id && seat.ready_at).length;
+    const attended = seats.filter((seat) => seat.discord_id).length;
     if (!attended) continue;
     const parts = fmt.formatToParts(new Date(ev.starts_at_utc * 1000));
     let weekday = -1;

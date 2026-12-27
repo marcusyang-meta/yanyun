@@ -49,7 +49,6 @@ export type GroupingsStringKey =
   | 'groupingDetail_disbanding'
   | 'groupingDetail_statusOpen'
   | 'groupingDetail_people'
-  | 'groupingDetail_readyProgress'
   | 'groupingDetail_openHint'
   | 'groupingDetail_toastDisbanded'
   | 'groupingDetail_toastDisbandFailed'
@@ -170,13 +169,6 @@ export type GroupingsStringKey =
   | 'seat_roleDps'
   | 'seat_roleFlex'
   | 'seat_leader'
-  | 'seat_notReadyMark'
-  | 'seat_readyMark'
-  | 'seat_readyAction'
-  | 'seat_unreadyAction'
-  | 'seat_toastReady'
-  | 'seat_toastUnready'
-  | 'seat_toastReadyFailed'
   | 'groupingTemplate_sectionTitle'
   | 'groupingTemplate_nameLabel'
   | 'groupingTemplate_namePlaceholder'
@@ -270,7 +262,7 @@ export type GroupingsStringKey =
   | 'schedulingAdvice_reasonRoleUnknown'
   | 'schedulingAdvice_reasonGearReady'
   | 'schedulingAdvice_reasonGearUnknown'
-  | 'schedulingAdvice_reasonReliable'
+  | 'schedulingAdvice_reasonHistory'
   | 'schedulingAdvice_reasonNoHistory'
   | 'schedulingAdvice_reasonAvailable'
   | 'schedulingAdvice_reasonUnavailable'
@@ -298,7 +290,6 @@ export type GroupingsStringKey =
   | 'recap_failedHint'
   | 'recap_failedHintEmpty'
   | 'recap_summaryAttendance'
-  | 'recap_summaryReady'
   | 'recap_summaryResults'
   | 'recap_adminTabLabel'
   | 'recap_adminTitle'
@@ -432,7 +423,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingDetail_disbanding',
   'groupingDetail_statusOpen',
   'groupingDetail_people',
-  'groupingDetail_readyProgress',
   'groupingDetail_openHint',
   'groupingDetail_toastDisbanded',
   'groupingDetail_toastDisbandFailed',
@@ -553,13 +543,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'seat_roleDps',
   'seat_roleFlex',
   'seat_leader',
-  'seat_notReadyMark',
-  'seat_readyMark',
-  'seat_readyAction',
-  'seat_unreadyAction',
-  'seat_toastReady',
-  'seat_toastUnready',
-  'seat_toastReadyFailed',
   'groupingTemplate_sectionTitle',
   'groupingTemplate_nameLabel',
   'groupingTemplate_namePlaceholder',
@@ -653,7 +636,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'schedulingAdvice_reasonRoleUnknown',
   'schedulingAdvice_reasonGearReady',
   'schedulingAdvice_reasonGearUnknown',
-  'schedulingAdvice_reasonReliable',
+  'schedulingAdvice_reasonHistory',
   'schedulingAdvice_reasonNoHistory',
   'schedulingAdvice_reasonAvailable',
   'schedulingAdvice_reasonUnavailable',
@@ -681,7 +664,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'recap_failedHint',
   'recap_failedHintEmpty',
   'recap_summaryAttendance',
-  'recap_summaryReady',
   'recap_summaryResults',
   'recap_adminTabLabel',
   'recap_adminTitle',

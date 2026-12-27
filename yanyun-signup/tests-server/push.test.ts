@@ -278,8 +278,8 @@ for (let i = 0; i < 40 && !stubHit; i++) {
 }
 check('Discord stub 收到提醒 (通道未破坏)', !!stubHit);
 if (stubHit) {
-  check('Discord 文案含车名与就位确认首行',
-    String(stubHit.content || '').includes('推送验收车') && String(stubHit.content || '').includes('发起了就位确认'),
+  check('Discord 文案含车名与发车提醒首行',
+    String(stubHit.content || '').includes('推送验收车') && String(stubHit.content || '').includes('发起了发车提醒'),
     String(stubHit.content || '').split('\n')[0]);
 }
 const evAfter = await d1(`SELECT reminder_sent_at, reminder_error FROM events WHERE id=${eventId}`);
@@ -384,22 +384,6 @@ check('多拍: (车,30) 拍已结算', beatRows.length === 1 && Number(beatRows[
 const evCMid = await d1(`SELECT reminder_sent_at FROM events WHERE id=${eventCId}`);
 check('多拍: 第一拍后整车未结算', !!(evCMid[0] && !evCMid[0].reminder_sent_at), JSON.stringify(evCMid[0] || {}));
 
-/* The leader marks ready through the real GraphQL mutation. */
-async function gqlAs(query, variables, jwt) {
-  const r = await fetch(WORKER + '/graphql', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${jwt}` },
-    body: JSON.stringify({ query, variables }),
-  });
-  return r.json();
-}
-const READY = 'mutation($i: SetSeatReadyInput!) { setSeatReady(input: $i) { ok error errorCode seats { nickname ready mine } } }';
-const rr = await gqlAs(READY, { i: { groupingId: String(eventCId), ready: true } }, JWT);
-check('setSeatReady ok (车头本人)', rr?.data?.setSeatReady?.ok === true, JSON.stringify(rr?.data?.setSeatReady || rr?.errors || {}).slice(0, 200));
-const readySeat = (rr?.data?.setSeatReady?.seats || []).find((s) => s.nickname === '车头甲');
-check('setSeatReady 回带座位 ready/mine', !!readySeat && readySeat.ready === true && readySeat.mine === true, JSON.stringify(readySeat || {}));
-const suRow = await d1(`SELECT ready_at FROM signups WHERE event_id=${eventCId} AND discord_id='2001'`);
-check('就位已落库 (signups.ready_at)', !!(suRow[0] && suRow[0].ready_at), JSON.stringify(suRow[0] || {}));
 
 /* Move departure inside the 10-minute window and trigger the last beat. */
 await d1(`UPDATE events SET starts_at_utc = ${Math.floor(Date.now() / 1000) + 540} WHERE id = ${eventCId}`);
@@ -407,10 +391,10 @@ await wsTrigger();
 check('多拍: 第二拍 Discord 已达 (10 分钟提前量)', await waitDiscord(baseDiscord + 2));
 const beat2 = received[baseDiscord + 1] || {};
 const beat2Users = beat2?.allowed_mentions?.users || [];
-check('多拍: 第二拍只 @ 未就位者', !beat2Users.includes('2001') && beat2Users.includes('2002'), JSON.stringify(beat2Users));
+check('多拍: 第二拍仍 @ 全部落座者', beat2Users.includes('2001') && beat2Users.includes('2002'), JSON.stringify(beat2Users));
 check('多拍: 末拍 Expo 推送已发', expoCalls.length > baseExpo, `calls=${expoCalls.length} base=${baseExpo}`);
 const phaseCMsgs = expoCalls.slice(baseExpo).flat();
-check('多拍: 末拍推送只达未就位者令牌', phaseCMsgs.length >= 1 && phaseCMsgs.every((m) => m.to === TOKEN2),
+check('多拍: 末拍推送达全部落座者令牌', phaseCMsgs.some((m) => m.to === FAKE_TOKEN) && phaseCMsgs.some((m) => m.to === TOKEN2),
   JSON.stringify(phaseCMsgs.map((m) => m.to)));
 beatRows = await d1(`SELECT offset_min FROM event_reminders WHERE event_id=${eventCId} ORDER BY offset_min`);
 check('多拍: 两拍结算行齐备', beatRows.length === 2, JSON.stringify(beatRows));

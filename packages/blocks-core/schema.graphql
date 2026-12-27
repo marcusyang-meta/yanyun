@@ -31,7 +31,6 @@ type Seat {
   role: String
   uid: String
   occupied: Boolean!
-  ready: Boolean!
   mine: Boolean!
 }
 
@@ -209,8 +208,6 @@ type SeatEntry {
   role: String
   healer: Boolean!
   isLeader: Boolean!
-  ready: Boolean!
-  readyAction: Action
   action: Action
 }
 
@@ -294,12 +291,6 @@ type CompleteAction implements Action {
 type UncompleteAction implements Action {
   actionType: String!
   groupingId: ID!
-}
-
-type SetReadyAction implements Action {
-  actionType: String!
-  groupingId: ID!
-  ready: Boolean!
 }
 
 type GroupingListPage {
@@ -391,6 +382,8 @@ type GroupingListPage {
   formCustomFieldRequiredLabel: String!
   formCustomFieldRemoveLabel: String!
   formCustomFieldEmptyText: String!
+  formWeeklyLabel: String!
+  formWeeklyHint: String!
   templateSectionTitle: String!
   templateNameLabel: String!
   templateNamePlaceholder: String!
@@ -484,6 +477,14 @@ type GroupingCloneAction {
   defaultStartsAt: String!
 }
 
+type GroupingRecurrenceControl {
+  buttonLabel: String!
+  confirmTitle: String!
+  confirmMessageTemplate: String!
+  toastStopped: String!
+  toastFailedTemplate: String!
+}
+
 type GroupingNudgeCopy {
   buttonLabel: String!
   dialogTitle: String!
@@ -507,6 +508,10 @@ input CloneGroupingInput {
   groupingId: ID!
   title: String
   startsAt: String!
+}
+
+input StopGroupingRecurrenceInput {
+  groupingId: ID!
 }
 
 type GroupingTemplatePayload {
@@ -551,10 +556,10 @@ type Grouping {
   title: String!
   type: GroupingType!
   startsAt: String!
+  startTimeText: String!
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
-  readyCount: Int!
   maxSlots: Int!
   status: String!
   creatorDiscordId: String
@@ -609,6 +614,7 @@ type GroupingDetailPage {
   merge: GroupingMerge
   templateSave: GroupingTemplateSave
   cloneAction: GroupingCloneAction
+  recurrence: GroupingRecurrenceControl
   nudgeCopy: GroupingNudgeCopy
   rosterAnswers: [RosterAnswer!]
   rosterAnswersTitle: String!
@@ -679,13 +685,6 @@ type GroupingDetailPage {
   seatLeaveConfirmTitle: String!
   seatLeaveConfirmMessageTemplate: String!
   seatWeekDuplicateTitle: String!
-  detailReadyProgressTemplate: String!
-  seatReadyLabel: String!
-  seatReadyActionLabel: String!
-  seatUnreadyActionLabel: String!
-  seatToastReady: String!
-  seatToastUnready: String!
-  seatToastReadyFailedTemplate: String!
   formCreateTitle: String!
   formEditTitle: String!
   formTypeLabel: String!
@@ -737,6 +736,8 @@ type GroupingDetailPage {
   formCustomFieldRequiredLabel: String!
   formCustomFieldRemoveLabel: String!
   formCustomFieldEmptyText: String!
+  formWeeklyLabel: String!
+  formWeeklyHint: String!
 }
 
 union GroupingRecapResult = GroupingRecapReady | GroupingRecapLocked | GroupingRecapNotEnabled | GroupingRecapEmpty
@@ -1819,6 +1820,8 @@ type GuildSchedulePage {
   formCustomFieldRequiredLabel: String!
   formCustomFieldRemoveLabel: String!
   formCustomFieldEmptyText: String!
+  formWeeklyLabel: String!
+  formWeeklyHint: String!
   typeShortActivity: String!
   typeShortTalent: String!
   typeShortRace: String!
@@ -1942,6 +1945,7 @@ input VoteTimePollInput {
 type Mutation {
   createGrouping(input: CreateGroupingInput!): GroupingPayload!
   cloneGrouping(input: CloneGroupingInput!): CloneGroupingPayload!
+  stopGroupingRecurrence(input: StopGroupingRecurrenceInput!): GroupingPayload!
   updateGrouping(id: ID!, input: UpdateGroupingInput!): GroupingPayload!
   disbandGrouping(id: ID!): DeletePayload!
   completeGrouping(id: ID!): GroupingPayload!
@@ -1952,7 +1956,6 @@ type Mutation {
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!
-  setSeatReady(input: SetSeatReadyInput!): SeatPayload!
   createGroupingTemplate(input: CreateGroupingTemplateInput!): GroupingTemplatePayload!
   saveGroupingTemplate(input: SaveGroupingTemplateInput!): GroupingTemplatePayload!
   updateGroupingTemplate(id: ID!, input: GroupingTemplateInput!): GroupingTemplatePayload!
@@ -2113,6 +2116,7 @@ input CreateGroupingInput {
   maxSlots: Int
   seats: [SeatInput!]
   customFields: [CustomFieldInput!]
+  weeklyRecurring: Boolean
 }
 
 input SeatInput {
@@ -2150,11 +2154,6 @@ input UpdateSeatWeaponInput {
   groupingId: ID!
   uid: String!
   weapon: String!
-}
-
-input SetSeatReadyInput {
-  groupingId: ID!
-  ready: Boolean!
 }
 
 input TiaolvCellInput {
@@ -2715,8 +2714,6 @@ type GuildAdmin {
   adminInsightsReliabilityHint: String!
   adminInsightsSignupsLabel: String!
   adminInsightsAttendedLabel: String!
-  adminInsightsNoShowLabel: String!
-  adminInsightsRateLabel: String!
   adminInsightsReliabilityEmptyText: String!
   adminInsightsHeatmapTitle: String!
   adminInsightsHeatmapHint: String!
@@ -3451,9 +3448,6 @@ type ReliabilityEntry {
   displayName: String!
   signupCount: Int!
   attendedCount: Int!
-  noShowCount: Int!
-  settledCount: Int!
-  attendanceRate: Float!
 }
 
 union GuildAdminReliabilityResult = GuildAdminReliability | GuildInsightsLocked

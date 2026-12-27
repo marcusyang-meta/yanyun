@@ -178,13 +178,13 @@ signups: [
 { event_id: 501, nickname: '路怀', discord_id: '9001', weapon: ''},
 { event_id: 502, nickname: '热心侠客', discord_id: '', weapon: '鸣金·虹'},
 { event_id: 502, nickname: '鱼崽', discord_id: '', weapon: ''},
-{ event_id: 503, nickname: '路怀', discord_id: '9001', weapon: '', ready_at: NOW},
+{ event_id: 503, nickname: '路怀', discord_id: '9001', weapon: ''},
 { event_id: 503, nickname: '鱼崽', discord_id: '', weapon: ''},
 ],
 events: [
 { id: 501, tenant: GID, title: '今晚双十·冲层', type: 'activity', dungeon: '玉魄染青苍', max_slots: 3, starts_at_utc: NOW + 540, creator_user_id: UID9001, created_by: '', status: 'open', reminder_sent_at: null, reminder_error: null},
 { id: 502, tenant: GID, title: '爬塔试水', type: 'tower', dungeon: '', max_slots: 10, starts_at_utc: NOW + 1500, creator_user_id: null, created_by: '热心侠客', status: 'open', reminder_sent_at: null, reminder_error: null},
-{ id: 503, tenant: GID, title: '就位验收车', type: 'activity', dungeon: '', max_slots: 2, starts_at_utc: NOW + 1500, creator_user_id: UID9001, created_by: '', status: 'open', reminder_sent_at: null, reminder_error: null},
+{ id: 503, tenant: GID, title: '提醒验收车', type: 'activity', dungeon: '', max_slots: 2, starts_at_utc: NOW + 1500, creator_user_id: UID9001, created_by: '', status: 'open', reminder_sent_at: null, reminder_error: null},
 ],
 };
 const { db, state} = makeDb(fx);
@@ -217,7 +217,7 @@ eq('embed 主题金 = 0xC9A35C', REMINDER_EMBED_COLOR, 0xC9A35C);
 /* ================= Car A: full + dungeon ================= */
 msgA = await buildReminderMessage(db, evA, SLUG, NOW);
 const [lineA1, lineA2] = msgA.content.split('\n');
-eq('钦定行 1 逐字 (content 首行)', lineA1, '路怀 发起了就位确认：你准备好了吗？');
+eq('钦定行 1 逐字 (content 首行)', lineA1, '路怀 发起了发车提醒：你准备好了吗？');
 eq('content 次行 = 车名行', lineA2, '【今晚双十·冲层】');
 eq('content 恰两行', msgA.content.split('\n').length, 2);
 eq('embeds 恰一张卡', msgA.embeds.length, 1);
@@ -236,7 +236,7 @@ eq('名册行 2: 名册解析 @ + 治疗 ✚', rowsA[1], '2. <@9002> · 牵丝·
 eq('名册行 3: 同人次座无标记无流派', rowsA[2], '3. <@9001>');
 eq('满员尾行', emA.footer?.text, '全员到齐，拔寨启程！');
 deepEq('userIds 解析序 + 去重', msgA.userIds, ['9001', '9002']);
-check('全载荷含钦定行 1 逐字', JSON.stringify(msgA).includes('路怀 发起了就位确认：你准备好了吗？'));
+check('全载荷含钦定行 1 逐字', JSON.stringify(msgA).includes('路怀 发起了发车提醒：你准备好了吗？'));
 check('全载荷含钦定行 2 逐字', JSON.stringify(msgA).includes('还有 9 分钟就发车咯，笨笨要加油哦！'));
 check('旧文案已退场 (队伍名册/还差/副本：)',!JSON.stringify(msgA).includes('队伍名册')
 &&!JSON.stringify(msgA).includes('还差') &&!JSON.stringify(msgA).includes('副本：'));
@@ -246,7 +246,7 @@ check('旧文案已退场 (队伍名册/还差/副本：)',!JSON.stringify(msgA)
   it('Car B: not full + no dungeon + creator fallback', async () => {
 /* ================= Car B: not full + no dungeon + creator fallback ================= */
 const msgB = await buildReminderMessage(db, evB, SLUG, NOW);
-eq('车 B 钦定行 1 (created_by 显示名)', msgB.content.split('\n')[0], '热心侠客 发起了就位确认：你准备好了吗？');
+eq('车 B 钦定行 1 (created_by 显示名)', msgB.content.split('\n')[0], '热心侠客 发起了发车提醒：你准备好了吗？');
 const emB = msgB.embeds[0];
 eq('车 B 正文仅钦定行 2 (25 分钟, 无险地行)', emB.description, '还有 25 分钟就发车咯，笨笨要加油哦！');
 eq('车 B 名册 field 名 (未满)', emB.fields?.[0]?.name, '同行名册（2/10）');
@@ -284,26 +284,27 @@ check('提及中和: @everyone 被零宽空格打断', neutralizeMentions('@ever
 
   });
 
-  it('advanced reminders: ready-aware compose', async () => {
-/* ================= Advanced reminders: ready-aware compose ================= */
-/* Car C: leader (9001) already ready, member (9002) not ready. */
+  it('advanced reminders: every beat reaches everyone seated', async () => {
+/* ================= Advanced reminders: compose ================= */
+/* Car C: leader (9001) and member (9002) seated. No check-in
+ * state exists, so every beat @s and pushes to both. */
 evC = fx.events.find((e) => e.id === 503);
-const msgCFirst = await buildReminderMessage(db, evC, SLUG, NOW, { isFirst: true });
-deepEq('首拍 @ 全部落座者 (含已就位)', msgCFirst.userIds, ['9001', '9002']);
-deepEq('推送目标恒为未就位者 (首拍)', msgCFirst.pushUserIds, ['9002']);
-const msgCLater = await buildReminderMessage(db, evC, SLUG, NOW, { isFirst: false });
-deepEq('后续拍只 @ 未就位者', msgCLater.userIds, ['9002']);
+const msgCFirst = await buildReminderMessage(db, evC, SLUG, NOW, {});
+deepEq('首拍 @ 全部落座者', msgCFirst.userIds, ['9001', '9002']);
+deepEq('推送目标为全部落座者 (首拍)', msgCFirst.pushUserIds, ['9001', '9002']);
+const msgCLater = await buildReminderMessage(db, evC, SLUG, NOW, {});
+deepEq('后续拍仍 @ 全部落座者', msgCLater.userIds, ['9001', '9002']);
 const rowsCLater = String(msgCLater.embeds[0].fields?.[0]?.value || '').split('\n');
-eq('后续拍: 已就位者名册行降为纯文本 (仍在册)', rowsCLater[0], '1. 路怀（车头）');
-eq('后续拍: 未就位者仍被 @', rowsCLater[1], '2. <@9002>');
-deepEq('推送目标恒为未就位者 (后续拍)', msgCLater.pushUserIds, ['9002']);
+eq('后续拍: 车头名册行仍被 @', rowsCLater[0], '1. <@9001>（车头）');
+eq('后续拍: 成员名册行仍被 @', rowsCLater[1], '2. <@9002>');
+deepEq('推送目标为全部落座者 (后续拍)', msgCLater.pushUserIds, ['9001', '9002']);
 /* Custom line: inside the embed, after the frozen line, mention-safe. */
-const msgCustom = await buildReminderMessage(db, evA, SLUG, NOW, { isFirst: true, customText: '记得带药 @everyone <@9001>' });
+const msgCustom = await buildReminderMessage(db, evA, SLUG, NOW, { customText: '记得带药 @everyone <@9001>' });
 const descCustom = String(msgCustom.embeds[0].description || '').split('\n');
 eq('自定义行: 钦定行 2 仍逐字居首', descCustom[0], '还有 9 分钟就发车咯，笨笨要加油哦！');
 eq('自定义行: 紧随险地行之后', descCustom[1], '此行险地：玉魄染青苍');
 check('自定义行: 原文保留但提及已中和', descCustom[2].startsWith('记得带药') &&!descCustom[2].includes('@everyone') &&!descCustom[2].includes('<@9001>'), descCustom[2]);
-const msgNoCustom = await buildReminderMessage(db, evA, SLUG, NOW, { isFirst: true, customText: '  ' });
+const msgNoCustom = await buildReminderMessage(db, evA, SLUG, NOW, { customText: '  ' });
 eq('自定义行空白 = 旧观感 (正文两行)', String(msgNoCustom.embeds[0].description).split('\n').length, 2);
 
   });
@@ -316,7 +317,7 @@ eq('到期拍数 (501 合并双拍 + 502/503 各一拍)', dueBeats.length, 3);
 const beat501 = dueBeats.find((b) => b.ev.id === 501);
 check('501: 双拍同到期只发最晚一拍', !!beat501 && beat501.offsetMin === 10, JSON.stringify(beat501 && beat501.offsetMin));
 deepEq('501: 被合并的早拍标记 superseded', beat501 ? beat501.superseded : null, [30]);
-check('501: 首拍语义 + 末拍语义', !!beat501 && beat501.isFirst === true && beat501.isLast === true);
+check('501: 末拍语义', !!beat501 && beat501.isLast === true);
 const beat503 = dueBeats.find((b) => b.ev.id === 503);
 check('503: 只 30 分钟拍到期 (25 分钟后发车)', !!beat503 && beat503.offsetMin === 30 && beat503.isLast === false, JSON.stringify(beat503 && beat503.offsetMin));
 deepEq('提前量全关: 无到期拍', await dueReminderBeats(db, SLUG, NOW, []), []);
@@ -371,13 +372,13 @@ return new Response(null, { status: 204 });
 };
 try {
 const cfg = { webhook: 'https://discord.com/api/webhooks/123456/abcdef', guildName: '卡面验收百业', enabled: true, offsets: [30, 10], customText: '' };
-const r1 = await sendReminderBeat(db, SLUG, evC, { offsetMin: 30, isFirst: true, isLast: false, superseded: [] }, cfg, NOW);
+const r1 = await sendReminderBeat(db, SLUG, evC, { offsetMin: 30, isLast: false, superseded: [] }, cfg, NOW);
 check('拍 30 发送 ok', r1.ok === true, JSON.stringify(r1));
 eq('拍 30: 首拍 @ 全部', sent[0]?.body.allowed_mentions?.users?.join(','), '9001,9002');
 deepEq('拍 30 后未写整车结算 (后续拍未到)', state.eventUpdates.filter((u) => u.id === 503), []);
-const r2 = await sendReminderBeat(db, SLUG, evC, { offsetMin: 10, isFirst: false, isLast: true, superseded: [] }, cfg, NOW);
+const r2 = await sendReminderBeat(db, SLUG, evC, { offsetMin: 10, isLast: true, superseded: [] }, cfg, NOW);
 check('拍 10 发送 ok', r2.ok === true, JSON.stringify(r2));
-eq('拍 10: 只 @ 未就位者', sent[1]?.body.allowed_mentions?.users?.join(','), '9002');
+eq('拍 10: 仍 @ 全部落座者', sent[1]?.body.allowed_mentions?.users?.join(','), '9001,9002');
 deepEq('末拍后写整车结算 reminder_sent_at', state.eventUpdates.filter((u) => u.id === 503), [{ sentAt: NOW, id: 503 }]);
 deepEq('逐拍结算行齐备 (30/10 均 sent)', state.beats.filter((r) => r.event_id === 503).map((r) => `${r.offset_min}:${r.sent_at === NOW ? 'sent' : r.sent_at}`).sort(), ['10:sent', '30:sent']);
 /* After full settlement the grouping leaves the pending set: no more beats. */

@@ -206,17 +206,6 @@ if (want('events')) {
   check('listSignupNamesStamps', stamps.length === 2 && stamps.some((r) => r.nickname === '乙' && r.discord_id === '222'));
   const remSeats = await suRepo.listSignupSeatsForReminder(db, ins1.last_row_id);
   check('listSignupSeatsForReminder', remSeats.length === 2 && remSeats[0].weapon === '破竹·风');
-  // readiness roundtrip: set by (event, discord stamp), read back, clear
-  const readyUpd = await suRepo.updateSignupReadyByEventDiscord(db, ins1.last_row_id, '222', NOW + 5);
-  eq('updateSignupReady changes', readyUpd.changes, 1);
-  const remSeats2 = await suRepo.listSignupSeatsForReminder(db, ins1.last_row_id);
-  eq('reminder seats carry ready_at', remSeats2[1].ready_at, NOW + 5);
-  const seatsReady = await suRepo.listSignupSeats(db, ins1.last_row_id);
-  eq('listSignupSeats carries ready_at', seatsReady[1].ready_at, NOW + 5);
-  const readyClear = await suRepo.updateSignupReadyByEventDiscord(db, ins1.last_row_id, '222', null);
-  eq('updateSignupReady clear changes', readyClear.changes, 1);
-  eq('ready_at cleared', (await suRepo.listSignupSeats(db, ins1.last_row_id))[1].ready_at, null);
-  eq('updateSignupReady non-seated -> 0', (await suRepo.updateSignupReadyByEventDiscord(db, ins1.last_row_id, '404', NOW)).changes, 0);
   const stats = await suRepo.getSignupCapacityStats(db, ins1.last_row_id);
   eq('capacity stats c/h/m', stats, { c: 2, h: 1, m: 5 });
   check('getSignupTenant hit', !!(await suRepo.getSignupTenant(db, s1.last_row_id, gammaId)));

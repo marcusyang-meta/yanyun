@@ -317,7 +317,7 @@ const adminG = { userId: UID.G1, discordId: 'G1', name: '丙管理员', guilds: 
  * block on demand. */
 let providerMode = 'ok';
 let providerCalls = 0;
-let providerParagraphs = ['本场竞速顺利完赛。', '全员就位及时，配合默契。'];
+let providerParagraphs = ['本场竞速顺利完赛。', '全员到齐及时，配合默契。'];
 let providerThink = false;
 let lastPackage: any = null;
 let lastModel: any = null;
@@ -438,7 +438,7 @@ describe('recap', () => {
     eq('B: provider 被调一次', providerCalls, 1);
     eq('B: adapter 以钉死模型调用 binding', lastModel, '@cf/qwen/qwen3-30b-a3b-fp8');
     eq('B: 数据包出席数 = 落座行数', lastPackage?.attendance?.seatedCount, 3);
-    eq('B: 数据包就位数 = ready_at 行数', lastPackage?.attendance?.readyCount, 2);
+    eq('B: 数据包落座数 = 座位行数', lastPackage?.attendance?.seatedCount, 3);
     eq('B: 数据包空位数 = 容量-落座', lastPackage?.attendance?.emptySeats, 7);
     eq('B: 数据包竞速成绩条数', lastPackage?.results?.length, 2);
     check('B: 数据包 missing 含 absentees (平台无缺席记录)', (lastPackage?.missing || []).includes('absentees'));

@@ -19,8 +19,7 @@
  * construction: joinGrouping is called WITHOUT forDiscordId (the
  * seat always lands on the caller's own identity stamp),
  * leaveGrouping is only ever called with uids the server
- * resolved from the caller's own seat rows, and setSeatReady
- * acts by identity stamp server-side.
+ * resolved from the caller's own seat rows.
  *
  * The one creation surface (added 2026-11-11, marcus's ruling):
  * create_grouping runs the platform's own createGrouping
@@ -33,7 +32,7 @@
  * selection sets do not fetch them, so they never cross.
  *
  * Agent writes land in the guild audit (agent.join / agent.leave
- * / agent.ready / agent.create) — a deliberate asymmetry with
+ * / agent.create) — a deliberate asymmetry with
  * manual signups, which are not audited.
  */
 import { Hono } from 'hono';
@@ -67,10 +66,10 @@ const WRITE_RATE = { max: 30, windowMs: 60_000 };
 
 const GROUPING_FRAGMENT = `
 fragment McpGrouping on Grouping {
-  id title type startsAt status occupiedCount readyCount maxSlots
+  id title type startsAt status occupiedCount maxSlots
   dungeon { name playerCount }
   customFields { id label fieldType options required }
-  seats { index nickname weapon role occupied ready mine }
+  seats { index nickname weapon role occupied mine }
 }`;
 
 const DOC_MY_GUILDS = `
@@ -122,7 +121,7 @@ mutation McpCalcGraduation($input: GraduationInput!) {
 
 const SEAT_PAYLOAD_FIELDS = `
   ok error errorCode
-  seats { index nickname weapon role occupied ready mine }`;
+  seats { index nickname weapon role occupied mine }`;
 
 const DOC_JOIN = `
 mutation McpJoin($input: JoinGroupingInput!) {
@@ -132,11 +131,6 @@ mutation McpJoin($input: JoinGroupingInput!) {
 const DOC_LEAVE = `
 mutation McpLeave($input: LeaveGroupingInput!) {
   leaveGrouping(input: $input) { ${SEAT_PAYLOAD_FIELDS} }
-}`;
-
-const DOC_SET_READY = `
-mutation McpSetReady($input: SetSeatReadyInput!) {
-  setSeatReady(input: $input) { ${SEAT_PAYLOAD_FIELDS} }
 }`;
 
 const DOC_CREATE = `
@@ -170,7 +164,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_groupings', write: false, scopeAtom: null,
-    description: 'List a guild\'s groupings (车队) for one tab and week. weekOffset 0 is the current week, -1 the previous, 1 the next. Seats show occupancy and ready state but never member ids.',
+    description: 'List a guild\'s groupings (车队) for one tab and week. weekOffset 0 is the current week, -1 the previous, 1 the next. Seats show occupancy but never member ids.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -259,18 +253,6 @@ const TOOLS: ToolDef[] = [
       type: 'object',
       properties: { groupingId: { type: 'string' } },
       required: ['groupingId'],
-    },
-  },
-  {
-    name: 'set_ready', write: true, scopeAtom: 'signup',
-    description: 'Set the member\'s ready （就位） state on all of their own seats in a grouping.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        groupingId: { type: 'string' },
-        ready: { type: 'boolean' },
-      },
-      required: ['groupingId', 'ready'],
     },
   },
   {
@@ -615,20 +597,6 @@ async function callTool(env: any, session: McpSession, name: string, args: any):
       const grouping = await readbackGrouping(env, session, groupingId);
       await auditAgentWrite(env, session, gidNum, 'agent.leave');
       return toolOk({ ok: true, left: mine.length, grouping, mySeatIndexes: mySeatsOf(grouping) });
-    }
-
-    case 'set_ready': {
-      const groupingId = String(args?.groupingId || '');
-      if (!groupingId || typeof args?.ready !== 'boolean') return toolErr('groupingId and ready are required.');
-      const r = await runField(env, session, DOC_SET_READY,
-        { input: { groupingId, ready: args.ready } }, ['setSeatReady']);
-      if ('error' in r) return toolErr(r.error);
-      const payload = r.value;
-      if (!payload?.ok) return toolOk({ ok: false, error: payload?.error ?? null, errorCode: payload?.errorCode ?? null });
-      const grouping = await readbackGrouping(env, session, groupingId);
-      const mine = mySeatsOf(grouping);
-      if (mine.length) await auditAgentWrite(env, session, Number(groupingId), 'agent.ready');
-      return toolOk({ ok: true, grouping, mySeatIndexes: mine });
     }
 
     case 'create_grouping': {

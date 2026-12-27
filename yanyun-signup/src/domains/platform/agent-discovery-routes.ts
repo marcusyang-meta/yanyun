@@ -137,7 +137,7 @@ Token exchange and refresh (\`POST ${d.auth.tokenEndpoint}\`, form-encoded, \`to
 Scopes are composable atoms on a \`read\` base; a grant holds one canonical string (atoms in read / signup / create order):
 
 - \`read\` — the read tools below. \`tools/list\` under this grant lists read tools only, and calling a signup write tool returns the tool error "This grant is read-only; the signup scope was not authorized."
-- \`read signup\` — read plus the own-seat write tools (\`join_grouping\`, \`leave_grouping\`, \`set_ready\`), which then also appear in \`tools/list\`.
+- \`read signup\` — read plus the own-seat write tools (\`join_grouping\`, \`leave_grouping\`), which then also appear in \`tools/list\`.
 - \`read create\` — read plus \`create_grouping\`.
 - \`read signup create\` — every tool.
 
@@ -156,9 +156,9 @@ ${toolLines}
 
 Write-tool constraints:
 
-- The own-seat write tools act on the authorizing member's own seats only. \`join_grouping\` cannot name a different member — proxy signup is impossible on this surface — and \`leave_grouping\` / \`set_ready\` only ever touch seat rows the server resolved from the member's own identity.
+- The own-seat write tools act on the authorizing member's own seats only. \`join_grouping\` cannot name a different member — proxy signup is impossible on this surface — and \`leave_grouping\` only ever touches seat rows the server resolved from the member's own identity.
 - There is no management tool for EXISTING groupings: agents cannot edit, merge, disband or complete a grouping, and cannot manage guilds. The one creation exception is \`create_grouping\`, which creates a NEW grouping whose creator/leader is the authorizing member — it cannot touch an existing one, and its input carries no creator or identity field to steer.
-- Agent writes are recorded in the guild's audit log (\`agent.join\`, \`agent.leave\`, \`agent.ready\`, \`agent.create\`), visible to guild administrators.
+- Agent writes are recorded in the guild's audit log (\`agent.join\`, \`agent.leave\`, \`agent.create\`), visible to guild administrators.
 
 ## Rate limits
 

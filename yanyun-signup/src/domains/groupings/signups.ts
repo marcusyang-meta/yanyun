@@ -32,7 +32,6 @@ export interface SignupRow {
   members: string | null;
   created_at: string;
   discord_id: string | null;
-  ready_at: number | null;
   is_visitor: number;
 }
 
@@ -72,13 +71,13 @@ export async function listSignupDetailRows(d1: D1Database, eventId: number): Pro
 }
 
 export async function listSignupSeats(d1: D1Database, eventId: number): Promise<{
-  id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null; ready_at: number | null;
+  id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null;
 }[]> {
   const db = createDb(d1);
   const rows = await db.all<{
-    id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null; ready_at: number | null;
+    id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null;
   }>(
-    sql`SELECT ${col('id')}, ${col('nickname')}, ${col('uid')}, ${col('role')}, ${col('weapon')}, ${col('discord_id')}, ${col('ready_at')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
+    sql`SELECT ${col('id')}, ${col('nickname')}, ${col('uid')}, ${col('role')}, ${col('weapon')}, ${col('discord_id')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
   );
   return rows || [];
 }
@@ -107,27 +106,13 @@ export async function listSignupNamesStamps(d1: D1Database, eventId: number): Pr
 }
 
 export async function listSignupSeatsForReminder(d1: D1Database, eventId: number): Promise<{
-  nickname: string; discord_id: string | null; weapon: string; ready_at: number | null;
+  nickname: string; discord_id: string | null; weapon: string;
 }[]> {
   const db = createDb(d1);
-  const rows = await db.all<{ nickname: string; discord_id: string | null; weapon: string; ready_at: number | null }>(
-    sql`SELECT ${col('nickname')}, ${col('discord_id')}, ${col('weapon')}, ${col('ready_at')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
+  const rows = await db.all<{ nickname: string; discord_id: string | null; weapon: string }>(
+    sql`SELECT ${col('nickname')}, ${col('discord_id')}, ${col('weapon')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
   );
   return rows || [];
-}
-
-/* Readiness toggle: every seat stamped with the viewer's own discord_id
- * in this grouping flips together (one person, possibly two seats — same
- * readiness fact). readyAt null clears the mark. Changes = seats touched;
- * zero changes means the viewer holds no stamped seat here. */
-export async function updateSignupReadyByEventDiscord(
-  d1: D1Database, eventId: number, discordId: string, readyAt: number | null,
-): Promise<RunMeta> {
-  const db = createDb(d1);
-  const r = await db.run(
-    sql`UPDATE ${signups} SET ${col('ready_at')} = ${readyAt} WHERE ${col('event_id')} = ${eventId} AND ${col('discord_id')} = ${discordId}`,
-  );
-  return metaOf(r);
 }
 
 export async function countSignupsByEvent(d1: D1Database, eventId: number): Promise<number> {
@@ -238,7 +223,7 @@ export async function getSignupTenant(d1: D1Database, signupId: number, tenant: 
 
 const SIGNUP_COLUMNS = new Set([
   'event_id', 'nickname', 'uid', 'role', 'weapon', 'contact', 'note',
-  'team_name', 'members', 'discord_id', 'ready_at', 'is_visitor',
+  'team_name', 'members', 'discord_id', 'is_visitor',
 ]);
 
 function checkedColumns(row: Record<string, unknown>): string[] {
@@ -299,9 +284,8 @@ export async function deleteSignupByIdAndEvent(d1: D1Database, id: number, event
 }
 
 /* Merge migration: a seat row changes cars in place. The row id and
- * uid survive the move, so everything keyed by the seat (the
- * readiness state on the row itself, custom-field answers re-homed
- * alongside) follows; the row's place in the surviving car is its
+ * uid survive the move, so everything keyed by the seat
+ * (custom-field answers re-homed alongside) follows; the row's place in the surviving car is its
  * signup order, the same id ordering every seat read uses. */
 export async function moveSignupToEvent(
   d1: D1Database, signupId: number, fromEventId: number, toEventId: number,

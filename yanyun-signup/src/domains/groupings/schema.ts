@@ -113,6 +113,12 @@ export const signups = sqliteTable('signups', {
   members: text('members').notNull().default(''),
   createdAt: text('created_at').notNull().default(sql`datetime('now')`),
   discordId: text('discord_id'),
+  // Retired 2026-12-26 with the ready feature: no code reads or
+  // writes this column. It stays in the model (and the database)
+  // because dropping it in the same release would break the
+  // previous code version on rollback — schema does not roll
+  // back. A later contract migration may drop it once no live
+  // version can read it.
   readyAt: integer('ready_at'),
   // Visitor seat marker [alt: 0032]: 1 only for seats taken through
   // the allied-guild visitor path (P20); member seats never set it.

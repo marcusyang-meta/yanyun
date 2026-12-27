@@ -12,7 +12,7 @@
  *   is invisible) -> seat output carries no uid and no Discord id
  *   -> a read grant calling a write tool is refused and writes
  *   nothing -> join lands on the caller's own stamp even when the
- *   arguments try to smuggle a proxy target -> set_ready + audit
+ *   arguments try to smuggle a proxy target -> audit
  *   rows -> leave removes ONLY the caller's seats (a second
  *   member's seat in the same car survives) and is idempotent ->
  *   both calculators answer through the pinned mutations -> the
@@ -188,7 +188,7 @@ describe('agent MCP resource server', () => {
     const namesA = listA.result.tools.map((t: any) => t.name).sort();
     eq('signup grant sees all tools', namesA, [
       'calc_graduation', 'calc_tiaolv', 'get_boss', 'get_grouping', 'join_grouping',
-      'leave_grouping', 'list_dex', 'list_groupings', 'list_my_guilds', 'my_signups', 'set_ready',
+      'leave_grouping', 'list_dex', 'list_groupings', 'list_my_guilds', 'my_signups',
     ]);
     const listB = await (await rpc(grantB.accessToken, 'tools/list')).json() as any;
     const namesB = listB.result.tools.map((t: any) => t.name).sort();
@@ -286,12 +286,6 @@ describe('agent MCP resource server', () => {
     eq('seat name is the server-set guild nick', aSeat?.nickname, '甲队员');
     eq('agent.join audited', await auditActions('agent.join'), 1);
 
-    const ready = await callTool(grantA.accessToken, 'set_ready', { groupingId: String(EV1), ready: true });
-    check('set_ready not an error', ready.isError !== true, JSON.stringify(ready).slice(0, 300));
-    const detail = toolJson(await callTool(grantA.accessToken, 'get_grouping', { groupingId: String(EV1) }));
-    const mySeat = detail.grouping.seats.find((st: any) => st.mine);
-    eq('my seat is ready', mySeat?.ready, true);
-    eq('agent.ready audited', await auditActions('agent.ready'), 1);
 
     const mine = toolJson(await callTool(grantA.accessToken, 'my_signups'));
     check('my_signups includes both of A\'s cars',
@@ -320,7 +314,7 @@ describe('agent MCP resource server', () => {
     };
     eq('full grant sees all 12 tools', await names(grantD.accessToken), [
       'calc_graduation', 'calc_tiaolv', 'create_grouping', 'get_boss', 'get_grouping', 'join_grouping',
-      'leave_grouping', 'list_dex', 'list_groupings', 'list_my_guilds', 'my_signups', 'set_ready',
+      'leave_grouping', 'list_dex', 'list_groupings', 'list_my_guilds', 'my_signups',
     ]);
     eq('create-only grant sees reads + create, no signup writes', await names(grantE.accessToken), [
       'calc_graduation', 'calc_tiaolv', 'create_grouping', 'get_boss', 'get_grouping',

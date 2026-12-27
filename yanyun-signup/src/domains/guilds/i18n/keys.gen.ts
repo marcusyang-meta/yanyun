@@ -132,8 +132,6 @@ export type GuildsStringKey =
   | 'guildAdmin_insightsReliabilityHint'
   | 'guildAdmin_insightsSignupsLabel'
   | 'guildAdmin_insightsAttendedLabel'
-  | 'guildAdmin_insightsNoShowLabel'
-  | 'guildAdmin_insightsRateLabel'
   | 'guildAdmin_insightsReliabilityEmpty'
   | 'guildAdmin_insightsHeatmapTitle'
   | 'guildAdmin_insightsHeatmapHint'
@@ -719,8 +717,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_insightsReliabilityHint',
   'guildAdmin_insightsSignupsLabel',
   'guildAdmin_insightsAttendedLabel',
-  'guildAdmin_insightsNoShowLabel',
-  'guildAdmin_insightsRateLabel',
   'guildAdmin_insightsReliabilityEmpty',
   'guildAdmin_insightsHeatmapTitle',
   'guildAdmin_insightsHeatmapHint',

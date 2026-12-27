@@ -59,8 +59,7 @@ export interface RecapDataPackage {
     seatedCount: number;
     capacity: number;
     emptySeats: number;
-    readyCount: number;
-    seats: { nickname: string; role: string; weapon: string; ready: boolean }[];
+    seats: { nickname: string; role: string; weapon: string }[];
   };
   results: { teamName: string; members: string; timeMs: number; note: string }[] | null;
   missing: string[];

@@ -98,7 +98,6 @@ export class GroupingRecapReadyShell extends ShellBase {
     if (!snap) return [];
     const lines = [
       this.t('recap_summaryAttendance', { seated: snap.seated, capacity: snap.capacity }),
-      this.t('recap_summaryReady', { ready: snap.ready, seated: snap.seated }),
     ];
     if (snap.resultCount > 0 && snap.bestTimeMs != null) {
       lines.push(this.t('recap_summaryResults', { count: snap.resultCount, best: fmtMs(snap.bestTimeMs) }));

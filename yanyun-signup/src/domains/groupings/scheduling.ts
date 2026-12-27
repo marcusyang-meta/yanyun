@@ -16,9 +16,9 @@
  * part of the product (explainability first), not decoration.
  *
  * Factor definitions (v1, kept deliberately simple & auditable):
- * - reliability: readyRate = ready seats / past seats in this
- *   guild's non-draft cars (ready_at is the attendance-confirm
- *   stamp). No history reads as NEUTRAL (50), never as bad.
+ * - history: past participations in this guild's non-draft cars
+ *   (a tie-break and an explanation, never a verdict). There is
+ *   no check-in state, so no reliability rate is computed.
  * - gear readiness: the member owns at least one gear-library
  *   item (the gear domain's existing readiness proxy; the P9
  *   dashboard owns finer thresholds when it lands).
@@ -47,25 +47,18 @@ export interface MemberFacts {
   weapon: string;
   gearItemCount: number;
   participations: number;
-  readyCount: number;
   lastParticipatedAt: number | null;
   availableAtEvent: boolean | null;
 }
 
-export const NEUTRAL_RELIABILITY = 50;
-
-export function reliabilityPct(f: MemberFacts): number {
-  if (f.participations <= 0) return NEUTRAL_RELIABILITY;
-  return Math.round((100 * f.readyCount) / f.participations);
-}
 
 function gearReasons(f: MemberFacts, out: AdviceReason[]) {
   if (f.gearItemCount > 0) out.push({ key: 'gearReady', params: { count: String(f.gearItemCount) } });
   else out.push({ key: 'gearUnknown', params: {} });
 }
-function reliabilityReasons(f: MemberFacts, out: AdviceReason[]) {
+function historyReasons(f: MemberFacts, out: AdviceReason[]) {
   if (f.participations <= 0) out.push({ key: 'noHistory', params: {} });
-  else out.push({ key: 'reliable', params: { rate: String(reliabilityPct(f)), count: String(f.participations) } });
+  else out.push({ key: 'history', params: { count: String(f.participations) } });
 }
 function availabilityReasons(f: MemberFacts, out: AdviceReason[]) {
   if (f.availableAtEvent === true) out.push({ key: 'available', params: {} });
@@ -99,11 +92,10 @@ export function scoreTeamCandidate(f: MemberFacts, uncovered: string[]): { score
   else reasons.push({ key: 'roleUnknown', params: {} });
   const gearScore = f.gearItemCount > 0 ? 20 : 5;
   gearReasons(f, reasons);
-  const relScore = Math.round(reliabilityPct(f) / 4); // 0..25
-  reliabilityReasons(f, reasons);
+  historyReasons(f, reasons);
   const availScore = f.availableAtEvent === true ? 15 : f.availableAtEvent === false ? 0 : 7;
   availabilityReasons(f, reasons);
-  return { score: roleScore + gearScore + relScore + availScore, reasons };
+  return { score: roleScore + gearScore + availScore, reasons };
 }
 
 export interface DraftSeat { seatIndex: number; role: string; facts: MemberFacts; score: number; reasons: AdviceReason[]; }
@@ -129,7 +121,7 @@ export function buildTeamDraft(pool: MemberFacts[], maxSlots: number): DraftSeat
 
 /* ---------------- P4: substitute ranking ----------------
  * For a vacated role: exact role match dominates, then event-time
- * availability, reliability, gear. Recommendation only — the
+ * availability and gear. Recommendation only — the
  * leader taps to invite through the existing seat actions. */
 export function rankSubstitutes(pool: MemberFacts[], vacatedRole: string): { facts: MemberFacts; score: number; reasons: AdviceReason[] }[] {
   return pool.map((f) => {
@@ -141,19 +133,17 @@ export function rankSubstitutes(pool: MemberFacts[], vacatedRole: string): { fac
     else reasons.push({ key: 'roleUnknown', params: {} });
     const availScore = f.availableAtEvent === true ? 20 : f.availableAtEvent === false ? 0 : 8;
     availabilityReasons(f, reasons);
-    const relScore = Math.round(reliabilityPct(f) / 4);
-    reliabilityReasons(f, reasons);
+    historyReasons(f, reasons);
     const gearScore = f.gearItemCount > 0 ? 15 : 4;
     gearReasons(f, reasons);
-    return { facts: f, score: roleScore + availScore + relScore + gearScore, reasons };
+    return { facts: f, score: roleScore + availScore + gearScore, reasons };
   }).sort(byRank);
 }
 
 /* ---------------- P5: rotation ranking ----------------
  * Fairness order for an over-subscribed car: longest wait since
- * last participation (0..40, capped at 30 days), fewest recent
- * (<=4 weeks) participations (0..20), reliability (0..25,
- * neutral 12 without history). Signup order is NOT a factor —
+ * last participation (0..40, capped at 30 days) and fewest recent
+ * (<=4 weeks) participations (0..20). Signup order is NOT a factor —
  * first-come is exactly the unfairness this advice replaces. */
 export function rankRotation(applicants: MemberFacts[], nowSec: number): { facts: MemberFacts; score: number; reasons: AdviceReason[] }[] {
   return applicants.map((f) => {
@@ -163,9 +153,8 @@ export function rankRotation(applicants: MemberFacts[], nowSec: number): { facts
     reasons.push({ key: 'longestWaiting', params: { days: String(days) } });
     const recentScore = Math.max(0, 20 - 5 * f.participations);
     reasons.push({ key: 'fewRecent', params: { count: String(f.participations) } });
-    const relScore = f.participations <= 0 ? 12 : Math.round(reliabilityPct(f) / 4);
-    reliabilityReasons(f, reasons);
-    return { facts: f, score: waitScore + recentScore + relScore, reasons };
+    historyReasons(f, reasons);
+    return { facts: f, score: waitScore + recentScore, reasons };
   }).sort((a, b) => b.score - a.score
     || (a.facts.lastParticipatedAt ?? 0) - (b.facts.lastParticipatedAt ?? 0)
     || (a.facts.discordId < b.facts.discordId ? -1 : 1));
@@ -199,7 +188,7 @@ export function rankBestSlots(rows: { displayName: string; slots: { weekday: num
  * Conflicts: one member seated in two cars whose [start, start+2h)
  * intervals overlap. Moves: for each under-filled car, members
  * seated in NO overlapping car (and not already in this one),
- * ranked by reliability then participation. Advice only. */
+ * ranked by participation history. Advice only. */
 export interface CarSnapshot { id: number; title: string; startsAtUtc: number | null; maxSlots: number; seats: { discordId: string; displayName: string }[]; }
 const CAR_DURATION_SEC = 2 * 3600;
 export function carsOverlap(a: CarSnapshot, b: CarSnapshot): boolean {
@@ -236,8 +225,8 @@ export function crossCarMoves(cars: CarSnapshot[], facts: Map<string, MemberFact
     const free = [...facts.values()].filter((f) => !busy.has(f.discordId));
     const ranked = free.map((f) => {
       const reasons: AdviceReason[] = [{ key: 'noConflict', params: {} }];
-      reliabilityReasons(f, reasons);
-      return { facts: f, score: reliabilityPct(f), reasons };
+      historyReasons(f, reasons);
+      return { facts: f, score: f.participations, reasons };
     }).sort(byRank).slice(0, 3);
     if (ranked.length) out.push({ carId: car.id, candidates: ranked });
   }
@@ -266,15 +255,14 @@ export async function buildMemberFacts(d1: D1Database, tenant: number, startsAtU
   // through the users rows — the only sanctioned conversion point.
   const availDiscordByUser = await listDiscordIdsByUserIds(d1, availRows.map((r) => Number(r.user_id))).catch(() => new Map<number, string>());
   const availById = new Map(availRows.map((r) => [availDiscordByUser.get(Number(r.user_id)) || '', parseAvailabilitySlots(r.slots_json)] as const));
-  const agg = new Map<string, { participations: number; readyCount: number; last: number | null; weapon: string; role: string }>();
+  const agg = new Map<string, { participations: number; last: number | null; weapon: string; role: string }>();
   for (const ev of events) {
     const seats = await listSignupsByEvent(d1, ev.id).catch(() => []);
     for (const seat of seats) {
       const did = seat.discord_id ? String(seat.discord_id) : '';
       if (!did) continue;
-      const a = agg.get(did) || { participations: 0, readyCount: 0, last: null, weapon: '', role: '' };
+      const a = agg.get(did) || { participations: 0, last: null, weapon: '', role: '' };
       a.participations += 1;
-      if (seat.ready_at) a.readyCount += 1;
       if (ev.starts_at_utc != null && (a.last == null || ev.starts_at_utc > a.last)) a.last = ev.starts_at_utc;
       if (seat.weapon) { a.weapon = seat.weapon; a.role = roleOf(seat.weapon); }
       agg.set(did, a);
@@ -292,7 +280,6 @@ export async function buildMemberFacts(d1: D1Database, tenant: number, startsAtU
       role: a?.role || '', weapon: a?.weapon || '',
       gearItemCount,
       participations: a?.participations || 0,
-      readyCount: a?.readyCount || 0,
       lastParticipatedAt: a?.last ?? null,
       availableAtEvent: availabilityCovers(availById.get(did) || [], startsAtUtc),
     });

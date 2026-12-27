@@ -852,10 +852,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "{occupied}/{max} membres",
       "zh-TW": "{occupied}/{max} 人"
     },
-    "readyProgress": {
-      "zh-CN": "已就位 {ready}/{occupied}",
-      "en": "Ready {ready}/{occupied}"
-    },
     "openHint": {
       "zh-CN": "人人可管 · 无需管理码 — 点空位即可落座",
       "en": "Anyone can manage · No code needed — tap an empty seat to join",
@@ -1571,34 +1567,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Líder",
       "fr": "Chef",
       "zh-TW": "車頭"
-    },
-    "notReadyMark": {
-      "zh-CN": "未就位",
-      "en": "Not ready"
-    },
-    "readyMark": {
-      "zh-CN": "已就位",
-      "en": "Ready"
-    },
-    "readyAction": {
-      "zh-CN": "我已就位",
-      "en": "I'm Ready"
-    },
-    "unreadyAction": {
-      "zh-CN": "取消就位",
-      "en": "Cancel Ready"
-    },
-    "toastReady": {
-      "zh-CN": "已标记就位",
-      "en": "Marked as ready"
-    },
-    "toastUnready": {
-      "zh-CN": "已取消就位",
-      "en": "Ready mark removed"
-    },
-    "toastReadyFailed": {
-      "zh-CN": "操作失败：{error}",
-      "en": "Action failed: {error}"
     }
   },
   "appBlocks": {
@@ -5635,8 +5603,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Custom Reminder Text"
     },
     "reminderCustomTextHint": {
-      "zh-CN": "一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。第一次提前提醒会通知所有人，之后的只催还没就位的人。",
-      "en": "One line of text shown on the reminder card; at most 100 characters, and left empty it is not shown. The first lead-time reminder notifies everyone; later ones only nudge members who are not ready yet."
+      "zh-CN": "一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。每次提前提醒都会通知所有落座的人。",
+      "en": "One line of text shown on the reminder card; at most 100 characters, and left empty it is not shown. Every advance reminder notifies everyone seated."
     },
     "visibilityTitle": {
       "zh-CN": "可见性",
@@ -6084,14 +6052,14 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "數據洞察"
     },
     "insightsReliabilityTitle": {
-      "zh-CN": "可靠性档案",
-      "en": "Reliability profiles",
-      "zh-TW": "可靠性檔案"
+      "zh-CN": "参与档案",
+      "en": "Participation profiles",
+      "zh-TW": "參與檔案"
     },
     "insightsReliabilityHint": {
-      "zh-CN": "出席 = 已完成车辆上落座且已就位；鸽 = 已完成车辆上落座但始终未就位。未完成的车辆不计入出席率。",
-      "en": "Attended = seated and checked in on a completed run; no-show = seated on a completed run but never checked in. Unfinished runs do not count toward the attendance rate.",
-      "zh-TW": "出席 = 已完成車輛上落座且已就位；鴿 = 已完成車輛上落座但始終未就位。未完成的車輛不計入出席率。"
+      "zh-CN": "出席 = 已完成车辆上落座。未完成的车辆只计报名。",
+      "en": "Attended = seated on a completed run. Unfinished runs count signups only.",
+      "zh-TW": "出席 = 已完成車輛上落座。未完成的車輛只計報名。"
     },
     "insightsSignupsLabel": {
       "zh-CN": "报名",
@@ -6102,16 +6070,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "出席",
       "en": "Attended",
       "zh-TW": "出席"
-    },
-    "insightsNoShowLabel": {
-      "zh-CN": "鸽",
-      "en": "No-shows",
-      "zh-TW": "鴿"
-    },
-    "insightsRateLabel": {
-      "zh-CN": "出席率",
-      "en": "Attendance",
-      "zh-TW": "出席率"
     },
     "insightsReliabilityEmpty": {
       "zh-CN": "暂无带身份戳的报名记录。",
@@ -7055,8 +7013,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Departure Reminders"
     },
     "reminderBody": {
-      "zh-CN": "发车前自动提醒到 Discord 频道与手机 App，就位确认先行，只催还没到场的人。",
-      "en": "Automatic reminders land in your Discord channel and the mobile app before departure; ready checks come first, and only members who have not arrived yet get nudged."
+      "zh-CN": "发车前自动提醒到 Discord 频道与手机 App，全车人一个不落。",
+      "en": "Automatic reminders land in your Discord channel and the mobile app before departure, reaching everyone seated."
     },
     "dexTitle": {
       "zh-CN": "图鉴与攻略",
@@ -9322,9 +9280,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "装备库暂无记录",
       "en": "No gear records in their library"
     },
-    "reasonReliable": {
-      "zh-CN": "历史就位率 {rate}%（参加 {count} 次）",
-      "en": "Historical ready rate {rate}% ({count} participations)"
+    "reasonHistory": {
+      "zh-CN": "历史参加 {count} 次",
+      "en": "Participated {count} times before"
     },
     "reasonNoHistory": {
       "zh-CN": "暂无历史参与记录，按中性评估",
@@ -9365,8 +9323,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "AI Recaps · Top Tier Only"
     },
     "lockedBody": {
-      "zh-CN": "AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席、就位与成绩小结，帮车头与军官快速回顾这一场。",
-      "en": "AI squad recaps are a top subscription tier feature: for every completed squad it generates an attendance, readiness and results summary so leaders and officers can review the run quickly."
+      "zh-CN": "AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席与成绩小结，帮车头与军官快速回顾这一场。",
+      "en": "AI squad recaps are a top subscription tier feature: for every completed squad it generates an attendance and results summary so leaders and officers can review the run quickly."
     },
     "notEnabledTitle": {
       "zh-CN": "AI 复盘尚未开启",
@@ -9401,8 +9359,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Generate AI Recap?"
     },
     "generateConfirmMessage": {
-      "zh-CN": "将为「{title}」生成 AI 复盘，内容基于本场车的报名、就位与成绩数据。",
-      "en": "An AI recap will be generated for “{title}” from this squad's signup, readiness and results data."
+      "zh-CN": "将为「{title}」生成 AI 复盘，内容基于本场车的报名与成绩数据。",
+      "en": "An AI recap will be generated for “{title}” from this squad's signup and result data."
     },
     "toastGenerated": {
       "zh-CN": "复盘已生成",
@@ -9435,10 +9393,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "summaryAttendance": {
       "zh-CN": "出席 {seated}/{capacity} 人",
       "en": "Attended {seated}/{capacity}"
-    },
-    "summaryReady": {
-      "zh-CN": "就位 {ready}/{seated} 人",
-      "en": "Ready {ready}/{seated}"
     },
     "summaryResults": {
       "zh-CN": "竞速成绩 {count} 条 · 最佳 {best}",
@@ -9797,8 +9751,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "View the guild groupings, rosters and compendium you can see, and use the tuning and graduation calculators"
     },
     "consentScopeSignup": {
-      "zh-CN": "以你的身份报名、退报、调整就位状态——只能操作你自己的座位，不能代他人报名，也不能管理车队",
-      "en": "Sign you up, withdraw you, and toggle your ready state — it can only touch your own seats, cannot sign up other members, and cannot manage groupings"
+      "zh-CN": "以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队",
+      "en": "Sign you up and withdraw you — it can only touch your own seats, cannot sign up other members, and cannot manage groupings"
     },
     "consentScopeCreate": {
       "zh-CN": "以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队",
