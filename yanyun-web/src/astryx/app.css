@@ -350,8 +350,20 @@ a { color: inherit; }
 .car-bar-fill.car-bar-closed {
   background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
 }
-.car-card-action { flex: none; display: flex; align-items: center; }
+/* One fixed action column for every card state (join primary,
+   cancel secondary, full/closed muted label): same width and
+   height so buttons never change size between cards. */
+.car-card-action { flex: none; display: flex; align-items: center; width: 108px; }
+.car-card-action > * {
+  width: 100%;
+  min-height: 36px;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
 .car-full-label {
+  display: flex;
+  align-items: center;
   font-size: 13px;
   font-weight: 500;
   padding: 8px 16px;
