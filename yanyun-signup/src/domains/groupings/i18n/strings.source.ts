@@ -196,6 +196,7 @@ export abstract class GroupingFormFbtUtils {
 
 export abstract class SeatFbtUtils {
   static emptyJoin(fbs: FbsAPI) { return fbs("空位 · 点击落座", "Seat cell text for empty seats, used on writable squad pages to invite clicking the seat to sign up."); }
+  static emptyInvite(fbs: FbsAPI, p?: StringParams) { return fbs(["还差 ", fbs.param("n", pv(p, "n")), " 人 · 点击落座"], "Collapsed empty-seat invite row on the squad detail page, used as the single clickable row standing in for all empty seats, where {n} is the remaining seat count."); }
   static empty(fbs: FbsAPI) { return fbs("空位", "Seat cell text for empty seats, used on read-only squad pages."); }
   static modalTitle(fbs: FbsAPI, p?: StringParams) { return fbs(["落座 · ", fbs.param("n", pv(p, "n")), " 号位"], "Title text for the seat signup dialog, used as the dialog heading, where {n} is the seat number."); }
   static modalSubtitle(fbs: FbsAPI) { return fbs("确认名字与流派后落座", "Subtitle for the seat signup dialog, used under the title to explain that confirming the name and sect takes the seat."); }

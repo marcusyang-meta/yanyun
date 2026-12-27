@@ -234,6 +234,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         slug={slug}
         groupingId={g.id}
         seats={seats}
+        status={g.status}
         maxSlots={g.maxSlots}
         customFields={g.customFields ?? []}
         defaultNickname={defaultNickname}
@@ -842,10 +843,11 @@ function AutoSignupControl({ page, g, unknown, show, refetch }: {
 
 /* ---------- Seat grid + join ---------- */
 
-function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNickname, page, unknown, show, refetch }: {
+function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch }: {
   slug: string;
   groupingId: string;
   seats: Rec[];
+  status: string;
   maxSlots: number;
   customFields: Rec[];
   defaultNickname: string;
@@ -884,6 +886,12 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
 
   const isCompact = useCompact();
   const occupiedCount = cells.filter((c) => c.occupied).length;
+  // Empty seats collapse into one invite row: eight identical
+  // "empty seat" rows read as noise, and the seat index carries
+  // no meaning until someone sits, so joining takes the first
+  // empty index and the dialog keeps self/proxy modes.
+  const firstEmpty = cells.find((c) => !c.occupied);
+  const emptyCount = maxSlots - occupiedCount;
   const peopleText = fill(page.detailPeopleTemplate ?? '', {
     occupied: occupiedCount, max: maxSlots,
   });
@@ -908,7 +916,7 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
             </div>
           </HStack>
           <List density="compact" hasDividers edge="flush">
-            {cells.map((seat) => (seat.occupied ? (
+            {cells.filter((seat) => seat.occupied).map((seat) => (
               <ListItem
                 key={seat.index}
                 align="center"
@@ -952,19 +960,25 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                   </span>
                 ) : undefined}
               />
-            ) : (
+            ))}
+            {firstEmpty && status === 'open' ? (
               <ListItem
-                key={seat.index}
+                key="empty-invite"
                 align="center"
-                className="seat-row"
-                onClick={() => setJoinIdx(seat.index)}
-                startContent={<div style={{ width: 24, flexShrink: 0 }} />}
-                label={(
-                  <Text color="secondary" maxLines={1}>{page.seatEmptyJoinLabel}</Text>
+                className="seat-row seat-invite"
+                onClick={() => setJoinIdx(firstEmpty.index)}
+                startContent={(
+                  <span className="seat-invite-plus">
+                    <Icon icon={PlusIcon} size="sm" color="secondary" />
+                  </span>
                 )}
-                endContent={<Icon icon={PlusIcon} size="sm" color="secondary" />}
+                label={(
+                  <Text weight="semibold" color="accent" maxLines={1}>
+                    {fill(page.seatEmptyInviteTemplate ?? page.seatEmptyJoinLabel ?? '', { n: emptyCount })}
+                  </Text>
+                )}
               />
-            )))}
+            ) : null}
           </List>
         </VStack>
       </Card>

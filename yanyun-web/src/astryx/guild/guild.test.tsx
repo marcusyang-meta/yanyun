@@ -135,6 +135,7 @@ function detailPayload() {
       confirmCancelLabel: 'CancelLabel',
       typeShortActivity: 'ActShort',
       seatEmptyJoinLabel: 'JoinSeatLabel',
+      seatEmptyInviteTemplate: 'InviteLeft{n}',
       seatEmptyLabel: 'EmptySeatLabel',
       seatModalTitleTemplate: 'Seat {n}',
       seatModalSubtitle: 'JoinSubtitle',
@@ -300,7 +301,7 @@ async function click(el: HTMLElement) {
 
 async function joinSeatOne() {
   const row = [...container.querySelectorAll('li')]
-    .find((el) => (el.textContent ?? '').includes('JoinSeatLabel'));
+    .find((el) => (el.textContent ?? '').includes('InviteLeft1'));
   expect(row).toBeDefined();
   await click(row as HTMLElement);
   expect(container.textContent).toContain('Seat 2');
@@ -509,8 +510,9 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('Leader');
     // Weekly-series car: the auto-signup toggle renders on detail.
     expect(container.textContent).toContain('AutoSignupLabel');
-    // Exactly one empty seat in the fixture, so exactly one join row.
-    expect((container.textContent ?? '').split('JoinSeatLabel')).toHaveLength(2);
+    // Empty seats collapse into one invite row with the count.
+    expect((container.textContent ?? '').split('InviteLeft1')).toHaveLength(2);
+    expect(container.textContent).not.toContain('JoinSeatLabel');
     // People count renders once visibly (roster section), not in
     // the header too; the second DOM copy is the progress bar's
     // visually-hidden accessible label.
@@ -533,6 +535,20 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('JoinedToast');
     const detailCallsAfter = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
     expect(detailCallsAfter).toBeGreaterThan(detailCallsBefore);
+  });
+
+  it('many empty seats collapse into a single invite row', async () => {
+    const detail = detailPayload();
+    detail.groupingDetailPage.grouping.maxSlots = 10;
+    detail.groupingDetailPage.grouping.seats = [
+      { index: 0, nickname: 'Leader', weapon: 'SectAlpha', role: null, uid: 'u1', occupied: true, mine: false },
+      { index: 1, nickname: 'Second', weapon: 'SectAlpha', role: null, uid: 'u2', occupied: true, mine: false },
+    ] as never;
+    installFetch({ guild: guildPayload(), joinResults: [], detail });
+    await renderGuild('/alpha/car/9', '9');
+    expect((container.textContent ?? '').split('InviteLeft8')).toHaveLength(2);
+    expect(container.querySelectorAll('.seat-invite')).toHaveLength(1);
+    expect(container.querySelectorAll('.seat-row')).toHaveLength(3);
   });
 
   it('seat roster and day groups are Cards, never bleed-margin Sections', async () => {

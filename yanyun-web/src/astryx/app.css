@@ -171,6 +171,18 @@ a { color: inherit; }
   .seat-row-mine .seat-menu { opacity: 1; }
 }
 
+/* Collapsed empty-seat invite row: one dashed-plus affordance in
+   the avatar slot instead of a repeated row per empty seat. */
+.seat-invite-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed var(--color-border, rgba(128, 128, 128, .45));
+}
+
 /* Guild identity monogram (GuildMark fallback when the backend
    resolves no avatarUrl): one designed mark for every guild —
    deep ink ground, gold serif glyph, hairline gold inset ring,

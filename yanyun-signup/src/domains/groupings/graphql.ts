@@ -1321,6 +1321,7 @@ export const DETAIL_TEXT_RESOLVERS = {
     ['confirmCancelLabel', 'common_cancel'],
     ...TYPE_SHORT_SPEC,
     ['seatEmptyJoinLabel', 'seat_emptyJoin'],
+    ['seatEmptyInviteTemplate', 'seat_emptyInvite'],
     ['seatEmptyLabel', 'seat_empty'],
     ['seatModalTitleTemplate', 'seat_modalTitle'],
     ['seatModalSubtitle', 'seat_modalSubtitle'],
