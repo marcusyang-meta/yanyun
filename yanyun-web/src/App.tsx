@@ -8,6 +8,7 @@ import {
   BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
 } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -19,7 +20,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  ArrowRightOnRectangleIcon, BookOpenIcon, Cog6ToothIcon, ComputerDesktopIcon,
+  ArrowRightOnRectangleIcon, BookOpenIcon, ChevronRightIcon, ComputerDesktopIcon,
   HomeIcon, MoonIcon, PlusIcon, ShieldCheckIcon, SunIcon, UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import {
@@ -44,6 +45,8 @@ import type { Viewer } from './lib/viewer';
 import { appTheme } from './astryx/theme';
 import { GuildMark } from './astryx/GuildMark';
 import { GuildSwitcher } from './astryx/GuildSwitcher';
+import { avatarToneClass } from './astryx/avatarTone';
+import type { ViewerUser } from './lib/user';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
@@ -317,13 +320,12 @@ function Shell() {
             resizable={{ defaultWidth: 248, minWidth: 232, maxWidth: 280 }}
             header={user ? (
               /* Signed in, the corner is the guild switcher: it
-                 names the selected guild (with the viewer's
-                 Discord name under it) and drops down to every
-                 guild they belong to. Add/create leaves for the
-                 separate /create page from inside the dropdown. */
+                 names the selected guild and drops down to every
+                 guild they belong to (plus create, which leaves
+                 for the separate /create page). Personal info is
+                 the footer row below, not part of this corner. */
               <GuildSwitcher
                 viewer={viewer}
-                user={user}
                 path={path}
                 hostSlug={hostSlug}
                 navigate={navigate}
@@ -341,7 +343,7 @@ function Shell() {
             )}
             footer={user ? (
               <VStack gap={1} className="sidebar-footer">
-                <SettingsButton label={viewer.userBarSettingsLabel} />
+                <ProfileButton user={user} label={viewer.userBarSettingsLabel} />
                 <Button
                   label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
                   variant="ghost"
@@ -455,7 +457,6 @@ function Shell() {
               <div className="mobile-switcher-bar">
                 <GuildSwitcher
                   viewer={viewer}
-                  user={user}
                   path={path}
                   hostSlug={hostSlug}
                   navigate={navigate}
@@ -471,7 +472,7 @@ function Shell() {
               <TabList
                 value={primaryTab}
                 onChange={(value) => {
-                  // 'settings' never reaches here: SettingsTab opens
+                  // 'profile' never reaches here: ProfileTab opens
                   // the dialog from its own onClick and stops the
                   // selection — settings is a dialog, not a route,
                   // so the tab is never the selected one.
@@ -506,11 +507,12 @@ function Shell() {
                   label={viewer.footerPrivacyLabel}
                   icon={<Icon icon={primaryTab === 'privacy' ? ShieldCheckSolidIcon : ShieldCheckIcon} size="sm" />}
                 />
-                {/* Mobile settings entry: the sidebar footer button
-                    is unreachable on mobile, so signed-in members get
-                    the same dialog from the tab bar. Anonymous
-                    viewers keep the login tab above instead. */}
-                {user ? <SettingsTab label={viewer.userBarSettingsLabel} /> : null}
+                {/* Mobile personal entry: the sidebar footer row is
+                    unreachable on mobile, so signed-in members get
+                    themselves (avatar + Discord name) in the tab
+                    bar; tapping opens the settings dialog.
+                    Anonymous viewers keep the login tab instead. */}
+                {user ? <ProfileTab user={user} label={viewer.userBarSettingsLabel} /> : null}
               </TabList>
             </VStack>
           </VStack>
@@ -550,31 +552,53 @@ function Shell() {
   );
 }
 
-function SettingsButton({ label }: { label: string }) {
+// Bottom-left personal row (marcus ruling 2026-12-27): avatar +
+// Discord name replaces the settings gear; clicking yourself
+// opens the settings dialog. The backend settings label stays as
+// the accessible name so the destination is still announced.
+function ProfileButton({ user, label }: { user: ViewerUser; label: string }) {
   const { openSettings } = useSettingsHost();
   return (
-    <Button
-      label={label}
-      variant="ghost"
-      size="md"
-      width="100%"
-      className="sidebar-footer-btn"
-      icon={<Icon icon={Cog6ToothIcon} size="md" />}
+    <button
+      type="button"
+      className="sidebar-profile"
+      aria-label={label}
       onClick={() => openSettings()}
-    />
+    >
+      <Avatar
+        name={user.name}
+        src={user.avatar ?? undefined}
+        shape="circle"
+        size="md"
+        tooltip={false}
+        className={avatarToneClass(user.discordId)}
+      />
+      <span className="sidebar-profile-name">{user.name}</span>
+      <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
+    </button>
   );
 }
 
-// Mobile tab-bar twin of SettingsButton: same host, same backend
-// label. preventDefault keeps TabList from treating the tap as a
-// tab selection (see the onChange note in Shell).
-function SettingsTab({ label }: { label: string }) {
+// Mobile tab-bar twin of ProfileButton: yourself, not a gear.
+// preventDefault keeps TabList from treating the tap as a tab
+// selection (see the onChange note in Shell).
+function ProfileTab({ user, label }: { user: ViewerUser; label: string }) {
   const { openSettings } = useSettingsHost();
   return (
     <Tab
-      value="settings"
-      label={label}
-      icon={<Icon icon={Cog6ToothIcon} size="sm" />}
+      value="profile"
+      label={user.name}
+      aria-label={label}
+      icon={(
+        <Avatar
+          name={user.name}
+          src={user.avatar ?? undefined}
+          shape="circle"
+          size="sm"
+          tooltip={false}
+          className={avatarToneClass(user.discordId)}
+        />
+      )}
       onClick={(event) => {
         event.preventDefault();
         openSettings();
