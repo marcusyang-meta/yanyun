@@ -9,6 +9,7 @@ import { SessionProvider } from '../session';
 import { relayEnvironment } from '../relay';
 import { theme } from '../theme';
 import { useNotificationObserver } from '../push';
+import DialogHost from '../infra/DialogHost';
 
 export default function RootLayout() {
   // Push notification taps (incl. cold-start opens) deep-link to the grouping detail page
@@ -50,6 +51,9 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: theme.bg },
             }}
           />
+          {/* Single dialog host (app-infra): renders nothing until a
+              dialogPage is pushed; existing surfaces are untouched. */}
+          <DialogHost />
         </SessionProvider>
       </RelayEnvironmentProvider>
     </SafeAreaProvider>
