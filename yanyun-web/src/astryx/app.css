@@ -64,12 +64,12 @@ a { color: inherit; }
 
 /* Per-guild/member avatar identity: tinted fill + saturated initial.
    Tone picked deterministically in avatarTone.ts. */
-.avatar-tone-0 .astryx-avatar-fallback { background: light-dark(#e0e7ff, rgba(99,102,241,.50)); color: light-dark(#4338ca, #c7d2fe); }
-.avatar-tone-1 .astryx-avatar-fallback { background: light-dark(#ccfbf1, rgba(20,184,166,.48)); color: light-dark(#0f766e, #99f6e4); }
-.avatar-tone-2 .astryx-avatar-fallback { background: light-dark(#ffe4e6, rgba(244,63,94,.48)); color: light-dark(#be123c, #fecdd3); }
-.avatar-tone-3 .astryx-avatar-fallback { background: light-dark(#fef3c7, rgba(245,158,11,.48)); color: light-dark(#b45309, #fde68a); }
-.avatar-tone-4 .astryx-avatar-fallback { background: light-dark(#ede9fe, rgba(139,92,246,.50)); color: light-dark(#6d28d9, #ddd6fe); }
-.avatar-tone-5 .astryx-avatar-fallback { background: light-dark(#cffafe, rgba(6,182,212,.48)); color: light-dark(#0e7490, #a5f3fc); }
+.avatar-tone-0 .astryx-avatar-fallback { background: light-dark(#d3d8ee, rgba(99,102,241,.50)); color: light-dark(#4338ca, #c7d2fe); }
+.avatar-tone-1 .astryx-avatar-fallback { background: light-dark(#c2e2d8, rgba(20,184,166,.48)); color: light-dark(#0f766e, #99f6e4); }
+.avatar-tone-2 .astryx-avatar-fallback { background: light-dark(#eccfd2, rgba(244,63,94,.48)); color: light-dark(#be123c, #fecdd3); }
+.avatar-tone-3 .astryx-avatar-fallback { background: light-dark(#eee0b8, rgba(245,158,11,.48)); color: light-dark(#b45309, #fde68a); }
+.avatar-tone-4 .astryx-avatar-fallback { background: light-dark(#ddd3ee, rgba(139,92,246,.50)); color: light-dark(#6d28d9, #ddd6fe); }
+.avatar-tone-5 .astryx-avatar-fallback { background: light-dark(#c0dde2, rgba(6,182,212,.48)); color: light-dark(#0e7490, #a5f3fc); }
 
 /* Availability heatmap cells (data viz, no Astryx component). */
 .heat-cell {
@@ -343,7 +343,7 @@ a { color: inherit; }
 }
 .car-cards { display: flex; flex-direction: column; gap: 12px; }
 /* Card layer (design draft 2.1): separated from the surface by
-   lightness/shadow, not a drawn box — light: white + shadow-sm +
+   lightness/shadow, not a drawn box — light: warm off-white + shadow-sm +
    hairline; dark: one lightness step up, no border. */
 .car-cards .car-card {
   background: var(--color-background-card);
