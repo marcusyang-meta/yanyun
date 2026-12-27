@@ -1,11 +1,13 @@
-import { effectiveLocaleTag, onLocaleChanged } from './locale';
+import { onLocaleChanged } from './locale';
+import { executeRawQuery } from './graphql';
 
-// Copy for the error boundary only: ErrBound sits outside the Relay provider
-// and cannot run Relay queries, so it makes one raw GraphQL fetch for the
-// viewer's generic text fields (backend-generated in the locale negotiated
-// via x-locale). Module-level cache: fetched once per session; until it lands
-// the boundary renders a text-free placeholder (no hardcoded fallback copy in
-// any language).
+// Copy for the error boundary only: it sits outside the viewer shell,
+// so it makes one raw GraphQL fetch for the viewer's generic text
+// fields (backend-generated in the locale negotiated via x-locale),
+// through the shared transport (credentials, x-tz, D1 bookmark).
+// Module-level cache: fetched once per session; until it lands the
+// boundary renders a text-free placeholder (no hardcoded fallback
+// copy in any language).
 export interface ChromeText {
   renderErrorTemplate: string;
   renderErrorHint: string;
@@ -21,21 +23,16 @@ export function loadChromeText(): Promise<ChromeText | null> {
   if (!cached) {
     cached = (async () => {
       try {
-        // Same-origin, like relay.ts (see its comment): every host that
-        // serves this app also serves its own /graphql.
-        const graphqlUrl = '/graphql';
-        const res = await fetch(graphqlUrl, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-locale': effectiveLocaleTag(),
-          },
-          body: JSON.stringify({
-            query: 'query ChromeTextQuery { viewer { commonRenderErrorTemplate commonRenderErrorHint commonBackToHubLabel } }',
-          }),
-        });
-        const json = await res.json();
-        const v = json?.data?.viewer;
+        const data = await executeRawQuery<{
+          viewer?: {
+            commonRenderErrorTemplate: string;
+            commonRenderErrorHint: string;
+            commonBackToHubLabel: string;
+          };
+        }>(
+          'query ChromeTextQuery { viewer { commonRenderErrorTemplate commonRenderErrorHint commonBackToHubLabel } }',
+        );
+        const v = data.viewer;
         if (!v) return null;
         return {
           renderErrorTemplate: v.commonRenderErrorTemplate,

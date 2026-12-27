@@ -1,0 +1,491 @@
+// Astryx app shell + routing. AppViewerQuery is the shell fetch:
+// viewer.user null means the login gate (landing at /, login card on
+// member routes), exactly the disposition of the Relay AppRoot this
+// replaces. Route shapes keep parity with production, including the
+// guild-host (subdomain) variants and the legacy redirects.
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
+} from 'react-router-dom';
+import { AppShell } from '@astryxdesign/core/AppShell';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Button } from '@astryxdesign/core/Button';
+import { Icon } from '@astryxdesign/core/Icon';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
+import { Text } from '@astryxdesign/core/Text';
+import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { Theme } from '@astryxdesign/core/theme';
+import {
+  BookOpenIcon, HomeIcon, PlusIcon, ShieldCheckIcon, TruckIcon, UserGroupIcon,
+} from '@heroicons/react/24/outline';
+import {
+  BookOpenIcon as BookOpenSolidIcon, HomeIcon as HomeSolidIcon,
+  ShieldCheckIcon as ShieldCheckSolidIcon,
+} from '@heroicons/react/24/solid';
+import { useOperationQuery } from './lib/graphql';
+import { hostGuildSlug } from './lib/hostGuild';
+import {
+  emitLocaleChanged, lastSentLocaleTag, readPrefMirror, writePrefMirror,
+} from './lib/locale';
+import { canonicalLocaleOf, fill } from './lib/format';
+import { loadChromeText, type ChromeText } from './lib/chromeText';
+import { readThemeMirror, resolveThemePref, writeThemeMirror } from './lib/theme';
+import {
+  appearanceForThemePref, isAppearance, readStoredAppearance, writeStoredAppearance,
+  type Appearance,
+} from './lib/appearance';
+import type { Viewer } from './lib/viewer';
+import { appTheme } from './astryx/theme';
+import { avatarToneClass } from './astryx/avatarTone';
+import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
+import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
+import { CreateGuildPage } from './astryx/CreateGuildPage';
+import {
+  CombatReportPlaceholder, GuildAdminPlaceholder, GuildPlaceholder,
+} from './astryx/PlaceholderPages';
+import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
+
+// Error boundary: resets per pathname so navigating away self-heals.
+// Copy comes from chromeText's raw fetch of the viewer's generic text
+// fields; until that lands it renders a text-free placeholder rather
+// than hardcoding a language.
+class ErrBound extends Component<
+  { resetKey?: string; children: ReactNode },
+  { err: Error | null; text: ChromeText | null }
+> {
+  state = { err: null as Error | null, text: null as ChromeText | null };
+
+  static getDerivedStateFromError(err: Error) {
+    return { err };
+  }
+
+  componentDidMount() {
+    loadChromeText()
+      .then((text) => { if (text) this.setState({ text }); })
+      .catch(() => {});
+  }
+
+  componentDidUpdate(prev: { resetKey?: string }) {
+    if (this.state.err && prev.resetKey !== this.props.resetKey) {
+      this.setState({ err: null });
+    }
+  }
+
+  render() {
+    if (this.state.err) {
+      const text = this.state.text;
+      if (!text) return <LoadingRows />;
+      return (
+        <Page title={text.backToHubLabel} contentWidth={640}>
+          <ErrorBanner
+            title={fill(text.renderErrorTemplate, {
+              message: String(this.state.err?.message || this.state.err),
+            })}
+          />
+          <Text color="secondary">{text.renderErrorHint}</Text>
+          <Button
+            label={text.backToHubLabel}
+            variant="primary"
+            size="md"
+            onClick={() => { window.location.href = '/'; }}
+          />
+        </Page>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RouteBoundary({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  return <ErrBound resetKey={location.pathname}>{children}</ErrBound>;
+}
+
+function initialAppearance(): Appearance {
+  return readStoredAppearance()
+    ?? appearanceForThemePref(readThemeMirror() ?? 'classic');
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <RouteBoundary>
+        <Shell />
+      </RouteBoundary>
+    </BrowserRouter>
+  );
+}
+
+function Shell() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const [appearance, setAppearance] = useState<Appearance>(() => initialAppearance());
+  const hasLocalAppearance = useRef(readStoredAppearance() !== null);
+  const changeAppearance = (next: Appearance) => {
+    hasLocalAppearance.current = true;
+    setAppearance(next);
+    writeStoredAppearance(next);
+  };
+
+  const { data, error, loading, refetch } = useOperationQuery<{ viewer: Viewer }>('AppViewerQuery');
+  const viewer = data?.viewer ?? null;
+  const hostSlug = hostGuildSlug();
+
+  // Guild subdomain: in-app links compose /{slug}/...; strip that
+  // prefix back off so the address bar keeps the clean shapes.
+  useEffect(() => {
+    if (!hostSlug) return;
+    const path = location.pathname;
+    if (path === `/${hostSlug}` || path.startsWith(`/${hostSlug}/`)) {
+      navigate((path.slice(hostSlug.length + 1) || '/') + location.search, { replace: true });
+    }
+  }, [hostSlug, location.pathname, location.search, navigate]);
+
+  // Locale reconciliation: the server-stored preference is the truth;
+  // align the mirror, and if this render's language differs from the
+  // server's effective locale, refetch everything in the new language.
+  const localeEmitGuard = useRef('');
+  useEffect(() => {
+    if (!viewer) return;
+    const serverPref = viewer.myLocalePref ?? null;
+    if (serverPref !== readPrefMirror()) writePrefMirror(serverPref);
+    const sentCanonical = canonicalLocaleOf(lastSentLocaleTag() || 'zh-CN');
+    if (viewer.myEffectiveLocale && viewer.myEffectiveLocale !== sentCanonical) {
+      const guardKey = `${viewer.myEffectiveLocale}|${sentCanonical}`;
+      if (localeEmitGuard.current !== guardKey) {
+        localeEmitGuard.current = guardKey;
+        emitLocaleChanged();
+      }
+    }
+  }, [viewer]);
+
+  // Theme reconciliation: keep the yy_theme_pref mirror aligned with
+  // the server value, and seed the local appearance from it (glass ->
+  // dark) until the member toggles appearance locally. The DOM
+  // attribute is Astryx's (light/dark), never the old glass marker.
+  useEffect(() => {
+    if (!viewer) return;
+    writeThemeMirror(resolveThemePref(viewer.myThemePref));
+    if (!hasLocalAppearance.current) {
+      setAppearance(appearanceForThemePref(viewer.myThemePref));
+    }
+  }, [viewer]);
+
+  const [leaving, setLeaving] = useState(false);
+  const logout = async () => {
+    setLeaving(true);
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch { /* return to the landing page either way */ }
+    setLeaving(false);
+    navigate('/');
+    refetch();
+  };
+
+  if (!viewer) {
+    return (
+      <Theme theme={appTheme} mode={appearance}>
+        <Page title="" contentWidth={760}>
+          {error && !loading ? <ShellError /> : <LoadingRows />}
+        </Page>
+      </Theme>
+    );
+  }
+
+  const user = viewer.user;
+  const loginGate = <LoginGate viewer={viewer} returnTo={location.pathname + location.search} />;
+  const guildRoute = (slug: string, carId?: string) => (
+    user ? <GuildPlaceholder viewer={viewer} slug={slug} carId={carId} /> : loginGate
+  );
+  const adminRoute = (slug: string) => (
+    user ? <GuildAdminPlaceholder viewer={viewer} slug={slug} /> : loginGate
+  );
+  const reportRoute = (slug: string, carId: string) => (
+    user ? <CombatReportPlaceholder viewer={viewer} slug={slug} carId={carId} /> : loginGate
+  );
+
+  const routes = (
+    <Routes>
+      <Route
+        path="/"
+        element={hostSlug
+          ? guildRoute(hostSlug)
+          : <HubPage viewer={viewer} onViewerChanged={refetch} />}
+      />
+      {hostSlug ? (
+        <>
+          <Route path="/car/:carId" element={<HostCarRoute render={(carId) => guildRoute(hostSlug, carId)} />} />
+          <Route path="/car/:carId/report" element={<HostCarRoute render={(carId) => reportRoute(hostSlug, carId)} />} />
+          <Route path="/admin" element={adminRoute(hostSlug)} />
+          <Route path="/recruit" element={<Navigate to="/" replace />} />
+        </>
+      ) : null}
+      <Route path="/settings" element={<Navigate to="/" replace />} />
+      <Route path="/terms" element={<LegalPage viewer={viewer} kind="TERMS" />} />
+      <Route path="/privacy" element={<LegalPage viewer={viewer} kind="PRIVACY" />} />
+      <Route path="/b/:code" element={<BuildSharePage viewer={viewer} />} />
+      <Route path="/s/:code" element={<CarSharePage viewer={viewer} />} />
+      <Route
+        path="/create"
+        element={user
+          ? <CreateGuildPage viewer={viewer} />
+          : <LoginGate viewer={viewer} returnTo="/create" />}
+      />
+      <Route path="/gear" element={<Navigate to="/" replace />} />
+      <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
+      <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
+      <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />
+      <Route path="/:slug/recruit" element={<Navigate to="/" replace />} />
+      <Route path="/:slug" element={<SlugRoute render={(slug) => guildRoute(slug)} />} />
+    </Routes>
+  );
+
+  const footer = viewer.footerDisclaimerText ? (
+    <VStack gap={2} hAlign="center" className="site-footer">
+      <Text type="supporting" color="secondary" justify="center">
+        {viewer.footerDisclaimerText}
+      </Text>
+      <HStack gap={2} hAlign="center">
+        <Button
+          label={viewer.footerTermsLabel}
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/terms')}
+        />
+        <Button
+          label={viewer.footerPrivacyLabel}
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/privacy')}
+        />
+      </HStack>
+    </VStack>
+  ) : null;
+
+  const path = location.pathname;
+  const primaryTab = path === '/'
+    ? 'hub'
+    : path === '/create'
+      ? 'create'
+      : path === '/terms'
+        ? 'terms'
+        : path === '/privacy'
+          ? 'privacy'
+          : '';
+
+  return (
+    <Theme theme={appTheme} mode={appearance}>
+      <AppShell
+        height={isMobile ? 'fill' : 'auto'}
+        contentPadding={0}
+        variant="elevated"
+        sideNav={(
+          <SideNav
+            resizable={{ defaultWidth: 248, minWidth: 232, maxWidth: 280 }}
+            header={(
+              <SideNavHeading
+                heading={viewer.siteTitle}
+                subheading={isMobile ? undefined : viewer.siteSubtitle}
+                headingHref="/"
+                icon={(
+                  <Avatar
+                    name={viewer.siteSealText}
+                    shape="rounded"
+                    size="sm"
+                    tooltip={false}
+                    className={avatarToneClass(viewer.siteTitle)}
+                  />
+                )}
+              />
+            )}
+            footer={(
+              <VStack gap={2}>
+                {user ? (
+                  <HStack gap={2} vAlign="center">
+                    <Avatar
+                      name={user.name}
+                      src={user.avatar ?? undefined}
+                      shape="circle"
+                      size="sm"
+                      tooltip={false}
+                      className={avatarToneClass(user.discordId)}
+                    />
+                    <StackItem size="fill">
+                      <Text weight="semibold" maxLines={1}>{user.name}</Text>
+                    </StackItem>
+                  </HStack>
+                ) : null}
+                {/* Glyph labels: no backend copy field names the three
+                    appearances yet; the group label reuses the nearest
+                    shell field until the settings chunk lands. */}
+                <SegmentedControl
+                  label={viewer.userBarSettingsLabel}
+                  value={appearance}
+                  onChange={(value) => {
+                    if (isAppearance(value)) changeAppearance(value);
+                  }}
+                  size="md"
+                  layout="fill"
+                >
+                  <SegmentedControlItem value="light" label="☀" />
+                  <SegmentedControlItem value="dark" label="☾" />
+                  <SegmentedControlItem value="system" label="◐" />
+                </SegmentedControl>
+                {user ? (
+                  <Button
+                    label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
+                    variant="secondary"
+                    size="md"
+                    width="100%"
+                    isDisabled={leaving}
+                    isLoading={leaving}
+                    onClick={() => { void logout(); }}
+                  />
+                ) : (
+                  <Button
+                    label={viewer.loginButtonLabel}
+                    variant="primary"
+                    size="md"
+                    width="100%"
+                    href={loginHref(path + location.search)}
+                  />
+                )}
+              </VStack>
+            )}
+          >
+            <SideNavSection title={viewer.pickerMyGuildsLabel}>
+              <SideNavItem
+                label={viewer.pickerMyGuildsLabel}
+                icon={<Icon icon={HomeIcon} size="sm" />}
+                isSelected={path === '/'}
+                onClick={() => navigate('/')}
+              />
+              {user && viewer.guilds.map((guild) => (
+                <SideNavItem
+                  key={guild.slug}
+                  label={guild.name ?? guild.slug}
+                  icon={<Icon icon={TruckIcon} size="sm" />}
+                  isSelected={path === `/${guild.slug}` || path.startsWith(`/${guild.slug}/`)}
+                  onClick={() => navigate(`/${guild.slug}`)}
+                />
+              ))}
+              {user ? (
+                <SideNavItem
+                  label={viewer.pickerCreateGuildLabel}
+                  icon={<Icon icon={PlusIcon} size="sm" />}
+                  isSelected={path === '/create'}
+                  onClick={() => navigate('/create')}
+                />
+              ) : null}
+            </SideNavSection>
+            <SideNavSection title={viewer.landingFeaturesTitle}>
+              <SideNavItem
+                label={viewer.footerTermsLabel}
+                icon={<Icon icon={BookOpenIcon} size="sm" />}
+                isSelected={path === '/terms'}
+                onClick={() => navigate('/terms')}
+              />
+              <SideNavItem
+                label={viewer.footerPrivacyLabel}
+                icon={<Icon icon={ShieldCheckIcon} size="sm" />}
+                isSelected={path === '/privacy'}
+                onClick={() => navigate('/privacy')}
+              />
+            </SideNavSection>
+          </SideNav>
+        )}
+      >
+        {isMobile ? (
+          <VStack gap={0} height="100%" className="mobile-scope">
+            <StackItem size="fill" isScrollable className="mobile-scroll">
+              {routes}
+              {footer}
+            </StackItem>
+            <span className="glass-edge glass-edge-bottom" aria-hidden="true" />
+            <VStack gap={0} className="glass-tabbar">
+              <TabList
+                value={primaryTab}
+                onChange={(value) => {
+                  if (value === 'hub') navigate('/');
+                  else if (value === 'create') {
+                    if (user) navigate('/create');
+                    else window.location.href = loginHref(path + location.search);
+                  } else if (value === 'terms') navigate('/terms');
+                  else if (value === 'privacy') navigate('/privacy');
+                }}
+                size="md"
+                layout="fill"
+                edge="bleed"
+              >
+                <Tab
+                  value="hub"
+                  label={viewer.pickerMyGuildsLabel}
+                  icon={<Icon icon={primaryTab === 'hub' ? HomeSolidIcon : HomeIcon} size="sm" />}
+                />
+                <Tab
+                  value="create"
+                  label={user ? viewer.pickerCreateGuildLabel : viewer.loginButtonLabel}
+                  icon={<Icon icon={user ? PlusIcon : UserGroupIcon} size="sm" />}
+                />
+                <Tab
+                  value="terms"
+                  label={viewer.footerTermsLabel}
+                  icon={<Icon icon={primaryTab === 'terms' ? BookOpenSolidIcon : BookOpenIcon} size="sm" />}
+                />
+                <Tab
+                  value="privacy"
+                  label={viewer.footerPrivacyLabel}
+                  icon={<Icon icon={primaryTab === 'privacy' ? ShieldCheckSolidIcon : ShieldCheckIcon} size="sm" />}
+                />
+              </TabList>
+            </VStack>
+          </VStack>
+        ) : (
+          <>
+            {routes}
+            {footer}
+          </>
+        )}
+      </AppShell>
+    </Theme>
+  );
+}
+
+function ShellError() {
+  const [text, setText] = useState<ChromeText | null>(null);
+  useEffect(() => {
+    loadChromeText().then(setText).catch(() => {});
+  }, []);
+  if (!text) return <LoadingRows />;
+  return (
+    <VStack gap={3}>
+      <ErrorBanner title={fill(text.renderErrorTemplate, { message: '' })} />
+      <Text color="secondary">{text.renderErrorHint}</Text>
+      <Button
+        label={text.backToHubLabel}
+        variant="primary"
+        size="md"
+        onClick={() => { window.location.href = '/'; }}
+      />
+    </VStack>
+  );
+}
+
+function SlugRoute({ render }: { render: (slug: string) => ReactNode }) {
+  const { slug = '' } = useParams();
+  return <>{render(slug)}</>;
+}
+
+function SlugCarRoute({ render }: { render: (slug: string, carId: string) => ReactNode }) {
+  const { slug = '', carId = '' } = useParams();
+  return <>{render(slug, carId)}</>;
+}
+
+function HostCarRoute({ render }: { render: (carId: string) => ReactNode }) {
+  const { carId = '' } = useParams();
+  return <>{render(carId)}</>;
+}
