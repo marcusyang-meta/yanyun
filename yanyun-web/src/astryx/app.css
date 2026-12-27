@@ -1,7 +1,8 @@
 /* Base only. All layout/spacing/color in components + theme tokens;
    the few classes below are things Astryx has no component for:
-   avatar identity tones, heatmap cells, the toast position, and
-   admin tab overflow. No page layout lives here anymore. */
+   avatar identity tones, heatmap cells, the toast position,
+   admin tab overflow, and the gear OCR drop zones / thumbnails /
+   frame adjuster. No page layout lives here anymore. */
 :root {
   color-scheme: light dark;
   font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -46,6 +47,108 @@ a { color: inherit; }
 
 /* Legal body copy keeps its backend line breaks. */
 .legal-body { white-space: pre-wrap; }
+
+/* Gear OCR image ingress + review (no Astryx component): click/drop
+   zones for single and batch recognition, the batch thumbnail with
+   its detected-frame overlay, and the drag-to-adjust frame box.
+   Overlay geometry itself is inline percentages from the engine. */
+.gear-ocr-drop {
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.gear-ocr-warn { color: var(--color-error); }
+.gear-ocr-thumb-col { flex: 0 0 92px; }
+.gear-ocr-thumb { position: relative; width: 92px; }
+.gear-ocr-thumb-img { display: block; width: 92px; border-radius: 5px; }
+.gear-ocr-thumb-empty {
+  width: 92px;
+  height: 64px;
+  background: var(--color-background-muted);
+  border-radius: 5px;
+}
+.gear-ocr-box {
+  position: absolute;
+  border: 1.5px solid var(--color-accent);
+  pointer-events: none;
+}
+.gear-ocr-adjuster {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.gear-ocr-adjuster-img { display: block; width: 100%; border-radius: 6px; }
+.gear-ocr-adjuster-empty {
+  height: 160px;
+  background: var(--color-background-muted);
+  border-radius: 6px;
+}
+.gear-ocr-adjuster-box {
+  position: absolute;
+  border: 2px solid var(--color-accent);
+  border-radius: 2px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+
+/* App sidebar chrome (Astryx SideNav zones in App.tsx). The component
+   owns geometry/density; these rules only set the hierarchy the theme
+   tokens cannot express: eyebrow section labels, an accent selected
+   state (spec default is a neutral fill that reads as hover), muted
+   unselected rows, legal links anchored above the footer, and footer
+   rows aligned to the nav item icon column. */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.app-sidenav .astryx-side-nav-section span[id$="-title"] {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.app-sidenav .astryx-side-nav-item {
+  color: var(--color-text-secondary);
+}
+.app-sidenav .astryx-side-nav-item:hover {
+  color: var(--color-text-primary);
+}
+.app-sidenav .astryx-side-nav-item[data-selected] {
+  background-color: var(--color-accent-muted);
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+.sidebar-legal {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.sidebar-footer {
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+.sidebar-user {
+  padding-inline: 8px;
+  padding-bottom: 4px;
+}
+.sidebar-footer-btn {
+  justify-content: flex-start;
+  padding-inline: 8px;
+  color: var(--color-text-secondary);
+}
+.sidebar-footer-btn:hover {
+  color: var(--color-text-primary);
+}
+.sidebar-appearance {
+  flex: 1;
+}
 
 /* Site footer below the routed content (disclaimer + legal links). */
 .site-footer {

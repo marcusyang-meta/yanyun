@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import App from './App.tsx';
+import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -190,9 +191,25 @@ function installFetch(user: unknown) {
 
 let container: HTMLDivElement;
 let root: Root;
+let lastFetch: ReturnType<typeof installFetch> | null = null;
+
+// Only the shell's mobile breakpoint matches; every other media
+// query (AppShell internals included) stays in its desktop state.
+function setMobileViewport(mobile: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: mobile && query === '(max-width: 767px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+    onchange: null,
+  })) as typeof window.matchMedia;
+}
 
 async function renderAt(path: string, user: unknown) {
-  installFetch(user);
+  lastFetch = installFetch(user);
   window.history.pushState({}, '', path);
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -223,6 +240,9 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   };
+  const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+  proto.showModal = function showModal(this: HTMLDialogElement) { this.open = true; };
+  proto.close = function close(this: HTMLDialogElement) { this.open = false; };
 });
 
 afterEach(async () => {
@@ -232,6 +252,8 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  setMobileViewport(false);
+  clearSessionConfirmedTheme();
 });
 
 describe('Astryx shell', () => {
@@ -282,5 +304,50 @@ describe('Astryx shell', () => {
     expect(text).toContain('TeamTab');
     expect(text).toContain('NoCarsText');
     expect(text).toContain('NewCarLabel');
+  });
+
+  it('mobile tab bar carries a settings entry that opens the settings dialog', async () => {
+    setMobileViewport(true);
+    await renderAt('/', USER);
+    const tab = container.querySelector('[data-tab-value="settings"]');
+    expect(tab).not.toBeNull();
+    // Backend copy, same label as the sidebar footer button.
+    expect(tab?.textContent).toContain('SettingsLabel');
+    const settingsQueries = () => (lastFetch?.mock.calls ?? [])
+      .filter(([, init]) => (init as { body: string }).body.includes('SettingsDialogQuery'));
+    expect(settingsQueries()).toHaveLength(0);
+    await act(async () => {
+      tab?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    // The dialog mounted and issued its query; the tab itself is a
+    // dialog entry, not a route, so it never becomes selected.
+    expect(settingsQueries().length).toBeGreaterThanOrEqual(1);
+    expect(tab?.getAttribute('aria-current')).toBeNull();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('mobile settings entry is signed-in only; desktop keeps the sidebar entry', async () => {
+    setMobileViewport(true);
+    await renderAt('/', null);
+    expect(container.querySelector('[data-tab-value="settings"]')).toBeNull();
+    await act(async () => { root.unmount(); });
+    container.remove();
+
+    setMobileViewport(false);
+    const text = await renderAt('/', USER);
+    expect(container.querySelector('[data-tab-value="settings"]')).toBeNull();
+    expect(text).toContain('SettingsLabel');
+  });
+
+  it('a stale viewer snapshot cannot regress the mirror past a confirmed save', async () => {
+    // Confirmed earlier this session; the stubbed AppViewerQuery
+    // still answers the pre-save myThemePref ('classic').
+    confirmThemePref('glass');
+    window.localStorage.setItem('yy_theme_pref', 'glass');
+    await renderAt('/', USER);
+    expect(window.localStorage.getItem('yy_theme_pref')).toBe('glass');
   });
 });

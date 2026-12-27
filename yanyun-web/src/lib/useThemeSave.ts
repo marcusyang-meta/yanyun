@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  confirmThemePref,
   resolveThemePref,
   writeThemeMirror,
   type ThemePref,
@@ -19,6 +20,10 @@ import { executeOperation } from './graphql';
 //     transport (lib/graphql.ts); callers refetch on confirmation so
 //     viewer.myThemePref / settingsPage.themePref republish the
 //     confirmed value;
+//   - on success the confirmed value is anchored for the session
+//     (confirmThemePref): a query response whose snapshot predates
+//     the save can land afterwards, and reconciliation holds the
+//     anchor over that stale snapshot (lib/theme.ts);
 //   - on failure the mirror rolls back to the caller's pre-save server
 //     truth (rollbackTo), and the caller rolls its appearance back.
 export interface ThemeSaveCallbacks {
@@ -44,6 +49,7 @@ export function useThemeSave() {
       setInFlight(false);
       if (payload?.ok) {
         const effective = resolveThemePref(payload.themePref);
+        confirmThemePref(effective);
         writeThemeMirror(effective);
         callbacks.onConfirmed?.(effective);
       } else {
