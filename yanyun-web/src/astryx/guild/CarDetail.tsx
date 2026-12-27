@@ -58,6 +58,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [overflowDialog, setOverflowDialog] = useState<string | null>(null);
 
   const page: Rec | null = data?.groupingDetailPage ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? unknownErrorText;
@@ -158,7 +159,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         </HStack>
       </VStack>
 
-      <HStack gap={2} wrap="wrap">
+      <HStack gap={2} wrap="wrap" vAlign="center">
         <Button
           label={page.detailShareLabel}
           variant="primary"
@@ -173,57 +174,39 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
             onClick={() => { void shareImage(); }}
           />
         ) : null}
-        {page.templateSave ? (
-          <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} />
-        ) : null}
-        {page.merge ? (
-          <MergeButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
-        ) : null}
-        {page.cloneAction ? (
-          <CloneButton page={page} g={g} unknown={unknown} show={show} onDone={onBack} />
-        ) : null}
-        {page.recurrence ? (
-          <RecurrenceButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
-        ) : null}
-        {page.nudgeCopy ? <NudgeButton page={page} show={show} /> : null}
         {ma && !completed ? (
           <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => setShowEdit(true)} />
         ) : null}
-        {ma && !completed ? (
-          <Button
-            label={busy ? ma.completingLabel : ma.completeLabel}
-            variant="secondary"
-            size="md"
-            isDisabled={busy}
-            onClick={() => setConfirmComplete(true)}
-          />
-        ) : null}
-        {ma && completed ? (
-          <Button
-            label={ma.restoreLabel}
-            variant="secondary"
-            size="md"
-            isDisabled={busy}
-            isLoading={busy}
-            onClick={() => {
-              void act(
-                runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'),
-                page.detailToastRestored,
-                page.detailToastRestoreFailedTemplate,
-              );
-            }}
-          />
-        ) : null}
-        {ma && !completed ? (
-          <Button
-            label={busy ? ma.disbandingLabel : ma.disbandLabel}
-            variant="ghost"
-            size="md"
-            isDisabled={busy}
-            onClick={() => setConfirmDelete(true)}
-          />
-        ) : null}
+        <MoreMenu
+          label={page.detailMoreActionsLabel}
+          size="md"
+          items={[
+            ...(page.templateSave ? [{ id: 'template', label: page.templateSave.buttonLabel, onClick: () => setOverflowDialog('template') }] : []),
+            ...(page.merge ? [{ id: 'merge', label: page.merge.buttonLabel, onClick: () => setOverflowDialog('merge') }] : []),
+            ...(page.cloneAction ? [{ id: 'clone', label: page.cloneAction.buttonLabel, onClick: () => setOverflowDialog('clone') }] : []),
+            ...(page.recurrence ? [{ id: 'recurrence', label: page.recurrence.buttonLabel, onClick: () => setOverflowDialog('recurrence') }] : []),
+            ...(page.nudgeCopy ? [{ id: 'nudge', label: page.nudgeCopy.buttonLabel, onClick: () => setOverflowDialog('nudge') }] : []),
+            ...(ma && !completed ? [{ id: 'complete', label: busy ? ma.completingLabel : ma.completeLabel, isDisabled: busy, onClick: () => setConfirmComplete(true) }] : []),
+            ...(ma && completed ? [{ id: 'restore', label: ma.restoreLabel, isDisabled: busy, onClick: () => { void act(runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'), page.detailToastRestored, page.detailToastRestoreFailedTemplate); } }] : []),
+            ...(ma && !completed ? [{ id: 'disband', label: busy ? ma.disbandingLabel : ma.disbandLabel, variant: 'destructive' as const, isDisabled: busy, onClick: () => setConfirmDelete(true) }] : []),
+          ]}
+        />
       </HStack>
+      {overflowDialog === 'template' && page.templateSave ? (
+        <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} startOpen onClosed={() => setOverflowDialog(null)} />
+      ) : null}
+      {overflowDialog === 'merge' && page.merge ? (
+        <MergeButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={() => setOverflowDialog(null)} />
+      ) : null}
+      {overflowDialog === 'clone' && page.cloneAction ? (
+        <CloneButton page={page} g={g} unknown={unknown} show={show} onDone={onBack} startOpen onClosed={() => setOverflowDialog(null)} />
+      ) : null}
+      {overflowDialog === 'recurrence' && page.recurrence ? (
+        <RecurrenceButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={() => setOverflowDialog(null)} />
+      ) : null}
+      {overflowDialog === 'nudge' && page.nudgeCopy ? (
+        <NudgeButton page={page} show={show} startOpen onClosed={() => setOverflowDialog(null)} />
+      ) : null}
 
       {page.allySharing && !completed ? (
         <AllySharingControl
@@ -366,21 +349,25 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
 
 /* ---------- Manage-action dialogs ---------- */
 
-function TemplateSaveButton({ page, g, unknown, show }: {
-  page: Rec; g: Rec; unknown: string; show: Show;
+function TemplateSaveButton({ page, g, unknown, show, startOpen, onClosed }: {
+  page: Rec; g: Rec; unknown: string; show: Show; startOpen?: boolean; onClosed?: () => void;
 }) {
   const ts = page.templateSave;
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
+  const [openState, setOpenState] = useState(!!startOpen);
+  const open = openState;
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
+  const [name, setName] = useState(startOpen ? g.title : '');
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <Button
+      {startOpen ? null : (
+        <Button
         label={ts.buttonLabel}
         variant="secondary"
         size="md"
         onClick={() => { setName(g.title); setOpen(true); }}
       />
+      )}
       {open ? (
         <FormDialog
           isOpen
@@ -418,11 +405,13 @@ function TemplateSaveButton({ page, g, unknown, show }: {
   );
 }
 
-function CloneButton({ page, g, unknown, show, onDone }: {
-  page: Rec; g: Rec; unknown: string; show: Show; onDone: () => void;
+function CloneButton({ page, g, unknown, show, onDone, startOpen, onClosed }: {
+  page: Rec; g: Rec; unknown: string; show: Show; onDone: () => void; startOpen?: boolean; onClosed?: () => void;
 }) {
   const ca = page.cloneAction;
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(!!startOpen);
+  const open = openState;
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
   const [title, setTitle] = useState('');
   const [month, setMonth] = useState(1);
   const [day, setDay] = useState(1);
@@ -430,6 +419,12 @@ function CloneButton({ page, g, unknown, show, onDone }: {
   const [minute, setMinute] = useState(0);
   const [busy, setBusy] = useState(false);
 
+  const seededRef = useRef(false);
+  if (startOpen && !seededRef.current) {
+    seededRef.current = true;
+    // Seed during first render so the dialog opens populated.
+    queueMicrotask(() => openClone());
+  }
   const openClone = () => {
     setTitle(g.title);
     const d = new Date((parseInt(ca.defaultStartsAt, 10) || 0) * 1000);
@@ -472,7 +467,9 @@ function CloneButton({ page, g, unknown, show, onDone }: {
   const minuteOptions = [...new Set([0, 15, 30, 45, minute])].sort((a, b) => a - b);
   return (
     <>
-      <Button label={ca.buttonLabel} variant="secondary" size="md" onClick={openClone} />
+      {startOpen ? null : (
+        <Button label={ca.buttonLabel} variant="secondary" size="md" onClick={openClone} />
+      )}
       {open ? (
         <FormDialog
           isOpen
@@ -554,11 +551,13 @@ function CloneButton({ page, g, unknown, show, onDone }: {
   );
 }
 
-function MergeButton({ page, g, unknown, show, refetch }: {
-  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+function MergeButton({ page, g, unknown, show, refetch, startOpen, onClosed }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void; startOpen?: boolean; onClosed?: () => void;
 }) {
   const merge = page.merge;
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(!!startOpen);
+  const open = openState;
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
   const [pick, setPick] = useState<Rec | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -583,12 +582,14 @@ function MergeButton({ page, g, unknown, show, refetch }: {
 
   return (
     <>
-      <Button
+      {startOpen ? null : (
+        <Button
         label={merge.buttonLabel}
         variant="secondary"
         size="md"
         onClick={() => { setPick(null); setOpen(true); }}
       />
+      )}
       {open ? (
         <FormDialog
           isOpen
@@ -644,21 +645,25 @@ function MergeButton({ page, g, unknown, show, refetch }: {
   );
 }
 
-function RecurrenceButton({ page, g, unknown, show, refetch }: {
-  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+function RecurrenceButton({ page, g, unknown, show, refetch, startOpen, onClosed }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void; startOpen?: boolean; onClosed?: () => void;
 }) {
   const recurrence = page.recurrence;
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(!!startOpen);
+  const open = openState;
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <Button
+      {startOpen ? null : (
+        <Button
         label={recurrence.buttonLabel}
         variant="secondary"
         size="md"
         isDisabled={busy}
         onClick={() => setOpen(true)}
       />
+      )}
       <ConfirmDialog
         isOpen={open}
         title={recurrence.confirmTitle}
@@ -683,18 +688,22 @@ function RecurrenceButton({ page, g, unknown, show, refetch }: {
   );
 }
 
-function NudgeButton({ page, show }: { page: Rec; show: Show }) {
+function NudgeButton({ page, show, startOpen, onClosed }: { page: Rec; show: Show; startOpen?: boolean; onClosed?: () => void }) {
   const nc = page.nudgeCopy;
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(!!startOpen);
+  const open = openState;
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
   const [text, setText] = useState(nc.text ?? '');
   return (
     <>
-      <Button
+      {startOpen ? null : (
+        <Button
         label={nc.buttonLabel}
         variant="secondary"
         size="md"
         onClick={() => { setText(nc.text ?? ''); setOpen(true); }}
       />
+      )}
       {open ? (
         <FormDialog
           isOpen
@@ -917,17 +926,19 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                       ) : null}
                     </VStack>
                   </StackItem>
-                  <MoreMenu
-                    label={page.seatLeaveConfirmTitle}
-                    size="sm"
-                    items={[{
-                      id: 'leave',
-                      label: page.seatLeaveConfirmTitle,
-                      variant: 'destructive',
-                      isDisabled: busy,
-                      onClick: () => setLeaveSeat(seat),
-                    }]}
-                  />
+                  {seat.actions ? (
+                    <MoreMenu
+                      label={seat.actions.cancelLabel}
+                      size="sm"
+                      items={[{
+                        id: 'leave',
+                        label: seat.actions.cancelLabel,
+                        variant: 'destructive',
+                        isDisabled: busy,
+                        onClick: () => setLeaveSeat(seat),
+                      }]}
+                    />
+                  ) : null}
                 </HStack>
               </Card>
             ) : (
