@@ -108,7 +108,39 @@ function installFetch(user: unknown) {
           data: {
             viewer: {
               commonLoadingGuildText: 'LoadingGuild',
-              guild: { slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', avatarUrl: null },
+              guild: {
+                slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', avatarUrl: null,
+                gameVersion: 'V1', viewerNick: 'Nick', pageBackLabel: 'BackLabel',
+                homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
+                homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: null,
+                homeTabScheduleLabel: null, homeTabMarketLabel: null,
+                homeTabAlliesLabel: null, homeAdminLabel: null,
+                raceSeasonBoard: { __typename: 'GuildInsightsLocked', premiumTitle: 'Locked' },
+                gearSelfStatus: null,
+              },
+            },
+          },
+        };
+      }
+      if (query.includes('query ViewerGuildGroupingsQuery')) {
+        return {
+          data: {
+            viewer: {
+              commonUnknownErrorText: 'UnknownError',
+              guild: {
+                __typename: 'Guild',
+                groupings: {
+                  tabAllLabel: 'AllTab', tabActivityLabel: 'ActivityTab',
+                  tabTalentLabel: 'TalentTab', tabRaceLabel: 'RaceTab',
+                  tabTowerLabel: 'TowerTab', tabExploreLabel: 'ExploreTab',
+                  weekHeaderTemplate: '{range} {count}',
+                  dayGroupHeaderTemplate: '{month}/{day} {weekday}',
+                  weekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                  emptyInteractiveText: 'NoCarsText', newCarLabel: 'NewCarLabel',
+                  sealText: 'S', crossCarAdvice: null, groupingTemplates: [],
+                  groupings: [],
+                },
+              },
             },
           },
         };
@@ -243,9 +275,12 @@ describe('Astryx shell', () => {
     expect(text).toContain('CreateSubmit');
   });
 
-  it('logged-in guild route renders the placeholder shell with guild data', async () => {
+  it('logged-in guild route renders the guild home with backend tabs and car list', async () => {
     const text = await renderAt('/alpha', USER);
     expect(text).toContain('Alpha Guild');
     expect(text).toContain('Member Name');
+    expect(text).toContain('TeamTab');
+    expect(text).toContain('NoCarsText');
+    expect(text).toContain('NewCarLabel');
   });
 });

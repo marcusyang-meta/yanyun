@@ -1,0 +1,1548 @@
+// Car detail: GroupingDetailQuery surface — seat grid with
+// join/leave/ready/proxy signup (incl. the same-week duplicate
+// confirm flow), manage actions (edit/disband/complete/reopen),
+// clone/merge/nudge/recurrence-stop/template-save, ally sharing,
+// scheduling advice, recap + combat-report sections, roster answers,
+// share link/image. Presence of server-composed action objects is
+// the permission verdict; the client holds no permission logic.
+// All copy is backend-served.
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Grid } from '@astryxdesign/core/Grid';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { Switch } from '@astryxdesign/core/Switch';
+import { Heading, Text } from '@astryxdesign/core/Text';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { executeOperation, useOperationQuery } from '../../lib/graphql';
+import { fill, fmtDate } from '../../lib/format';
+import { avatarToneClass } from '../avatarTone';
+import {
+  BackButton, ErrorBanner, LoadingRows, SectionTitle, StatTiles, StatusLine, Tags,
+} from '../shared';
+import { CarForm } from './CarForm';
+import {
+  ConfirmDialog, FormDialog, LockedCard, MultilineText, NoticeBanner, SelectField,
+  copyText, failureText, guildBase, runMutation, shareCardImage, useGuildLiveRefetch,
+  useNotice, type Notice, type Rec,
+} from './common';
+
+const WEEK_DUPLICATE_ERROR_CODE = 'alreadyBookedThisWeek';
+
+type Show = (status: Notice['status'], title: string) => void;
+
+export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBack }: {
+  slug: string;
+  carId: string;
+  defaultNickname: string;
+  unknownErrorText: string;
+  onBack: () => void;
+}) {
+  const navigate = useNavigate();
+  const { notice, show } = useNotice();
+  const { data, error, loading, refetch } = useOperationQuery<Rec>('GroupingDetailQuery', {
+    slug, id: carId,
+  });
+  useGuildLiveRefetch(slug, refetch);
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmComplete, setConfirmComplete] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const page: Rec | null = data?.groupingDetailPage ?? null;
+  const unknown = data?.viewer?.commonUnknownErrorText ?? unknownErrorText;
+
+  if (loading && !data) return <LoadingRows />;
+  if (error || !page) {
+    return (
+      <VStack gap={4}>
+        <BackButton label={unknownErrorText} onClick={onBack} />
+        <ErrorBanner title={unknown} />
+      </VStack>
+    );
+  }
+
+  const g: Rec | null = page.grouping ?? null;
+  if (!g) {
+    return (
+      <VStack gap={4}>
+        <Text color="secondary">{page.detailNotFoundText}</Text>
+        <BackButton label={page.detailBackToListLabel} onClick={onBack} />
+      </VStack>
+    );
+  }
+
+  const typeShort: Record<string, string> = {
+    ACTIVITY: page.typeShortActivity, TALENT: page.typeShortTalent, RACE: page.typeShortRace,
+    TOWER: page.typeShortTower, GATHER: page.typeShortGather, EXPLORE: page.typeShortCoopExplore,
+  };
+  const ma: Rec | null = page.manageActions ?? null;
+  const seats: Rec[] = g.seats ?? [];
+  const completed = g.status === 'completed';
+  const statusLabel = g.status === 'open' ? page.detailStatusOpenLabel
+    : completed ? page.detailStatusCompletedLabel : g.status;
+
+  const act = async (
+    promise: Promise<{ ok: boolean; error: string | null }>,
+    successText: string,
+    failTemplate: string | undefined,
+    after?: () => void,
+  ) => {
+    setBusy(true);
+    try {
+      const res = await promise;
+      if (res.ok) {
+        show('success', successText);
+        if (after) after();
+        else refetch();
+      } else {
+        show('error', failureText(failTemplate, res.error, unknown));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const shareLink = async () => {
+    const ok = await copyText(page.shareUrl);
+    show(ok ? 'success' : 'error', ok ? page.detailLinkCopied : page.detailCopyFailedManual);
+  };
+
+  const shareImage = async () => {
+    if (!page.shareImageUrl) return;
+    await shareCardImage({
+      imageUrl: page.shareImageUrl,
+      shareText: `${g.title} ${page.shareUrl}`,
+      linkUrl: page.shareUrl,
+      copiedText: page.detailShareImageCopied,
+      savedText: page.detailShareImageSaved,
+      failedText: page.detailShareImageFailed,
+      manualText: page.detailCopyFailedManual,
+      show,
+    });
+  };
+
+  return (
+    <VStack gap={4}>
+      <NoticeBanner notice={notice} />
+      <BackButton label={page.detailBackToListLabel} onClick={onBack} />
+
+      <VStack gap={2}>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Tags items={[typeShort[g.type] ?? g.type].filter(Boolean)} />
+          <Heading level={2}>{g.title}</Heading>
+        </HStack>
+        <Text color="secondary" hasTabularNumbers>
+          {fmtDate(g.startsAt)}
+          {' · '}
+          {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
+          {g.occupiedCount > 0
+            ? ` · ${fill(page.detailReadyProgressTemplate ?? '', { ready: g.readyCount, occupied: g.occupiedCount })}`
+            : ''}
+          {g.dungeon?.name ? ` · ${g.dungeon.name}` : ''}
+        </Text>
+        <StatusLine
+          variant={g.status === 'open' ? 'success' : 'neutral'}
+          label={statusLabel}
+          meta={completed ? page.detailCompletedHint : page.detailOpenHint}
+        />
+      </VStack>
+
+      <StatTiles items={[
+        {
+          label: page.detailPeopleTemplate
+            ? fill(page.detailPeopleTemplate, { occupied: g.occupiedCount, max: g.maxSlots })
+            : '',
+          value: `${g.occupiedCount} / ${g.maxSlots}`,
+        },
+        {
+          label: page.seatReadyLabel,
+          value: `${g.readyCount} / ${g.occupiedCount}`,
+        },
+        { label: statusLabel, value: fmtDate(g.startsAt) },
+      ]} />
+      {g.occupiedCount > 0 ? (
+        <ProgressBar
+          label={fill(page.detailReadyProgressTemplate ?? '', {
+            ready: g.readyCount, occupied: g.occupiedCount,
+          })}
+          value={g.readyCount}
+          max={Math.max(g.occupiedCount, 1)}
+          hasValueLabel
+        />
+      ) : null}
+
+      <HStack gap={2} wrap="wrap">
+        <Button
+          label={page.detailShareLabel}
+          variant="primary"
+          size="md"
+          onClick={() => { void shareLink(); }}
+        />
+        {page.shareImageUrl ? (
+          <Button
+            label={page.detailShareImageLabel}
+            variant="secondary"
+            size="md"
+            onClick={() => { void shareImage(); }}
+          />
+        ) : null}
+        {page.templateSave ? (
+          <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} />
+        ) : null}
+        {page.merge ? (
+          <MergeButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
+        ) : null}
+        {page.cloneAction ? (
+          <CloneButton page={page} g={g} unknown={unknown} show={show} onDone={onBack} />
+        ) : null}
+        {page.recurrence ? (
+          <RecurrenceButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
+        ) : null}
+        {page.nudgeCopy ? <NudgeButton page={page} show={show} /> : null}
+        {ma && !completed ? (
+          <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => setShowEdit(true)} />
+        ) : null}
+        {ma && !completed ? (
+          <Button
+            label={busy ? ma.completingLabel : ma.completeLabel}
+            variant="secondary"
+            size="md"
+            isDisabled={busy}
+            onClick={() => setConfirmComplete(true)}
+          />
+        ) : null}
+        {ma && completed ? (
+          <Button
+            label={ma.restoreLabel}
+            variant="secondary"
+            size="md"
+            isDisabled={busy}
+            isLoading={busy}
+            onClick={() => {
+              void act(
+                runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'),
+                page.detailToastRestored,
+                page.detailToastRestoreFailedTemplate,
+              );
+            }}
+          />
+        ) : null}
+        {ma && !completed ? (
+          <Button
+            label={busy ? ma.disbandingLabel : ma.disbandLabel}
+            variant="ghost"
+            size="md"
+            isDisabled={busy}
+            onClick={() => setConfirmDelete(true)}
+          />
+        ) : null}
+      </HStack>
+
+      {page.allySharing && !completed ? (
+        <AllySharingControl
+          key={`${page.allySharing.allyVisible}-${page.allySharing.visitorSlots}`}
+          slug={slug}
+          page={page}
+          g={g}
+          unknown={unknown}
+          show={show}
+          refetch={refetch}
+        />
+      ) : null}
+
+      <SeatGrid
+        slug={slug}
+        groupingId={g.id}
+        seats={seats}
+        maxSlots={g.maxSlots}
+        customFields={g.customFields ?? []}
+        defaultNickname={defaultNickname}
+        page={page}
+        unknown={unknown}
+        show={show}
+        refetch={refetch}
+      />
+
+      {page.schedulingAdvice ? (
+        <SchedulingAdvice
+          page={page}
+          g={g}
+          seats={seats}
+          unknown={unknown}
+          show={show}
+          refetch={refetch}
+        />
+      ) : null}
+
+      <RecapSection page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
+
+      <CombatSection
+        page={page}
+        g={g}
+        unknown={unknown}
+        show={show}
+        refetch={refetch}
+        onOpenReport={(encounterId) => navigate(
+          `${guildBase(slug)}/car/${g.id}/report?encounter=${encounterId}`,
+        )}
+      />
+
+      {(page.rosterAnswers ?? []).length > 0 ? (
+        <VStack gap={2}>
+          <SectionTitle title={page.rosterAnswersTitle} />
+          <List density="compact" hasDividers edge="outset">
+            {(page.rosterAnswers as Rec[]).map((a, i) => (
+              <ListItem
+                key={i}
+                align="center"
+                label={(
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Text weight="semibold">{a.nickname}</Text>
+                    <Text color="secondary">{a.fieldLabel}</Text>
+                  </HStack>
+                )}
+                endContent={<Text>{a.value}</Text>}
+              />
+            ))}
+          </List>
+        </VStack>
+      ) : null}
+
+      {ma ? (
+        <ConfirmDialog
+          isOpen={confirmDelete}
+          title={ma.disbandConfirmTitle}
+          message={fill(ma.disbandConfirmMessageTemplate ?? '', { title: g.title })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={busy}
+          onOk={() => {
+            setConfirmDelete(false);
+            void act(
+              runMutation('GroupingDetailDeleteMutation', { id: g.id }, 'disbandGrouping'),
+              page.detailToastDisbanded,
+              page.detailToastDisbandFailedTemplate,
+              onBack,
+            );
+          }}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      ) : null}
+      {ma ? (
+        <ConfirmDialog
+          isOpen={confirmComplete}
+          title={ma.completeConfirmTitle}
+          message={fill(ma.completeConfirmMessageTemplate ?? '', { title: g.title })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={busy}
+          onOk={() => {
+            setConfirmComplete(false);
+            void act(
+              runMutation('GroupingDetailCompleteMutation', { id: g.id }, 'completeGrouping'),
+              page.detailToastCompleted,
+              page.detailToastCompleteFailedTemplate,
+            );
+          }}
+          onCancel={() => setConfirmComplete(false)}
+        />
+      ) : null}
+
+      {showEdit && ma ? (
+        <CarForm
+          slug=""
+          mode="edit"
+          groupingId={g.id}
+          text={{ ...page, unknownErrorText: unknown }}
+          initial={{
+            title: g.title ?? '', type: g.type,
+            startsAt: g.startsAt ?? '', maxSlots: g.maxSlots ?? null,
+          }}
+          onClose={() => setShowEdit(false)}
+          onDone={() => { setShowEdit(false); refetch(); }}
+        />
+      ) : null}
+    </VStack>
+  );
+}
+
+/* ---------- Manage-action dialogs ---------- */
+
+function TemplateSaveButton({ page, g, unknown, show }: {
+  page: Rec; g: Rec; unknown: string; show: Show;
+}) {
+  const ts = page.templateSave;
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <Button
+        label={ts.buttonLabel}
+        variant="secondary"
+        size="md"
+        onClick={() => { setName(g.title); setOpen(true); }}
+      />
+      {open ? (
+        <FormDialog
+          isOpen
+          onClose={() => setOpen(false)}
+          title={ts.dialogTitle}
+          width={440}
+          footer={(
+            <HStack gap={2} hAlign="end">
+              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button
+                label={ts.submitLabel}
+                variant="primary"
+                size="md"
+                isDisabled={busy}
+                isLoading={busy}
+                onClick={() => {
+                  setBusy(true);
+                  void runMutation('GroupingDetailSaveTemplateMutation',
+                    { input: { groupingId: g.id, name: name.trim() || g.title } },
+                    'saveGroupingTemplate')
+                    .then((res) => {
+                      if (res.ok) { show('success', ts.toastSaved); setOpen(false); }
+                      else show('error', failureText(ts.toastFailedTemplate, res.error, unknown));
+                    })
+                    .finally(() => setBusy(false));
+                }}
+              />
+            </HStack>
+          )}
+        >
+          <TextInput label={ts.nameLabel} value={name} onChange={setName} width="100%" />
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+function CloneButton({ page, g, unknown, show, onDone }: {
+  page: Rec; g: Rec; unknown: string; show: Show; onDone: () => void;
+}) {
+  const ca = page.cloneAction;
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [month, setMonth] = useState(1);
+  const [day, setDay] = useState(1);
+  const [hour, setHour] = useState(20);
+  const [minute, setMinute] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  const openClone = () => {
+    setTitle(g.title);
+    const d = new Date((parseInt(ca.defaultStartsAt, 10) || 0) * 1000);
+    setMonth(d.getMonth() + 1);
+    setDay(d.getDate());
+    setHour(d.getHours());
+    setMinute(d.getMinutes());
+    setOpen(true);
+  };
+
+  const doClone = async () => {
+    const now = new Date();
+    const dt = new Date(now.getFullYear(), month - 1, day, hour, minute, 0);
+    if (dt.getTime() < Date.now()) dt.setFullYear(dt.getFullYear() + 1);
+    setBusy(true);
+    try {
+      const res = await runMutation('GroupingDetailCloneMutation', {
+        input: {
+          groupingId: g.id,
+          title: title.trim() || g.title,
+          startsAt: String(Math.floor(dt.getTime() / 1000)),
+        },
+      }, 'cloneGrouping');
+      if (res.ok) {
+        show('success', ca.toastCloned);
+        const skipped: string[] = res.payload?.skippedNames ?? [];
+        if (skipped.length) {
+          show('info', fill(ca.toastSkippedTemplate ?? '', { names: skipped.join('、') }));
+        }
+        setOpen(false);
+        onDone();
+      } else {
+        show('error', failureText(ca.toastFailedTemplate, res.error, unknown));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const minuteOptions = [...new Set([0, 15, 30, 45, minute])].sort((a, b) => a - b);
+  return (
+    <>
+      <Button label={ca.buttonLabel} variant="secondary" size="md" onClick={openClone} />
+      {open ? (
+        <FormDialog
+          isOpen
+          onClose={() => setOpen(false)}
+          title={ca.dialogTitle}
+          width={520}
+          footer={(
+            <HStack gap={2} hAlign="end">
+              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button
+                label={page.formSubmitCreateLabel}
+                variant="primary"
+                size="md"
+                isDisabled={busy}
+                isLoading={busy}
+                onClick={() => { void doClone(); }}
+              />
+            </HStack>
+          )}
+        >
+          <VStack gap={3}>
+            <TextInput
+              label={page.formTitleLabel}
+              placeholder={page.formTitlePlaceholder}
+              value={title}
+              onChange={setTitle}
+              width="100%"
+            />
+            <HStack gap={2} wrap="wrap">
+              <StackItem size="fill">
+                <SelectField
+                  label={fill(page.formMonthTemplate ?? '', { n: month })}
+                  value={String(month)}
+                  options={Array.from({ length: 12 }, (_, i) => ({
+                    value: String(i + 1),
+                    label: fill(page.formMonthTemplate ?? '', { n: i + 1 }),
+                  }))}
+                  onChange={(v) => setMonth(Number(v))}
+                />
+              </StackItem>
+              <StackItem size="fill">
+                <SelectField
+                  label={fill(page.formDayTemplate ?? '', { n: day })}
+                  value={String(day)}
+                  options={Array.from({ length: 31 }, (_, i) => ({
+                    value: String(i + 1),
+                    label: fill(page.formDayTemplate ?? '', { n: i + 1 }),
+                  }))}
+                  onChange={(v) => setDay(Number(v))}
+                />
+              </StackItem>
+              <StackItem size="fill">
+                <SelectField
+                  label={fill(page.formHourTemplate ?? '', { n: hour })}
+                  value={String(hour)}
+                  options={Array.from({ length: 24 }, (_, i) => ({
+                    value: String(i),
+                    label: fill(page.formHourTemplate ?? '', { n: i }),
+                  }))}
+                  onChange={(v) => setHour(Number(v))}
+                />
+              </StackItem>
+              <StackItem size="fill">
+                <SelectField
+                  label={fill(page.formMinuteTemplate ?? '', { n: minute })}
+                  value={String(minute)}
+                  options={minuteOptions.map((m) => ({
+                    value: String(m),
+                    label: fill(page.formMinuteTemplate ?? '', { n: m }),
+                  }))}
+                  onChange={(v) => setMinute(Number(v))}
+                />
+              </StackItem>
+            </HStack>
+          </VStack>
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+function MergeButton({ page, g, unknown, show, refetch }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+}) {
+  const merge = page.merge;
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<Rec | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const doMerge = async () => {
+    if (!pick) return;
+    setBusy(true);
+    try {
+      const res = await runMutation('GroupingDetailMergeMutation',
+        { input: { targetId: g.id, sourceId: pick.id } }, 'mergeGrouping');
+      if (res.ok) {
+        show('success', merge.toastMerged);
+        setOpen(false);
+        setPick(null);
+        refetch();
+      } else {
+        show('error', failureText(merge.toastFailedTemplate, res.error, unknown));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button
+        label={merge.buttonLabel}
+        variant="secondary"
+        size="md"
+        onClick={() => { setPick(null); setOpen(true); }}
+      />
+      {open ? (
+        <FormDialog
+          isOpen
+          onClose={() => setOpen(false)}
+          title={pick ? merge.confirmTitle : merge.dialogTitle}
+          width={480}
+          footer={pick ? (
+            <HStack gap={2} hAlign="end">
+              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setPick(null)} />
+              <Button
+                label={merge.confirmSubmitLabel}
+                variant="primary"
+                size="md"
+                isDisabled={busy}
+                isLoading={busy}
+                onClick={() => { void doMerge(); }}
+              />
+            </HStack>
+          ) : (
+            <HStack gap={2} hAlign="end">
+              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+            </HStack>
+          )}
+        >
+          {pick ? (
+            <Text color="secondary">
+              {fill(merge.confirmMessageTemplate ?? '', { title: pick.title })}
+            </Text>
+          ) : (merge.candidates ?? []).length === 0 ? (
+            <Text color="secondary">{merge.emptyText}</Text>
+          ) : (
+            <List density="compact" hasDividers edge="outset">
+              {(merge.candidates as Rec[]).map((c) => (
+                <ListItem
+                  key={c.id}
+                  align="center"
+                  onClick={() => setPick(c)}
+                  label={(
+                    <VStack gap={0}>
+                      <Text weight="semibold" maxLines={1}>{c.title}</Text>
+                      {c.metaText ? (
+                        <Text type="supporting" color="secondary" maxLines={1}>{c.metaText}</Text>
+                      ) : null}
+                    </VStack>
+                  )}
+                />
+              ))}
+            </List>
+          )}
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+function RecurrenceButton({ page, g, unknown, show, refetch }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+}) {
+  const recurrence = page.recurrence;
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <Button
+        label={recurrence.buttonLabel}
+        variant="secondary"
+        size="md"
+        isDisabled={busy}
+        onClick={() => setOpen(true)}
+      />
+      <ConfirmDialog
+        isOpen={open}
+        title={recurrence.confirmTitle}
+        message={fill(recurrence.confirmMessageTemplate ?? '', { title: g.title })}
+        okLabel={page.confirmOkLabel}
+        cancelLabel={page.confirmCancelLabel}
+        busy={busy}
+        onOk={() => {
+          setOpen(false);
+          setBusy(true);
+          void runMutation('GroupingDetailStopRecurrenceMutation',
+            { input: { groupingId: g.id } }, 'stopGroupingRecurrence')
+            .then((res) => {
+              if (res.ok) { show('success', recurrence.toastStopped); refetch(); }
+              else show('error', failureText(recurrence.toastFailedTemplate, res.error, unknown));
+            })
+            .finally(() => setBusy(false));
+        }}
+        onCancel={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+function NudgeButton({ page, show }: { page: Rec; show: Show }) {
+  const nc = page.nudgeCopy;
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(nc.text ?? '');
+  return (
+    <>
+      <Button
+        label={nc.buttonLabel}
+        variant="secondary"
+        size="md"
+        onClick={() => { setText(nc.text ?? ''); setOpen(true); }}
+      />
+      {open ? (
+        <FormDialog
+          isOpen
+          onClose={() => setOpen(false)}
+          title={nc.dialogTitle}
+          width={520}
+          footer={(
+            <HStack gap={2} hAlign="end">
+              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              {nc.text ? (
+                <Button
+                  label={nc.copyLabel}
+                  variant="primary"
+                  size="md"
+                  onClick={() => {
+                    void copyText(text).then((ok) => {
+                      if (ok) show('success', nc.copiedToast);
+                    });
+                  }}
+                />
+              ) : null}
+            </HStack>
+          )}
+        >
+          <VStack gap={3}>
+            {nc.hintText ? <Text color="secondary">{nc.hintText}</Text> : null}
+            {nc.text ? (
+              <TextArea
+                label={nc.dialogTitle}
+                isLabelHidden
+                value={text}
+                onChange={setText}
+                rows={6}
+              />
+            ) : (
+              <Text color="secondary">{nc.emptyText}</Text>
+            )}
+          </VStack>
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+function AllySharingControl({ slug, page, g, unknown, show, refetch }: {
+  slug: string; page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+}) {
+  const ctl = page.allySharing;
+  const [enabled, setEnabled] = useState<boolean>(!!ctl.allyVisible);
+  const [slots, setSlots] = useState<string>(String(ctl.visitorSlots ?? 0));
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card padding={4} elevation="low">
+      <VStack gap={3}>
+        <VStack gap={0}>
+          <Text weight="semibold">{ctl.title}</Text>
+          {ctl.hint ? <Text type="supporting" color="secondary">{ctl.hint}</Text> : null}
+        </VStack>
+        <HStack gap={3} wrap="wrap" vAlign="end">
+          <Switch label={ctl.allyVisibleLabel} value={enabled} onChange={setEnabled} />
+          <TextInput
+            label={ctl.visitorSlotsLabel}
+            value={slots}
+            onChange={(v) => setSlots(v.replace(/[^0-9]/g, ''))}
+            width={120}
+          />
+          <Button
+            label={ctl.saveLabel}
+            variant="secondary"
+            size="md"
+            isDisabled={busy}
+            isLoading={busy}
+            onClick={() => {
+              setBusy(true);
+              void runMutation('GroupingDetailAllySharingMutation', {
+                slug,
+                groupingId: g.id,
+                allyVisible: enabled,
+                visitorSlots: Math.max(0, parseInt(slots || '0', 10) || 0),
+              }, 'setGroupingAllySharing')
+                .then((res) => {
+                  if (res.ok) refetch();
+                  else show('error', res.error || unknown);
+                })
+                .finally(() => setBusy(false));
+            }}
+          />
+        </HStack>
+      </VStack>
+    </Card>
+  );
+}
+
+/* ---------- Seat grid + join ---------- */
+
+function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNickname, page, unknown, show, refetch }: {
+  slug: string;
+  groupingId: string;
+  seats: Rec[];
+  maxSlots: number;
+  customFields: Rec[];
+  defaultNickname: string;
+  page: Rec;
+  unknown: string;
+  show: Show;
+  refetch: () => void;
+}) {
+  const [joinIdx, setJoinIdx] = useState<number | null>(null);
+  const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const seatMap = new Map(seats.map((s) => [s.index, s]));
+  const cells: Rec[] = [];
+  for (let i = 0; i < maxSlots; i++) {
+    cells.push(seatMap.get(i) ?? { index: i, occupied: false });
+  }
+
+  const toggleReady = async (seat: Rec) => {
+    const res = await runMutation('SeatGridReadyMutation',
+      { input: { groupingId, ready: !seat.ready } }, 'setSeatReady');
+    if (res.ok) {
+      show('success', seat.ready ? page.seatToastUnready : page.seatToastReady);
+      refetch();
+    } else {
+      show('error', failureText(page.seatToastReadyFailedTemplate, res.error, unknown));
+    }
+  };
+
+  const confirmLeave = async () => {
+    if (!leaveSeat) return;
+    setBusy(true);
+    try {
+      const res = await runMutation('SeatGridLeaveMutation',
+        { input: { groupingId, uid: leaveSeat.uid } }, 'leaveGrouping');
+      if (res.ok) {
+        show('success', page.seatToastLeft);
+        setLeaveSeat(null);
+        refetch();
+      } else {
+        show('error', failureText(page.seatToastLeaveFailedTemplate, res.error, unknown));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <VStack gap={3}>
+      <Grid columns={{ minWidth: 220, max: 3 }} gap={3}>
+        {cells.map((seat) => (
+          <Card key={seat.index} padding={4} elevation="low">
+            {seat.occupied ? (
+              <VStack gap={2}>
+                <HStack gap={2} vAlign="center">
+                  <Avatar
+                    name={seat.nickname ?? ''}
+                    shape="circle"
+                    size="md"
+                    tooltip={false}
+                    className={avatarToneClass(seat.uid ?? seat.nickname ?? '')}
+                  />
+                  <VStack gap={0}>
+                    <Text weight="semibold" maxLines={1}>{seat.nickname}</Text>
+                    <Text type="supporting" color="secondary" maxLines={1}>
+                      {seat.weapon}{seat.role ? ` · ${seat.role}` : ''}
+                    </Text>
+                  </VStack>
+                </HStack>
+                <StatusLine
+                  variant={seat.ready ? 'success' : 'neutral'}
+                  label={seat.ready ? page.seatReadyLabel : page.seatEmptyLabel}
+                />
+                <HStack gap={2} wrap="wrap">
+                  {seat.mine ? (
+                    <Button
+                      label={seat.ready ? page.seatUnreadyActionLabel : page.seatReadyActionLabel}
+                      variant="primary"
+                      size="sm"
+                      onClick={() => { void toggleReady(seat); }}
+                    />
+                  ) : null}
+                  <Button
+                    label={page.seatLeaveConfirmTitle}
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={busy}
+                    onClick={() => setLeaveSeat(seat)}
+                  />
+                </HStack>
+              </VStack>
+            ) : (
+              <VStack gap={2}>
+                <Text color="secondary" weight="semibold">{page.seatEmptyLabel}</Text>
+                <Button
+                  label={page.seatEmptyJoinLabel}
+                  variant="secondary"
+                  size="md"
+                  width="100%"
+                  onClick={() => setJoinIdx(seat.index)}
+                />
+              </VStack>
+            )}
+          </Card>
+        ))}
+      </Grid>
+
+      {joinIdx !== null ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={groupingId}
+          seatIndex={joinIdx}
+          selfName={defaultNickname}
+          customFields={customFields}
+          page={page}
+          unknown={unknown}
+          show={show}
+          onClose={() => setJoinIdx(null)}
+          onJoined={() => { setJoinIdx(null); refetch(); }}
+        />
+      ) : null}
+
+      {leaveSeat ? (
+        <ConfirmDialog
+          isOpen
+          title={page.seatLeaveConfirmTitle}
+          message={fill(page.seatLeaveConfirmMessageTemplate ?? '', {
+            nickname: leaveSeat.nickname ?? '',
+          })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={busy}
+          onOk={() => { void confirmLeave(); }}
+          onCancel={() => setLeaveSeat(null)}
+        />
+      ) : null}
+    </VStack>
+  );
+}
+
+function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, unknown, show, onClose, onJoined }: {
+  slug: string;
+  groupingId: string;
+  seatIndex: number;
+  selfName: string;
+  customFields: Rec[];
+  page: Rec;
+  unknown: string;
+  show: Show;
+  onClose: () => void;
+  onJoined: () => void;
+}) {
+  const rosterQuery = useOperationQuery<Rec>('SeatGridRosterQuery', { slug });
+  const sectQuery = useOperationQuery<Rec>('SeatGridSectOptionsQuery');
+  const roster: Rec[] = rosterQuery.data?.viewer?.guild?.memberRoster ?? [];
+  const sectOptions: Rec[] = sectQuery.data?.dexPage?.sectOptions ?? [];
+
+  const [mode, setMode] = useState<'self' | 'proxy'>('self');
+  const [selected, setSelected] = useState<Rec | null>(null);
+  const [search, setSearch] = useState('');
+  const [sect, setSect] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [joining, setJoining] = useState(false);
+  const [weekConfirm, setWeekConfirm] = useState<string | null>(null);
+
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? roster.filter((m) => String(m.displayName).toLowerCase().includes(q)
+      || String(m.globalName || '').toLowerCase().includes(q))
+    : roster;
+
+  const submitJoin = async (confirmWeekDuplicate = false) => {
+    if (!sect) { show('error', page.seatToastSect); return; }
+    if (mode === 'proxy' && !selected) { show('error', page.seatProxyPickRequired); return; }
+    const answerInputs = customFields
+      .filter((f) => (answers[f.id] ?? '').trim())
+      .map((f) => ({ fieldId: f.id, value: answers[f.id].trim() }));
+    const input = mode === 'proxy'
+      ? {
+        groupingId, nickname: selected!.displayName, weapon: sect, seatIndex,
+        forDiscordId: selected!.discordId, answers: answerInputs,
+      }
+      : {
+        groupingId, nickname: selfName, weapon: sect, seatIndex, answers: answerInputs,
+        ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
+      };
+    setJoining(true);
+    try {
+      const data = await executeOperation<Rec>('SeatGridJoinMutation', { input });
+      const payload = data?.joinGrouping ?? null;
+      if (payload?.ok) {
+        show('success', page.seatToastJoined);
+        onJoined();
+      } else if (!confirmWeekDuplicate && payload?.errorCode === WEEK_DUPLICATE_ERROR_CODE) {
+        // Already booked into another car this week: ask before
+        // booking a second one. Cancelling writes nothing.
+        setWeekConfirm(payload?.error || unknown);
+      } else {
+        show('error', failureText(page.seatToastJoinFailedTemplate, payload?.error, unknown));
+      }
+    } catch (e) {
+      show('error', failureText(
+        page.seatToastJoinFailedTemplate,
+        e instanceof Error ? e.message : String(e),
+        unknown,
+      ));
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  return (
+    <>
+      <FormDialog
+        isOpen
+        onClose={onClose}
+        title={fill(page.seatModalTitleTemplate ?? '', { n: seatIndex + 1 })}
+        width={520}
+        footer={(
+          <HStack gap={2} hAlign="end">
+            <Button label={page.seatCancelLabel} variant="ghost" size="md" onClick={onClose} />
+            <Button
+              label={joining ? page.seatJoiningLabel : page.seatConfirmJoinLabel}
+              variant="primary"
+              size="md"
+              isDisabled={joining}
+              isLoading={joining}
+              onClick={() => { void submitJoin(false); }}
+            />
+          </HStack>
+        )}
+      >
+        <VStack gap={4}>
+          <Text color="secondary">{page.seatModalSubtitle}</Text>
+          <SegmentedControl
+            label={page.seatSelfTabLabel}
+            value={mode}
+            onChange={(v) => setMode(v as 'self' | 'proxy')}
+            size="md"
+            layout="fill"
+          >
+            <SegmentedControlItem value="self" label={page.seatSelfTabLabel} />
+            <SegmentedControlItem value="proxy" label={page.seatProxyTabLabel} />
+          </SegmentedControl>
+
+          {mode === 'self' ? (
+            <VStack gap={1}>
+              <Text weight="semibold">{page.seatNameLabel}</Text>
+              <Text>{selfName || page.seatNamePlaceholder}</Text>
+              {page.seatSelfNameHint ? (
+                <Text type="supporting" color="secondary">{page.seatSelfNameHint}</Text>
+              ) : null}
+            </VStack>
+          ) : (
+            <VStack gap={2}>
+              <TextInput
+                label={page.seatProxySearchPlaceholder}
+                isLabelHidden
+                placeholder={page.seatProxySearchPlaceholder}
+                value={search}
+                onChange={setSearch}
+                width="100%"
+              />
+              {filtered.length === 0 ? (
+                <Text color="secondary">{page.seatProxyEmptyText}</Text>
+              ) : (
+                <List density="compact" hasDividers edge="outset">
+                  {filtered.slice(0, 50).map((m) => (
+                    <ListItem
+                      key={m.discordId}
+                      align="center"
+                      isSelected={selected?.discordId === m.discordId}
+                      onClick={() => setSelected(m)}
+                      label={(
+                        <HStack gap={2} vAlign="center">
+                          <Text weight="semibold">{m.displayName}</Text>
+                          {m.globalName && m.globalName !== m.displayName ? (
+                            <Text type="supporting" color="secondary">{m.globalName}</Text>
+                          ) : null}
+                        </HStack>
+                      )}
+                    />
+                  ))}
+                </List>
+              )}
+            </VStack>
+          )}
+
+          {customFields.map((f) => (
+            <VStack key={f.id} gap={2}>
+              <Text weight="semibold">{f.label}{f.required ? ' *' : ''}</Text>
+              {f.fieldType === 'CHOICE' ? (
+                <HStack gap={2} wrap="wrap">
+                  {(f.options ?? []).map((o: string) => (
+                    <Button
+                      key={o}
+                      label={o}
+                      variant={answers[f.id] === o ? 'primary' : 'secondary'}
+                      size="md"
+                      onClick={() => setAnswers({ ...answers, [f.id]: o })}
+                    />
+                  ))}
+                </HStack>
+              ) : (
+                <TextInput
+                  label={f.label}
+                  isLabelHidden
+                  value={answers[f.id] ?? ''}
+                  onChange={(v) => setAnswers({ ...answers, [f.id]: v })}
+                  width="100%"
+                />
+              )}
+            </VStack>
+          ))}
+
+          <SelectField
+            label={page.seatSectLabel}
+            value={sect}
+            options={sectOptions.map((s) => ({ value: s.name, label: s.name }))}
+            onChange={setSect}
+          />
+        </VStack>
+      </FormDialog>
+
+      <ConfirmDialog
+        isOpen={weekConfirm != null}
+        title={page.seatWeekDuplicateTitle}
+        message={weekConfirm ?? ''}
+        okLabel={page.confirmOkLabel}
+        cancelLabel={page.confirmCancelLabel}
+        busy={joining}
+        onOk={() => { setWeekConfirm(null); void submitJoin(true); }}
+        onCancel={() => setWeekConfirm(null)}
+      />
+    </>
+  );
+}
+
+/* ---------- Scheduling advice ---------- */
+
+function SchedulingAdvice({ page, g, seats, unknown, show, refetch }: {
+  page: Rec; g: Rec; seats: Rec[]; unknown: string; show: Show; refetch: () => void;
+}) {
+  const advice: Rec = page.schedulingAdvice;
+  const [applying, setApplying] = useState(false);
+  const [savingRotation, setSavingRotation] = useState(false);
+  const [rotationSaved, setRotationSaved] = useState(false);
+
+  if (advice.__typename === 'SchedulingAdviceLocked') {
+    return <LockedCard title={advice.lockedTitle} body={advice.lockedBody} />;
+  }
+  if (advice.__typename !== 'GroupingSchedulingAdvice') return null;
+
+  const applyDraft = async () => {
+    const emptyIdx = seats.filter((x) => !x.occupied).map((x) => x.index);
+    const entries = (advice.draft ?? []).filter((d: Rec) => d.weapon);
+    setApplying(true);
+    try {
+      let seatPos = 0;
+      for (const d of entries) {
+        if (seatPos >= emptyIdx.length) break;
+        const seatIndex = emptyIdx[seatPos++];
+        // Apply through the existing proxy-join seat action, one
+        // seat at a time; advice never seats anyone by itself.
+        await runMutation('GroupingDetailApplyDraftMutation', {
+          input: {
+            groupingId: g.id, nickname: d.displayName, weapon: d.weapon,
+            seatIndex, forDiscordId: d.discordId,
+          },
+        }, 'joinGrouping');
+      }
+      refetch();
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const saveRotation = async () => {
+    setSavingRotation(true);
+    try {
+      const res = await runMutation('GroupingDetailSaveRotationMutation',
+        { input: { groupingId: g.id } }, 'saveRotationAdvice');
+      if (res.ok) {
+        setRotationSaved(true);
+        refetch();
+      } else {
+        show('error', res.error || unknown);
+      }
+    } finally {
+      setSavingRotation(false);
+    }
+  };
+
+  const entryList = (entries: Rec[]) => (
+    <List density="compact" hasDividers edge="outset">
+      {entries.map((d) => (
+        <ListItem
+          key={d.discordId}
+          align="center"
+          label={(
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Text weight="semibold">{d.displayName}</Text>
+              {d.role ? <Text color="secondary">{d.role}</Text> : null}
+              {d.weapon ? <Text color="secondary">{d.weapon}</Text> : null}
+            </HStack>
+          )}
+          endContent={(
+            <Text type="supporting" color="secondary">{(d.reasons ?? []).join('；')}</Text>
+          )}
+        />
+      ))}
+    </List>
+  );
+
+  return (
+    <VStack gap={3}>
+      <SectionTitle title={advice.title} subtitle={advice.hint} />
+      {(advice.draft ?? []).length > 0 ? (
+        <VStack gap={2}>
+          <HStack gap={3} vAlign="center">
+            <StackItem size="fill"><Heading level={3}>{advice.draftTitle}</Heading></StackItem>
+            <Button
+              label={advice.draftApplyLabel}
+              variant="primary"
+              size="md"
+              isDisabled={applying}
+              isLoading={applying}
+              onClick={() => { void applyDraft(); }}
+            />
+          </HStack>
+          {entryList(advice.draft)}
+        </VStack>
+      ) : null}
+      {(advice.substitutes ?? []).length > 0 ? (
+        <VStack gap={2}>
+          <Heading level={3}>{advice.substitutesTitle}</Heading>
+          {entryList(advice.substitutes)}
+        </VStack>
+      ) : null}
+      {(advice.rotation ?? []).length > 0 ? (
+        <VStack gap={2}>
+          <HStack gap={3} vAlign="center">
+            <StackItem size="fill"><Heading level={3}>{advice.rotationTitle}</Heading></StackItem>
+            {rotationSaved ? (
+              <Text type="supporting" color="secondary">{advice.rotationSavedText}</Text>
+            ) : null}
+            <Button
+              label={advice.rotationSaveLabel}
+              variant="secondary"
+              size="md"
+              isDisabled={savingRotation}
+              isLoading={savingRotation}
+              onClick={() => { void saveRotation(); }}
+            />
+          </HStack>
+          {entryList(advice.rotation)}
+        </VStack>
+      ) : null}
+    </VStack>
+  );
+}
+
+/* ---------- Recap ---------- */
+
+function RecapSection({ page, g, unknown, show, refetch }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+}) {
+  const recap: Rec | null = page.recap ?? null;
+  const [confirming, setConfirming] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  if (!recap) return null;
+
+  const actions: Rec | null = recap.actions ?? null;
+  const isReady = recap.__typename === 'GroupingRecapReady';
+
+  const doGenerate = async () => {
+    if (!actions) return;
+    setConfirming(false);
+    setGenerating(true);
+    try {
+      const res = await runMutation('GuildRecapSectionGenerateMutation',
+        { id: g.id }, 'generateGroupingRecap');
+      if (res.ok) {
+        show('success', actions.toastGenerated);
+        refetch();
+      } else {
+        show('error', failureText(actions.toastFailedTemplate, res.error, unknown));
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  return (
+    <Card padding={5} elevation="low">
+      <VStack gap={3}>
+        <Heading level={3}>{recap.title}</Heading>
+        {isReady ? (
+          <VStack gap={3}>
+            {(recap.summaryLines ?? []).length > 0 ? (
+              <Tags items={recap.summaryLines} />
+            ) : null}
+            {(recap.paragraphs ?? []).map((p: string, i: number) => (
+              <MultilineText key={i} text={p} />
+            ))}
+            <HStack gap={3} wrap="wrap">
+              {recap.generatedAtText ? (
+                <Text type="supporting" color="secondary">{recap.generatedAtText}</Text>
+              ) : null}
+              {recap.providerText ? (
+                <Text type="supporting" color="secondary">{recap.providerText}</Text>
+              ) : null}
+              {recap.versionText ? (
+                <Text type="supporting" color="secondary">{recap.versionText}</Text>
+              ) : null}
+            </HStack>
+          </VStack>
+        ) : recap.body ? (
+          <Text color="secondary">{recap.body}</Text>
+        ) : null}
+        {recap.failedHint ? (
+          <Text type="supporting" color="secondary">{recap.failedHint}</Text>
+        ) : null}
+        {actions ? (
+          <HStack gap={2} hAlign="start">
+            <Button
+              label={generating
+                ? actions.generatingLabel
+                : isReady ? actions.regenerateLabel : actions.generateLabel}
+              variant="secondary"
+              size="md"
+              isDisabled={generating}
+              isLoading={generating}
+              onClick={() => setConfirming(true)}
+            />
+          </HStack>
+        ) : null}
+      </VStack>
+      {actions ? (
+        <ConfirmDialog
+          isOpen={confirming}
+          title={actions.confirmTitle}
+          message={fill(actions.confirmMessageTemplate ?? '', { title: g.title })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={generating}
+          onOk={() => { void doGenerate(); }}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+/* ---------- Combat report section ---------- */
+
+const IMPORT_ERROR_FIELD: Record<string, string> = {
+  formatUnsupported: 'importErrorFormat',
+  validationFailed: 'importErrorValidation',
+  importDailyLimit: 'importErrorLimit',
+  reportForbidden: 'importErrorForbidden',
+  groupingNotFound: 'importErrorNotFound',
+  premiumRequired: 'importErrorTier',
+};
+
+function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
+  page: Rec;
+  g: Rec;
+  unknown: string;
+  show: Show;
+  refetch: () => void;
+  onOpenReport: (encounterId: string) => void;
+}) {
+  const combat: Rec | null = page.combatReport ?? null;
+  const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState<Rec | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  if (!combat) return null;
+
+  const actions: Rec | null = combat.actions ?? null;
+  const isReady = combat.__typename === 'GroupingCombatReportReady';
+
+  const importErrorText = (code: string | undefined): string => {
+    const field = code ? IMPORT_ERROR_FIELD[code] : undefined;
+    return (field && actions?.[field]) || unknown;
+  };
+
+  const onFilePicked = async (file: File) => {
+    if (!actions) return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const res = await fetch(`/api/groupings/${g.id}/combat-reports`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: text,
+      });
+      const body = await res.json().catch(() => null) as Rec | null;
+      if (res.ok && body?.ok) {
+        show('success', actions.toastImported);
+        refetch();
+      } else {
+        show('error', failureText(
+          actions.toastImportFailedTemplate, importErrorText(body?.errorCode), unknown,
+        ));
+      }
+    } catch (e) {
+      show('error', failureText(
+        actions.toastImportFailedTemplate,
+        e instanceof Error ? e.message : unknown,
+        unknown,
+      ));
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const doDelete = async () => {
+    const row = deleting;
+    setDeleting(null);
+    if (!row?.deleteAction) return;
+    setDeleteBusy(true);
+    try {
+      const res = await runMutation('GuildCombatReportSectionDeleteMutation',
+        { id: row.id }, 'deleteCombatEncounter');
+      if (res.ok) {
+        show('success', row.deleteAction.toastDeleted);
+        refetch();
+      } else {
+        show('error', failureText(row.deleteAction.toastDeleteFailedTemplate, res.error, unknown));
+      }
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  return (
+    <Card padding={5} elevation="low">
+      <VStack gap={3}>
+        <Heading level={3}>{combat.title}</Heading>
+        {isReady ? (
+          <VStack gap={2}>
+            {combat.encountersTitle ? (
+              <Text weight="semibold">{combat.encountersTitle}</Text>
+            ) : null}
+            <List density="compact" hasDividers edge="outset">
+              {(combat.encounters ?? []).map((row: Rec) => (
+                <ListItem
+                  key={row.id}
+                  align="center"
+                  label={(
+                    <VStack gap={0}>
+                      <HStack gap={2} vAlign="center" wrap="wrap">
+                        <Text weight="semibold">{row.bossName}</Text>
+                        <Text color="secondary">{row.resultText}</Text>
+                        <Text color="secondary" hasTabularNumbers>{row.teamDpsText}</Text>
+                      </HStack>
+                      <Text type="supporting" color="secondary" maxLines={1}>
+                        {row.startedAtText}
+                        {row.durationText ? ` · ${row.durationText}` : ''}
+                        {row.uploaderText ? ` · ${row.uploaderText}` : ''}
+                        {row.sourceText ? ` · ${row.sourceText}` : ''}
+                      </Text>
+                    </VStack>
+                  )}
+                  endContent={(
+                    <HStack gap={2}>
+                      <Button
+                        label={combat.viewReportLabel}
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onOpenReport(row.id)}
+                      />
+                      {row.deleteAction ? (
+                        <Button
+                          label={row.deleteAction.deleteLabel}
+                          variant="ghost"
+                          size="sm"
+                          isDisabled={deleteBusy}
+                          onClick={() => setDeleting(row)}
+                        />
+                      ) : null}
+                    </HStack>
+                  )}
+                />
+              ))}
+            </List>
+          </VStack>
+        ) : combat.body ? (
+          <Text color="secondary">{combat.body}</Text>
+        ) : null}
+        {combat.failedHint ? (
+          <Text type="supporting" color="secondary">{combat.failedHint}</Text>
+        ) : null}
+        {actions ? (
+          <VStack gap={2}>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void onFilePicked(f);
+              }}
+            />
+            <HStack gap={2} hAlign="start">
+              <Button
+                label={importing ? actions.importingLabel : actions.importLabel}
+                variant="secondary"
+                size="md"
+                isDisabled={importing}
+                isLoading={importing}
+                onClick={() => fileRef.current?.click()}
+              />
+            </HStack>
+            {actions.importHint ? (
+              <Text type="supporting" color="secondary">{actions.importHint}</Text>
+            ) : null}
+          </VStack>
+        ) : null}
+      </VStack>
+      {deleting?.deleteAction ? (
+        <ConfirmDialog
+          isOpen
+          title={deleting.deleteAction.confirmTitle}
+          message={fill(deleting.deleteAction.confirmMessageTemplate ?? '', {
+            boss: deleting.bossName,
+          })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={deleteBusy}
+          onOk={() => { void doDelete(); }}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
+    </Card>
+  );
+}
