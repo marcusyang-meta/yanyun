@@ -5,5 +5,8 @@ export function avatarToneClass(seed: string): string {
   hash ^= hash >>> 13;
   hash = Math.imul(hash, 0x5bd1e995) >>> 0;
   hash ^= hash >>> 15;
-  return `avatar-tone-${hash % 6}`;
+  // The xor folds can leave hash negative (signed 32-bit); without
+  // the unsigned shift, hash % 6 goes negative and the class
+  // (avatar-tone--2) matches no tone rule.
+  return `avatar-tone-${(hash >>> 0) % 6}`;
 }
