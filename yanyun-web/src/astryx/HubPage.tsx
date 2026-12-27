@@ -15,7 +15,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { Section } from '@astryxdesign/core/Section';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -181,7 +180,11 @@ function GuildPicker({ viewer, onViewerChanged }: {
  * Recruit sections (Viewer.homeRecruit): newcomer entries (members)
  * above the open directory (not-yet-members, or anonymous read-only).
  * A section renders only when its composed list is non-empty. Detail
- * expands inline under the clicked row in this chunk.
+ * expands inline under the clicked row in this chunk. The expanded
+ * detail is a Card, never an Astryx Section: Section is designed to
+ * bleed out of a padded container (negative container-padding
+ * margins, first/last-child block escapes), so in page flow it
+ * overlaps the rows above/below and sticks out past the column.
  */
 function RecruitSections({ viewer, onViewerChanged }: {
   viewer: Viewer;
@@ -223,9 +226,9 @@ function RecruitSections({ viewer, onViewerChanged }: {
           {newcomer
             .filter((entry) => openKey === `newcomer:${entry.slug}`)
             .map((entry) => (
-              <Section key={entry.slug} variant="section" padding={5}>
+              <Card key={entry.slug} padding={5} elevation="low">
                 <NewcomerDetail section={section} entry={entry} />
-              </Section>
+              </Card>
             ))}
         </VStack>
       )}
@@ -266,13 +269,13 @@ function RecruitSections({ viewer, onViewerChanged }: {
           {guilds
             .filter((guild) => openKey === `guild:${guild.slug}` && guild.myApplicationSection)
             .map((guild) => (
-              <Section key={guild.slug} variant="section" padding={5}>
+              <Card key={guild.slug} padding={5} elevation="low">
                 <ApplicationBlock
                   viewer={viewer}
                   guild={guild}
                   onViewerChanged={onViewerChanged}
                 />
-              </Section>
+              </Card>
             ))}
           {!viewer.user && <Text color="secondary">{section.homeLoginHint}</Text>}
         </VStack>

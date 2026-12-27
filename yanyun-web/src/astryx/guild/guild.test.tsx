@@ -420,6 +420,18 @@ describe('Astryx guild/car surfaces', () => {
     expect(detailCallsAfter).toBeGreaterThan(detailCallsBefore);
   });
 
+  it('seat roster and day groups are Cards, never bleed-margin Sections', async () => {
+    // Regression: Astryx Section escapes its container with
+    // negative container-padding margins; as a first child it
+    // pulled the seat roster up over the action button row.
+    installFetch({ guild: guildPayload(), joinResults: [] });
+    await renderGuild('/alpha/car/9', '9');
+    expect(container.querySelector('.astryx-section')).toBeNull();
+    const seatRow = [...container.querySelectorAll('.seat-row')]
+      .find((el) => (el.textContent ?? '').includes('Leader'));
+    expect(seatRow?.closest('.astryx-card')).not.toBeNull();
+  });
+
   it('own seat carries the always-visible menu affordance', async () => {
     const detail = detailPayload();
     detail.groupingDetailPage.grouping.seats = [{
