@@ -13491,6 +13491,18 @@
       ],
       "types": []
     },
+    "h0eJqP3wVsHBg1fnf6frdA==": {
+      "description": "Status text for seated members, used on a seat cell when the member has signed up but is not marked ready yet.",
+      "id": "groupings/seat_notReadyMark",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Not ready",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "SV1hENhqk6cIyHd+4aP+KQ==": {
       "description": "Status text for seated members, used on a seat cell when the member is marked ready.",
       "id": "groupings/seat_readyMark",

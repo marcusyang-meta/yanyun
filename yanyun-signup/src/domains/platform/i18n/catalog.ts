@@ -1573,7 +1573,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "車頭"
     },
     "notReadyMark": {
-      "zh-CN": "未就位"
+      "zh-CN": "未就位",
+      "en": "Not ready"
     },
     "readyMark": {
       "zh-CN": "已就位",
