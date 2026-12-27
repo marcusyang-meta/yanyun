@@ -887,7 +887,7 @@ describe('guildadmin', () => {
       JSON.stringify(actionTypes(r2.data?.groupingDetailPage?.blocks)));
     r2 = await gqlB(detailQ2, { user: B_MEMBER, variables: { slug: 'admintest', id: '201' } });
     eq('成员详情: manageActions 为 null', r2.data?.groupingDetailPage?.manageActions, null);
-    check('成员详情: 积木无管理动作', actionTypes(r2.data?.groupingDetailPage?.blocks).length === 0,
+    check('成员详情: 积木无管理动作 (仅代报名)', actionTypes(r2.data?.groupingDetailPage?.blocks).join(',') === 'ProxyJoinAction',
       JSON.stringify(actionTypes(r2.data?.groupingDetailPage?.blocks)));
     r2 = await gqlB(detailQ2, { user: B_LEADER, variables: { slug: 'admintest', id: '204' } });
     check('车头详情: manageActions 在场', !!r2.data?.groupingDetailPage?.manageActions);
