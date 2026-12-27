@@ -170,3 +170,17 @@ a { color: inherit; }
   .seat-row .seat-menu:has([aria-expanded="true"]),
   .seat-row-mine .seat-menu { opacity: 1; }
 }
+
+/* Guild identity monogram (GuildMark fallback when the backend
+   resolves no avatarUrl): one designed mark for every guild —
+   deep ink ground, gold serif glyph, hairline gold inset ring,
+   like a seal. Deliberately not the per-entity avatar-tone
+   palette people get: a guild mark is brand, not a random color
+   with a character in it. */
+.guild-mark .astryx-avatar-fallback {
+  background: linear-gradient(145deg, light-dark(#33291d, #241c12), light-dark(#171208, #0d0a06));
+  color: light-dark(#e8c87a, #ecd28f);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px light-dark(rgba(201, 162, 75, .55), rgba(236, 210, 143, .4));
+}

@@ -34,6 +34,7 @@ export interface RecruitGuild {
 export interface NewcomerEntry {
   slug: string;
   guildName: string;
+  avatarUrl?: string | null;
   checklist?: {
     progressText: string;
     items: Array<{ key: string; label: string; hint: string; done: boolean }>;

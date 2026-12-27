@@ -8,7 +8,6 @@
 // preview's hub: two-line data rows in a capped column.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -24,7 +23,7 @@ import { Token } from '@astryxdesign/core/Token';
 import { ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { executeOperation } from '../lib/graphql';
 import type { HomeRecruit, NewcomerEntry, RecruitGuild, Viewer } from '../lib/viewer';
-import { avatarToneClass } from './avatarTone';
+import { GuildMark } from './GuildMark';
 import { Page, SectionTitle, StatusLine } from './shared';
 
 export function loginHref(returnTo: string): string {
@@ -147,14 +146,7 @@ function GuildPicker({ viewer, onViewerChanged }: {
                   onClick={() => navigate(`/${guild.slug}`)}
                   align="center"
                   startContent={(
-                    <Avatar
-                      name={guild.name ?? viewer.siteSealText}
-                      src={guild.avatarUrl ?? undefined}
-                      shape="rounded"
-                      size="md"
-                      tooltip={false}
-                      className={avatarToneClass(guild.slug)}
-                    />
+                    <GuildMark name={guild.name ?? viewer.siteSealText} src={guild.avatarUrl} />
                   )}
                   label={(
                     <VStack gap={1}>
@@ -216,13 +208,7 @@ function RecruitSections({ viewer, onViewerChanged }: {
                 onClick={() => toggle(`newcomer:${entry.slug}`)}
                 align="center"
                 startContent={(
-                  <Avatar
-                    name={entry.guildName}
-                    shape="rounded"
-                    size="md"
-                    tooltip={false}
-                    className={avatarToneClass(entry.slug)}
-                  />
+                  <GuildMark name={entry.guildName} src={entry.avatarUrl} />
                 )}
                 label={(
                   <VStack gap={1}>
@@ -257,14 +243,7 @@ function RecruitSections({ viewer, onViewerChanged }: {
                   onClick={clickable ? () => toggle(`guild:${guild.slug}`) : undefined}
                   align="center"
                   startContent={(
-                    <Avatar
-                      name={guild.name}
-                      src={guild.avatarUrl ?? undefined}
-                      shape="rounded"
-                      size="md"
-                      tooltip={false}
-                      className={avatarToneClass(guild.slug)}
-                    />
+                    <GuildMark name={guild.name} src={guild.avatarUrl} />
                   )}
                   label={(
                     <VStack gap={1}>

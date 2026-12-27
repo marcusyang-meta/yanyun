@@ -5,7 +5,6 @@
 // comes from the viewer's create* fields (CreateGuildPageQuery).
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -17,7 +16,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../lib/graphql';
 import type { Viewer } from '../lib/viewer';
-import { avatarToneClass } from './avatarTone';
+import { GuildMark } from './GuildMark';
 import { BackButton, ErrorBanner, LoadingRows, Page } from './shared';
 
 interface CreateGuildPageData {
@@ -197,15 +196,12 @@ function CreateForm({ page }: { page: CreateGuildPageData['viewer'] }) {
                     isSelected={serverId === server.id}
                     align="center"
                     startContent={(
-                      <Avatar
+                      <GuildMark
                         name={server.name}
-                        src={server.icon
-                          ? `https://cdn.discordapp.com/icons/${server.id}/${server.icon}.png`
-                          : undefined}
-                        shape="circle"
                         size="sm"
-                        tooltip={false}
-                        className={avatarToneClass(server.id)}
+                        src={server.icon
+                          ? `https://cdn.discordapp.com/icons/${server.id}/${server.icon}.${server.icon.startsWith('a_') ? 'gif' : 'png'}?size=128`
+                          : undefined}
                       />
                     )}
                     label={<Text weight="semibold" maxLines={1}>{server.name}</Text>}
