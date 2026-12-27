@@ -394,6 +394,11 @@ type GroupingListPage {
   seatsLeftTemplate: String!
   groupCountTemplate: String!
   fullLabel: String!
+  leaveLabel: String!
+  leaveConfirmTitle: String!
+  leaveConfirmMessageTemplate: String!
+  leaveToastLeft: String!
+  leaveToastFailedTemplate: String!
   # Inline sign-up dialog copy (same seat-dialog strings the
   # detail page serves; the list card opens the same dialog).
   confirmOkLabel: String!
@@ -745,9 +750,18 @@ type Grouping {
   # null otherwise and no sign-up button renders. joinGrouping
   # re-verifies everything server-side.
   joinAction: GroupingJoinAction
+  # Cancel-signup action for list cards: present only when the
+  # viewer holds a seat in an open car; null otherwise.
+  # leaveGrouping re-verifies server-side.
+  leaveAction: GroupingLeaveAction
 }
 
 type SeatedMember {
+  nickname: String!
+}
+
+type GroupingLeaveAction {
+  uid: String!
   nickname: String!
 }
 

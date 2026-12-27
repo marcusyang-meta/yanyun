@@ -7,8 +7,9 @@
 // button on the right. Sign-up opens the detail page's own join
 // dialog (same mutation, week-duplicate confirm, auto-signup
 // opt-in); the button renders only when the backend composes
-// joinAction, an already-seated viewer sees the seated state
-// instead, and full/closed cars get no button (status chip only
+// joinAction, an already-seated viewer gets a secondary
+// cancel-signup button (leaveAction, confirm dialog), and
+// full/closed cars get a muted label, never a primary button
 // when not open). Type filter tabs, week navigation, cross-car
 // advice, and the create-car entry stay above the cards. Cards
 // are Astryx Cards, never Sections (Section bleeds out of its
@@ -33,8 +34,8 @@ import { ErrorBanner, LoadingRows, useCompact } from '../shared';
 import { CarForm } from './CarForm';
 import { JoinDialog } from './CarDetail';
 import {
-  LockedCard, NoticeBanner, guildBase, useGuildLiveRefetch, useNotice,
-  type Rec,
+  ConfirmDialog, LockedCard, NoticeBanner, failureText, guildBase,
+  runMutation, useGuildLiveRefetch, useNotice, type Rec,
 } from './common';
 
 const TABS = ['ALL', 'ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'] as const;
@@ -51,6 +52,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const [weekOffset, setWeekOffset] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [joiningCar, setJoiningCar] = useState<Rec | null>(null);
+  const [leavingCar, setLeavingCar] = useState<Rec | null>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
   const { notice, show } = useNotice();
 
   const { data, error, loading, refetch } = useOperationQuery<Rec>(
@@ -268,13 +271,22 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                         onClick={() => setJoiningCar(e)}
                       />
                     </span>
-                  ) : e.viewerSeated ? (
+                  ) : e.leaveAction ? (
                     <span className="car-card-action">
-                      <span className="car-seated-pill">{page.seatedLabel}</span>
+                      <Button
+                        label={page.leaveLabel}
+                        variant="secondary"
+                        size="md"
+                        onClick={() => setLeavingCar(e)}
+                      />
                     </span>
                   ) : full ? (
                     <span className="car-card-action">
                       <span className="car-full-label">{page.fullLabel}</span>
+                    </span>
+                  ) : !open ? (
+                    <span className="car-card-action">
+                      <span className="car-full-label">{page.statusClosedLabel}</span>
                     </span>
                   ) : null}
                  </div>
@@ -284,6 +296,36 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           </div>
         </section>
       ))}
+
+      {leavingCar ? (
+        <ConfirmDialog
+          isOpen
+          title={page.leaveConfirmTitle}
+          message={fill(page.leaveConfirmMessageTemplate ?? '', {
+            nickname: leavingCar.leaveAction.nickname ?? '',
+          })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={leaveBusy}
+          onOk={() => {
+            setLeaveBusy(true);
+            void runMutation('SeatGridLeaveMutation',
+              { input: { groupingId: leavingCar.id, uid: leavingCar.leaveAction.uid } },
+              'leaveGrouping')
+              .then((res) => {
+                if (res.ok) {
+                  show('success', page.leaveToastLeft);
+                  setLeavingCar(null);
+                  refetch();
+                } else {
+                  show('error', failureText(page.leaveToastFailedTemplate, res.error, unknown));
+                }
+              })
+              .finally(() => setLeaveBusy(false));
+          }}
+          onCancel={() => setLeavingCar(null)}
+        />
+      ) : null}
 
       {joiningCar ? (
         <JoinDialog

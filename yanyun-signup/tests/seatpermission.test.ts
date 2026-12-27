@@ -655,6 +655,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
         seatedMembers { nickname }
         viewerSeated
         joinAction { seatIndex autoSignup { enabled label } }
+        leaveAction { uid nickname }
       }
     }
   }`;
@@ -682,6 +683,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     const g = await cardFor(car);
     eq('viewer not seated', g.viewerSeated, false);
     eq('join seat index', g.joinAction?.seatIndex, 2);
+    eq('unseated: no leave action', g.leaveAction, null);
     eq('non-series car has no auto-signup control', g.joinAction?.autoSignup, null);
   });
 
@@ -691,6 +693,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     const g = await cardFor(car);
     eq('viewer seated', g.viewerSeated, true);
     eq('no join action', g.joinAction, null);
+    eq('leave action uid is own seat', g.leaveAction?.nickname, '队员4');
   });
 
   it('full and closed cars compose no joinAction', async () => {
@@ -704,6 +707,15 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     const completed = seedCar();
     setCar(completed, { status: 'completed' });
     eq('completed: no join action', (await cardFor(completed))?.joinAction, null);
+    // Seated viewer: full car still offers cancel, closed does not.
+    const fullMine = seedCar();
+    setCar(fullMine, { max_slots: 1 });
+    seedSeat(fullMine, 'U4', 'U4', '队员4');
+    eq('full seated: leave action present', (await cardFor(fullMine))?.leaveAction?.nickname, '队员4');
+    const closedMine = seedCar();
+    setCar(closedMine, { status: 'closed' });
+    seedSeat(closedMine, 'U4', 'U4', '队员4');
+    eq('closed seated: no leave action', (await cardFor(closedMine))?.leaveAction, null);
   });
 
   it('anonymous viewer gets no joinAction', async () => {

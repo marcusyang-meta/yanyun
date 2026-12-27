@@ -330,6 +330,21 @@ export class GroupingShell extends ShellBase {
       };
     });
   }
+  // Cancel-signup action for list cards: composed only when the
+  // viewer holds a seat in an open car (full included — leaving
+  // is exactly how a full car opens up). Presence is the verdict;
+  // leaveGrouping re-verifies server-side.
+  genLeaveAction(){
+    return this.memo('leaveAction', async () => {
+      if (!this.ctx.user) return null;
+      if ((this.ev.status || 'open') !== 'open') return null;
+      const myId = String((this.ctx.user as any).discordId || '');
+      if (!myId) return null;
+      const rows = await this.genSeatRows();
+      const mine = rows.find((r) => r.discord_id && String(r.discord_id) === myId);
+      return mine ? { uid: mine.uid, nickname: mine.nickname } : null;
+    });
+  }
   genDungeon(){
     return this.memo('dungeon', async () => {
       if (!this.ev.dungeon) return null;
@@ -736,6 +751,11 @@ export const LIST_TEXT_RESOLVERS = {
     ['seatsLeftTemplate', 'groupingList_seatsLeft'],
     ['groupCountTemplate', 'groupingList_groupCount'],
     ['fullLabel', 'groupingDetail_fullHint'],
+    ['leaveLabel', 'seat_leaveConfirmTitle'],
+    ['leaveConfirmTitle', 'seat_leaveConfirmTitle'],
+    ['leaveConfirmMessageTemplate', 'seat_leaveConfirmMessage'],
+    ['leaveToastLeft', 'seat_toastLeft'],
+    ['leaveToastFailedTemplate', 'seat_toastLeaveFailed'],
     // Inline sign-up dialog copy: the same seat-dialog strings the
     // detail page serves, so the list card opens the same dialog.
     ['confirmOkLabel', 'common_confirm'],
@@ -2443,6 +2463,7 @@ export const groupingsResolvers = {
     seatedMembers: (p: GroupingShell) => p.genSeatedMembers(),
     viewerSeated: (p: GroupingShell) => p.genViewerSeated(),
     joinAction: (p: GroupingShell) => p.genJoinAction(),
+    leaveAction: (p: GroupingShell) => p.genLeaveAction(),
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),
@@ -2455,6 +2476,10 @@ export const groupingsResolvers = {
   GroupingJoinAction: {
     seatIndex: (p: any) => p.seatIndex,
     autoSignup: (p: any) => p.autoSignup,
+  },
+  GroupingLeaveAction: {
+    uid: (p: any) => p.uid,
+    nickname: (p: any) => p.nickname,
   },
   GroupingRecapResult: { __resolveType: (p: any) => p.__typename },
   GroupingRecapLocked: {

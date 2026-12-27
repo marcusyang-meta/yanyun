@@ -161,7 +161,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
       <HStack gap={2} wrap="wrap" vAlign="center">
         <Button
           label={page.detailShareLabel}
-          variant="primary"
+          variant="secondary"
           size="md"
           onClick={() => { void shareLink(); }}
         />
