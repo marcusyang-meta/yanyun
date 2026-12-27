@@ -6,6 +6,7 @@
 export { SeatHub, GuildHub } from './domains/groupings/index.ts';
 import { buildContext } from './domains/platform/context.ts';
 import { loadersOf } from './domains/platform/loaders.ts';
+import { withD1Session, D1_BOOKMARK_HEADER } from './domains/platform/d1-session.ts';
 import type { Env } from './domains/platform/context.ts';
 import { Hono } from 'hono';
 import { yoga } from './graphql.ts';
@@ -70,9 +71,16 @@ app.route('/', agentDiscoveryRoutes);
 app.route('/', combatReportRoutes); // combat report imports POST /api/groupings/:id/combat-reports (session + tier gate)
 
 app.all('/graphql', async (c: any) => {
+  // Per-request D1 session (read replication): every query this
+  // request issues -- session check, resolvers, mutations -- runs in
+  // one sequentially-consistent session anchored at the client's
+  // x-d1-bookmark, so reads can land on a nearby replica without
+  // losing read-your-writes. Background writes below (tz capture,
+  // backfills, error log) deliberately keep the raw primary binding.
+  const d1 = withD1Session(c.env, c.req.raw);
   // Sessions with incomplete Discord authorization are voided here
   // (user=null + cookie cleared), same path as having no cookie.
-  const checked = await getSessionUserChecked(c.req.raw, c.env)
+  const checked = await getSessionUserChecked(c.req.raw, d1.env)
     .catch(() => ({ user: null, clearCookie: false, localePref: null }));
   // Locale: the frontend sends x-locale (mirroring account preference or
   // browser language); the backend negotiates it to a supported locale
@@ -102,7 +110,7 @@ app.all('/graphql', async (c: any) => {
   // (framework) wraps env/request/executionCtx, ViewerContext carries
   // identity only; resolvers and shells receive the Context layer.
   const gqlCtx = buildContext(
-    { env: c.env, request: c.req.raw, executionCtx: c.executionCtx },
+    { env: d1.env, request: c.req.raw, executionCtx: c.executionCtx },
     {
       user: checked.user,
       locale: pref || browserLocale,
@@ -140,10 +148,16 @@ app.all('/graphql', async (c: any) => {
     try { c.executionCtx.waitUntil(logError(c.env.DB, { source: 'graphql', name: 'HttpError', message: `GraphQL 请求返回 ${res.status}` })); }
     catch { /* silent when there is no executionCtx */ }
   }
-  if (checked.clearCookie) {
+  // Return the session bookmark so the client can anchor its next
+  // request at-or-after everything this one observed/wrote.
+  const bookmark = d1.bookmark();
+  if (checked.clearCookie || bookmark) {
     const headers = new Headers(res.headers);
-    for (const cookie of sessionCookieHeaders('', 0, new URL(c.req.url).hostname)) {
-      headers.append('set-cookie', cookie);
+    if (bookmark) headers.set(D1_BOOKMARK_HEADER, bookmark);
+    if (checked.clearCookie) {
+      for (const cookie of sessionCookieHeaders('', 0, new URL(c.req.url).hostname)) {
+        headers.append('set-cookie', cookie);
+      }
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   }
