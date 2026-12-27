@@ -388,6 +388,34 @@ type GroupingListPage {
   statusOpenLabel: String!
   statusClosedLabel: String!
   peopleTemplate: String!
+  leaderLabel: String!
+  joinLabel: String!
+  seatedLabel: String!
+  seatsLeftTemplate: String!
+  groupCountTemplate: String!
+  fullLabel: String!
+  # Inline sign-up dialog copy (same seat-dialog strings the
+  # detail page serves; the list card opens the same dialog).
+  confirmOkLabel: String!
+  confirmCancelLabel: String!
+  seatModalTitleTemplate: String!
+  seatModalSubtitle: String!
+  seatNameLabel: String!
+  seatNamePlaceholder: String!
+  seatSelfTabLabel: String!
+  seatProxyTabLabel: String!
+  seatSelfNameHint: String!
+  seatProxySearchPlaceholder: String!
+  seatProxyPickRequired: String!
+  seatProxyEmptyText: String!
+  seatSectLabel: String!
+  seatCancelLabel: String!
+  seatConfirmJoinLabel: String!
+  seatJoiningLabel: String!
+  seatToastSect: String!
+  seatToastJoined: String!
+  seatToastJoinFailedTemplate: String!
+  seatWeekDuplicateTitle: String!
   newCarLabel: String!
   sealText: String!
   # 发车表单文案 (表单从列表页打开; 详情页 shell 同名同口径)
@@ -683,10 +711,18 @@ type Grouping {
   title: String!
   type: GroupingType!
   startsAt: String!
-  startTimeText: String!  # prominent dual-zone start line with date, server-formatted (detail)
-  # Dual-zone clocks only, no date: the day-grouped list rows print
-  # this under their day header so the date is stated once.
+  # Start time in the viewer's local zone, no zone label (ruling
+  # 2026-12-26): full date + weekday + clock for the detail
+  # header; bare local clock for list rows under a day header;
+  # weekday / date parts for the list card time block. All empty
+  # for an undated car.
+  startTimeText: String!
   startClockText: String!
+  startWeekdayText: String!
+  startDateText: String!
+  # Creator display name (bound-server nickname chain, same as
+  # template creatorName); null when no creator account recorded.
+  creatorName: String
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
@@ -695,6 +731,32 @@ type Grouping {
   creatorDiscordId: String  # 车头 (创建者) 的 Discord id; 旧车/REST 车未记录为 null
   # 本车的自定义报名表字段 (创建者定义; 报名时成员按此填写)
   customFields: [CustomField!]!
+  # Seated members for the list-card avatar stack: first five seats
+  # in seat order, display name resolved live from the bound
+  # server nickname (same chain as seats); overflow is
+  # occupiedCount minus the stack length, computed by the client.
+  # Only reachable through member-gated surfaces (list / detail).
+  seatedMembers: [SeatedMember!]!
+  # The viewer's own seat state (same caliber as Seat.mine).
+  viewerSeated: Boolean!
+  # Inline sign-up action for list cards: present only when the
+  # viewer may take a seat right now (car open, a seat free,
+  # viewer not already seated, viewer may write in the guild);
+  # null otherwise and no sign-up button renders. joinGrouping
+  # re-verifies everything server-side.
+  joinAction: GroupingJoinAction
+}
+
+type SeatedMember {
+  nickname: String!
+}
+
+type GroupingJoinAction {
+  # First empty seat index, where the inline sign-up lands.
+  seatIndex: Int!
+  # Weekly-series auto-signup opt-in control seeding the join
+  # dialog toggle; null for non-series cars.
+  autoSignup: GroupingAutoSignupControl
 }
 
 # ============ 页面：组队详情 ============

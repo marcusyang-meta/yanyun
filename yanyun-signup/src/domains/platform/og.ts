@@ -4,7 +4,7 @@
 import { getTenantRow } from '../guilds/index.ts';
 import { isDevOnlyTenant } from './http.ts';
 import { getDungeonByName } from '../dex/index.ts';
-import { getEventRowByTenant, getEventRow, listEventsWeekView, countActivityEventsInWindow, countSignupsByEvent, resolveSharedGrouping, fmtCarTimeDualZonesCompact } from '../groupings/index.ts';
+import { getEventRowByTenant, getEventRow, listEventsWeekView, countActivityEventsInWindow, countSignupsByEvent, resolveSharedGrouping, fmtCarStartTimeText, resolveCarHomeTz } from '../groupings/index.ts';
 import { resolveSharedBuild } from '../gear/index.ts';
 import { startsAtEpoch } from './blocks.ts';
 
@@ -15,17 +15,12 @@ const SITE_URL = 'https://yanyun.app';
 const escHtml = (str: any) => String(str ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// Team time on share text: the car's start rendered in US East and
-// US West side by side with Chinese zone labels — interim ruling
-// (marcus, 2026-11-01): "先放美东和美西时间". The formatters live in
-// the groupings data layer (car-tz.ts) and the OG card image prints
-// fmtCarTimeDualZones via ogCarCard.cardTimeText; the description
-// below prints the compact variant (fmtCarTimeDualZonesCompact),
-// which drops the West segment's weekday when both zones share it
-// (marcus, 2026-11-07) — same instant, same zones, less crowding.
-// (The home-zone resolution chain in car-tz.ts stays in place for a
-// later switch back to single-zone rendering; the earlier UTC
-// wall-clock format stays retired.)
+// Team time on share text: the car's start rendered in the car's
+// home zone with date + weekday and NO zone label (ruling
+// 2026-12-26 — viewer surfaces print viewer-local time; share
+// surfaces have no viewer, so the home-zone chain in car-tz.ts
+// decides). The OG card image prints the same string via
+// ogCarCard.cardTimeText, so image and description always agree.
 
 const CAR_TYPE_LABEL: Record<string, string> = { activity: '双十人本', talent: '天赋组队', race: '竞速报名', tower: '爬塔', explore: '联机探索' };
 
@@ -104,7 +99,8 @@ export async function carOgTags(env: any, slug: string, carId: any, pageUrl?: st
     }
     const typeLabel = CAR_TYPE_LABEL[ev.type] || '';
     const epoch = startsAtEpoch(ev);
-    const timeText = epoch ? fmtCarTimeDualZonesCompact(epoch) : '';
+    const homeTz = epoch ? await resolveCarHomeTz(env.DB, ev).catch(() => null) : null;
+    const timeText = epoch ? fmtCarStartTimeText(epoch, homeTz) : '';
     const descParts = [typeLabel, dungeonName, timeText, `已报名 ${cnt || 0}/${ev.max_slots}`].filter(Boolean);
     // Description spacing (marcus, 2026-11-07): parts breathe via a
     // full-width separator with spaces, and the site name no longer

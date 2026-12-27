@@ -1,25 +1,27 @@
-// Car home timezone (0039 + 0040 + car-tz.ts) acceptance:
+// Car timezone (0039 + 0040 + car-tz.ts) acceptance:
 //  - capture rule: only runtime-known IANA zones are accepted from
 //    the client x-tz header; anything else counts as "not captured";
 //  - member capture: users.last_tz persists the signed-in member's
 //    latest zone, written only when it changes;
-//  - resolution chain: the car's own created_tz, else the creator's
-//    zone (persisted member zone first, then their latest captured
-//    zone on another car in the SAME guild), else the guild roster's
-//    mode zone, else Asia/Shanghai — never borrowed across guilds;
-//  - labels: recognised zones get their Chinese name (美西/美东/
-//    北京时间…), unmapped zones fall back to the real UTC offset at
-//    the printed instant, the UTC zone itself stays "UTC";
-//  - rendering: weekday + wall clock in the home zone, correct
-//    across DST boundaries (both transition directions, incl. the
-//    repeated hour at fall-back);
+//  - resolution chain (share surfaces, no viewer): the car's own
+//    created_tz, else the creator's zone (persisted member zone
+//    first, then their latest captured zone on another car in the
+//    SAME guild), else the guild roster's mode zone, else
+//    Asia/Shanghai — never borrowed across guilds;
+//  - rendering (ruling 2026-12-26): ONE zone, NO zone label —
+//    viewer-local on viewer surfaces, home zone on share surfaces;
+//    date + weekday + wall clock, correct across DST boundaries
+//    (both transition directions, incl. the repeated hour at
+//    fall-back); absent/invalid viewer zone falls back to
+//    Asia/Shanghai;
 //  - repository plumbing: insertEvent/updateEventFields carry the
 //    created_tz column end to end.
 // FakeDB routes by SQL shape (same pattern as shortlink.test.ts).
 import { describe, it, expect } from 'vitest';
 import {
-  isValidIanaTz, capturedTzOrNull, resolveCarHomeTz, pickGuildModeTz, carTzLabelZh,
-  fmtCarTimeZoned, fmtCarTimeDualZones, fmtCarTimeDualZonesCompact, fmtCarStartTimeText, tzOffsetMinutes, CAR_HOME_TZ_FALLBACK,
+  isValidIanaTz, capturedTzOrNull, resolveCarHomeTz, pickGuildModeTz,
+  fmtCarStartLocalParts, fmtCarClockText, fmtCarStartTimeText, carDisplayTz,
+  tzOffsetMinutes, CAR_HOME_TZ_FALLBACK,
 } from '../src/domains/groupings/car-tz.ts';
 import { insertEvent, updateEventFields, getEventRow } from '../src/domains/groupings/events.ts';
 import {
@@ -190,95 +192,51 @@ describe('car-tz capture rule', () => {
   });
 });
 
-/* ================= labels ================= */
-describe('car-tz labels', () => {
-  it('named zones and offset fallback', () => {
-    const jan = sec('2025-01-01T00:00:00Z');
-    eq('上海 = 北京时间', carTzLabelZh('Asia/Shanghai', jan), '北京时间');
-    eq('洛杉矶 = 美西', carTzLabelZh('America/Los_Angeles', jan), '美西');
-    eq('纽约 = 美东', carTzLabelZh('America/New_York', jan), '美东');
-    eq('温哥华 = 美西', carTzLabelZh('America/Vancouver', jan), '美西');
-    eq('东京 = 东京时间', carTzLabelZh('Asia/Tokyo', jan), '东京时间');
-    eq('UTC 区本身仍标 UTC', carTzLabelZh('UTC', jan), 'UTC');
-    eq('未映射开罗 -> 真实偏移 UTC+2', carTzLabelZh('Africa/Cairo', jan), 'UTC+2');
-    eq('未映射加德满都 -> 半小时偏移 UTC+5:45', carTzLabelZh('Asia/Kathmandu', jan), 'UTC+5:45');
-    eq('偏移分钟数 (上海)', tzOffsetMinutes(jan, 'Asia/Shanghai'), 480);
-    eq('偏移随夏令时变 (洛杉矶冬)', tzOffsetMinutes(jan, 'America/Los_Angeles'), -480);
-    eq('偏移随夏令时变 (洛杉矶夏)', tzOffsetMinutes(sec('2025-07-01T00:00:00Z'), 'America/Los_Angeles'), -420);
+/* ================= local rendering (no zone labels) ================= */
+describe('car-tz local rendering', () => {
+  it('prints date + weekday + clock in the display zone, label-free', () => {
+    // 2026-11-01T21:30Z = Sunday 13:30 in Los Angeles, Monday
+    // 05:30 in Shanghai — same instant, each viewer's own day.
+    eq('美西本地', fmtCarStartTimeText(sec('2026-11-01T21:30:00Z'), 'America/Los_Angeles'), '11月1日 周日 13:30');
+    eq('上海本地', fmtCarStartTimeText(sec('2026-11-01T21:30:00Z'), 'Asia/Shanghai'), '11月2日 周一 05:30');
+    eq('纽约本地', fmtCarStartTimeText(sec('2026-11-01T21:30:00Z'), 'America/New_York'), '11月1日 周日 16:30');
+    check('无时区标签', !/美东|美西|北京时间/.test(fmtCarStartTimeText(sec('2026-11-01T21:30:00Z'), 'America/New_York')));
+    eq('裸时钟', fmtCarClockText(sec('2026-11-01T21:30:00Z'), 'America/Los_Angeles'), '13:30');
+    eq('结构化部件', JSON.stringify(fmtCarStartLocalParts(sec('2026-12-27T21:30:00Z'), 'America/Los_Angeles')),
+      JSON.stringify({ weekdayText: '周日', dateText: '12月27日', clockText: '13:30' }));
+    eq('字符串入参', fmtCarClockText('1762039800', 'America/Los_Angeles'), '16:30');
   });
-});
 
-/* ================= zoned rendering ================= */
-describe('car-tz zoned rendering', () => {
-  it('renders wall clock + label in the home zone', () => {
-    eq('上海渲染', fmtCarTimeZoned(sec('2025-01-01T00:00:00Z'), 'Asia/Shanghai'), '周三 08:00 北京时间');
-    eq('美西渲染 (与标题语义 13:30 对齐)', fmtCarTimeZoned(sec('2026-11-01T21:30:00Z'), 'America/Los_Angeles'), '周日 13:30 美西');
-    eq('空值 -> 空串', fmtCarTimeZoned(0, 'Asia/Shanghai'), '');
-    eq('null -> 空串', fmtCarTimeZoned(null, 'Asia/Shanghai'), '');
-    eq('非法区 -> 回退上海渲染', fmtCarTimeZoned(sec('2025-01-01T00:00:00Z'), 'Bogus/Zone'), '周三 08:00 北京时间');
+  it('falls back to Asia/Shanghai without a usable viewer zone', () => {
+    eq('缺省区', fmtCarStartTimeText(sec('2025-01-01T00:00:00Z')), '1月1日 周三 08:00');
+    eq('null 区', fmtCarStartTimeText(sec('2025-01-01T00:00:00Z'), null), '1月1日 周三 08:00');
+    eq('非法区', fmtCarStartTimeText(sec('2025-01-01T00:00:00Z'), 'Bogus/Zone'), '1月1日 周三 08:00');
+    eq('carDisplayTz 合法直通', carDisplayTz('Europe/Paris'), 'Europe/Paris');
+    eq('carDisplayTz 非法回退', carDisplayTz('GMT+8'), 'Asia/Shanghai');
     eq('缺省常量 = Asia/Shanghai', CAR_HOME_TZ_FALLBACK, 'Asia/Shanghai');
+  });
+
+  it('empty for undated / unusable instants', () => {
+    eq('空值', fmtCarStartTimeText(0, 'America/Los_Angeles'), '');
+    eq('null', fmtCarStartTimeText(null, 'America/Los_Angeles'), '');
+    eq('部件空值', JSON.stringify(fmtCarStartLocalParts(null, 'America/Los_Angeles')),
+      JSON.stringify({ weekdayText: '', dateText: '', clockText: '' }));
   });
 
   it('is correct across DST boundaries', () => {
     // Fall-back 2026: Nov 1, 02:00 PDT -> 01:00 PST; the 01:30 wall
-    // time happens twice — both instants render 01:30 美西.
-    eq('回拨前 (PDT) 的 01:30', fmtCarTimeZoned(sec('2026-11-01T08:30:00Z'), 'America/Los_Angeles'), '周日 01:30 美西');
-    eq('回拨后 (PST) 的 01:30', fmtCarTimeZoned(sec('2026-11-01T09:30:00Z'), 'America/Los_Angeles'), '周日 01:30 美西');
+    // time happens twice — both instants render 01:30 local.
+    eq('回拨前 (PDT) 的 01:30', fmtCarClockText(sec('2026-11-01T08:30:00Z'), 'America/Los_Angeles'), '01:30');
+    eq('回拨后 (PST) 的 01:30', fmtCarClockText(sec('2026-11-01T09:30:00Z'), 'America/Los_Angeles'), '01:30');
     // Spring-forward 2026: Mar 8, 02:00 PST -> 03:00 PDT; 02:30 does
     // not exist — the instants around the gap render 01:30 / 03:30.
-    eq('前跳前 (PST) 01:30', fmtCarTimeZoned(sec('2026-03-08T09:30:00Z'), 'America/Los_Angeles'), '周日 01:30 美西');
-    eq('前跳后 (PDT) 03:30', fmtCarTimeZoned(sec('2026-03-08T10:30:00Z'), 'America/Los_Angeles'), '周日 03:30 美西');
-    // Weekday follows the ZONE's calendar day, not UTC's: late Sunday
-    // UTC is already Monday in Shanghai.
-    eq('星期按所在时区的日期算', fmtCarTimeZoned(sec('2026-11-01T21:30:00Z'), 'Asia/Shanghai'), '周一 05:30 北京时间');
-  });
-});
-
-/* ================= dual-zone rendering (interim ruling) ================= */
-describe('car-tz dual-zone rendering', () => {
-  it('renders US East first, US West second, each labelled', () => {
-    // The Jpx9mnv car: 2026-11-01T21:30Z — both zones already back
-    // on standard time (EST = UTC-5, PST = UTC-8).
-    eq('常规时刻', fmtCarTimeDualZones(sec('2026-11-01T21:30:00Z')), '美东 周日 16:30 · 美西 周日 13:30');
-    eq('字符串入参', fmtCarTimeDualZones('1762039800'), '美东 周六 19:30 · 美西 周六 16:30');
-    eq('空值 -> 空串', fmtCarTimeDualZones(0), '');
-    eq('null -> 空串', fmtCarTimeDualZones(null), '');
-  });
-
-  it('gives each zone its own weekday when the day differs', () => {
-    // 06:30Z: New York is already Monday 01:30 while Los Angeles is
-    // still Sunday 22:30 — the segments must not share a weekday.
-    eq('两地跨日', fmtCarTimeDualZones(sec('2026-11-02T06:30:00Z')), '美东 周一 01:30 · 美西 周日 22:30');
-  });
-
-  it('is correct across DST transition weeks', () => {
-    // Fall-back morning 2026: at 08:30Z New York has already fallen
-    // back to EST while Los Angeles is still on PDT — the two wall
-    // clocks sit 2h apart instead of the usual 3h.
-    eq('秋拨过渡 (两地偏移不同步)', fmtCarTimeDualZones(sec('2026-11-01T08:30:00Z')), '美东 周日 03:30 · 美西 周日 01:30');
-    // Spring-forward day: by 15:30Z both zones are on daylight time.
-    eq('春跳当天', fmtCarTimeDualZones(sec('2026-03-08T15:30:00Z')), '美东 周日 11:30 · 美西 周日 08:30');
-  });
-
-  it('start-time line carries date, weekday and both zones, no relative label', () => {
-    eq('常规', fmtCarStartTimeText(sec('2026-12-27T03:00:00Z')), '12月26日 周六 · 美东 周六 22:00 · 美西 19:00');
-    eq('跨日', fmtCarStartTimeText(sec('2026-11-02T06:30:00Z')), '11月1日 周日 · 美东 周一 01:30 · 美西 周日 22:30');
-    eq('空值', fmtCarStartTimeText(0), '');
-  });
-
-  it('compact variant prints a shared weekday once, on the East segment', () => {
-    // Same instant as the base case above: both zones on Sunday, so
-    // the West segment drops its repeated weekday.
-    eq('同星期去重', fmtCarTimeDualZonesCompact(sec('2026-11-01T21:30:00Z')), '美东 周日 16:30 · 美西 13:30');
-    eq('空值 -> 空串', fmtCarTimeDualZonesCompact(0), '');
-    eq('null -> 空串', fmtCarTimeDualZonesCompact(null), '');
-  });
-
-  it('compact variant keeps both weekdays across midnight', () => {
-    // Same cross-day instant as the base formatter's case: New York
-    // Monday 01:30 vs Los Angeles Sunday 22:30 — weekdays differ, so
-    // neither segment may drop its own.
-    eq('跨日不去重', fmtCarTimeDualZonesCompact(sec('2026-11-02T06:30:00Z')), '美东 周一 01:30 · 美西 周日 22:30');
+    eq('前跳前 (PST) 01:30', fmtCarClockText(sec('2026-03-08T09:30:00Z'), 'America/Los_Angeles'), '01:30');
+    eq('前跳后 (PDT) 03:30', fmtCarClockText(sec('2026-03-08T10:30:00Z'), 'America/Los_Angeles'), '03:30');
+    // Offset helper (clone math): follows DST.
+    const jan = sec('2025-01-01T00:00:00Z');
+    eq('偏移分钟数 (上海)', tzOffsetMinutes(jan, 'Asia/Shanghai'), 480);
+    eq('偏移随夏令时变 (洛杉矶冬)', tzOffsetMinutes(jan, 'America/Los_Angeles'), -480);
+    eq('偏移随夏令时变 (洛杉矶夏)', tzOffsetMinutes(sec('2025-07-01T00:00:00Z'), 'America/Los_Angeles'), -420);
   });
 });
 

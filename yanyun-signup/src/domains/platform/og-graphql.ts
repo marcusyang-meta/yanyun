@@ -13,7 +13,7 @@ import { listTenantsDirectory } from '../guilds/tenants.ts';
 import { getDevOnlyGuildIds } from './http.ts';
 import {
   listEventsWeekView, getEventRowByTenant, countSignupsByEvent, getShortLinkByTarget,
-  fmtCarTimeDualZones,
+  fmtCarStartTimeText, resolveCarHomeTz,
 } from '../groupings/index.ts';
 import { startsAtEpoch } from './blocks.ts';
 import { resolveSharedBuild } from '../gear/index.ts';
@@ -93,17 +93,19 @@ export class OgGuildCardShell extends ShellBase {
  * through the identity chain (guild nick, then the member row's
  * global name, then the account username; the creation-time stamp
  * is the last resort for cars whose creator left no resolvable
- * identity). The time line is the backend-rendered dual-zone
- * string, printed verbatim by the OG worker. */
+ * identity). The time line is backend-rendered in the car's home
+ * zone with no zone label, printed verbatim by the OG worker. */
 export class OgWeekCarShell extends ShellBase {
   genTitle(){ return this.data.title || ''; }
   genStatus(){ return this.data.status || ''; }
   genType(){ return this.data.type || ''; }
   genDungeonName(){ return this.data.dungeon || ''; }
   genStartsAtUtc(){ return this.data.starts_at_utc ?? null; }
-  genCardTimeText(){
+  async genCardTimeText(){
     const epoch = startsAtEpoch(this.data);
-    return epoch ? fmtCarTimeDualZones(epoch) : '';
+    if (!epoch) return '';
+    const homeTz = await resolveCarHomeTz(this.db, this.data).catch(() => null);
+    return fmtCarStartTimeText(epoch, homeTz);
   }
   genOccupiedCount(){ return this.data.signup_count || 0; }
   genMaxSlots(){ return this.data.max_slots || 0; }
@@ -131,17 +133,17 @@ export class OgCarCardShell extends ShellBase {
   genType(){ return this.data.type || ''; }
   genStartsAtUtc(){ return this.data.starts_at_utc ?? null; }
   genStartsAtText(){ return this.data.starts_at || ''; }
-  /* The card's time line, fully rendered by the backend in US East
-   * + US West side by side with Chinese labels (fmtCarTimeDualZones
-   * in car-tz.ts — interim ruling, marcus 2026-11-01; the home-zone
-   * chain stays in place for a later switch back): the OG worker
-   * prints this verbatim, so the card image and the og:description
-   * always agree and the label table exists exactly once. '' when
-   * the car has no start time. */
+  /* The card's time line, fully rendered by the backend in the
+   * car's home zone with date + weekday and no zone label
+   * (ruling 2026-12-26; share surfaces have no viewer, so the
+   * home-zone chain in car-tz.ts decides the zone): the OG worker
+   * prints this verbatim, so the card image and the
+   * og:description always agree. '' when the car has no start. */
   async genCardTimeText(){
     const epoch = startsAtEpoch(this.data);
     if (!epoch) return '';
-    return fmtCarTimeDualZones(epoch);
+    const homeTz = await resolveCarHomeTz(this.db, this.data).catch(() => null);
+    return fmtCarStartTimeText(epoch, homeTz);
   }
   genDungeonName(){ return this.data.dungeon || ''; }
   genOccupiedCount(){ return this.data.occupiedCount || 0; }

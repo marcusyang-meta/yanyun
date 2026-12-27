@@ -336,6 +336,32 @@ type GroupingListPage {
   statusOpenLabel: String!
   statusClosedLabel: String!
   peopleTemplate: String!
+  leaderLabel: String!
+  joinLabel: String!
+  seatedLabel: String!
+  seatsLeftTemplate: String!
+  groupCountTemplate: String!
+  fullLabel: String!
+  confirmOkLabel: String!
+  confirmCancelLabel: String!
+  seatModalTitleTemplate: String!
+  seatModalSubtitle: String!
+  seatNameLabel: String!
+  seatNamePlaceholder: String!
+  seatSelfTabLabel: String!
+  seatProxyTabLabel: String!
+  seatSelfNameHint: String!
+  seatProxySearchPlaceholder: String!
+  seatProxyPickRequired: String!
+  seatProxyEmptyText: String!
+  seatSectLabel: String!
+  seatCancelLabel: String!
+  seatConfirmJoinLabel: String!
+  seatJoiningLabel: String!
+  seatToastSect: String!
+  seatToastJoined: String!
+  seatToastJoinFailedTemplate: String!
+  seatWeekDuplicateTitle: String!
   newCarLabel: String!
   sealText: String!
   formCreateTitle: String!
@@ -579,6 +605,9 @@ type Grouping {
   startsAt: String!
   startTimeText: String!
   startClockText: String!
+  startWeekdayText: String!
+  startDateText: String!
+  creatorName: String
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
@@ -586,6 +615,18 @@ type Grouping {
   status: String!
   creatorDiscordId: String
   customFields: [CustomField!]!
+  seatedMembers: [SeatedMember!]!
+  viewerSeated: Boolean!
+  joinAction: GroupingJoinAction
+}
+
+type SeatedMember {
+  nickname: String!
+}
+
+type GroupingJoinAction {
+  seatIndex: Int!
+  autoSignup: GroupingAutoSignupControl
 }
 
 type SharedGroupingPage {

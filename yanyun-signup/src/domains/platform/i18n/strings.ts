@@ -399,6 +399,18 @@ export abstract class GroupingListFbtUtils {
 	static weekday6(fbs: FbsRuntime) {
 		return fbs._("周六", null, { hk: "1H4PGz" });
 	}
+	static join(fbs: FbsRuntime) {
+		return fbs._("报名", null, { hk: "4ihzMD" });
+	}
+	static seated(fbs: FbsRuntime) {
+		return fbs._("已报名", null, { hk: "33QYEF" });
+	}
+	static seatsLeft(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("还差 {n} 人", [fbs._param("n", pv(p, "n"))], { hk: "4DHISm" });
+	}
+	static groupCount(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("{n} 辆车", [fbs._param("n", pv(p, "n"))], { hk: "2vikth" });
+	}
 	static undatedGroup(fbs: FbsRuntime) {
 		return fbs._("未定时间", null, { hk: "1EVyR3" });
 	}
@@ -5682,6 +5694,10 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingList_weekday4": GroupingListFbtUtils.weekday4,
 	"groupingList_weekday5": GroupingListFbtUtils.weekday5,
 	"groupingList_weekday6": GroupingListFbtUtils.weekday6,
+	"groupingList_join": GroupingListFbtUtils.join,
+	"groupingList_seated": GroupingListFbtUtils.seated,
+	"groupingList_seatsLeft": GroupingListFbtUtils.seatsLeft,
+	"groupingList_groupCount": GroupingListFbtUtils.groupCount,
 	"groupingList_undatedGroup": GroupingListFbtUtils.undatedGroup,
 	"groupingDetail_moreActions": GroupingDetailFbtUtils.moreActions,
 	"groupingDetail_notFound": GroupingDetailFbtUtils.notFound,

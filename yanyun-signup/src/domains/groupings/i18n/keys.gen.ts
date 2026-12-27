@@ -37,6 +37,10 @@ export type GroupingsStringKey =
   | 'groupingList_weekday4'
   | 'groupingList_weekday5'
   | 'groupingList_weekday6'
+  | 'groupingList_join'
+  | 'groupingList_seated'
+  | 'groupingList_seatsLeft'
+  | 'groupingList_groupCount'
   | 'groupingList_undatedGroup'
   | 'groupingDetail_moreActions'
   | 'groupingDetail_notFound'
@@ -420,6 +424,10 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingList_weekday4',
   'groupingList_weekday5',
   'groupingList_weekday6',
+  'groupingList_join',
+  'groupingList_seated',
+  'groupingList_seatsLeft',
+  'groupingList_groupCount',
   'groupingList_undatedGroup',
   'groupingDetail_moreActions',
   'groupingDetail_notFound',

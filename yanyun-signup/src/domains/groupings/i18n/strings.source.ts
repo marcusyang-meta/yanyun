@@ -70,6 +70,10 @@ export abstract class GroupingListFbtUtils {
   static weekday4(fbs: FbsAPI) { return fbs("周四", "Weekday name for Thursday, used in day group headers and schedule views to label the day."); }
   static weekday5(fbs: FbsAPI) { return fbs("周五", "Weekday name for Friday, used in day group headers and schedule views to label the day."); }
   static weekday6(fbs: FbsAPI) { return fbs("周六", "Weekday name for Saturday, used in day group headers and schedule views to label the day."); }
+  static join(fbs: FbsAPI) { return fbs("报名", "Button label on a squad list card, used to sign up for that squad without opening its detail page."); }
+  static seated(fbs: FbsAPI) { return fbs("已报名", "State label on a squad list card, used in place of the sign-up button when the viewer already holds a seat in that squad."); }
+  static seatsLeft(fbs: FbsAPI, p?: StringParams) { return fbs(["还差 ", fbs.param("n", pv(p, "n")), " 人"], "Seat line text on a squad list card, used to show how many seats remain open, where {n} is the remaining seat count."); }
+  static groupCount(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("n", pv(p, "n")), " 辆车"], "Count text beside a day header in the squad list, used to show how many squads depart that day, where {n} is the squad count."); }
   static undatedGroup(fbs: FbsAPI) { return fbs("未定时间", "Header text for the undated group in the squad list, used above squads that have no scheduled start time."); }
 }
 
