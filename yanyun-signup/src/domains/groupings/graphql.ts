@@ -63,7 +63,7 @@ import {
   createRecurrenceRuleForEvent, getActiveRecurrenceForEvent, stopRecurrenceRule,
   materializeRecurrenceForEvent,
 } from './recurrence.ts';
-import { fmtCarTimeDualZones } from './car-tz.ts';
+import { fmtCarStartTimeText, fmtCarTimeDualZones } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
   listGearBuilds, insertGearBuild, deleteGearBuildRow,
@@ -129,6 +129,7 @@ export class GroupingShell extends ShellBase {
   genTitle(){ return this.ev.title; }
   genType(){ return TYPE_TO_ENUM[this.ev.type] || 'ACTIVITY'; }
   genStartsAt(){ return this.ev.starts_at_utc ? String(this.ev.starts_at_utc) : (this.ev.starts_at || ''); }
+  genStartTimeText(){ return fmtCarStartTimeText(this.genStartsAt()); }
   genStatus(){ return this.ev.status || 'open'; }
   genMaxSlots(){ return this.ev.max_slots; }
   genCreatorDiscordId(){
@@ -1119,6 +1120,7 @@ export const DETAIL_TEXT_RESOLVERS = {
     ['detailReadyProgressTemplate', 'groupingDetail_readyProgress'],
     ['rosterAnswersTitle', 'groupingDetail_rosterAnswersTitle'],
     ['seatReadyLabel', 'seat_readyMark'],
+    ['seatNotReadyLabel', 'seat_notReadyMark'],
     ['seatReadyActionLabel', 'seat_readyAction'],
     ['seatUnreadyActionLabel', 'seat_unreadyAction'],
     ['seatToastReady', 'seat_toastReady'],
@@ -2143,6 +2145,7 @@ export const groupingsResolvers = {
     title: (p: any) => p.genTitle(),
     type: (p: any) => p.genType(),
     startsAt: (p: any) => p.genStartsAt(),
+    startTimeText: (p: any) => p.genStartTimeText(),
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),

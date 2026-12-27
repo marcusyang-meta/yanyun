@@ -212,6 +212,7 @@ export abstract class SeatFbtUtils {
   static roleDps(fbs: FbsAPI) { return fbs("输出", "Role tag for seated members, used on a seat cell when the member's sect is a damage dealer."); }
   static roleFlex(fbs: FbsAPI) { return fbs("随意", "Role tag for seated members, used when the member can fill any role."); }
   static leader(fbs: FbsAPI) { return fbs("车头", "Tag text for the squad leader, used on the leader's seat cell and in roster views."); }
+  static notReadyMark(fbs: FbsAPI) { return fbs("未就位", "Status text for seated members, used on a seat cell when the member has signed up but is not marked ready yet."); }
   static readyMark(fbs: FbsAPI) { return fbs("已就位", "Status text for seated members, used on a seat cell when the member is marked ready."); }
   static readyAction(fbs: FbsAPI) { return fbs("我已就位", "Button label for seat actions, used by a seated member to mark themselves ready."); }
   static unreadyAction(fbs: FbsAPI) { return fbs("取消就位", "Button label for seat actions, used by a seated member to withdraw the ready mark."); }

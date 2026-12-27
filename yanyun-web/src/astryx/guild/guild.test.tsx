@@ -46,7 +46,7 @@ function guildPayload() {
   };
 }
 
-function groupingsPayload() {
+function groupingsPayload(cars: unknown[] = []) {
   return {
     viewer: {
       commonUnknownErrorText: 'UnknownError',
@@ -78,7 +78,7 @@ function groupingsPayload() {
           sealText: 'S',
           crossCarAdvice: null,
           groupingTemplates: [],
-          groupings: [],
+          groupings: cars,
         },
       },
     },
@@ -130,6 +130,7 @@ function detailPayload() {
       seatLeaveConfirmMessageTemplate: 'Leave {nickname}?',
       seatWeekDuplicateTitle: 'WeekDupTitle',
       seatReadyLabel: 'ReadyLabel',
+      seatNotReadyLabel: 'NotReadyLabel',
       seatReadyActionLabel: 'ReadyAction',
       seatUnreadyActionLabel: 'UnreadyAction',
       seatToastReady: 'ReadyToast',
@@ -153,6 +154,7 @@ function detailPayload() {
         type: 'ACTIVITY',
         creatorDiscordId: '7',
         startsAt: String(Math.floor(Date.now() / 1000) + 3600),
+        startTimeText: 'DetailStartTimeSentinel',
         dungeon: null,
         occupiedCount: 1,
         readyCount: 0,
@@ -170,7 +172,7 @@ function detailPayload() {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch(opts: { guild: unknown; joinResults: unknown[] }) {
+function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[] }) {
   const calls: Call[] = [];
   let joinIndex = 0;
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
@@ -180,7 +182,7 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[] }) {
       calls.push(item);
       const q = item.query;
       if (q.includes('query GuildRouteQuery')) return { data: opts.guild };
-      if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload() };
+      if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload(opts.cars) };
       if (q.includes('query GroupingDetailQuery')) return { data: detailPayload() };
       if (q.includes('query SeatGridRosterQuery')) {
         return {
@@ -342,6 +344,25 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('InsightsTitle');
   });
 
+  it('car row shows time of day only, never the full date (overprint regression)', async () => {
+    const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
+    installFetch({
+      guild: guildPayload(),
+      joinResults: [],
+      cars: [{
+        id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
+        startsAt, startTimeText: 'StartTimeTextSentinel', occupiedCount: 3, maxSlots: 10, dungeon: null,
+      }],
+    });
+    await renderGuild('/alpha');
+    const text = container.textContent ?? '';
+    expect(text).toContain('RowCarTitle');
+    // Day header carries the date; the row column must not repeat it.
+    expect(text).not.toMatch(/\d{4}\/\d{1,2}\/\d{1,2}/);
+    expect(text).toMatch(/\d{2}:\d{2}/);
+    expect(text).toContain('StartTimeTextSentinel');
+  });
+
   it('?tab=dex deep-links the dex section', async () => {
     installFetch({ guild: guildPayload(), joinResults: [] });
     await renderGuild('/alpha?tab=dex');
@@ -355,6 +376,11 @@ describe('Astryx guild/car surfaces', () => {
     });
     await renderGuild('/alpha/car/9', '9');
     expect(container.textContent).toContain('CarTitle');
+    // Occupied but not ready: not-ready label, never the empty-seat label.
+    expect(container.textContent).toContain('DetailStartTimeSentinel');
+    expect(container.textContent).toContain('NotReadyLabel');
+    // Exactly one empty seat in the fixture, so exactly one empty label.
+    expect((container.textContent ?? '').split('EmptySeatLabel')).toHaveLength(2);
     const detailCallsBefore = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
     await joinSeatOne();
     const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));

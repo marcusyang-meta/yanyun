@@ -264,3 +264,22 @@ export function fmtCarTimeDualZonesCompact(epochSec: number | string | null | un
     .map((s, i) => (i === 1 && sameWeekday ? `${s.label} ${s.hhmm}` : `${s.label} ${s.weekZh} ${s.hhmm}`))
     .join(' · ');
 }
+
+/* Prominent start-time line for car list rows and detail header
+ * (marcus, 2026-12-26: departure time must be the most scannable
+ * element, dual-zone per standing ruling, no relative labels):
+ * "12月27日 周六 · 美东 22:00 · 美西 19:00". The date is the West
+ * zone's calendar day; each zone segment keeps its own weekday when
+ * the two differ across midnight. */
+export function fmtCarStartTimeText(epochSec: number | string | null | undefined): string {
+  const n = parseEpochSec(epochSec);
+  if (!n) return '';
+  const west = CAR_TIME_DUAL_ZONES[1];
+  const parts: Record<string, string> = {};
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: west, month: 'numeric', day: 'numeric', weekday: 'short',
+  });
+  for (const p of fmt.formatToParts(new Date(n * 1000))) parts[p.type] = p.value;
+  const date = `${parts.month}月${parts.day}日 ${WEEK_ZH[parts.weekday] || ''}`;
+  return `${date} · ${fmtCarTimeDualZonesCompact(n)}`;
+}

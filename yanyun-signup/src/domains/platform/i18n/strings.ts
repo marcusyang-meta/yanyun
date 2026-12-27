@@ -815,6 +815,9 @@ export abstract class SeatFbtUtils {
 	static leader(fbs: FbsRuntime) {
 		return fbs._("车头", null, { hk: "1jG5Bx" });
 	}
+	static notReadyMark(fbs: FbsRuntime) {
+		return fbs._("未就位", null, { hk: "1Lcm32" });
+	}
 	static readyMark(fbs: FbsRuntime) {
 		return fbs._("已就位", null, { hk: "2H92pn" });
 	}
@@ -5815,6 +5818,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"seat_roleDps": SeatFbtUtils.roleDps,
 	"seat_roleFlex": SeatFbtUtils.roleFlex,
 	"seat_leader": SeatFbtUtils.leader,
+	"seat_notReadyMark": SeatFbtUtils.notReadyMark,
 	"seat_readyMark": SeatFbtUtils.readyMark,
 	"seat_readyAction": SeatFbtUtils.readyAction,
 	"seat_unreadyAction": SeatFbtUtils.unreadyAction,

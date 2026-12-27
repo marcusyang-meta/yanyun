@@ -139,9 +139,10 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
           <Tags items={[typeShort[g.type] ?? g.type].filter(Boolean)} />
           <Heading level={2}>{g.title}</Heading>
         </HStack>
+        {g.startTimeText ? (
+          <Text weight="bold" hasTabularNumbers>{g.startTimeText}</Text>
+        ) : null}
         <Text color="secondary" hasTabularNumbers>
-          {fmtDate(g.startsAt)}
-          {' · '}
           {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
           {g.occupiedCount > 0
             ? ` · ${fill(page.detailReadyProgressTemplate ?? '', { ready: g.readyCount, occupied: g.occupiedCount })}`
@@ -166,7 +167,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
           label: page.seatReadyLabel,
           value: `${g.readyCount} / ${g.occupiedCount}`,
         },
-        { label: statusLabel, value: fmtDate(g.startsAt) },
+        { label: statusLabel, value: g.startTimeText ?? fmtDate(g.startsAt) },
       ]} />
       {g.occupiedCount > 0 ? (
         <ProgressBar
@@ -875,7 +876,7 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                 </HStack>
                 <StatusLine
                   variant={seat.ready ? 'success' : 'neutral'}
-                  label={seat.ready ? page.seatReadyLabel : page.seatEmptyLabel}
+                  label={seat.ready ? page.seatReadyLabel : page.seatNotReadyLabel}
                 />
                 <HStack gap={2} wrap="wrap">
                   {seat.mine ? (
