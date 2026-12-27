@@ -42,8 +42,8 @@ export const blockStyles = StyleSheet.create({
   statusText: { fontFamily: fonts.serif, fontSize: 12 },
   cardChev: { color: theme.gold, fontSize: 18 },
   // Card inline action (web card sync): one fixed size for every
-  // state — only 报名 is primary, 取消报名 secondary, 已满员 a
-  // muted non-interactive label in the same box.
+  // state — only 快坐 (backend joinLabel) is primary, cancel is
+  // secondary, full is a muted non-interactive label in the box.
   cardActions: { flexDirection: 'column', gap: 8 },
   cardAction: {
     width: 80, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
