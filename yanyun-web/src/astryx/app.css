@@ -351,19 +351,12 @@ a { color: inherit; }
   background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
 }
 .car-card-action { flex: none; display: flex; align-items: center; }
-.car-seated-pill {
-  font-size: 13px;
-  font-weight: 650;
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: var(--color-accent-muted);
-  color: var(--color-text-accent);
-  white-space: nowrap;
-}
 .car-full-label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  padding: 8px 16px;
   color: var(--color-text-secondary);
+  opacity: 0.75;
   white-space: nowrap;
 }
 @media (max-width: 640px) {

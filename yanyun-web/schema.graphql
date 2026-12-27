@@ -342,6 +342,11 @@ type GroupingListPage {
   seatsLeftTemplate: String!
   groupCountTemplate: String!
   fullLabel: String!
+  leaveLabel: String!
+  leaveConfirmTitle: String!
+  leaveConfirmMessageTemplate: String!
+  leaveToastLeft: String!
+  leaveToastFailedTemplate: String!
   confirmOkLabel: String!
   confirmCancelLabel: String!
   seatModalTitleTemplate: String!
@@ -618,9 +623,15 @@ type Grouping {
   seatedMembers: [SeatedMember!]!
   viewerSeated: Boolean!
   joinAction: GroupingJoinAction
+  leaveAction: GroupingLeaveAction
 }
 
 type SeatedMember {
+  nickname: String!
+}
+
+type GroupingLeaveAction {
+  uid: String!
   nickname: String!
 }
 

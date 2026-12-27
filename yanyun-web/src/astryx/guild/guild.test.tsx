@@ -76,6 +76,11 @@ function groupingsPayload(cars: unknown[] = []) {
           leaderLabel: 'LeaderLabel',
           joinLabel: 'JoinLabel',
           seatedLabel: 'SeatedLabel',
+          leaveLabel: 'LeaveLabel',
+          leaveConfirmTitle: 'LeaveConfirmTitle',
+          leaveConfirmMessageTemplate: 'LeaveMsg {nickname}',
+          leaveToastLeft: 'LeftToast',
+          leaveToastFailedTemplate: 'LeaveFailed {error}',
           seatsLeftTemplate: 'Left{n}',
           groupCountTemplate: 'Count{n}',
           fullLabel: 'FullLabel',
@@ -400,7 +405,7 @@ describe('Astryx guild/car surfaces', () => {
           startsAt, startClockText: '20:30', startWeekdayText: 'WeekdaySentinel',
           startDateText: 'DateSentinel', creatorName: null,
           seatedMembers: [{ nickname: 'Nick' }], viewerSeated: true,
-          joinAction: null, customFields: [],
+          joinAction: null, leaveAction: { uid: 'u-nick', nickname: 'Nick' }, customFields: [],
           occupiedCount: 10, maxSlots: 10, dungeon: null,
         },
       ],
@@ -426,9 +431,11 @@ describe('Astryx guild/car surfaces', () => {
     // Day group count from the backend template.
     expect(text).toContain('Count3');
     // Inline sign-up only where joinAction composed; seated viewer
-    // sees the seated state; closed car gets no button, chip only.
+    // gets a cancel-signup button, not a seated pill; closed car
+    // gets a muted label, no button.
     expect(text.split('JoinLabel')).toHaveLength(2);
-    expect(text).toContain('SeatedLabel');
+    expect(text).toContain('LeaveLabel');
+    expect(text).not.toContain('SeatedLabel');
     expect(text).not.toContain('OpenLabel');
     expect(text).toContain('ClosedLabel');
     expect(container.querySelector('.car-card-closed')).not.toBeNull();
