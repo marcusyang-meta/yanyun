@@ -403,7 +403,7 @@ export abstract class GroupingListFbtUtils {
 		return fbs._("周六", null, { hk: "1H4PGz" });
 	}
 	static join(fbs: FbsRuntime) {
-		return fbs._("快坐", null, { hk: "3bIxH5" });
+		return fbs._("报名", null, { hk: "4ihzMD" });
 	}
 	static seated(fbs: FbsRuntime) {
 		return fbs._("已报名", null, { hk: "33QYEF" });

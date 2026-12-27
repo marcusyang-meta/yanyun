@@ -21587,13 +21587,13 @@
       ],
       "types": []
     },
-    "U4bG8/fVP0+Awg9gki97Kw==": {
-      "description": "Button label for the one-click seat action on squad cards and the squad detail page, used to take a seat immediately with the viewer's usual sect.",
+    "MqXjdhFNUlF2BQJT4uInKQ==": {
+      "description": "Button label on a squad list card, used to sign up for that squad without opening its detail page.",
       "id": "groupings/groupingList_join",
       "tokens": [],
       "translations": [
         {
-          "translation": "Grab a seat",
+          "translation": "Sign up",
           "variations": {}
         }
       ],

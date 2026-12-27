@@ -786,11 +786,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "週六"
     },
     "join": {
-      "zh-CN": "快坐",
-      "en": "Grab a seat",
-      "es": "Tomar sitio",
-      "fr": "Prendre place",
-      "zh-TW": "快坐"
+      "zh-CN": "报名",
+      "en": "Sign up",
+      "es": "Apuntarse",
+      "fr": "S'inscrire",
+      "zh-TW": "報名"
     },
     "seated": {
       "zh-CN": "已报名",

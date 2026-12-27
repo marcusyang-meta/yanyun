@@ -52,7 +52,7 @@ export default function GroupingCardBlockView(props: {
             <Text style={blockStyles.cardActionSecondaryText}>{handlers.pageText?.leaveLabel ?? ''}</Text>
           </ActionPressable>
         ) : data.joinAction ? (
-          // One-click seat （快坐， backend joinLabel): the only primary.
+          // One-click seat （报名， backend joinLabel): the only primary.
           <ActionPressable
             actionRef={data.joinAction}
             handlers={handlers}
