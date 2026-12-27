@@ -6,6 +6,7 @@ import { blockOperationLoader } from '@yanyun/blocks-core';
 import { API_URL } from './config';
 import { getToken } from './storage';
 import { effectiveLocaleTag, onLocaleChanged } from './locale';
+import { d1BookmarkStore, D1_BOOKMARK_HEADER } from './d1Bookmark';
 
 // Relay environment: same GraphQL contract as Web. Auth uses
 // Authorization Bearer (backend getSessionUser validates it on the same
@@ -16,16 +17,22 @@ const fetchFn: FetchFunction = async (operation, variables) => {
   const token = await getToken();
   let tz: string | undefined;
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* Keep undefined */ }
+  // D1 session bookmark: anchor this request at-or-after everything
+  // this client has observed/written (read-your-writes on replicas).
+  const bookmarkSeq = d1BookmarkStore.beginRequest();
+  const bookmark = d1BookmarkStore.current();
   const res = await fetch(`${API_URL}/graphql`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'x-locale': effectiveLocaleTag(),
       ...(tz ? { 'x-tz': tz } : {}),
+      ...(bookmark ? { [D1_BOOKMARK_HEADER]: bookmark } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ query: operation.text, variables }),
   });
+  d1BookmarkStore.accept(bookmarkSeq, res.headers?.get(D1_BOOKMARK_HEADER));
   return (await res.json()) as GraphQLResponse;
 };
 
