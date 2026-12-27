@@ -32,7 +32,7 @@ public static class Desktop {
   $title=New-Object System.Text.StringBuilder 512
   [void][Desktop]::GetWindowText($w,$title,$title.Capacity)
   # Limit to the game or deliberately named offline test window.
-  if($title.ToString() -notmatch 'Where\s*Winds\s*Meet|燕云十六声|Yanyun Offline Redemption Fixture'){throw 'Open the redemption window first'}
+  if($title.ToString() -notmatch 'Where\s*Winds\s*Meet|\u71d5\u4e91\u5341\u516d\u58f0|Yanyun Offline Redemption Fixture'){throw 'Open the redemption window first'}
   [uint32]$processId=0
   [void][Desktop]::GetWindowThreadProcessId($w,[ref]$processId)
   $rect=New-Object Desktop+RECT
@@ -163,12 +163,12 @@ public static class Desktop {
  }
  # An existing toast must disappear before a new code may be submitted.
  $before=Ocr $cal.resultStart $cal.resultEnd
- if($before -match 'captcha|verification|too many|try again|rate limit|network|failed|验证码|验证失败|频繁|稍后|网络异常|兑换失败'){throw 'Existing restriction/error prompt; stopped'}
+ if($before -match 'captcha|verification|too many|try again|rate limit|network|failed|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7a0d\u540e|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'Existing restriction/error prompt; stopped'}
  $deadline=(Get-Date).AddSeconds(8)
- while($before -match 'redeem|expired|claimed|successful|invalid|兑换|领取|已使用' -and (Get-Date) -lt $deadline){
+ while($before -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528' -and (Get-Date) -lt $deadline){
   Start-Sleep -Milliseconds 500;$before=Ocr $cal.resultStart $cal.resultEnd
  }
- if($before -match 'redeem|expired|claimed|successful|invalid|兑换|领取|已使用'){throw 'Previous result did not clear'}
+ if($before -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528'){throw 'Previous result did not clear'}
  $w=Guard $reference;GuardButton $w $cal.anchor
  Click $reference $inputCenter
  Chord $reference 65
@@ -183,7 +183,7 @@ public static class Desktop {
  do {
   Start-Sleep -Milliseconds 350
   $after=Ocr $cal.resultStart $cal.resultEnd
-  if($after -and $after -ne $before -and $after -match 'redeem|expired|claimed|successful|invalid|兑换|领取|已使用|error|failed|verification|captcha|network|频繁|网络|验证码'){
+  if($after -and $after -ne $before -and $after -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528|error|failed|verification|captcha|network|\u9891\u7e41|\u7f51\u7edc|\u9a8c\u8bc1\u7801'){
    Reply @{observed=$true;before=$before;after=$after};exit 0
   }
  }while((Get-Date) -lt $until)
