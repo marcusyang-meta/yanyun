@@ -183,6 +183,56 @@ a { color: inherit; }
   flex: 1;
 }
 
+/* Guild switcher trigger (shell top-left, GuildSwitcher.tsx): a
+   full-width identity row — guild mark, selected guild over the
+   viewer's Discord name, chevron — reading as one control. Hover
+   and open states use the muted surface, never a border box. */
+.guild-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.guild-switcher:hover,
+.guild-switcher[aria-expanded="true"] {
+  background: var(--color-background-muted);
+}
+.guild-switcher-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.guild-switcher-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guild-switcher-user {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guild-switcher-identity {
+  padding: 4px 8px;
+}
+/* Mobile top bar carrying the same switcher (no rail on phones). */
+.mobile-switcher-bar {
+  padding: calc(6px + env(safe-area-inset-top)) 12px 2px;
+}
+
 /* Site footer below the routed content (disclaimer + legal links). */
 .site-footer {
   max-width: 760px;

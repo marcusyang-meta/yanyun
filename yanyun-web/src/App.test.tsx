@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import App from './App.tsx';
+import { currentGuildSlug } from './astryx/GuildSwitcher.tsx';
 import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -363,6 +364,41 @@ describe('Astryx shell', () => {
     const text = await renderAt('/', USER);
     expect(container.querySelector('[data-tab-value="settings"]')).toBeNull();
     expect(text).toContain('SettingsLabel');
+  });
+
+  it('guild switcher names the selected guild with the Discord name under it', async () => {
+    await renderAt('/alpha', USER);
+    const trigger = container.querySelector('.guild-switcher');
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain('Alpha Guild');
+    expect(trigger?.textContent).toContain('Member Name');
+    expect(trigger?.getAttribute('aria-haspopup')).toBeTruthy();
+  });
+
+  it('guild switcher on the hub names the collection, dropdown lists guilds and create page', async () => {
+    await renderAt('/', USER);
+    const trigger = container.querySelector('.guild-switcher');
+    expect(trigger?.textContent).toContain('MyGuildsLabel');
+    expect(trigger?.textContent).toContain('Member Name');
+    await act(async () => {
+      trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const menu = document.querySelector('[role="menu"]');
+    expect(menu?.textContent).toContain('Alpha Guild');
+    expect(menu?.textContent).toContain('CreateGuildLabel');
+    expect(document.querySelector('.guild-switcher-identity')?.textContent).toContain('Member Name');
+  });
+
+  it('currentGuildSlug resolves guild routes and rejects platform routes', () => {
+    expect(currentGuildSlug('/alpha', null)).toBe('alpha');
+    expect(currentGuildSlug('/alpha/car/9', null)).toBe('alpha');
+    expect(currentGuildSlug('/', null)).toBeNull();
+    expect(currentGuildSlug('/create', null)).toBeNull();
+    expect(currentGuildSlug('/terms', null)).toBeNull();
+    expect(currentGuildSlug('/', 'hosted')).toBe('hosted');
   });
 
   it('a stale viewer snapshot cannot regress the mirror past a confirmed save', async () => {

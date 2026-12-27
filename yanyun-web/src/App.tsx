@@ -8,7 +8,6 @@ import {
   BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
 } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -43,8 +42,8 @@ import {
 } from './lib/appearance';
 import type { Viewer } from './lib/viewer';
 import { appTheme } from './astryx/theme';
-import { avatarToneClass } from './astryx/avatarTone';
 import { GuildMark } from './astryx/GuildMark';
+import { GuildSwitcher } from './astryx/GuildSwitcher';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
@@ -316,10 +315,22 @@ function Shell() {
           <SideNav
             className="app-sidenav"
             resizable={{ defaultWidth: 248, minWidth: 232, maxWidth: 280 }}
-            header={(
-              /* Brand lockup only: the long site tagline truncates in
-                 the rail and already headlines the hub, so the rail
-                 carries seal + name and doubles as the hub link. */
+            header={user ? (
+              /* Signed in, the corner is the guild switcher: it
+                 names the selected guild (with the viewer's
+                 Discord name under it) and drops down to every
+                 guild they belong to. Add/create leaves for the
+                 separate /create page from inside the dropdown. */
+              <GuildSwitcher
+                viewer={viewer}
+                user={user}
+                path={path}
+                hostSlug={hostSlug}
+                navigate={navigate}
+              />
+            ) : (
+              /* Signed out there is no guild to select: brand
+                 lockup only, doubling as the hub link. */
               <SideNavHeading
                 heading={viewer.siteTitle}
                 headingHref="/"
@@ -330,19 +341,6 @@ function Shell() {
             )}
             footer={user ? (
               <VStack gap={1} className="sidebar-footer">
-                <HStack gap={2} vAlign="center" className="sidebar-user">
-                  <Avatar
-                    name={user.name}
-                    src={user.avatar ?? undefined}
-                    shape="circle"
-                    size="md"
-                    tooltip={false}
-                    className={avatarToneClass(user.discordId)}
-                  />
-                  <StackItem size="fill">
-                    <Text weight="semibold" maxLines={1}>{user.name}</Text>
-                  </StackItem>
-                </HStack>
                 <SettingsButton label={viewer.userBarSettingsLabel} />
                 <Button
                   label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
@@ -402,53 +400,21 @@ function Shell() {
             )}
           >
             <div className="sidebar-nav">
-              <SideNavSection
-                title={viewer.pickerMyGuildsLabel}
-                isHeaderHidden={!(user && viewer.guilds.length > 0)}
-                endContent={user && viewer.guilds.length > 0 ? (
-                  <Badge label={String(viewer.guilds.length)} />
-                ) : undefined}
-              >
-                {user && viewer.guilds.length > 0 ? viewer.guilds.map((guild) => (
-                  <SideNavItem
-                    key={guild.slug}
-                    size="lg"
-                    label={guild.name ?? guild.slug}
-                    icon={(
-                      <GuildMark name={guild.name ?? guild.slug} src={guild.avatarUrl} />
-                    )}
-                    endContent={(
-                      <Text type="supporting" color="secondary" hasTabularNumbers>
-                        {guild.memberCount}
-                      </Text>
-                    )}
-                    isSelected={path === `/${guild.slug}` || path.startsWith(`/${guild.slug}/`)}
-                    onClick={() => navigate(`/${guild.slug}`)}
-                  />
-                )) : (
-                  /* No guilds to list (signed out, or none bound yet):
-                     the hub itself is the destination. With guilds
-                     present the brand heading is the hub link, so the
-                     section label is never duplicated by an item. */
-                  <SideNavItem
-                    label={viewer.pickerMyGuildsLabel}
-                    icon={<Icon icon={HomeIcon} size="md" color="inherit" />}
-                    selectedIcon={<Icon icon={HomeSolidIcon} size="md" color="inherit" />}
-                    isSelected={path === '/'}
-                    onClick={() => navigate('/')}
-                  />
-                )}
-                {user ? (
-                  /* Create lives with the guild destinations it
-                     extends, not as an orphan primary button above
-                     the list (declutter, 2026-12-26). */
-                  <SideNavItem
-                    label={viewer.pickerCreateGuildLabel}
-                    icon={<Icon icon={PlusIcon} size="md" color="inherit" />}
-                    isSelected={path === '/create'}
-                    onClick={() => navigate('/create')}
-                  />
-                ) : null}
+              {/* Guild destinations live in the header switcher
+                  dropdown now; the rail body keeps only the hub
+                  itself so the way back to the collection stays
+                  visible without opening anything. */}
+              <SideNavSection title={viewer.pickerMyGuildsLabel} isHeaderHidden>
+                <SideNavItem
+                  label={viewer.pickerMyGuildsLabel}
+                  icon={<Icon icon={HomeIcon} size="md" color="inherit" />}
+                  selectedIcon={<Icon icon={HomeSolidIcon} size="md" color="inherit" />}
+                  endContent={user && viewer.guilds.length > 0 ? (
+                    <Badge label={String(viewer.guilds.length)} />
+                  ) : undefined}
+                  isSelected={path === '/' && !hostSlug}
+                  onClick={() => navigate('/')}
+                />
               </SideNavSection>
               {/* Legal links are utility destinations, not a feature
                   group: header hidden (the landing slogan that used
@@ -482,6 +448,20 @@ function Shell() {
       >
         {isMobile ? (
           <VStack gap={0} height="100%" className="mobile-scope">
+            {user ? (
+              /* Mobile has no rail, so the guild switcher gets a
+                 top bar of its own: same corner, same dropdown
+                 (bottom-sheet presentation on touch). */
+              <div className="mobile-switcher-bar">
+                <GuildSwitcher
+                  viewer={viewer}
+                  user={user}
+                  path={path}
+                  hostSlug={hostSlug}
+                  navigate={navigate}
+                />
+              </div>
+            ) : null}
             <StackItem size="fill" isScrollable className="mobile-scroll">
               {routes}
               {footer}
