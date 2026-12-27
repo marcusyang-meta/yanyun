@@ -2,6 +2,7 @@ import { Environment, Network, RecordSource, Store, fetchQuery, type GraphQLResp
 import { effectiveLocaleTag, onLocaleChanged, clientTimeZone } from './locale';
 import { jsOperationLoader } from './JSResource';
 import { createBatchedFetchGraphQL, type GraphQLBatchItem } from './graphqlBatch';
+import { d1BookmarkStore, D1_BOOKMARK_HEADER } from './d1Bookmark';
 
 /* ---------- Registry of executed queries (for locale-change refetch) ----------
  * The environment is a module singleton and the store is never cleared: if a
@@ -146,10 +147,15 @@ async function sendGraphQLBatch(items: GraphQLBatchItem[]): Promise<GraphQLRespo
   // lets CI's render smoke exercise the PR's schema instead of production's.
   const graphqlUrl = '/graphql';
   const tz = clientTimeZone();
+  // D1 session bookmark: anchor this request at-or-after everything
+  // this client has observed/written (read-your-writes on replicas).
+  const bookmarkSeq = d1BookmarkStore.beginRequest();
+  const bookmark = d1BookmarkStore.current();
   const res = await fetch(graphqlUrl, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
+      ...(bookmark ? { [D1_BOOKMARK_HEADER]: bookmark } : {}),
       // Locale negotiation: the effective language tag rides along (account
       // preference mirror first, else the browser language); the backend maps
       // it to a supported locale (zh-TW/en/es/fr, otherwise zh-CN) and
@@ -162,6 +168,7 @@ async function sendGraphQLBatch(items: GraphQLBatchItem[]): Promise<GraphQLRespo
     },
     body: JSON.stringify(items.length === 1 ? items[0] : items),
   });
+  d1BookmarkStore.accept(bookmarkSeq, res.headers?.get(D1_BOOKMARK_HEADER));
   const json: unknown = await res.json();
   if (items.length === 1) return [json as GraphQLResponse];
   if (Array.isArray(json)) return json as GraphQLResponse[];
