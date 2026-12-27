@@ -1,11 +1,12 @@
-// Team section: car list grouped by day (v2 GuildPage rows — fixed
-// time/type column, title + status line, occupancy column), type
-// filter tabs, week navigation, cross-car advice, week share image,
-// and the create-car entry. Data: ViewerGuildGroupingsQuery($slug,
-// $tab); live push refetches. All copy is backend-served.
+// Team section: car list grouped by day. One time representation
+// per row (the dual-zone clocks under the day header, which states
+// the date once), title + type/dungeon meta, occupancy at the end;
+// status prints only when a car is not open. Type filter tabs,
+// week navigation arrows, cross-car advice, and the create-car
+// entry. Data: ViewerGuildGroupingsQuery($slug, $tab); live push
+// refetches. All copy is backend-served.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -15,12 +16,11 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../../lib/graphql';
-import { fill, fmtTime, getWeekRange, parseStartsAt, weekRangeLabel } from '../../lib/format';
-import { avatarToneClass } from '../avatarTone';
-import { ErrorBanner, LoadingRows, StatusLine, useCompact } from '../shared';
+import { fill, getWeekRange, parseStartsAt } from '../../lib/format';
+import { ErrorBanner, LoadingRows, useCompact } from '../shared';
 import { CarForm } from './CarForm';
 import {
-  LockedCard, NoticeBanner, guildBase, shareCardImage, useGuildLiveRefetch, useNotice,
+  LockedCard, NoticeBanner, guildBase, useGuildLiveRefetch, useNotice,
   type Rec,
 } from './common';
 
@@ -37,7 +37,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const [tab, setTab] = useState<TabKey>('ALL');
   const [weekOffset, setWeekOffset] = useState(0);
   const [showForm, setShowForm] = useState(false);
-  const { notice, show } = useNotice();
+  const { notice } = useNotice();
 
   const { data, error, loading, refetch } = useOperationQuery<Rec>(
     'ViewerGuildGroupingsQuery', { slug, tab },
@@ -101,24 +101,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   };
   const advice: Rec | null = page.crossCarAdvice ?? null;
 
-  const shareWeekImage = async () => {
-    const baseUrl = page.weekShareImageUrl;
-    if (!baseUrl) return;
-    const { start, end } = getWeekRange(weekOffset);
-    const sep = baseUrl.includes('?') ? '&' : '?';
-    const imageUrl = `${baseUrl}${sep}from=${Math.floor(start.getTime() / 1000)}&to=${Math.floor(end.getTime() / 1000)}`;
-    await shareCardImage({
-      imageUrl,
-      shareText: `${page.weekShareText} ${page.weekShareUrl}`,
-      linkUrl: page.weekShareUrl,
-      copiedText: page.weekShareImageCopied,
-      savedText: page.weekShareImageSaved,
-      failedText: page.weekShareImageFailed,
-      manualText: page.weekCopyFailedManual,
-      show,
-    });
-  };
-
   return (
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
@@ -136,14 +118,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           ))}
         </SegmentedControl>
         <StackItem size="fill" />
-        {page.weekShareImageUrl ? (
-          <Button
-            label={page.weekShareImageLabel}
-            variant="secondary"
-            size="md"
-            onClick={() => { void shareWeekImage(); }}
-          />
-        ) : null}
+        <Button label="‹" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w - 1)} />
+        <Button label="›" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w + 1)} />
         <Button
           label={page.newCarLabel}
           variant="primary"
@@ -151,14 +127,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           icon={<Icon icon={PlusIcon} size="sm" />}
           onClick={() => setShowForm(true)}
         />
-      </HStack>
-
-      <HStack gap={2} vAlign="center" hAlign="center">
-        <Button label="‹" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w - 1)} />
-        <Text weight="semibold" hasTabularNumbers>
-          {fill(page.weekHeaderTemplate ?? '', { range: weekRangeLabel(weekOffset), count: eventCount })}
-        </Text>
-        <Button label="›" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w + 1)} />
       </HStack>
 
       {advice?.__typename === 'SchedulingAdviceLocked' ? (
@@ -202,40 +170,23 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                 key={e.id}
                 align="center"
                 onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`)}
-                startContent={(
-                  <HStack gap={2} vAlign="center">
-                    <Avatar
-                      name={page.sealText}
-                      shape="rounded"
-                      size="sm"
-                      tooltip={false}
-                      className={avatarToneClass(String(e.id))}
-                    />
-                    <VStack gap={0} width={56}>
-                      <Text weight="semibold" hasTabularNumbers textWrap="nowrap">
-                        {e.startsAt ? fmtTime(e.startsAt) : ''}
-                      </Text>
-                      <Text type="supporting" color="secondary" textWrap="nowrap">
-                        {typeShort[e.type] ?? e.type}
-                      </Text>
-                    </VStack>
-                  </HStack>
-                )}
                 label={(
                   <VStack gap={0}>
                     <Text weight="semibold" color={open ? 'primary' : 'secondary'} maxLines={1}>
                       {e.title}
                     </Text>
-                    {e.startTimeText ? (
+                    {e.startClockText ? (
                       <Text weight="bold" hasTabularNumbers maxLines={1}>
-                        {e.startTimeText}
+                        {e.startClockText}
                       </Text>
                     ) : null}
-                    <StatusLine
-                      variant={open ? 'success' : 'neutral'}
-                      label={open ? page.statusOpenLabel : e.status}
-                      meta={e.dungeon?.name ?? undefined}
-                    />
+                    <Text type="supporting" color="secondary" maxLines={1}>
+                      {[
+                        typeShort[e.type] ?? e.type,
+                        e.dungeon?.name,
+                        open ? null : page.statusClosedLabel,
+                      ].filter(Boolean).join(' · ')}
+                    </Text>
                   </VStack>
                 )}
                 endContent={(

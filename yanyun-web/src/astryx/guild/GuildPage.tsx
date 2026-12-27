@@ -140,6 +140,7 @@ export function GuildPage({ viewer, slug, carId }: {
       ) : undefined}
     >
       <VStack gap={4}>
+        {carId ? null : (
         <HStack gap={3} vAlign="center">
           <Avatar
             name={guild.name ?? slug}
@@ -150,10 +151,9 @@ export function GuildPage({ viewer, slug, carId }: {
             className={avatarToneClass(slug)}
           />
           <StackItem size="fill">
-            <Text color="secondary" maxLines={1}>
-              {guild.pageBackLabel}
-              {guild.viewerNick ? ` · ${guild.viewerNick}` : ''}
-            </Text>
+            {guild.viewerNick ? (
+              <Text color="secondary" maxLines={1}>{guild.viewerNick}</Text>
+            ) : null}
           </StackItem>
           <Button
             label={guild.pageBackLabel}
@@ -162,6 +162,7 @@ export function GuildPage({ viewer, slug, carId }: {
             onClick={() => navigate('/')}
           />
         </HStack>
+        )}
 
         {carId ? (
           <CarDetail

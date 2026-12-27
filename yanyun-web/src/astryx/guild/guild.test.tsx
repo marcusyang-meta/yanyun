@@ -67,12 +67,11 @@ function groupingsPayload(cars: unknown[] = []) {
           typeShortGather: 'GatherShort',
           prevWeekLabel: 'PrevWeek',
           nextWeekLabel: 'NextWeek',
-          weekHeaderTemplate: '{range} {count}',
           dayGroupHeaderTemplate: '{month}/{day} {weekday}',
           weekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
           undatedGroupLabel: 'UndatedLabel',
           emptyInteractiveText: 'NoCarsText',
-          statusOpenLabel: 'OpenLabel',
+          statusClosedLabel: 'ClosedLabel',
           peopleTemplate: '{occupied}/{max}',
           newCarLabel: 'NewCarLabel',
           sealText: 'S',
@@ -343,23 +342,35 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('InsightsTitle');
   });
 
-  it('car row shows time of day only, never the full date (overprint regression)', async () => {
+  it('car row shows dual-zone clocks only, no date or open status repeat', async () => {
     const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
     installFetch({
       guild: guildPayload(),
       joinResults: [],
-      cars: [{
-        id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
-        startsAt, startTimeText: 'StartTimeTextSentinel', occupiedCount: 3, maxSlots: 10, dungeon: null,
-      }],
+      cars: [
+        {
+          id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
+          startsAt, startClockText: 'East 16:30 West 13:30',
+          occupiedCount: 3, maxSlots: 10, dungeon: null,
+        },
+        {
+          id: '12', title: 'ClosedCarTitle', type: 'RACE', status: 'closed',
+          startsAt, startClockText: 'East 19:30 West 16:30',
+          occupiedCount: 6, maxSlots: 10, dungeon: null,
+        },
+      ],
     });
     await renderGuild('/alpha');
     const text = container.textContent ?? '';
     expect(text).toContain('RowCarTitle');
-    // Day header carries the date; the row column must not repeat it.
+    // Day header carries the date; the row prints clocks only.
     expect(text).not.toMatch(/\d{4}\/\d{1,2}\/\d{1,2}/);
-    expect(text).toMatch(/\d{2}:\d{2}/);
-    expect(text).toContain('StartTimeTextSentinel');
+    expect(text).toContain('East 16:30 West 13:30');
+    // Open is the default: no status text. Closed still prints.
+    expect(text).not.toContain('OpenLabel');
+    expect(text).toContain('ClosedLabel');
+    // One back link, no week range bar.
+    expect(text.split('BackLabel')).toHaveLength(2);
   });
 
   it('?tab=dex deep-links the dex section', async () => {
