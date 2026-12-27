@@ -99,7 +99,6 @@ function detailPayload() {
       detailStatusOpenLabel: 'OpenLabel',
       detailStatusCompletedLabel: 'CompletedLabel',
       detailPeopleTemplate: '{occupied}/{max}',
-      detailReadyProgressTemplate: 'Ready {ready}/{occupied}',
       detailOpenHint: 'OpenHint',
       detailCompletedHint: 'CompletedHint',
       confirmOkLabel: 'OkLabel',
@@ -129,13 +128,6 @@ function detailPayload() {
       seatLeaveConfirmTitle: 'LeaveTitle',
       seatLeaveConfirmMessageTemplate: 'Leave {nickname}?',
       seatWeekDuplicateTitle: 'WeekDupTitle',
-      seatReadyLabel: 'ReadyLabel',
-      seatNotReadyLabel: 'NotReadyLabel',
-      seatReadyActionLabel: 'ReadyAction',
-      seatUnreadyActionLabel: 'UnreadyAction',
-      seatToastReady: 'ReadyToast',
-      seatToastUnready: 'UnreadyToast',
-      seatToastReadyFailedTemplate: 'ReadyFailed {error}',
       templateSave: null,
       cloneAction: null,
       recurrence: null,
@@ -157,12 +149,11 @@ function detailPayload() {
         startTimeText: 'DetailStartTimeSentinel',
         dungeon: null,
         occupiedCount: 1,
-        readyCount: 0,
         maxSlots: 2,
         status: 'open',
         seats: [{
           index: 0, nickname: 'Leader', weapon: 'SectAlpha', role: null,
-          uid: 'u1', occupied: true, ready: false, mine: false,
+          uid: 'u1', occupied: true, mine: false,
         }],
         customFields: [],
       },
@@ -376,9 +367,9 @@ describe('Astryx guild/car surfaces', () => {
     });
     await renderGuild('/alpha/car/9', '9');
     expect(container.textContent).toContain('CarTitle');
-    // Occupied but not ready: not-ready label, never the empty-seat label.
+    // Occupied seat shows its member; no ready state anywhere.
     expect(container.textContent).toContain('DetailStartTimeSentinel');
-    expect(container.textContent).toContain('NotReadyLabel');
+    expect(container.textContent).toContain('Leader');
     // Exactly one empty seat in the fixture, so exactly one empty label.
     expect((container.textContent ?? '').split('EmptySeatLabel')).toHaveLength(2);
     const detailCallsBefore = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;

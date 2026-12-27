@@ -1,5 +1,5 @@
 // Car detail: GroupingDetailQuery surface — seat grid with
-// join/leave/ready/proxy signup (incl. the same-week duplicate
+// join/leave/proxy signup (incl. the same-week duplicate
 // confirm flow), manage actions (edit/disband/complete/reopen),
 // clone/merge/nudge/recurrence-stop/template-save, ally sharing,
 // scheduling advice, recap + combat-report sections, roster answers,
@@ -13,7 +13,6 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Grid } from '@astryxdesign/core/Grid';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -144,9 +143,6 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         ) : null}
         <Text color="secondary" hasTabularNumbers>
           {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
-          {g.occupiedCount > 0
-            ? ` · ${fill(page.detailReadyProgressTemplate ?? '', { ready: g.readyCount, occupied: g.occupiedCount })}`
-            : ''}
           {g.dungeon?.name ? ` · ${g.dungeon.name}` : ''}
         </Text>
         <StatusLine
@@ -163,22 +159,8 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
             : '',
           value: `${g.occupiedCount} / ${g.maxSlots}`,
         },
-        {
-          label: page.seatReadyLabel,
-          value: `${g.readyCount} / ${g.occupiedCount}`,
-        },
         { label: statusLabel, value: g.startTimeText ?? fmtDate(g.startsAt) },
       ]} />
-      {g.occupiedCount > 0 ? (
-        <ProgressBar
-          label={fill(page.detailReadyProgressTemplate ?? '', {
-            ready: g.readyCount, occupied: g.occupiedCount,
-          })}
-          value={g.readyCount}
-          max={Math.max(g.occupiedCount, 1)}
-          hasValueLabel
-        />
-      ) : null}
 
       <HStack gap={2} wrap="wrap">
         <Button
@@ -823,17 +805,6 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
     cells.push(seatMap.get(i) ?? { index: i, occupied: false });
   }
 
-  const toggleReady = async (seat: Rec) => {
-    const res = await runMutation('SeatGridReadyMutation',
-      { input: { groupingId, ready: !seat.ready } }, 'setSeatReady');
-    if (res.ok) {
-      show('success', seat.ready ? page.seatToastUnready : page.seatToastReady);
-      refetch();
-    } else {
-      show('error', failureText(page.seatToastReadyFailedTemplate, res.error, unknown));
-    }
-  };
-
   const confirmLeave = async () => {
     if (!leaveSeat) return;
     setBusy(true);
@@ -874,19 +845,7 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                     </Text>
                   </VStack>
                 </HStack>
-                <StatusLine
-                  variant={seat.ready ? 'success' : 'neutral'}
-                  label={seat.ready ? page.seatReadyLabel : page.seatNotReadyLabel}
-                />
                 <HStack gap={2} wrap="wrap">
-                  {seat.mine ? (
-                    <Button
-                      label={seat.ready ? page.seatUnreadyActionLabel : page.seatReadyActionLabel}
-                      variant="primary"
-                      size="sm"
-                      onClick={() => { void toggleReady(seat); }}
-                    />
-                  ) : null}
                   <Button
                     label={page.seatLeaveConfirmTitle}
                     variant="ghost"
