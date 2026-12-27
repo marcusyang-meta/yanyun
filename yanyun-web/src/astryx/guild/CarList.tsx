@@ -1,7 +1,7 @@
 // Team section: car list as Discord-style activity cards
 // (variant B), grouped by day. Each card leads with an indigo
-// time block — viewer-local departure clock big, weekday and date
-// around it, no zone label (ruling 2026-12-26) — then title +
+// time block — viewer-local departure clock big, weekday above it (the day-group header
+// carries the date, so the block does not repeat it), no zone label (ruling 2026-12-26) — then title +
 // type chip, dungeon / leader meta, seated-member avatar stack,
 // seat count with seats-left and progress, and an inline sign-up
 // button on the right. Sign-up opens the detail page's own join
@@ -209,8 +209,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                         <>
                           <span className="car-time-weekday">{e.startWeekdayText}</span>
                           <span className="car-time-clock">{e.startClockText}</span>
-                          <span className="car-time-div" aria-hidden="true" />
-                          <span className="car-time-date">{e.startDateText}</span>
                         </>
                       ) : (
                         <span className="car-time-undated">{page.undatedGroupLabel}</span>

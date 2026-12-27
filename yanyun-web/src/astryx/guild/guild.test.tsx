@@ -411,7 +411,7 @@ describe('Astryx guild/car surfaces', () => {
     // Local clock block: weekday + big clock + date, no zone label.
     expect(text).toContain('WeekdaySentinel');
     expect(text).toContain('16:30');
-    expect(text).toContain('DateSentinel');
+    expect(text).not.toContain('DateSentinel'); // date lives in group header only
     expect(text).not.toContain('美东');
     expect(text).not.toContain('美西');
     // Meta: dungeon + leader label/name; type chip inline.
@@ -432,8 +432,8 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('OpenLabel');
     expect(text).toContain('ClosedLabel');
     expect(container.querySelector('.car-card-closed')).not.toBeNull();
-    // One back link, no week range bar.
-    expect(text.split('BackLabel')).toHaveLength(2);
+    // No viewer/back row (sidebar brand is the hub link).
+    expect(text).not.toContain('BackLabel');
   });
 
   it('inline sign-up opens the shared join dialog and joins that seat', async () => {
