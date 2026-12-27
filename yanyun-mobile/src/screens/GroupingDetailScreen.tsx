@@ -30,6 +30,15 @@ import { useSession } from '../session';
 import type { documentsGroupingDetailBlocksQuery } from '../__generated__/documentsGroupingDetailBlocksQuery.graphql';
 import type { documentsDetailPageTextQuery } from '../__generated__/documentsDetailPageTextQuery.graphql';
 import type { documentsGuildRosterQuery } from '../__generated__/documentsGuildRosterQuery.graphql';
+import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
+import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
+
+// App-infra migration (Phase 0): page shell copy is the screen query,
+// the block tree is a refetchable component. Same documents,
+// variables, and fetch policies as the hand-written calls they
+// replace; WS/pull refresh now refetches the component by key.
+const groupingDetailScreen = new ScreenQuery<documentsDetailPageTextQuery>('grouping-detail', DetailPageTextQuery);
+const groupingDetailBlocks = new ComponentQuery<documentsGroupingDetailBlocksQuery>('grouping-detail-blocks', GroupingDetailBlocksQuery);
 
 // Page skeleton mirrors the Web detail page: header row (back link +
 // the UserBar slot, empty while signed in) -> guild name + version
@@ -1145,19 +1154,10 @@ function DetailBlocks({
   refresh: () => void;
   handlers: ActionHandlers;
 }) {
-  const environment = useRelayEnvironment();
   const insets = useSafeAreaInsets();
   const variables = { slug, id, blocksVersion: BLOCKS_VERSION };
-  const data = useLazyLoadQuery<documentsGroupingDetailBlocksQuery>(
-    GroupingDetailBlocksQuery,
-    variables,
-    { fetchPolicy: 'store-or-network' },
-  );
-  const pageText = useLazyLoadQuery<documentsDetailPageTextQuery>(
-    DetailPageTextQuery,
-    { slug, id },
-    { fetchPolicy: 'store-or-network' },
-  );
+  const { data, key: blocksKey } = useComponentQuery(groupingDetailBlocks, variables);
+  const pageText = useScreenQuery(groupingDetailScreen, { slug, id });
   const page = pageText.groupingDetailPage;
   const blocks = data.groupingDetailPage?.blocks ?? [];
   const [refreshing, setRefreshing] = useState(false);
@@ -1166,7 +1166,7 @@ function DetailBlocks({
   useEffect(() => {
     if (firstTick.current) { firstTick.current = false; return; }
     let live = true;
-    fetchQuery(environment, GroupingDetailBlocksQuery, variables, { fetchPolicy: 'network-only' }).toPromise()
+    refetchComponentQueries([blocksKey])
       .catch(() => { /* On refresh failure, keep current content */ })
       .finally(() => { if (live) setRefreshing(false); });
     return () => { live = false; };

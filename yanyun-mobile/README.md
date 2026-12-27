@@ -2,7 +2,7 @@
 
 网站（yanyun-web）的移动端伴侣 App。后端同一个 GraphQL 契约、同一个 Discord 登录、
 同一条 GuildHub 实时通道。MVP 闭环：Discord 登录 → 选百业 → 车队周列表 → 车队详情
-（报名/离队）→ WebSocket 实时刷新。推送与装备库是二期，本仓库尚未实现。
+（报名/离队）→ WebSocket 实时刷新。推送与装备库均已上线。
 
 ## 架构：Bloks-lite（服务端下发带类型积木对象）
 
@@ -21,12 +21,21 @@
   GraphQL；客户端只把动作对象类型分发到已知的导航/mutation 处理器。
 - **权限由组树表达**：树按观看者生成——车头的树里有解散 `ActionButtonBlock`，
   非车头的树里没有；空位有 `JoinAction`、本人座位有 `LeaveAction`。客户端零权限判断。
-- **版本协商**：查询带 `blocksVersion` 参数（当前 App = 2）。客户端版本低于某个
+- **版本协商**：查询带 `blocksVersion` 参数（当前 App = 5，词汇 v5 通用积木/动作）。客户端版本低于某个
   对象所需版本时，服务端在原位换成 `FallbackBlock`（最老客户端也能渲染的提示叶子）；
   客户端遇到不认识的 `__typename` 渲染安全占位、其余照常，永不白屏。
   blocks 字段出错 → 原生重试态。
 - **文案**：积木文本全部由后端生成（现有 i18n 目录 + x-locale 协商）；App 只保留
   自己的框体文案（页签、周控件等），语言固定 zh-CN。
+
+- **App-infra 框架**（`src/infra/`，mobile 重写 Phase 0）：恰三类——
+  `ScreenQuery`（一屏一个的声明式根查询）、`ComponentQuery`（可独立重查的
+  组件单元，WS/下拉/动作失效只重查命名组件）、`AsyncController`
+  （`.setArgs().onSuccess().onFailure().genAction()`，一切异步动作；
+  `AsyncQuery` 已否）。单 dialog 宿主 + dialogPage 栈、表单 state 引擎骨架
+  同在此目录。旧手写面与新 SDUI 面按路由共存，逐面迁移。
+- **零字符串守卫**：`src/infra/zeroString.test.ts` 按文件登记存量 CJK
+  基线，只许减不许增；新文案一律服务端组树下发。
 
 数据层 = Relay 21（react-relay / relay-runtime / relay-compiler，与网站同版本口径）。
 刷新不闪屏：WS ping 与下拉刷新都走命令式 network 重查写回 store 的同一路径。

@@ -2,7 +2,7 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
+import { useLazyLoadQuery } from 'react-relay';
 import { fonts, theme } from '../theme';
 import { Backdrop, GoldFill, GuildHeader, SiteChrome, TabFill } from '../components/ui';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
@@ -24,6 +24,15 @@ import { useGuildLive } from '../live';
 import { joinGrouping, leaveGrouping } from '../api';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import type { documentsGroupingListBlocksQuery } from '../__generated__/documentsGroupingListBlocksQuery.graphql';
+import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
+import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
+
+// App-infra migration (Phase 0): page shell copy is the screen query,
+// the block tree is a refetchable component. Same documents,
+// variables, and fetch policies as the hand-written calls they
+// replace; WS/pull refresh now refetches the component by key.
+const groupingListScreen = new ScreenQuery<documentsListPageTextQuery>('grouping-list', ListPageTextQuery);
+const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>('grouping-list-blocks', GroupingListBlocksQuery);
 
 // Page skeleton mirrors Web GuildHome: header row (back link only —
 // no page renders a top-right avatar; the capsule's profile line
@@ -372,19 +381,10 @@ function ListBlocks({
   handlers: ActionHandlers;
   nick: string;
 }) {
-  const environment = useRelayEnvironment();
   const insets = useSafeAreaInsets();
   const variables = { slug, tab, weekOffset, blocksVersion: BLOCKS_VERSION };
-  const data = useLazyLoadQuery<documentsGroupingListBlocksQuery>(
-    GroupingListBlocksQuery,
-    variables,
-    { fetchPolicy: 'store-or-network' },
-  );
-  const pageText = useLazyLoadQuery<documentsListPageTextQuery>(
-    ListPageTextQuery,
-    { slug, tab },
-    { fetchPolicy: 'store-or-network' },
-  );
+  const { data, key: blocksKey } = useComponentQuery(groupingListBlocks, variables);
+  const pageText = useScreenQuery(groupingListScreen, { slug, tab });
   const page = pageText.groupingListPage;
   const blocks = data.groupingListPage?.blocks ?? [];
   const [refreshing, setRefreshing] = useState(false);
@@ -393,7 +393,7 @@ function ListBlocks({
   useEffect(() => {
     if (firstTick.current) { firstTick.current = false; return; }
     let live = true;
-    fetchQuery(environment, GroupingListBlocksQuery, variables, { fetchPolicy: 'network-only' }).toPromise()
+    refetchComponentQueries([blocksKey])
       .catch(() => { /* On refresh failure, keep current content */ })
       .finally(() => { if (live) setRefreshing(false); });
     return () => { live = false; };
