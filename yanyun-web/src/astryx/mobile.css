@@ -1,0 +1,175 @@
+/* Mobile shell material (<=767px): floating tab capsule + inline nav
+   bar over scrolling content, iOS-style. Astryx has no bottom-nav or
+   glass component, so the capsule is its TabList in a Stack wrapper
+   carrying this material. Colors derive from theme tokens only.
+   Desktop is untouched. */
+
+@media (max-width: 767px) {
+  :root {
+    --glass-bg: color-mix(in srgb, var(--color-background-surface) 72%, transparent);
+    --glass-bg-strong: color-mix(in srgb, var(--color-background-surface) 84%, transparent);
+    --glass-edge: var(--color-border);
+    --glass-blur: blur(20px) saturate(160%);
+    --glass-shadow: 0 8px 32px color-mix(in srgb, var(--color-text-primary) 16%, transparent),
+      0 2px 8px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  }
+
+  /* No top chrome: page title is the large title; the AppShell
+     mobile header (brand + drawer trigger) is hidden. */
+  .astryx-app-shell-header { display: none; }
+
+  .mobile-scope { position: relative; }
+  .mobile-scroll {
+    padding-top: calc(6px + env(safe-area-inset-top));
+    padding-bottom: 104px;
+    scrollbar-width: none;
+  }
+  .mobile-scroll::-webkit-scrollbar { display: none; }
+
+  /* Scroll-edge fade under both glass layers. */
+  .glass-edge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  .glass-edge-top {
+    top: 0;
+    height: 76px;
+    opacity: 0;
+    transition: opacity .25s ease;
+    -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent);
+    mask-image: linear-gradient(to bottom, black 40%, transparent);
+  }
+  .mobile-scope.is-scrolled .glass-edge-top { opacity: 1; }
+  .glass-edge-bottom {
+    bottom: 0;
+    height: 112px;
+    -webkit-mask-image: linear-gradient(to top, black 35%, transparent);
+    mask-image: linear-gradient(to top, black 35%, transparent);
+  }
+
+  /* LayoutContent is its own scrollport; the shell scroller owns it. */
+  .mobile-scope .astryx-layout-content { overflow: visible; }
+
+  /* Inline nav bar: title fades in once the large title scrolls
+     under; trailing primary action is a glass bubble. */
+  .glass-inline-nav {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(52px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    z-index: 26;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .glass-inline-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-background-body) 74%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .mobile-scope.is-deep-scrolled .glass-inline-nav::before { opacity: 1; }
+  .glass-inline-title {
+    position: relative;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .mobile-scope.is-deep-scrolled .glass-inline-title { opacity: 1; transform: none; }
+  .glass-nav-bubble {
+    position: absolute;
+    right: 16px;
+    top: calc(8px + env(safe-area-inset-top));
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    color: var(--color-text-accent);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .glass-nav-bubble svg { width: 20px; height: 20px; stroke-width: 2.2; }
+
+  /* Floating tab capsule: inset from every edge, content scrolls
+     beneath; icon over label, selected filled with accent wash. */
+  .glass-tabbar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 30;
+    padding: 6px;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    box-shadow: var(--glass-shadow);
+    transition: left .35s ease, right .35s ease, transform .35s ease, opacity .35s ease;
+  }
+  .glass-tabbar.is-minimized {
+    left: 28px;
+    right: 28px;
+    transform: translateY(6px) scale(.97);
+    opacity: .97;
+  }
+  .glass-tabbar .astryx-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    padding-inline: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    color: var(--color-text-secondary);
+    font-size: 10px;
+    line-height: 12px;
+    font-weight: 500;
+  }
+  .glass-tabbar .astryx-tab svg { width: 24px; height: 24px; }
+  .glass-tabbar .astryx-tab-indicator { display: none; }
+  .glass-tabbar .astryx-tab[data-selected] {
+    background: var(--color-accent-muted);
+    color: var(--color-text-accent);
+    border-radius: 999px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glass-tabbar, .glass-inline-title, .glass-inline-nav::before { transition: none; }
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-transparency: reduce),
+       (max-width: 767px) and (prefers-contrast: more) {
+  :root {
+    --glass-bg: var(--color-background-surface);
+    --glass-bg-strong: var(--color-background-surface);
+    --glass-blur: none;
+  }
+  .glass-edge { display: none; }
+  .glass-inline-nav::before { background: var(--color-background-body); }
+}

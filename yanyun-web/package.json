@@ -8,7 +8,7 @@
     "sync-schema": "node scripts/sync-schema.mjs",
     "relay": "relay-compiler",
     "check-artifacts": "relay-compiler --validate",
-    "build": "node scripts/sync-schema.mjs && relay-compiler && tsc -b && vite build",
+    "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run"
