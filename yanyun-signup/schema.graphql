@@ -3753,6 +3753,7 @@ type HomeRecruitApplicationSection {
 type HomeRecruitNewcomer {
   slug: String!
   guildName: String!
+  avatarUrl: String
   checklist: NewcomerChecklist
   myPairings: [MentorPairing!]!
 }

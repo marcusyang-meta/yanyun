@@ -1,7 +1,7 @@
 import { SUPPORTED_LOCALES } from '../platform/index.ts';
 import type { Env } from '../platform/context.ts';
 import { isPublicIdOfType } from '../platform/ids.ts';
-import { listDistinctSettingValues, parseGuildSubdomainSlug, guildSubdomainOrigin } from '../guilds/index.ts';
+import { listDistinctSettingValues, parseGuildSubdomainSlug, guildSubdomainOrigin, recordBoundServerIcons } from '../guilds/index.ts';
 import { upsertUserOnLogin, getDiscordIdByUserId, getUserLocalePref as getUserLocalePrefRepo, setUserLocalePref as setUserLocalePrefRepo, getUserThemePref as getUserThemePrefRepo, setUserThemePref as setUserThemePrefRepo, resolveThemePref, getUserGuildsJson, getOAuthGrant, getOAuthRefresh, upsertOAuthOnLogin, updateOAuthAfterRefresh, markOAuthNeedsRelogin, upsertNick as upsertNickRepo, touchNick as touchNickRepo, getNickRow, listNickRowsByUser } from './index.ts';
 import { noteFreshAuthAndSettlePending } from './account.ts';
 
@@ -657,6 +657,10 @@ export async function handleDiscordCallback(request: any, env: any) {
 
   // Fresh login settles pending account deletion and refreshes bound-server nicknames.
   await noteFreshAuthAndSettlePending(env.DB, userId, nowSec).catch(() => {});
+  // Guild identity: stamp each bound server's current icon hash
+  // onto its guild(s) so avatarUrl can serve the Discord mark
+  // when no custom upload exists. Best-effort, like the nick chain.
+  await recordBoundServerIcons(env.DB, servers).catch(() => {});
   try {
     const bound = new Set(await boundGuildIds(env.DB));
     const targets = servers.filter((g) => bound.has(g.id));
