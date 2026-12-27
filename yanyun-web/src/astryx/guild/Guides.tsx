@@ -1,8 +1,8 @@
 // Guide sections: boss dex (BossDexQuery + BossDexBossQuery), sect
 // detail (SectDetailQuery: bis / affix targets / rotation / rates),
 // and the tiaolv calculator (TiaolvTabTextQuery + calc mutation)
-// nested in the sect page like production. The graduation-calc tab
-// belongs to the gear chunk and is not mounted here. All copy is
+// nested in the sect page like production, plus the graduation
+// tab (GradCalc + gear bench) and per-sect recipes. All copy is
 // backend-served; inputs are controlled.
 import { useState } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
@@ -24,6 +24,8 @@ import { BackButton, ErrorBanner, LoadingRows, SectionTitle, Tags } from '../sha
 import {
   MultilineText, NoticeBanner, SelectField, copyText, useNotice, type Rec,
 } from './common';
+import { GradCalc } from '../gear/GradCalc';
+import { GearSectRecipes } from '../gear/GearQuickRefs';
 
 /* ================= Boss dex ================= */
 
@@ -354,7 +356,7 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
   unknownErrorText: string;
   onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv'>('bis');
+  const [tab, setTab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
   const bisSlots: Array<[string, string[]]> = sect.bis ? [
     [text.sectBisMainWeaponLabel, sect.bis.mainWeapon ?? []],
     [text.sectBisOffWeaponLabel, sect.bis.offWeapon ?? []],
@@ -386,6 +388,7 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
         <SegmentedControlItem value="rot" label={text.sectTabRotationLabel} />
         <SegmentedControlItem value="rate" label={text.sectTabRatesLabel} />
         <SegmentedControlItem value="tiaolv" label={text.sectTabTiaolvLabel} />
+        <SegmentedControlItem value="grad" label={text.sectTabGradLabel} />
       </SegmentedControl>
 
       {tab === 'bis' ? (
@@ -457,6 +460,11 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
           {(sect.gradBuilds ?? []).length > 0 && text.sectAffixSourceText ? (
             <Text type="supporting" color="secondary">{text.sectAffixSourceText}</Text>
           ) : null}
+          <GearSectRecipes
+            unknownErrorText={unknownErrorText}
+            sectName={sect.name}
+            onPicked={() => setTab('grad')}
+          />
         </VStack>
       ) : null}
 
@@ -523,6 +531,14 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
 
       {tab === 'tiaolv' ? (
         <TiaolvTab sectSlug={sect.slug} unknownErrorText={unknownErrorText} />
+      ) : null}
+
+      {tab === 'grad' ? (
+        <GradCalc
+          unknownErrorText={unknownErrorText}
+          sectSlug={sect.slug}
+          sectName={sect.name}
+        />
       ) : null}
     </VStack>
   );
