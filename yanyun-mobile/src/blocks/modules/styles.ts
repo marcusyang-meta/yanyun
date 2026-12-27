@@ -41,6 +41,25 @@ export const blockStyles = StyleSheet.create({
   statusClosedText: { color: theme.muted },
   statusText: { fontFamily: fonts.serif, fontSize: 12 },
   cardChev: { color: theme.gold, fontSize: 18 },
+  // Card inline action (web card sync): one fixed size for every
+  // state — only 报名 is primary, 取消报名 secondary, 已满员 a
+  // muted non-interactive label in the same box.
+  cardAction: {
+    width: 80, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, overflow: 'hidden', position: 'relative',
+  },
+  cardActionPrimary: { borderColor: 'rgba(236,210,143,.5)' },
+  cardActionPrimaryText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 13.5, fontWeight: '700' },
+  cardActionSecondary: { borderColor: theme.border },
+  cardActionSecondaryText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13.5 },
+  cardActionMuted: { borderColor: 'transparent' },
+  cardActionMutedText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5 },
+  // Collapsed empty seats: one invite row instead of N dashed cells.
+  seatInvite: {
+    borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,163,92,.4)', borderRadius: 10,
+    paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center',
+  },
+  seatInviteText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14, fontWeight: '700' },
   // Seat grid mirrors Web SeatGrid: two columns, gap 10; taken = pale-gold fill, solid edge, left-aligned two lines;
   // empty = dashed edge (joinable .4 / read-only .25), transparent, centered single line, minHeight 62.
   grid: { gap: 10 },

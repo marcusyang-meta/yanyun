@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<027ff1de846074574615599b39086a47>>
+ * @generated SignedSource<<9981e09c3ae682dea12f3bbace0baf96>>
  * @lightSyntaxTransform
  */
 
@@ -132,6 +132,13 @@ return {
               "args": null,
               "kind": "ScalarField",
               "name": "seatIndex",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "defaultWeapon",
               "storageKey": null
             }
           ],

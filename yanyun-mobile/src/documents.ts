@@ -148,6 +148,9 @@ export const GuildRosterQuery = graphql`
             discordId
             displayName
             globalName
+            avatarUrl
+            lastWeapon
+            signupCount
           }
         }
       }
@@ -304,6 +307,13 @@ export const ListPageTextQuery = graphql`
       tabExploreLabel
       sealText
       statusOpenLabel
+      joinLabel
+      leaveLabel
+      fullLabel
+      seatWeekDuplicateTitle
+      confirmOkLabel
+      confirmCancelLabel
+      seatToastJoinFailedTemplate
       currentVersion
       formCreateTitle
       formEditTitle
@@ -329,9 +339,6 @@ export const ListPageTextQuery = graphql`
       formDayTemplate
       formHourTemplate
       formMinuteTemplate
-      formTzEastLabel
-      formTzWestLabel
-      formTzEchoTemplate
       formDungeonLabel
       formDungeonNoneLabel
       formNicknameLabel
@@ -450,6 +457,7 @@ export const DetailPageTextQuery = graphql`
       seatToastLeaveFailedTemplate
       seatEmptyJoinLabel
       seatEmptyLabel
+      seatEmptyInviteTemplate
       seatLeaderLabel
       detailShareLabel
       shareUrl
@@ -523,6 +531,8 @@ export const DetailPageTextQuery = graphql`
       seatProxySearchPlaceholder
       seatProxyPickRequired
       seatProxyEmptyText
+      seatProxyRecentLabel
+      seatProxyAllLabel
       seatSectLabel
       seatCancelLabel
       seatConfirmJoinLabel
@@ -553,9 +563,6 @@ export const DetailPageTextQuery = graphql`
       formDayTemplate
       formHourTemplate
       formMinuteTemplate
-      formTzEastLabel
-      formTzWestLabel
-      formTzEchoTemplate
       formDungeonLabel
       formDungeonNoneLabel
       formNicknameLabel
@@ -930,9 +937,6 @@ export const SchedulePageQuery = graphql`
       formDayTemplate
       formHourTemplate
       formMinuteTemplate
-      formTzEastLabel
-      formTzWestLabel
-      formTzEchoTemplate
       formDungeonLabel
       formDungeonNoneLabel
       formNicknameLabel

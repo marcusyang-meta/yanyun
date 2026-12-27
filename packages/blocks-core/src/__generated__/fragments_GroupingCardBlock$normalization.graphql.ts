@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7742bce424c2f4b0890f726ac0bc3b99>>
+ * @generated SignedSource<<43dada6397710fa573158de456e3e29a>>
  * @lightSyntaxTransform
  */
 
@@ -55,6 +55,113 @@ v5 = [
 ],
 v6 = [
   (v0/*:: as any*/)
+],
+v7 = [
+  {
+    "alias": null,
+    "args": null,
+    "kind": "ScalarField",
+    "name": "__typename",
+    "storageKey": null
+  },
+  {
+    "kind": "TypeDiscriminator",
+    "abstractKey": "__isAction"
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "slug",
+        "storageKey": null
+      },
+      (v0/*:: as any*/),
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "name",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "nick",
+        "storageKey": null
+      }
+    ],
+    "type": "NavigateAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      (v0/*:: as any*/),
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "seatIndex",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "defaultWeapon",
+        "storageKey": null
+      }
+    ],
+    "type": "JoinAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      (v0/*:: as any*/),
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "uid",
+        "storageKey": null
+      },
+      (v1/*:: as any*/),
+      (v2/*:: as any*/),
+      (v3/*:: as any*/),
+      (v4/*:: as any*/)
+    ],
+    "type": "LeaveAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": (v5/*:: as any*/),
+    "type": "DisbandAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": (v6/*:: as any*/),
+    "type": "EditAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": (v5/*:: as any*/),
+    "type": "CompleteAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": (v6/*:: as any*/),
+    "type": "UncompleteAction",
+    "abstractKey": null
+  }
 ];
 return {
   "kind": "SplitOperation",
@@ -107,116 +214,51 @@ return {
     {
       "alias": null,
       "args": null,
+      "kind": "ScalarField",
+      "name": "occupiedCount",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "maxSlots",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
       "concreteType": null,
       "kind": "LinkedField",
       "name": "action",
       "plural": false,
-      "selections": [
-        {
-          "alias": null,
-          "args": null,
-          "kind": "ScalarField",
-          "name": "__typename",
-          "storageKey": null
-        },
-        {
-          "kind": "TypeDiscriminator",
-          "abstractKey": "__isAction"
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": [
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "slug",
-              "storageKey": null
-            },
-            (v0/*:: as any*/),
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "name",
-              "storageKey": null
-            },
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "nick",
-              "storageKey": null
-            }
-          ],
-          "type": "NavigateAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": [
-            (v0/*:: as any*/),
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "seatIndex",
-              "storageKey": null
-            }
-          ],
-          "type": "JoinAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": [
-            (v0/*:: as any*/),
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "uid",
-              "storageKey": null
-            },
-            (v1/*:: as any*/),
-            (v2/*:: as any*/),
-            (v3/*:: as any*/),
-            (v4/*:: as any*/)
-          ],
-          "type": "LeaveAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": (v5/*:: as any*/),
-          "type": "DisbandAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": (v6/*:: as any*/),
-          "type": "EditAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": (v5/*:: as any*/),
-          "type": "CompleteAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": (v6/*:: as any*/),
-          "type": "UncompleteAction",
-          "abstractKey": null
-        }
-      ],
+      "selections": (v7/*:: as any*/),
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "joinAction",
+      "plural": false,
+      "selections": (v7/*:: as any*/),
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "leaveAction",
+      "plural": false,
+      "selections": (v7/*:: as any*/),
       "storageKey": null
     }
   ]
 };
 })();
 
-(node as any).hash = "9d4e2dc8cc61d3c9599a1434444890cc";
+(node as any).hash = "516b3a87d61fc02a565142989d8f7f4f";
 
 export default node;

@@ -21,13 +21,19 @@ export interface LeafPageText {
   seatEmptyJoinLabel?: string;
   seatEmptyLabel?: string;
   seatLeaderLabel?: string;
+  // Card inline signup/cancel + collapsed empty-seat invite
+  // (mobile sync of the web card/detail, 2026-12-27).
+  joinLabel?: string;
+  leaveLabel?: string;
+  fullLabel?: string;
+  seatEmptyInviteTemplate?: string;
 }
 
 // Action handlers: implemented by the host (navigation targets and mutation landing are per-platform).
 export interface ActionHandlers {
   pageText?: LeafPageText;
   navigate: (a: { slug: string; groupingId: string; name: string; nick: string }) => void;
-  join: (a: { groupingId: string; seatIndex: number }) => void;
+  join: (a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null }) => void;
   leave: (a: { groupingId: string; uid: string }) => void;
   disband: (a: { groupingId: string }) => void;
   edit: (a: { groupingId: string }) => void;

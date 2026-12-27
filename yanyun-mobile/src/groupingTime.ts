@@ -5,13 +5,10 @@
 // - the minute wheel offers the four quarter steps, plus the current
 //   value when it sits off-step (an edit's preserved 20:37 must stay
 //   representable and can only leave by an explicit scroll choice);
-// - the echo restates one instant in US East / US West, each zone's
-//   weekday taken from that zone's own calendar (the PR #121 card
-//   rule), formatted with Intl in the app locale — no hardcoded
-//   weekday or zone names anywhere in the client.
-
-export const ECHO_TZ_EAST = 'America/New_York';
-export const ECHO_TZ_WEST = 'America/Los_Angeles';
+// - the echo restates the picked instant in the viewer's local
+//   zone only, no zone label (ruling 2026-12-26: local time is
+//   the primary mark, never 美东/美西), formatted with Intl in
+//   the app locale — no hardcoded weekday names in the client.
 
 export const MINUTE_STEPS: readonly number[] = [0, 15, 30, 45];
 
@@ -63,8 +60,9 @@ export function minuteWheelValues(minute: number): number[] {
   return [...MINUTE_STEPS, minute].sort((a, b) => a - b);
 }
 
-/** Weekday + HH:MM wall clock of one instant in one IANA zone. */
-export function zonedEchoParts(instant: Date, timeZone: string, locale: string): { weekday: string; time: string } {
+/** Weekday + HH:MM wall clock of one instant in the device zone. */
+export function localEchoParts(instant: Date, locale: string): { weekday: string; time: string } {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const fmt = new Intl.DateTimeFormat(locale, {
     timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });

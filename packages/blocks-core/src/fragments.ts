@@ -33,6 +33,7 @@ export const BlockActionFragment = graphql`
     ... on JoinAction {
       groupingId
       seatIndex
+      defaultWeapon
     }
     ... on LeaveAction {
       groupingId
@@ -117,7 +118,15 @@ export const GroupingCardBlockFragment = graphql`
     dungeonName
     peopleText
     statusText
+    occupiedCount
+    maxSlots
     action {
+      ...fragments_BlockAction
+    }
+    joinAction {
+      ...fragments_BlockAction
+    }
+    leaveAction {
       ...fragments_BlockAction
     }
   }
