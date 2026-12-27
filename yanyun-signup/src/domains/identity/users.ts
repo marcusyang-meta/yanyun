@@ -417,6 +417,24 @@ export async function listNicksByGuild(
   return rows || [];
 }
 
+/* Batch read for the per-request guildNick loader: rows carry both
+ * keys so the loader can exact-map; the IN lists may over-fetch
+ * cross pairs, which the exact map discards. */
+export async function listNicksByPairs(
+  d1: D1Database,
+  pairs: { guildId: string; discordId: string }[],
+): Promise<Array<{ discord_id: string; guild_id: string; nick: string }>> {
+  if (!pairs.length) return [];
+  const db = createDb(d1);
+  const guildList = sql.join([...new Set(pairs.map((p) => p.guildId))].map((g) => sql`${g}`), sql`, `);
+  const discordList = sql.join([...new Set(pairs.map((p) => p.discordId))].map((d) => sql`${d}`), sql`, `);
+  const rows = await db.all<{ discord_id: string; guild_id: string; nick: string }>(
+    sql`SELECT ${col('discord_id')}, ${col('guild_id')}, ${col('nick')} FROM ${userGuildNicks}
+        WHERE ${col('guild_id')} IN (${guildList}) AND ${col('discord_id')} IN (${discordList})`,
+  );
+  return rows || [];
+}
+
 export async function listAllNicks(d1: D1Database): Promise<NickRow[]> {
   const db = createDb(d1);
   const rows = await db.all<NickRow>(

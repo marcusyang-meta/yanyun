@@ -15,12 +15,13 @@
  * - The leader board ranks creator_discord_id (the leader stamp);
  *   cars without a stamp are skipped.
  * - Display names resolve the roster's way (the memberRoster rule):
- *   roster nick, then roster global name, then the member's own
+ *   live bound-server nickname, then roster nick/global name, then
+ *   the member's own
  *   signup nickname, then the account username, then the raw id. */
 import { weekWindowUtc } from '../platform/index.ts';
 import { listEventsInWindow, listSignupsByEvent } from '../groupings/index.ts';
 import type { SignupRow } from '../groupings/index.ts';
-import { listGuildMembers, getUsernameRow, listDiscordIdsByUserIds } from '../identity/index.ts';
+import { listGuildMembers, getUsernameRow, listDiscordIdsByUserIds, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { getGuildIdBySlug } from './tenants.ts';
 
 export interface GuildStatsWeek {
@@ -123,13 +124,18 @@ export async function computeGuildStats(db: D1Database, slug: string): Promise<G
     week.perCapita = week.participantCount > 0 ? round2(week.participationCount / week.participantCount) : 0;
   }
 
-  const roster = await listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []);
+  const [roster, liveNicks] = await Promise.all([
+    listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []),
+    liveNickMapForGuild(db, guildId).catch(() => new Map<string, string>()),
+  ]);
   const rosterName = new Map<string, string>();
   for (const m of roster) {
-    const name = (m.nick || '').trim() || (m.global_name || '').trim();
+    const name = rosterDisplayName(liveNicks, m);
     if (name) rosterName.set(m.discord_id, name);
   }
   const resolveName = async (did: string): Promise<string> => {
+    const fromLive = liveNicks.get(did);
+    if (fromLive) return fromLive;
     const fromRoster = rosterName.get(did);
     if (fromRoster) return fromRoster;
     const fromSeat = signupNick.get(did);

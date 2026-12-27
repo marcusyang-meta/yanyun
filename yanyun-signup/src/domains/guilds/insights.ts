@@ -54,7 +54,7 @@ import {
   listEventsInWindow, listSignupsByEvent, listEventsAdmin, listResultsByEvent,
 } from '../groupings/index.ts';
 import type { SignupRow } from '../groupings/index.ts';
-import { listGuildMembers, getUsernameRow, getUserIdByDiscordId } from '../identity/index.ts';
+import { listGuildMembers, getUsernameRow, getUserIdByDiscordId, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { listGearBuilds } from '../gear/index.ts';
 import { getDungeonByName, SEASON_NAMES } from '../dex/index.ts';
 import { listGearStandards } from './gearstandards.ts';
@@ -68,10 +68,13 @@ interface NameResolver {
 }
 
 async function makeNameResolver(db: D1Database, guildId: number): Promise<NameResolver> {
-  const roster = await listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []);
+  const [roster, liveNicks] = await Promise.all([
+    listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []),
+    liveNickMapForGuild(db, guildId).catch(() => new Map<string, string>()),
+  ]);
   const rosterName = new Map<string, string>();
   for (const m of roster) {
-    const name = (m.nick || '').trim() || (m.global_name || '').trim();
+    const name = rosterDisplayName(liveNicks, m);
     if (name) rosterName.set(m.discord_id, name);
   }
   const signupNick = new Map<string, string>();
@@ -80,6 +83,8 @@ async function makeNameResolver(db: D1Database, guildId: number): Promise<NameRe
       if (nickname && !signupNick.has(discordId)) signupNick.set(discordId, nickname);
     },
     async resolve(discordId: string): Promise<string> {
+      const fromLive = liveNicks.get(discordId);
+      if (fromLive) return fromLive;
       const fromRoster = rosterName.get(discordId);
       if (fromRoster) return fromRoster;
       const fromSeat = signupNick.get(discordId);
@@ -249,7 +254,10 @@ export async function bestBuildScorePct(db: D1Database, discordId: string): Prom
 
 export async function computeGearBoard(db: D1Database, guildId: number): Promise<GearBoard> {
   const standards = await listGearStandards(db, guildId);
-  const roster = await listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []);
+  const [roster, liveNicks] = await Promise.all([
+    listGuildMembers(db, guildId).catch((): { discord_id: string; nick: string; global_name: string }[] => []),
+    liveNickMapForGuild(db, guildId).catch(() => new Map<string, string>()),
+  ]);
   const scores = new Map<string, number | null>();
   for (const m of roster) {
     scores.set(m.discord_id, await bestBuildScorePct(db, m.discord_id));
@@ -260,7 +268,7 @@ export async function computeGearBoard(db: D1Database, guildId: number): Promise
       const met = best != null && best >= std.min_score;
       return {
         discordId: m.discord_id,
-        displayName: (m.nick || '').trim() || (m.global_name || '').trim() || m.discord_id,
+        displayName: rosterDisplayName(liveNicks, m) || m.discord_id,
         hasBuild: best != null,
         bestScore: best,
         met,
