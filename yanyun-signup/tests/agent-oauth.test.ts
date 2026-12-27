@@ -655,7 +655,7 @@ describe('agent discovery signposts', () => {
       check(`llms.txt carries ${needle}`, text.includes(needle));
     }
     eq('llms.txt tool section is generated from the served catalog',
-      MCP_TOOL_CATALOG.length, 12);
+      MCP_TOOL_CATALOG.length, 11);
     for (const t of MCP_TOOL_CATALOG) {
       check(`llms.txt lists tool ${t.name} as ${t.write ? 'write' : 'read'}`,
         text.includes(`\`${t.name}\` (${t.write ? 'write' : 'read'})`));

@@ -671,8 +671,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminInsightsReliabilityHint', 'guildAdmin_insightsReliabilityHint'],
   ['adminInsightsSignupsLabel', 'guildAdmin_insightsSignupsLabel'],
   ['adminInsightsAttendedLabel', 'guildAdmin_insightsAttendedLabel'],
-  ['adminInsightsNoShowLabel', 'guildAdmin_insightsNoShowLabel'],
-  ['adminInsightsRateLabel', 'guildAdmin_insightsRateLabel'],
   ['adminInsightsReliabilityEmptyText', 'guildAdmin_insightsReliabilityEmpty'],
   ['adminInsightsHeatmapTitle', 'guildAdmin_insightsHeatmapTitle'],
   ['adminInsightsHeatmapHint', 'guildAdmin_insightsHeatmapHint'],

@@ -322,7 +322,7 @@ const mergeMut = `mutation($input: MergeGroupingInput!) {
 }`;
 const detailQ = `query($slug: String, $id: ID!) {
   groupingDetailPage(slug: $slug, id: $id) {
-    grouping { id title status occupiedCount maxSlots seats { nickname ready } }
+    grouping { id title status occupiedCount maxSlots seats { nickname } }
     merge {
       buttonLabel dialogTitle emptyText confirmTitle confirmMessageTemplate
       confirmSubmitLabel toastMerged toastFailedTemplate
@@ -471,7 +471,6 @@ describe('mergegrouping', () => {
     const g = d.data?.groupingDetailPage?.grouping;
     eq('occupiedCount 含超员行', g?.occupiedCount, 5);
     eq('座位格只排前 maxSlots 行 (报名序)', (g?.seats || []).map((s) => s.nickname).join(','), '甲,乙目标,丙');
-    eq('迁移行 ready 在格内可见', g?.seats?.[2]?.ready, true);
     const cands = (d.data?.groupingDetailPage?.merge?.candidates || []).map((c) => c.id);
     check('合并后候选不再含源车', !cands.includes(String(S1)), cands.join(','));
   });

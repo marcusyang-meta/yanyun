@@ -85,7 +85,6 @@ export abstract class GroupingDetailFbtUtils {
   static disbanding(fbs: FbsAPI) { return fbs("解散中…", "Button label for the squad detail page, used while disbanding is in progress."); }
   static statusOpen(fbs: FbsAPI) { return fbs("报名中", "Status label for the squad detail page, used to mark a squad that is open for signup."); }
   static people(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("occupied", pv(p, "occupied")), "/", fbs.param("max", pv(p, "max")), " 人"], "Count text for the squad detail page, used to show seated members against capacity, where {occupied} is the seated count and {max} the capacity."); }
-  static readyProgress(fbs: FbsAPI, p?: StringParams) { return fbs(["已就位 ", fbs.param("ready", pv(p, "ready")), "/", fbs.param("occupied", pv(p, "occupied"))], "Progress text for the squad detail page, used to show how many seated members are marked ready, where {ready} is the ready count and {occupied} the seated count."); }
   static openHint(fbs: FbsAPI) { return fbs("人人可管 · 无需管理码 — 点空位即可落座", "Hint text for the squad detail page, used under the roster to explain that everyone can manage seats without an admin code."); }
   static toastDisbanded(fbs: FbsAPI) { return fbs("车队已解散", "Toast message for the squad detail page, used after the squad is disbanded."); }
   static toastDisbandFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["解散失败：", fbs.param("error", pv(p, "error"))], "Toast message for the squad detail page, used when disbanding fails, where {error} is the failure reason."); }
@@ -212,13 +211,6 @@ export abstract class SeatFbtUtils {
   static roleDps(fbs: FbsAPI) { return fbs("输出", "Role tag for seated members, used on a seat cell when the member's sect is a damage dealer."); }
   static roleFlex(fbs: FbsAPI) { return fbs("随意", "Role tag for seated members, used when the member can fill any role."); }
   static leader(fbs: FbsAPI) { return fbs("车头", "Tag text for the squad leader, used on the leader's seat cell and in roster views."); }
-  static notReadyMark(fbs: FbsAPI) { return fbs("未就位", "Status text for seated members, used on a seat cell when the member has signed up but is not marked ready yet."); }
-  static readyMark(fbs: FbsAPI) { return fbs("已就位", "Status text for seated members, used on a seat cell when the member is marked ready."); }
-  static readyAction(fbs: FbsAPI) { return fbs("我已就位", "Button label for seat actions, used by a seated member to mark themselves ready."); }
-  static unreadyAction(fbs: FbsAPI) { return fbs("取消就位", "Button label for seat actions, used by a seated member to withdraw the ready mark."); }
-  static toastReady(fbs: FbsAPI) { return fbs("已标记就位", "Toast message for seat actions, used after the ready mark is set."); }
-  static toastUnready(fbs: FbsAPI) { return fbs("已取消就位", "Toast message for seat actions, used after the ready mark is withdrawn."); }
-  static toastReadyFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["操作失败：", fbs.param("error", pv(p, "error"))], "Toast message for seat actions, used when toggling the ready mark fails, where {error} is the failure reason."); }
 }
 
 export abstract class GroupingTemplateFbtUtils {
@@ -325,7 +317,7 @@ export abstract class SchedulingAdviceFbtUtils {
   static reasonRoleUnknown(fbs: FbsAPI) { return fbs("暂无职责记录", "Reason text for scheduling advice entries, used when the member has no recorded role yet."); }
   static reasonGearReady(fbs: FbsAPI, p?: StringParams) { return fbs(["装备库已有 ", fbs.param("count", pv(p, "count")), " 件装备"], "Reason text for scheduling advice entries, used when the member has gear on file, where {count} is the number of gear items."); }
   static reasonGearUnknown(fbs: FbsAPI) { return fbs("装备库暂无记录", "Reason text for scheduling advice entries, used when the member has no gear on file."); }
-  static reasonReliable(fbs: FbsAPI, p?: StringParams) { return fbs(["历史就位率 ", fbs.param("rate", pv(p, "rate")), "%（参加 ", fbs.param("count", pv(p, "count")), " 次）"], "Reason text for scheduling advice entries, used to show a member's historical ready rate, where {rate} is the percentage and {count} the participation count."); }
+  static reasonHistory(fbs: FbsAPI, p?: StringParams) { return fbs(["历史参加 ", fbs.param("count", pv(p, "count")), " 次"], "Reason text for scheduling advice entries, used when the member has past participations in this guild, where {count} is the participation count."); }
   static reasonNoHistory(fbs: FbsAPI) { return fbs("暂无历史参与记录，按中性评估", "Reason text for scheduling advice entries, used when a member has no participation history and is scored neutrally."); }
   static reasonAvailable(fbs: FbsAPI) { return fbs("该时段在其可用时间内", "Reason text for scheduling advice entries, used when the member's saved availability covers the squad time."); }
   static reasonUnavailable(fbs: FbsAPI) { return fbs("该时段不在其可用时间内", "Reason text for scheduling advice entries, used when the member's saved availability does not cover the squad time."); }
@@ -338,7 +330,7 @@ export abstract class SchedulingAdviceFbtUtils {
 export abstract class RecapFbtUtils {
   static title(fbs: FbsAPI) { return fbs("AI 活动复盘", "Title text for the AI recap section on the squad detail page, used as the heading above the generated recap of a completed squad."); }
   static lockedTitle(fbs: FbsAPI) { return fbs("AI 复盘 · 高阶档专属", "Title text for the locked AI recap section on the squad detail page, used when the guild is below the top premium tier that includes AI recaps."); }
-  static lockedBody(fbs: FbsAPI) { return fbs("AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席、就位与成绩小结，帮车头与军官快速回顾这一场。", "Body text for the locked AI recap section on the squad detail page, used to explain what the top-tier AI recap feature does for guilds that have not unlocked it."); }
+  static lockedBody(fbs: FbsAPI) { return fbs("AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席与成绩小结，帮车头与军官快速回顾这一场。", "Body text for the locked AI recap section on the squad detail page, used to explain what the top-tier AI recap feature does for guilds that have not unlocked it."); }
   static notEnabledTitle(fbs: FbsAPI) { return fbs("AI 复盘尚未开启", "Title text for the not-enabled AI recap section on the squad detail page, used when the platform has not configured an AI recap provider yet."); }
   static notEnabledBody(fbs: FbsAPI) { return fbs("平台尚未开启 AI 复盘服务，功能上线后，完成的车队可在此生成复盘。", "Body text for the not-enabled AI recap section on the squad detail page, used to explain that the AI recap service is not switched on yet."); }
   static emptyNotCompletedBody(fbs: FbsAPI) { return fbs("车队完成后，车头或百业管理员可在此生成 AI 复盘。", "Body text for the empty AI recap section on the squad detail page, used when the squad has not been completed yet so no recap can be generated."); }
@@ -347,7 +339,7 @@ export abstract class RecapFbtUtils {
   static regenerateLabel(fbs: FbsAPI) { return fbs("重新生成", "Button label for the AI recap section on the squad detail page, used by the squad leader or a guild admin to regenerate the recap, replacing the stored one."); }
   static generatingLabel(fbs: FbsAPI) { return fbs("生成中…", "Button label for the AI recap section on the squad detail page, used while a recap generation request is in progress."); }
   static generateConfirmTitle(fbs: FbsAPI) { return fbs("生成 AI 复盘？", "Title text for the AI recap generation confirmation dialog, used to confirm generating a recap for a squad."); }
-  static generateConfirmMessage(fbs: FbsAPI, p?: StringParams) { return fbs(["将为「", fbs.param("title", pv(p, "title")), "」生成 AI 复盘，内容基于本场车的报名、就位与成绩数据。"], "Body text for the AI recap generation confirmation dialog, used to explain what data the recap is generated from, where {title} is the squad title."); }
+  static generateConfirmMessage(fbs: FbsAPI, p?: StringParams) { return fbs(["将为「", fbs.param("title", pv(p, "title")), "」生成 AI 复盘，内容基于本场车的报名与成绩数据。"], "Body text for the AI recap generation confirmation dialog, used to explain what data the recap is generated from, where {title} is the squad title."); }
   static toastGenerated(fbs: FbsAPI) { return fbs("复盘已生成", "Toast message for the AI recap section, used after a recap generation succeeds."); }
   static toastGenerateFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["复盘生成失败：", fbs.param("error", pv(p, "error"))], "Toast message for the AI recap section, used when a recap generation fails, where {error} is the failure reason."); }
   static generatedAt(fbs: FbsAPI, p?: StringParams) { return fbs(["生成于 ", fbs.param("time", pv(p, "time"))], "Meta text for the AI recap section, used to show when the recap was generated, where {time} is the formatted generation time."); }
@@ -356,7 +348,6 @@ export abstract class RecapFbtUtils {
   static failedHint(fbs: FbsAPI) { return fbs("上次生成失败，可重试；下方仍是此前生成的复盘。", "Hint text for the AI recap section, used when the latest generation attempt failed but an earlier successful recap is still shown."); }
   static failedHintEmpty(fbs: FbsAPI) { return fbs("上次生成失败，可重试。", "Hint text for the empty AI recap section, used when the latest generation attempt failed and no recap has been generated yet."); }
   static summaryAttendance(fbs: FbsAPI, p?: StringParams) { return fbs(["出席 ", fbs.param("seated", pv(p, "seated")), "/", fbs.param("capacity", pv(p, "capacity")), " 人"], "Summary line for the AI recap section, used to show how many of the squad's seats were filled, where {seated} is the seated count and {capacity} the seat total."); }
-  static summaryReady(fbs: FbsAPI, p?: StringParams) { return fbs(["就位 ", fbs.param("ready", pv(p, "ready")), "/", fbs.param("seated", pv(p, "seated")), " 人"], "Summary line for the AI recap section, used to show how many seated members were marked ready, where {ready} is the ready count and {seated} the seated count."); }
   static summaryResults(fbs: FbsAPI, p?: StringParams) { return fbs(["竞速成绩 ", fbs.param("count", pv(p, "count")), " 条 · 最佳 ", fbs.param("best", pv(p, "best"))], "Summary line for the AI recap section, used to show the racing result count and best time of the squad, where {count} is the number of recorded results and {best} the formatted best time."); }
   static adminTabLabel(fbs: FbsAPI) { return fbs("复盘", "Tab label for the guild admin page, used to switch to the AI recap index tab."); }
   static adminTitle(fbs: FbsAPI) { return fbs("AI 复盘记录", "Title text for the AI recap index on the guild admin page, used as the heading above the guild's recap list."); }

@@ -37,7 +37,6 @@ type Seat {
   role: String    # 输出 / 奶（服务端按流派推导）
   uid: String
   occupied: Boolean!
-  ready: Boolean!  # 就位标记 (发车提醒用): 落座成员已确认就位
   mine: Boolean!   # 本座是否为当前观看者本人的座位 (身份戳比对, 服务端判定)
 }
 
@@ -222,8 +221,6 @@ type SeatEntry {
   role: String
   healer: Boolean!
   isLeader: Boolean!
-  ready: Boolean!  # 就位标记 (发车提醒用)
-  readyAction: Action  # 就位切换动作: 仅本人座位且车未完成/未出发时下发
   action: Action
 }
 
@@ -317,15 +314,6 @@ type CompleteAction implements Action {
 type UncompleteAction implements Action {
   actionType: String!
   groupingId: ID!
-}
-
-# 就位切换动作: 只有座位本人 (身份戳命中) 且车为 open/closed 时,
-# 随 SeatEntry.readyAction 下发; ready 为点击后要设置的目标状态;
-# 落地走 setSeatReady (服务端按身份戳再验)。
-type SetReadyAction implements Action {
-  actionType: String!
-  groupingId: ID!
-  ready: Boolean!
 }
 
 # ============ 页面：组队列表 ============
@@ -662,7 +650,6 @@ type Grouping {
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
-  readyCount: Int!  # 已就位人数 (发车提醒就位进度)
   maxSlots: Int!
   status: String!  # open / closed / draft / completed (已完成: 不进列表、不发提醒, 详情直达可打开)
   creatorDiscordId: String  # 车头 (创建者) 的 Discord id; 旧车/REST 车未记录为 null
@@ -686,7 +673,7 @@ extend type Query {
 # ============ 页面：车队公开分享 ============
 # URL: /s/{code} — 匿名只读面: 短链码即凭据 (与装备分享 /b/{code} 同范式)。
 # 只下发 OG 卡面口径的公开字段 (标题/类型/副本/时间/人数/逐座占用);
-# 成员细节 (座位昵称/流派/uid/就位/报名表答案/车头 Discord id) 一律不下发。
+# 成员细节 (座位昵称/流派/uid/报名表答案/车头 Discord id) 一律不下发。
 # 未知码 / 车已解散 / dev_only 百业 (非 dev 来源) 一律 exists=false 空壳,
 # 客户端据此渲染失效态。报名等写入口不在本面: 访客经 CTA 登录后回规范车页操作。
 
@@ -868,15 +855,6 @@ type GroupingDetailPage {
   seatLeaveConfirmTitle: String!
   seatLeaveConfirmMessageTemplate: String!
   seatWeekDuplicateTitle: String!
-  # 就位 (发车提醒) 文案
-  detailReadyProgressTemplate: String!
-  seatReadyLabel: String!
-  seatNotReadyLabel: String!
-  seatReadyActionLabel: String!
-  seatUnreadyActionLabel: String!
-  seatToastReady: String!
-  seatToastUnready: String!
-  seatToastReadyFailedTemplate: String!
   # 编辑表单文案 (与列表页 shell 同名同口径)
   formCreateTitle: String!
   formEditTitle: String!
@@ -2386,7 +2364,6 @@ type Mutation {
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!
-  setSeatReady(input: SetSeatReadyInput!): SeatPayload!  # 就位/取消就位: 仅本人身份戳座位, 服务端复验
   createGroupingTemplate(input: CreateGroupingTemplateInput!): GroupingTemplatePayload!  # 存模板: 本百业可写成员
   saveGroupingTemplate(input: SaveGroupingTemplateInput!): GroupingTemplatePayload!  # 把一辆现有车存为模板: 本百业可写成员
   updateGroupingTemplate(id: ID!, input: GroupingTemplateInput!): GroupingTemplatePayload!  # 改模板: 仅创建者或本百业管理员, 服务端复验
@@ -2502,12 +2479,6 @@ input UpdateSeatWeaponInput {
   groupingId: ID!
   uid: String!
   weapon: String!
-}
-
-# 就位切换: 按调用者身份戳命中其在本车的全部座位 (一人多座同进退)
-input SetSeatReadyInput {
-  groupingId: ID!
-  ready: Boolean!
 }
 
 # 调律推演输入 — 严格对应 片雲 DIY 0.10.2 Excel 可编辑区
@@ -3359,8 +3330,6 @@ type GuildAdmin {
   adminInsightsReliabilityHint: String!
   adminInsightsSignupsLabel: String!
   adminInsightsAttendedLabel: String!
-  adminInsightsNoShowLabel: String!
-  adminInsightsRateLabel: String!
   adminInsightsReliabilityEmptyText: String!
   adminInsightsHeatmapTitle: String!
   adminInsightsHeatmapHint: String!
@@ -4186,16 +4155,12 @@ type GuildInsightsLocked {
   premiumBody: String!
 }
 
-# P2 reliability profiles: aggregated per member over all timed
+# P2 participation profiles: aggregated per member over all timed
 # non-draft cars (a cross-period profile; P1's 4-week window does
 # not apply). A signup is a seat row stamped with a discord_id
 # (proxy signups credit the proxied member); attended = seated on
-# a completed car with ready_at set (checked in); no-show = seated
-# on a completed car but never checked in (the platform keeps no
-# separate attendance register, so the ready mark is the only
-# presence signal); unfinished cars count signups only and settle
-# neither way. attendanceRate = attended / settled seats
-# (settledCount), 0 when nothing has settled.
+# a completed car. The platform keeps no attendance register and
+# no check-in state, so unfinished cars count signups only.
 type GuildAdminReliability {
   entries: [ReliabilityEntry!]!
 }
@@ -4205,15 +4170,12 @@ type ReliabilityEntry {
   displayName: String!
   signupCount: Int!
   attendedCount: Int!
-  noShowCount: Int!
-  settledCount: Int!
-  attendanceRate: Float!
 }
 
 union GuildAdminReliabilityResult = GuildAdminReliability | GuildInsightsLocked
 
 # P10 participation heatmap: attended participations (the P2
-# attendance caliber) bucketed by car start time. The platform
+# participation caliber) bucketed by car start time. The platform
 # stores no per-member timezone (F4 caliber: stored in UTC,
 # rendered in the viewer's timezone), so buckets use the
 # requesting viewer's timezone (ctx.tz, same caliber as P1's week

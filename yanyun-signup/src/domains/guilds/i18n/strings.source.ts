@@ -86,7 +86,7 @@ export abstract class GuildAdminFbtUtils {
   static reminderOffsetsLabel(fbs: FbsAPI) { return fbs("提醒提前量（可多选）", "Field label for the reminder settings, used for the multi-select of reminder lead times."); }
   static reminderOffsetOption(fbs: FbsAPI, p?: StringParams) { return fbs(["提前 ", fbs.param("minutes", pv(p, "minutes")), " 分钟"], "Option pattern for the reminder lead time selector, used to label a lead time, where {minutes} is the number of minutes before departure."); }
   static reminderCustomTextLabel(fbs: FbsAPI) { return fbs("自定义提醒文案", "Field label for the reminder settings, used for the custom reminder text input."); }
-  static reminderCustomTextHint(fbs: FbsAPI) { return fbs("一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。第一次提前提醒会通知所有人，之后的只催还没就位的人。", "Hint text for the custom reminder text, used to explain the one-line limit, where it appears on the reminder card, and how the first and later reminders differ in reach."); }
+  static reminderCustomTextHint(fbs: FbsAPI) { return fbs("一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。每次提前提醒都会通知所有落座的人。", "Hint text for the custom reminder text, used to explain the one-line limit, where it appears on the reminder card, and that every reminder reaches everyone seated."); }
   static visibilityTitle(fbs: FbsAPI) { return fbs("可见性", "Section heading for the guild admin profile tab, used above the visibility settings."); }
   static devOnlyLabel(fbs: FbsAPI) { return fbs("仅开发环境可见", "Option label for the visibility settings, used for the development-environment-only choice."); }
   static eventsTitle(fbs: FbsAPI) { return fbs("活动管理", "Section heading for the guild admin events tab, used above the event management list."); }
@@ -162,13 +162,11 @@ export abstract class GuildAdminFbtUtils {
   static statsCarCount(fbs: FbsAPI) { return fbs("开车数", "Column label for the leader board, used for the squads led count column."); }
   static statsEmpty(fbs: FbsAPI) { return fbs("近 4 周暂无组队数据。", "Empty-state text for the statistics tab, used when the last four weeks have no squad data."); }
   static tabInsights(fbs: FbsAPI) { return fbs("数据洞察", "Tab label for the guild admin page, used to switch to the premium insights tab."); }
-  static insightsReliabilityTitle(fbs: FbsAPI) { return fbs("可靠性档案", "Title text for the reliability profiles section in the insights tab, used as the section heading."); }
-  static insightsReliabilityHint(fbs: FbsAPI) { return fbs("出席 = 已完成车辆上落座且已就位；鸽 = 已完成车辆上落座但始终未就位。未完成的车辆不计入出席率。", "Hint text for the reliability profiles section, used to state the attendance and no-show definitions the counts follow."); }
-  static insightsSignupsLabel(fbs: FbsAPI) { return fbs("报名", "Column label for the reliability profiles section, used for the signup count column."); }
-  static insightsAttendedLabel(fbs: FbsAPI) { return fbs("出席", "Column label for the reliability profiles section, used for the attended count column."); }
-  static insightsNoShowLabel(fbs: FbsAPI) { return fbs("鸽", "Column label for the reliability profiles section, used for the no-show count column."); }
-  static insightsRateLabel(fbs: FbsAPI) { return fbs("出席率", "Column label for the reliability profiles section, used for the attendance rate column."); }
-  static insightsReliabilityEmpty(fbs: FbsAPI) { return fbs("暂无带身份戳的报名记录。", "Empty-state text for the reliability profiles section, used when no member has a stamped signup record."); }
+  static insightsReliabilityTitle(fbs: FbsAPI) { return fbs("参与档案", "Title text for the participation profiles section in the insights tab, used as the section heading."); }
+  static insightsReliabilityHint(fbs: FbsAPI) { return fbs("出席 = 已完成车辆上落座。未完成的车辆只计报名。", "Hint text for the participation profiles section, used to state the attendance definition the counts follow."); }
+  static insightsSignupsLabel(fbs: FbsAPI) { return fbs("报名", "Column label for the participation profiles section, used for the signup count column."); }
+  static insightsAttendedLabel(fbs: FbsAPI) { return fbs("出席", "Column label for the participation profiles section, used for the attended count column."); }
+  static insightsReliabilityEmpty(fbs: FbsAPI) { return fbs("暂无带身份戳的报名记录。", "Empty-state text for the participation profiles section, used when no member has a stamped signup record."); }
   static insightsHeatmapTitle(fbs: FbsAPI) { return fbs("成员参与热力图", "Title text for the participation heatmap section in the insights tab, used as the section heading."); }
   static insightsHeatmapHint(fbs: FbsAPI) { return fbs("按你所在时区统计已完成车辆的出席人次，格子越亮人越多。", "Hint text for the participation heatmap section, used to explain the buckets follow the viewer's timezone and count attended participations."); }
   static insightsHeatmapEmpty(fbs: FbsAPI) { return fbs("暂无出席记录。", "Empty-state text for the participation heatmap section, used when no attended participation exists yet."); }

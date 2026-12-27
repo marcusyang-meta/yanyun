@@ -460,7 +460,7 @@ check('未开子域百业 shareUrl 仍是主域短链', /^https:\/\/yanyun\.app\
 /* ---------------- E. reminder embed link follows the guild's switch ---------------- */
 const msgOn = await buildReminderMessage(A.db, A.tables.events.find((e) => e.id === 7), 'subtest', NOW);
 eq('已开子域百业提醒链接 = 子域车址', msgOn.embeds[0].url, 'https://subtest.yanyun.app/car/7');
-check('提醒冻结文案一字未动', msgOn.content.includes('发起了就位确认：你准备好了吗？'), msgOn.content);
+check('提醒冻结文案一字未动', msgOn.content.includes('发起了发车提醒：你准备好了吗？'), msgOn.content);
 const msgOff = await buildReminderMessage(A.db, A.tables.events.find((e) => e.id === 8), 'offtest', NOW);
 eq('未开子域百业提醒链接不变', msgOff.embeds[0].url, 'https://yanyun.app/offtest/car/8');
   });

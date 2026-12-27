@@ -60,7 +60,7 @@ export class GuildInsightsLockedShell extends ShellBase {
   genPremiumBody(){ return this.t('guildAdmin_premiumLockedBody'); }
 }
 
-/* ---------------- P2 reliability ---------------- */
+/* ---------------- P2 participation ---------------- */
 
 export class ReliabilityEntryShell extends ShellBase {
   get e(): ReliabilityEntry { return this.data; }
@@ -68,9 +68,6 @@ export class ReliabilityEntryShell extends ShellBase {
   genDisplayName(){ return this.e.displayName; }
   genSignupCount(){ return this.e.signupCount; }
   genAttendedCount(){ return this.e.attendedCount; }
-  genNoShowCount(){ return this.e.noShowCount; }
-  genSettledCount(){ return this.e.settledCount; }
-  genAttendanceRate(){ return this.e.attendanceRate; }
 }
 
 export class GuildAdminReliabilityShell extends ShellBase {
@@ -282,9 +279,6 @@ export const guildInsightsTypes = {
     displayName: (p: ReliabilityEntryShell) => p.genDisplayName(),
     signupCount: (p: ReliabilityEntryShell) => p.genSignupCount(),
     attendedCount: (p: ReliabilityEntryShell) => p.genAttendedCount(),
-    noShowCount: (p: ReliabilityEntryShell) => p.genNoShowCount(),
-    settledCount: (p: ReliabilityEntryShell) => p.genSettledCount(),
-    attendanceRate: (p: ReliabilityEntryShell) => p.genAttendanceRate(),
   },
   GuildAdminParticipationHeatmap: {
     timezone: (p: GuildAdminHeatmapShell) => p.genTimezone(),

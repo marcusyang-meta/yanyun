@@ -11,7 +11,7 @@
  *     There is NO completion timestamp on the events entity —
  *     'completedAt' is assembled as null and named in `missing`.
  *   - attendance: the final seat roster (signups are the seats),
- *     ready marks (ready_at), empty seats = capacity - seated.
+ *     empty seats = capacity - seated.
  *     There is NO absence record anywhere on the platform (a
  *     member who leaves frees the seat row), so an absentee list
  *     cannot be derived — 'absentees' is named in `missing` and
@@ -53,7 +53,6 @@ export interface RecapSnapshotSummary {
   startsAtUtc: number | null;
   seated: number;
   capacity: number;
-  ready: number;
   resultCount: number;
   bestTimeMs: number | null;
   missing: string[];
@@ -67,7 +66,6 @@ export function summarizePackage(pkg: RecapDataPackage): RecapSnapshotSummary {
     startsAtUtc: pkg.grouping.startsAtUtc,
     seated: pkg.attendance.seatedCount,
     capacity: pkg.attendance.capacity,
-    ready: pkg.attendance.readyCount,
     resultCount: results.length,
     bestTimeMs: results.length ? Math.min(...results.map((r) => r.timeMs)) : null,
     missing: [...pkg.missing],
@@ -107,12 +105,10 @@ export async function assembleRecapPackage(
       seatedCount: seats.length,
       capacity: ev.max_slots,
       emptySeats: Math.max(0, ev.max_slots - seats.length),
-      readyCount: seats.filter((r) => r.ready_at).length,
       seats: seats.map((r) => ({
         nickname: r.nickname,
         role: r.role,
         weapon: r.weapon,
-        ready: !!r.ready_at,
       })),
     },
     results: raceResults

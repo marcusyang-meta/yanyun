@@ -437,9 +437,6 @@ export abstract class GroupingDetailFbtUtils {
 	static people(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("{occupied}/{max} 人", [fbs._param("occupied", pv(p, "occupied")), fbs._param("max", pv(p, "max"))], { hk: "47UNcm" });
 	}
-	static readyProgress(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("已就位 {ready}/{occupied}", [fbs._param("ready", pv(p, "ready")), fbs._param("occupied", pv(p, "occupied"))], { hk: "190tmu" });
-	}
 	static openHint(fbs: FbsRuntime) {
 		return fbs._("人人可管 · 无需管理码 — 点空位即可落座", null, { hk: "1t3TFu" });
 	}
@@ -814,27 +811,6 @@ export abstract class SeatFbtUtils {
 	}
 	static leader(fbs: FbsRuntime) {
 		return fbs._("车头", null, { hk: "1jG5Bx" });
-	}
-	static notReadyMark(fbs: FbsRuntime) {
-		return fbs._("未就位", null, { hk: "1Lcm32" });
-	}
-	static readyMark(fbs: FbsRuntime) {
-		return fbs._("已就位", null, { hk: "2H92pn" });
-	}
-	static readyAction(fbs: FbsRuntime) {
-		return fbs._("我已就位", null, { hk: "2UwlH2" });
-	}
-	static unreadyAction(fbs: FbsRuntime) {
-		return fbs._("取消就位", null, { hk: "3IXRy7" });
-	}
-	static toastReady(fbs: FbsRuntime) {
-		return fbs._("已标记就位", null, { hk: "3wKQ0b" });
-	}
-	static toastUnready(fbs: FbsRuntime) {
-		return fbs._("已取消就位", null, { hk: "3HIOO0" });
-	}
-	static toastReadyFailed(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("操作失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "1uyG8H" });
 	}
 }
 export abstract class AppBlocksFbtUtils {
@@ -2827,7 +2803,7 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("自定义提醒文案", null, { hk: "Al9ru" });
 	}
 	static reminderCustomTextHint(fbs: FbsRuntime) {
-		return fbs._("一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。第一次提前提醒会通知所有人，之后的只催还没就位的人。", null, { hk: "1GufX5" });
+		return fbs._("一行文字，会出现在提醒卡片里；最多 100 字，留空不显示。每次提前提醒都会通知所有落座的人。", null, { hk: "2pGllb" });
 	}
 	static visibilityTitle(fbs: FbsRuntime) {
 		return fbs._("可见性", null, { hk: "2jxYpd" });
@@ -3055,25 +3031,19 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("数据洞察", null, { hk: "1G3thU" });
 	}
 	static insightsReliabilityTitle(fbs: FbsRuntime) {
-		return fbs._("可靠性档案", null, { hk: "KvDkk" });
+		return fbs._("参与档案", null, { hk: "aTQ3q" });
 	}
 	static insightsReliabilityHint(fbs: FbsRuntime) {
-		return fbs._("出席 = 已完成车辆上落座且已就位；鸽 = 已完成车辆上落座但始终未就位。未完成的车辆不计入出席率。", null, { hk: "2TN6kn" });
+		return fbs._("出席 = 已完成车辆上落座。未完成的车辆只计报名。", null, { hk: "2qviS2" });
 	}
 	static insightsSignupsLabel(fbs: FbsRuntime) {
-		return fbs._("报名", null, { hk: "1yHhz2" });
+		return fbs._("报名", null, { hk: "2jOwKy" });
 	}
 	static insightsAttendedLabel(fbs: FbsRuntime) {
-		return fbs._("出席", null, { hk: "3uOoGs" });
-	}
-	static insightsNoShowLabel(fbs: FbsRuntime) {
-		return fbs._("鸽", null, { hk: "1CGZvj" });
-	}
-	static insightsRateLabel(fbs: FbsRuntime) {
-		return fbs._("出席率", null, { hk: "uZshK" });
+		return fbs._("出席", null, { hk: "39vU4q" });
 	}
 	static insightsReliabilityEmpty(fbs: FbsRuntime) {
-		return fbs._("暂无带身份戳的报名记录。", null, { hk: "oUbzD" });
+		return fbs._("暂无带身份戳的报名记录。", null, { hk: "2835aP" });
 	}
 	static insightsHeatmapTitle(fbs: FbsRuntime) {
 		return fbs._("成员参与热力图", null, { hk: "3hRcLJ" });
@@ -3599,7 +3569,7 @@ export abstract class LandingFbtUtils {
 		return fbs._("发车提醒", null, { hk: "3WslHD" });
 	}
 	static reminderBody(fbs: FbsRuntime) {
-		return fbs._("发车前自动提醒到 Discord 频道与手机 App，就位确认先行，只催还没到场的人。", null, { hk: "aYVcL" });
+		return fbs._("发车前自动提醒到 Discord 频道与手机 App，全车人一个不落。", null, { hk: "3wv4DW" });
 	}
 	static dexTitle(fbs: FbsRuntime) {
 		return fbs._("图鉴与攻略", null, { hk: "46IR4H" });
@@ -5149,8 +5119,8 @@ export abstract class SchedulingAdviceFbtUtils {
 	static reasonGearUnknown(fbs: FbsRuntime) {
 		return fbs._("装备库暂无记录", null, { hk: "oE7pj" });
 	}
-	static reasonReliable(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("历史就位率 {rate}%（参加 {count} 次）", [fbs._param("rate", pv(p, "rate")), fbs._param("count", pv(p, "count"))], { hk: "2ogJTY" });
+	static reasonHistory(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("历史参加 {count} 次", [fbs._param("count", pv(p, "count"))], { hk: "14xkFH" });
 	}
 	static reasonNoHistory(fbs: FbsRuntime) {
 		return fbs._("暂无历史参与记录，按中性评估", null, { hk: "4qkPDf" });
@@ -5182,7 +5152,7 @@ export abstract class RecapFbtUtils {
 		return fbs._("AI 复盘 · 高阶档专属", null, { hk: "1SxbNI" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席、就位与成绩小结，帮车头与军官快速回顾这一场。", null, { hk: "1TXDcb" });
+		return fbs._("AI 活动复盘是高阶订阅档功能：为每场完成的车队生成出席与成绩小结，帮车头与军官快速回顾这一场。", null, { hk: "1pUosR" });
 	}
 	static notEnabledTitle(fbs: FbsRuntime) {
 		return fbs._("AI 复盘尚未开启", null, { hk: "xcXfB" });
@@ -5209,7 +5179,7 @@ export abstract class RecapFbtUtils {
 		return fbs._("生成 AI 复盘？", null, { hk: "3wUwks" });
 	}
 	static generateConfirmMessage(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("将为「{title}」生成 AI 复盘，内容基于本场车的报名、就位与成绩数据。", [fbs._param("title", pv(p, "title"))], { hk: "yAvv1" });
+		return fbs._("将为「{title}」生成 AI 复盘，内容基于本场车的报名与成绩数据。", [fbs._param("title", pv(p, "title"))], { hk: "4kLP3y" });
 	}
 	static toastGenerated(fbs: FbsRuntime) {
 		return fbs._("复盘已生成", null, { hk: "17z5j6" });
@@ -5234,9 +5204,6 @@ export abstract class RecapFbtUtils {
 	}
 	static summaryAttendance(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("出席 {seated}/{capacity} 人", [fbs._param("seated", pv(p, "seated")), fbs._param("capacity", pv(p, "capacity"))], { hk: "2uNBPn" });
-	}
-	static summaryReady(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("就位 {ready}/{seated} 人", [fbs._param("ready", pv(p, "ready")), fbs._param("seated", pv(p, "seated"))], { hk: "17v3Fe" });
 	}
 	static summaryResults(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("竞速成绩 {count} 条 · 最佳 {best}", [fbs._param("count", pv(p, "count")), fbs._param("best", pv(p, "best"))], { hk: "2XuMwQ" });
@@ -5507,7 +5474,7 @@ export abstract class AgentFbtUtils {
 		return fbs._("查看你能看到的百业车队、名册与图鉴，并使用调律、毕业率计算", null, { hk: "1b5tBb" });
 	}
 	static consentScopeSignup(fbs: FbsRuntime) {
-		return fbs._("以你的身份报名、退报、调整就位状态——只能操作你自己的座位，不能代他人报名，也不能管理车队", null, { hk: "2FRWAm" });
+		return fbs._("以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队", null, { hk: "3rIGgF" });
 	}
 	static consentScopeCreate(fbs: FbsRuntime) {
 		return fbs._("以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队", null, { hk: "1AYDHH" });
@@ -5697,7 +5664,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingDetail_disbanding": GroupingDetailFbtUtils.disbanding,
 	"groupingDetail_statusOpen": GroupingDetailFbtUtils.statusOpen,
 	"groupingDetail_people": GroupingDetailFbtUtils.people,
-	"groupingDetail_readyProgress": GroupingDetailFbtUtils.readyProgress,
 	"groupingDetail_openHint": GroupingDetailFbtUtils.openHint,
 	"groupingDetail_toastDisbanded": GroupingDetailFbtUtils.toastDisbanded,
 	"groupingDetail_toastDisbandFailed": GroupingDetailFbtUtils.toastDisbandFailed,
@@ -5818,13 +5784,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"seat_roleDps": SeatFbtUtils.roleDps,
 	"seat_roleFlex": SeatFbtUtils.roleFlex,
 	"seat_leader": SeatFbtUtils.leader,
-	"seat_notReadyMark": SeatFbtUtils.notReadyMark,
-	"seat_readyMark": SeatFbtUtils.readyMark,
-	"seat_readyAction": SeatFbtUtils.readyAction,
-	"seat_unreadyAction": SeatFbtUtils.unreadyAction,
-	"seat_toastReady": SeatFbtUtils.toastReady,
-	"seat_toastUnready": SeatFbtUtils.toastUnready,
-	"seat_toastReadyFailed": SeatFbtUtils.toastReadyFailed,
 	"appBlocks_rosterTitle": AppBlocksFbtUtils.rosterTitle,
 	"appBlocks_closedStatus": AppBlocksFbtUtils.closedStatus,
 	"appBlocks_completedStatus": AppBlocksFbtUtils.completedStatus,
@@ -6548,8 +6507,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_insightsReliabilityHint": GuildAdminFbtUtils.insightsReliabilityHint,
 	"guildAdmin_insightsSignupsLabel": GuildAdminFbtUtils.insightsSignupsLabel,
 	"guildAdmin_insightsAttendedLabel": GuildAdminFbtUtils.insightsAttendedLabel,
-	"guildAdmin_insightsNoShowLabel": GuildAdminFbtUtils.insightsNoShowLabel,
-	"guildAdmin_insightsRateLabel": GuildAdminFbtUtils.insightsRateLabel,
 	"guildAdmin_insightsReliabilityEmpty": GuildAdminFbtUtils.insightsReliabilityEmpty,
 	"guildAdmin_insightsHeatmapTitle": GuildAdminFbtUtils.insightsHeatmapTitle,
 	"guildAdmin_insightsHeatmapHint": GuildAdminFbtUtils.insightsHeatmapHint,
@@ -7225,7 +7182,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"schedulingAdvice_reasonRoleUnknown": SchedulingAdviceFbtUtils.reasonRoleUnknown,
 	"schedulingAdvice_reasonGearReady": SchedulingAdviceFbtUtils.reasonGearReady,
 	"schedulingAdvice_reasonGearUnknown": SchedulingAdviceFbtUtils.reasonGearUnknown,
-	"schedulingAdvice_reasonReliable": SchedulingAdviceFbtUtils.reasonReliable,
+	"schedulingAdvice_reasonHistory": SchedulingAdviceFbtUtils.reasonHistory,
 	"schedulingAdvice_reasonNoHistory": SchedulingAdviceFbtUtils.reasonNoHistory,
 	"schedulingAdvice_reasonAvailable": SchedulingAdviceFbtUtils.reasonAvailable,
 	"schedulingAdvice_reasonUnavailable": SchedulingAdviceFbtUtils.reasonUnavailable,
@@ -7253,7 +7210,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recap_failedHint": RecapFbtUtils.failedHint,
 	"recap_failedHintEmpty": RecapFbtUtils.failedHintEmpty,
 	"recap_summaryAttendance": RecapFbtUtils.summaryAttendance,
-	"recap_summaryReady": RecapFbtUtils.summaryReady,
 	"recap_summaryResults": RecapFbtUtils.summaryResults,
 	"recap_adminTabLabel": RecapFbtUtils.adminTabLabel,
 	"recap_adminTitle": RecapFbtUtils.adminTitle,

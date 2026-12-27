@@ -713,7 +713,7 @@ const platformAdminMutations = {
     // portal's test send); it is delivered to the guild's Discord
     // channel, not rendered as site UI copy.
     const res = await postWebhook(cfg.webhook,
-      `🔔 测试消息：${cfg.guildName} 的开车提醒已接通。开车前 10 分钟，我会在这里发起就位确认并 @ 全车人。`, []);
+      `🔔 测试消息：${cfg.guildName} 的开车提醒已接通。开车前 10 分钟，我会在这里 @ 全车人发车提醒。`, []);
     await setReminderSetting(ctx.env.DB, tenantSlug, 'reminder_last_at', String(nowSec));
     await setReminderSetting(ctx.env.DB, tenantSlug, 'reminder_last_status', res.ok ? 'test-ok' : 'test-error');
     await setReminderSetting(ctx.env.DB, tenantSlug, 'reminder_last_error', res.ok ? '' : String(res.error || '发送失败').slice(0, 300));

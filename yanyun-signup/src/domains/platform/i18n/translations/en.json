@@ -11825,90 +11825,6 @@
       ],
       "types": []
     },
-    "JDOsGcksg2A7dBU7H6W1Nw==": {
-      "description": "Title text for the reliability profiles section in the insights tab, used as the section heading.",
-      "id": "guilds/guildAdmin_insightsReliabilityTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Reliability profiles",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ZMKPJvt25st65JiBAYBl0w==": {
-      "description": "Hint text for the reliability profiles section, used to state the attendance and no-show definitions the counts follow.",
-      "id": "guilds/guildAdmin_insightsReliabilityHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Attended = seated and checked in on a completed run; no-show = seated on a completed run but never checked in. Unfinished runs do not count toward the attendance rate.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "vj1XlElMQpLzdBZ8SHVfjg==": {
-      "description": "Column label for the reliability profiles section, used for the signup count column.",
-      "id": "guilds/guildAdmin_insightsSignupsLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Signups",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KxB0XeUWzPIHX3b9xvYgRg==": {
-      "description": "Column label for the reliability profiles section, used for the attended count column.",
-      "id": "guilds/guildAdmin_insightsAttendedLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Attended",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HIR2fx1hdo7XZkbm1vB+NQ==": {
-      "description": "Column label for the reliability profiles section, used for the no-show count column.",
-      "id": "guilds/guildAdmin_insightsNoShowLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No-shows",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dX48iWS8/HaGuDYzd4GLHw==": {
-      "description": "Column label for the reliability profiles section, used for the attendance rate column.",
-      "id": "guilds/guildAdmin_insightsRateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Attendance",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KvKpECiOQkfEpkQJ4SjXPw==": {
-      "description": "Empty-state text for the reliability profiles section, used when no member has a stamped signup record.",
-      "id": "guilds/guildAdmin_insightsReliabilityEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No stamped signup records yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "5i1mC3E8/dEnEKKK5hlTHg==": {
       "description": "Title text for the participation heatmap section in the insights tab, used as the section heading.",
       "id": "guilds/guildAdmin_insightsHeatmapTitle",
@@ -13479,102 +13395,6 @@
       ],
       "types": []
     },
-    "aT43Gau4A7oEsBG6mL5pdA==": {
-      "description": "Progress text for the squad detail page, used to show how many seated members are marked ready, where {ready} is the ready count and {occupied} the seated count.",
-      "id": "groupings/groupingDetail_readyProgress",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ready {ready}/{occupied}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "h0eJqP3wVsHBg1fnf6frdA==": {
-      "description": "Status text for seated members, used on a seat cell when the member has signed up but is not marked ready yet.",
-      "id": "groupings/seat_notReadyMark",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Not ready",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SV1hENhqk6cIyHd+4aP+KQ==": {
-      "description": "Status text for seated members, used on a seat cell when the member is marked ready.",
-      "id": "groupings/seat_readyMark",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ready",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "rgZ0XxS85pWdJj1jPa+LOA==": {
-      "description": "Button label for seat actions, used by a seated member to mark themselves ready.",
-      "id": "groupings/seat_readyAction",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "I'm Ready",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "COvm9+umXswCjnZ7Z5iqrA==": {
-      "description": "Button label for seat actions, used by a seated member to withdraw the ready mark.",
-      "id": "groupings/seat_unreadyAction",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Cancel Ready",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KcwW1mhk7iXoezsawe0z0Q==": {
-      "description": "Toast message for seat actions, used after the ready mark is set.",
-      "id": "groupings/seat_toastReady",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Marked as ready",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KBJez0G4MrUYitc7+gvMvg==": {
-      "description": "Toast message for seat actions, used after the ready mark is withdrawn.",
-      "id": "groupings/seat_toastUnready",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ready mark removed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "jzXm7Gku7EvCHkBFJ5Wzmw==": {
-      "description": "Toast message for seat actions, used when toggling the ready mark fails, where {error} is the failure reason.",
-      "id": "groupings/seat_toastReadyFailed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Action failed: {error}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "WsDqMr70IgBd7sajmVKW8A==": {
       "description": "Rate name for the appraisal page, used for the accuracy rate.",
       "id": "gear/grad_ratePrecision",
@@ -14655,18 +14475,6 @@
       ],
       "types": []
     },
-    "e7ERO90tC9F+x9V43XOAqA==": {
-      "description": "Hint text for the custom reminder text, used to explain the one-line limit, where it appears on the reminder card, and how the first and later reminders differ in reach.",
-      "id": "guilds/guildAdmin_reminderCustomTextHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "One line of text shown on the reminder card; at most 100 characters, and left empty it is not shown. The first lead-time reminder notifies everyone; later ones only nudge members who are not ready yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "bYRAbEG4Cib3PujwEI5v7w==": {
       "description": "File name suffix for signup exports, used when naming the exported signup sheet CSV for an event.",
       "id": "guilds/guildAdmin_signupCsvSuffix",
@@ -15466,18 +15274,6 @@
       "translations": [
         {
           "translation": "Departure Reminders",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "T+L0LxHGn5kZEG9oo+rbtw==": {
-      "description": "Body text for the reminder feature card on the landing page, used to describe reminders sent to Discord and the mobile app with ready checks that only nudge members who have not arrived.",
-      "id": "identity/landing_reminderBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Automatic reminders land in your Discord channel and the mobile app before departure; ready checks come first, and only members who have not arrived yet get nudged.",
           "variations": {}
         }
       ],
@@ -18915,18 +18711,6 @@
       ],
       "types": []
     },
-    "A7FA32wX1Zb4+x/vAAy3gQ==": {
-      "description": "Reason text for scheduling advice entries, used to show a member's historical ready rate, where {rate} is the percentage and {count} the participation count.",
-      "id": "groupings/schedulingAdvice_reasonReliable",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Historical ready rate {rate}% ({count} participations)",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "Nkk8VvQHr+Cv1aBwuiJGUA==": {
       "description": "Reason text for scheduling advice entries, used when a member has no participation history and is scored neutrally.",
       "id": "groupings/schedulingAdvice_reasonNoHistory",
@@ -19035,18 +18819,6 @@
       ],
       "types": []
     },
-    "1OHN4+bf9BWMrZpT9VWnBQ==": {
-      "description": "Body text for the locked AI recap section on the squad detail page, used to explain what the top-tier AI recap feature does for guilds that have not unlocked it.",
-      "id": "groupings/recap_lockedBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "AI squad recaps are a top subscription tier feature: for every completed squad it generates an attendance, readiness and results summary so leaders and officers can review the run quickly.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "4Qiag0HjUXn6B1lwZECxlA==": {
       "description": "Title text for the not-enabled AI recap section on the squad detail page, used when the platform has not configured an AI recap provider yet.",
       "id": "groupings/recap_notEnabledTitle",
@@ -19143,18 +18915,6 @@
       ],
       "types": []
     },
-    "uqpNXH3o5eqK849waETdnw==": {
-      "description": "Body text for the AI recap generation confirmation dialog, used to explain what data the recap is generated from, where {title} is the squad title.",
-      "id": "groupings/recap_generateConfirmMessage",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "An AI recap will be generated for “{title}” from this squad's signup, readiness and results data.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "H+X4nJwvRHDkwq8SyMWB9g==": {
       "description": "Toast message for the AI recap section, used after a recap generation succeeds.",
       "id": "groupings/recap_toastGenerated",
@@ -19246,18 +19006,6 @@
       "translations": [
         {
           "translation": "Attended {seated}/{capacity}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "12dUAFoOiViwPLyOOm5SkQ==": {
-      "description": "Summary line for the AI recap section, used to show how many seated members were marked ready, where {ready} is the ready count and {seated} the seated count.",
-      "id": "groupings/recap_summaryReady",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ready {ready}/{seated}",
           "variations": {}
         }
       ],
@@ -21079,18 +20827,6 @@
       ],
       "types": []
     },
-    "vxpEaJvI2eyNlisJUIl0Wg==": {
-      "description": "Scope bullet for the agent OAuth consent page, used to describe the signup tier: signing up, withdrawing and toggling ready state as the member, limited to the member's own seats.",
-      "id": "identity/agent_consentScopeSignup",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Sign you up, withdraw you, and toggle your ready state — it can only touch your own seats, cannot sign up other members, and cannot manage groupings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "4P41htMrfVwPbd9P3I4Z7w==": {
       "description": "Scope bullet for the agent OAuth consent page, used to describe the create tier: creating new squads led by the member; existing squads of other members cannot be edited or managed.",
       "id": "identity/agent_consentScopeCreate",
@@ -21570,6 +21306,138 @@
       "translations": [
         {
           "translation": "This squad has no active weekly recurrence",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "jmhKesa3cf56tveUZjA+OQ==": {
+      "description": "Reason text for scheduling advice entries, used when the member has past participations in this guild, where {count} is the participation count.",
+      "id": "groupings/schedulingAdvice_reasonHistory",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Participated {count} times before",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "W46SgZGfIhPVU89ekMYLMA==": {
+      "description": "Body text for the locked AI recap section on the squad detail page, used to explain what the top-tier AI recap feature does for guilds that have not unlocked it.",
+      "id": "groupings/recap_lockedBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "AI squad recaps are a top subscription tier feature: for every completed squad it generates an attendance and results summary so leaders and officers can review the run quickly.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "V3KI7rs8GQzilNJJNqXbmA==": {
+      "description": "Body text for the AI recap generation confirmation dialog, used to explain what data the recap is generated from, where {title} is the squad title.",
+      "id": "groupings/recap_generateConfirmMessage",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "An AI recap will be generated for “{title}” from this squad's signup and result data.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "dMSvZNv1ElwNqCGjxt9xog==": {
+      "description": "Hint text for the custom reminder text, used to explain the one-line limit, where it appears on the reminder card, and that every reminder reaches everyone seated.",
+      "id": "guilds/guildAdmin_reminderCustomTextHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "One line of text shown on the reminder card; at most 100 characters, and left empty it is not shown. Every advance reminder notifies everyone seated.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "on6dszugpqeB1UUiHz54Hg==": {
+      "description": "Title text for the participation profiles section in the insights tab, used as the section heading.",
+      "id": "guilds/guildAdmin_insightsReliabilityTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Participation profiles",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tVeo9FCrH98Shgfp0xIwcA==": {
+      "description": "Hint text for the participation profiles section, used to state the attendance definition the counts follow.",
+      "id": "guilds/guildAdmin_insightsReliabilityHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Attended = seated on a completed run. Unfinished runs count signups only.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0+E/3Na99/UJOGcpHwUL5g==": {
+      "description": "Column label for the participation profiles section, used for the signup count column.",
+      "id": "guilds/guildAdmin_insightsSignupsLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Signups",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "v48OPDNaGVytt0IWiSzQnA==": {
+      "description": "Column label for the participation profiles section, used for the attended count column.",
+      "id": "guilds/guildAdmin_insightsAttendedLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Attended",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Wuqpqx6r5XoQdDnqIVxoQQ==": {
+      "description": "Empty-state text for the participation profiles section, used when no member has a stamped signup record.",
+      "id": "guilds/guildAdmin_insightsReliabilityEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No stamped signup records yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "y8SbTFobRPYwxWASS4Dn3g==": {
+      "description": "Body text for the reminder feature card on the landing page, used to describe reminders sent to Discord and the mobile app reaching everyone seated.",
+      "id": "identity/landing_reminderBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Automatic reminders land in your Discord channel and the mobile app before departure, reaching everyone seated.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Zae0lmCw7Zk56hOb78Yarg==": {
+      "description": "Scope bullet for the agent OAuth consent page, used to describe the signup tier: signing up and withdrawing as the member, limited to the member's own seats.",
+      "id": "identity/agent_consentScopeSignup",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sign you up and withdraw you — it can only touch your own seats, cannot sign up other members, and cannot manage groupings",
           "variations": {}
         }
       ],

@@ -1,4 +1,4 @@
-// Premium insights acceptance (T1 data layer line: P2 reliability /
+// Premium insights acceptance (T1 data layer line: P2 participation /
 // P9 gear readiness / P10 participation heatmap / P15 race season
 // board): real D1 (Miniflare, migration-chain bootstrap), real yoga
 // resolvers, the real tier verdict (tierLocked, pure entitlement).
@@ -18,9 +18,9 @@
 //   - expired tier 1: absent again while OFF, and the stored gear
 //     standard is FROZEN (not deleted) — re-granting restores the
 //     board as it was.
-// Counting checks pin the definitions: attended = completed car +
-// ready mark; no-show = completed car + never ready; an open car
-// counts signups only; a draft car counts nowhere.
+// Counting checks pin the definitions: attended = seated on a
+// completed car; an open car counts signups only; a draft car
+// counts nowhere. There is no check-in state to count.
 // The member-board reads below run as a signed-in viewer: the
 // fixture guild is unbound, and since the 2026-10-28 follow-up
 // access ruling (unbound guilds also require login on non-shared
@@ -101,18 +101,18 @@ const e4 = (await insertEvent(db, {
   tenant: GID, title: '草稿车', type: 'activity', status: 'draft',
   starts_at_utc: Date.UTC(2026, 9, 24, 12, 0) / 1000, max_slots: 10, dungeon: '', creator_user_id: UID.u1,
 })).last_row_id;
-const seat = (eventId, did, nick, ready) => insertSignup(db, {
-  event_id: eventId, nickname: nick, uid: `uid-${eventId}-${did}`, discord_id: did, ready_at: ready ? 1760000000 : null,
+const seat = (eventId, did, nick) => insertSignup(db, {
+  event_id: eventId, nickname: nick, uid: `uid-${eventId}-${did}`, discord_id: did,
 });
-await seat(e1, 'u1', '靠谱甲', true);
-await seat(e1, 'u2', '鸽王乙', false);
-await seat(e1, 'u3', '新人丙', true);
-await seat(e2, 'u1', '靠谱甲', true);
-await seat(e2, 'u2', '鸽王乙', false);
-await seat(e3, 'u2', '鸽王乙', false);
-await seat(e4, 'u2', '鸽王乙', false);
+await seat(e1, 'u1', '靠谱甲');
+await seat(e1, 'u2', '鸽王乙');
+await seat(e1, 'u3', '新人丙');
+await seat(e2, 'u1', '靠谱甲');
+await seat(e2, 'u2', '鸽王乙');
+await seat(e3, 'u2', '鸽王乙');
+await seat(e4, 'u2', '鸽王乙');
 // Unstamped seat: never credited to anyone.
-await insertSignup(db, { event_id: e1, nickname: '路人', uid: 'x', discord_id: null, ready_at: null });
+await insertSignup(db, { event_id: e1, nickname: '路人', uid: 'x', discord_id: null });
 
 // Race: the seeded dex dungeon belongs to season S5.
 await insertDungeonDex(db, { name: '雷泽', size: 10, season: 'S5', category: '传薪', level: 100 });
@@ -148,7 +148,7 @@ async function gql(query, { user = null } = {}) {
 const adminQ = `{ viewer { guildAdmin(slug: "${SLUG}") { __typename ... on GuildAdmin {
   adminTabInsightsLabel
   reliability { __typename
-    ... on GuildAdminReliability { entries { discordId displayName signupCount attendedCount noShowCount settledCount attendanceRate } }
+    ... on GuildAdminReliability { entries { discordId displayName signupCount attendedCount } }
     ... on GuildInsightsLocked { premiumTitle premiumBody } }
   participationHeatmap { __typename
     ... on GuildAdminParticipationHeatmap { timezone totalAttended peakCount cells { weekday hour count } }
@@ -216,16 +216,16 @@ eq('B: reliability full', ga(r)?.reliability?.__typename, 'GuildAdminReliability
 const entries = ga(r)?.reliability?.entries || [];
 eq('B: reliability entry count (unstamped seat ignored)', entries.length, 3);
 const byId = Object.fromEntries(entries.map((e) => [e.discordId, e]));
-eq('B: u1 reliable line', byId.u1 && [byId.u1.signupCount, byId.u1.attendedCount, byId.u1.noShowCount, byId.u1.settledCount, byId.u1.attendanceRate], [2, 2, 0, 2, 1]);
-eq('B: u2 no-show line (open car unsettled, draft invisible)', byId.u2 && [byId.u2.signupCount, byId.u2.attendedCount, byId.u2.noShowCount, byId.u2.settledCount, byId.u2.attendanceRate], [3, 0, 2, 2, 0]);
-eq('B: u3 line', byId.u3 && [byId.u3.signupCount, byId.u3.attendedCount, byId.u3.noShowCount], [1, 1, 0]);
+eq('B: u1 participation line', byId.u1 && [byId.u1.signupCount, byId.u1.attendedCount], [2, 2]);
+eq('B: u2 line (open car signups only, draft invisible)', byId.u2 && [byId.u2.signupCount, byId.u2.attendedCount], [3, 2]);
+eq('B: u3 line', byId.u3 && [byId.u3.signupCount, byId.u3.attendedCount], [1, 1]);
 eq('B: sorted by no-show desc (u2 first)', entries[0]?.discordId, 'u2');
 eq('B: display name from roster', byId.u2?.displayName, '鸽王乙');
 
 eq('B: heatmap full', ga(r)?.participationHeatmap?.__typename, 'GuildAdminParticipationHeatmap');
 const heat = ga(r)?.participationHeatmap;
-eq('B: heatmap totals (viewer tz Asia/Shanghai)', heat && [heat.timezone, heat.totalAttended, heat.peakCount], ['Asia/Shanghai', 3, 2]);
-eq('B: heatmap cells', (heat?.cells || []).map((c) => [c.weekday, c.hour, c.count]), [[5, 20, 2], [6, 10, 1]]);
+eq('B: heatmap totals (viewer tz Asia/Shanghai)', heat && [heat.timezone, heat.totalAttended, heat.peakCount], ['Asia/Shanghai', 5, 3]);
+eq('B: heatmap cells', (heat?.cells || []).map((c) => [c.weekday, c.hour, c.count]), [[5, 20, 3], [6, 10, 2]]);
 
 eq('B: gear board full, no standards yet', ga(r)?.gearBoard?.__typename, 'GuildAdminGearBoard');
 eq('B: gear board standards empty', ga(r)?.gearBoard?.standards, []);

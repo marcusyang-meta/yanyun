@@ -52,13 +52,13 @@ function eq(name: string, got: unknown, want: unknown) { check(name, JSON.string
 /* ================= pure engine ================= */
 const F = (discordId, over = {}) => ({
   discordId, displayName: 'M' + discordId, role: '输出', weapon: '剑',
-  gearItemCount: 3, participations: 4, readyCount: 4, lastParticipatedAt: 1000,
+  gearItemCount: 3, participations: 4, lastParticipatedAt: 1000,
   availableAtEvent: true, ...over,
 });
 
 describe('premiumscheduling', () => {
   it('pure engine: determinism and factor order', () => {
-    const pool = [F('a'), F('b', { role: '奶', weapon: '牵丝·霖' }), F('c', { gearItemCount: 0, participations: 0, readyCount: 0 })];
+    const pool = [F('a'), F('b', { role: '奶', weapon: '牵丝·霖' }), F('c', { gearItemCount: 0, participations: 0 })];
     const draft1 = buildTeamDraft(pool, 5);
     const draft2 = buildTeamDraft(pool, 5);
     eq('P3 draft deterministic (same input same output)', draft1, draft2);
@@ -73,7 +73,7 @@ describe('premiumscheduling', () => {
     check('P4 top substitute reason is roleMatch', subs[0].reasons.some((r) => r.key === 'roleMatch'));
 
     const now = 30 * 86400 + 5000;
-    const rot = rankRotation([F('recent', { lastParticipatedAt: now - 86400, participations: 9, readyCount: 9 }), F('waiting', { lastParticipatedAt: 1000, participations: 1, readyCount: 1 })], now);
+    const rot = rankRotation([F('recent', { lastParticipatedAt: now - 86400, participations: 9 }), F('waiting', { lastParticipatedAt: 1000, participations: 1 })], now);
     eq('P5 longest-waiting applicant ranks first', rot[0].facts.discordId, 'waiting');
     check('P5 rotation reasons expose waiting days', rot[0].reasons.some((r) => r.key === 'longestWaiting' && Number(r.params.days) >= 29));
 
@@ -135,10 +135,10 @@ for (const [id, nick] of [['L', '车头'], ['H', '奶妈'], ['D', '输出'], ['N
 const nowD = new Date(); let monday = Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate(), 12, 30);
 while (new Date(monday * 1000).getUTCDay() !== 1 || monday < Math.floor(Date.now() / 1000) + 86400) monday += 86400;
 const pastMonday = monday - 7 * 86400;
-// A past car: H healed (ready), D dps'd (ready), giving both history.
+// A past car: H healed, D dps'd, giving both history.
 const past = await insertEvent(db, { tenant: GID, title: '上周车', type: 'activity', status: 'completed', max_slots: 10, starts_at_utc: pastMonday, creator_user_id: UID.L, origin: 'admin', created_by: 'L', dungeon: '' });
-await insertSignup(db, { event_id: past.last_row_id, nickname: '奶妈', uid: 'uH', role: '奶', weapon: '牵丝·霖', discord_id: 'H', ready_at: pastMonday });
-await insertSignup(db, { event_id: past.last_row_id, nickname: '输出', uid: 'uD', role: '输出', weapon: '剑', discord_id: 'D', ready_at: pastMonday });
+await insertSignup(db, { event_id: past.last_row_id, nickname: '奶妈', uid: 'uH', role: '奶', weapon: '牵丝·霖', discord_id: 'H' });
+await insertSignup(db, { event_id: past.last_row_id, nickname: '输出', uid: 'uD', role: '输出', weapon: '剑', discord_id: 'D' });
 // Target car led by L, one seat taken by D.
 const car = await insertEvent(db, { tenant: GID, title: '本周车', type: 'activity', status: 'open', max_slots: 10, starts_at_utc: monday, creator_user_id: UID.L, origin: 'admin', created_by: 'L', dungeon: '' });
 const carId = car.last_row_id;
