@@ -30,7 +30,11 @@ export function dispatchAction(
       });
       break;
     case 'JoinAction':
-      handlers.join({ groupingId: action.groupingId ?? '', seatIndex: action.seatIndex ?? 0 });
+      handlers.join({
+        groupingId: action.groupingId ?? '',
+        seatIndex: action.seatIndex ?? 0,
+        defaultWeapon: action.defaultWeapon ?? null,
+      });
       break;
     case 'LeaveAction':
       confirm({

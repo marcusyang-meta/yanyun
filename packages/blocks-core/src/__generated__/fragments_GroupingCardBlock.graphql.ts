@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<86488bd686da6eae20565c40615cd428>>
+ * @generated SignedSource<<c81ee88ff857ab70a4bebda827d62837>>
  * @lightSyntaxTransform
  */
 
@@ -17,6 +17,14 @@ export type fragments_GroupingCardBlock$data = {
   readonly cardTitle: string;
   readonly dungeonName: string | null | undefined;
   readonly groupingId: string;
+  readonly joinAction: {
+    readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
+  } | null | undefined;
+  readonly leaveAction: {
+    readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
+  } | null | undefined;
+  readonly maxSlots: number;
+  readonly occupiedCount: number;
   readonly peopleText: string;
   readonly statusText: string;
   readonly timeText: string;
@@ -27,7 +35,15 @@ export type fragments_GroupingCardBlock$key = {
   readonly " $fragmentSpreads": FragmentRefs<"fragments_GroupingCardBlock">;
 };
 
-const node: ReaderFragment = {
+const node: ReaderFragment = (function(){
+var v0 = [
+  {
+    "args": null,
+    "kind": "FragmentSpread",
+    "name": "fragments_BlockAction"
+  }
+];
+return {
   "argumentDefinitions": [],
   "kind": "Fragment",
   "metadata": null,
@@ -85,24 +101,53 @@ const node: ReaderFragment = {
     {
       "alias": null,
       "args": null,
+      "kind": "ScalarField",
+      "name": "occupiedCount",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "maxSlots",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
       "concreteType": null,
       "kind": "LinkedField",
       "name": "action",
       "plural": false,
-      "selections": [
-        {
-          "args": null,
-          "kind": "FragmentSpread",
-          "name": "fragments_BlockAction"
-        }
-      ],
+      "selections": (v0/*:: as any*/),
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "joinAction",
+      "plural": false,
+      "selections": (v0/*:: as any*/),
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "leaveAction",
+      "plural": false,
+      "selections": (v0/*:: as any*/),
       "storageKey": null
     }
   ],
   "type": "GroupingCardBlock",
   "abstractKey": null
 };
+})();
 
-(node as any).hash = "9d4e2dc8cc61d3c9599a1434444890cc";
+(node as any).hash = "516b3a87d61fc02a565142989d8f7f4f";
 
 export default node;

@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
+  Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
@@ -15,7 +15,7 @@ import { DetailPageTextQuery, GroupingDetailBlocksQuery, GuildRosterQuery } from
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import { EditGroupingFormMount, WheelColumn } from '../components/GroupingForm';
 import {
-  ECHO_TZ_EAST, ECHO_TZ_WEST, dateStripDays, dateStripIndex, minuteWheelValues, startOfLocalDay, zonedEchoParts,
+  dateStripDays, dateStripIndex, minuteWheelValues, startOfLocalDay, localEchoParts,
 } from '../groupingTime';
 import { parseStartsAt } from '../week';
 import { effectiveLocaleTag } from '../locale';
@@ -91,9 +91,46 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
     }
   };
 
+  // One-click signup (web sync): with a default sect from signup
+  // history and no required custom fields, tapping the invite row
+  // seats directly — no dialog. Week-duplicate asks first;
+  // auto-signup opt-in is left unchanged (never silently enabled).
+  // Anything else opens the join dialog as before.
+  const doOneClickJoin = async (
+    a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
+    confirmWeekDuplicate = false,
+  ) => {
+    if (!a.defaultWeapon) { setJoinSeat(a.seatIndex); return; }
+    try {
+      const d = await fetchQuery<documentsDetailPageTextQuery>(
+        env, DetailPageTextQuery, { slug, id }, { fetchPolicy: 'store-or-network' },
+      ).toPromise();
+      const required = (d?.groupingDetailPage?.grouping?.customFields ?? []).some((f) => f.required);
+      if (required) { setJoinSeat(a.seatIndex); return; }
+      const r = await joinGrouping(
+        a.groupingId, nick || user?.name || '', a.defaultWeapon, a.seatIndex,
+        undefined, [], confirmWeekDuplicate,
+      );
+      if (!r.ok) {
+        if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
+          Alert.alert(d?.groupingDetailPage?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
+            { text: d?.viewer?.commonCancelLabel ?? '', style: 'cancel' },
+            { text: d?.viewer?.commonConfirmLabel ?? '', onPress: () => { void doOneClickJoin(a, true); } },
+          ]);
+          return;
+        }
+        Alert.alert('', r.error ?? '');
+        return;
+      }
+      refresh();
+    } catch {
+      setJoinSeat(a.seatIndex);
+    }
+  };
+
   const handlers: ActionHandlers = {
     navigate: () => {},
-    join: (a) => setJoinSeat(a.seatIndex),
+    join: (a) => { void doOneClickJoin(a); },
     leave: (a) => {
       void (async () => {
         try {
@@ -676,8 +713,7 @@ function CloneGroupingModal({
   }, [stripScrollX]);
   if (!ca) return null;
   const echoInstant = new Date(pickedDay.getFullYear(), pickedDay.getMonth(), pickedDay.getDate(), hour, minute, 0);
-  const echoEast = zonedEchoParts(echoInstant, ECHO_TZ_EAST, locale);
-  const echoWest = zonedEchoParts(echoInstant, ECHO_TZ_WEST, locale);
+  const echo = localEchoParts(echoInstant, locale);
   const doClone = async () => {
     setBusy(true); setNotice('');
     try {
@@ -755,12 +791,7 @@ function CloneGroupingModal({
               format={(n) => fill(page.formMinuteTemplate ?? '', { n })}
             />
           </View>
-          <Text style={s.cloneEchoText}>
-            {fill(page.formTzEchoTemplate ?? '', {
-              eastLabel: page.formTzEastLabel ?? '', eastWeekday: echoEast.weekday, eastTime: echoEast.time,
-              westLabel: page.formTzWestLabel ?? '', westWeekday: echoWest.weekday, westTime: echoWest.time,
-            })}
-          </Text>
+          <Text style={s.cloneEchoText}>{echo.weekday} {echo.time}</Text>
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
             <Pressable style={s.cancelBtn} onPress={onClose}>
@@ -784,7 +815,10 @@ function CloneGroupingModal({
 // editable); proxy signup picks from this guild's roster (searchable),
 // and both the seat name and identity stamp are the picked member's.
 // All copy comes from the detail shell's seat* fields.
-type RosterMember = { discordId: string; displayName: string; globalName?: string | null };
+type RosterMember = {
+  discordId: string; displayName: string; globalName?: string | null;
+  avatarUrl?: string | null; lastWeapon?: string | null; signupCount?: number;
+};
 
 function JoinModal({
   slug, id, seat, defaultNickname, onClose, onDone,
@@ -839,6 +873,41 @@ function JoinModal({
   const filtered = q
     ? roster.filter((m) => m.displayName.toLowerCase().includes(q) || (m.globalName || '').toLowerCase().includes(q))
     : roster;
+  // Search-first picker (web sync): without a query, recent/active
+  // members (server sorts roster by activity) come first, then
+  // everyone; searching flattens to matches. Picking a member
+  // prefills their last-used sect unless one was hand-picked.
+  const recent = q ? [] : roster.filter((m) => (m.signupCount ?? 0) > 0).slice(0, 8);
+  const recentIds = new Set(recent.map((m) => m.discordId));
+  const rest = q ? filtered : roster.filter((m) => !recentIds.has(m.discordId));
+  const pickMember = (m: RosterMember) => {
+    setSelected(m);
+    if (!sect && m.lastWeapon) setSect(m.lastWeapon);
+  };
+  const memberRow = (m: RosterMember) => (
+    <Pressable
+      key={m.discordId}
+      style={[s.memberRow, selected?.discordId === m.discordId && s.memberRowOn]}
+      onPress={() => pickMember(m)}
+    >
+      {selected?.discordId === m.discordId && <GoldFill />}
+      {m.avatarUrl ? (
+        <Image source={{ uri: m.avatarUrl }} style={s.memberAvatar} />
+      ) : (
+        <View style={[s.memberAvatar, s.memberAvatarFallback]}>
+          <Text style={s.memberAvatarText}>{m.displayName.slice(0, 1)}</Text>
+        </View>
+      )}
+      <Text style={[s.memberName, selected?.discordId === m.discordId && s.chipTextOn]} numberOfLines={1}>
+        {m.displayName}
+        {m.globalName && m.globalName !== m.displayName ? (
+          <Text style={s.memberSub}>{'  '}{m.globalName}</Text>
+        ) : null}
+      </Text>
+      {!!m.lastWeapon && <Text style={s.memberSub}>{m.lastWeapon}</Text>}
+      {selected?.discordId === m.discordId && <Text style={s.memberCheck}>✓</Text>}
+    </Pressable>
+  );
 
   const doJoin = async (confirmWeekDuplicate = false) => {
     if (!sect) { setNotice(page?.seatToastSect ?? ''); return; }
@@ -920,22 +989,19 @@ function JoinModal({
               {filtered.length === 0 ? (
                 <Text style={s.hint}>{page?.seatProxyEmptyText ?? ''}</Text>
               ) : (
-                <ScrollView style={s.rosterList} nestedScrollEnabled>
-                  {filtered.map((m) => (
-                    <Pressable
-                      key={m.discordId}
-                      style={[s.memberRow, selected?.discordId === m.discordId && s.memberRowOn]}
-                      onPress={() => setSelected(m)}
-                    >
-                      {selected?.discordId === m.discordId && <GoldFill />}
-                      <Text style={[s.memberName, selected?.discordId === m.discordId && s.chipTextOn]}>
-                        {m.displayName}
-                        {m.globalName && m.globalName !== m.displayName ? (
-                          <Text style={s.memberSub}>{'  '}{m.globalName}</Text>
-                        ) : null}
-                      </Text>
-                    </Pressable>
-                  ))}
+                <ScrollView style={s.rosterList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {recent.length > 0 && (
+                    <>
+                      {!!page?.seatProxyRecentLabel && (
+                        <Text style={s.rosterSection}>{page.seatProxyRecentLabel}</Text>
+                      )}
+                      {recent.map(memberRow)}
+                      {!!page?.seatProxyAllLabel && rest.length > 0 && (
+                        <Text style={s.rosterSection}>{page.seatProxyAllLabel}</Text>
+                      )}
+                    </>
+                  )}
+                  {rest.map(memberRow)}
                 </ScrollView>
               )}
             </View>
@@ -1108,6 +1174,7 @@ function DetailBlocks({
     pageText: {
       seatEmptyJoinLabel: page?.seatEmptyJoinLabel ?? undefined,
       seatEmptyLabel: page?.seatEmptyLabel ?? undefined,
+      seatEmptyInviteTemplate: page?.seatEmptyInviteTemplate ?? undefined,
       seatLeaderLabel: page?.seatLeaderLabel ?? undefined,
     },
   };
@@ -1227,15 +1294,25 @@ const s = StyleSheet.create({
   },
   lockedName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15 },
   hint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 4 },
-  rosterList: { maxHeight: 176, marginTop: 8 },
+  rosterList: { maxHeight: 260, marginTop: 8 },
+  rosterSection: {
+    fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, letterSpacing: 1.5,
+    marginTop: 8, marginBottom: 6,
+  },
   memberRow: {
-    position: 'relative', overflow: 'hidden',
+    position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 10,
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
-    paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6,
+    paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6,
   },
   memberRowOn: { borderColor: 'rgba(236,210,143,.5)' },
-  memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
+  memberAvatar: { width: 28, height: 28, borderRadius: 14 },
+  memberAvatarFallback: {
+    backgroundColor: 'rgba(201,163,92,.18)', alignItems: 'center', justifyContent: 'center',
+  },
+  memberAvatarText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13 },
+  memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, flex: 1 },
   memberSub: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
+  memberCheck: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
   autoSignupRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,

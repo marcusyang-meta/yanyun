@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useFragment } from 'react-relay';
 import { GroupingCardBlockFragment } from '../fragments';
-import { CardFill, Seal } from '../../components/ui';
+import { CardFill, GoldFill, Seal } from '../../components/ui';
 import type { ActionHandlers, fragments_GroupingCardBlock$key } from '@yanyun/blocks-core';
 import ActionPressable from './ActionPressable';
 import { blockStyles } from './styles';
@@ -38,8 +38,34 @@ export default function GroupingCardBlockView(props: {
           <View style={[blockStyles.statusPill, blockStyles.statusClosed]}>
             <Text style={[blockStyles.statusText, blockStyles.statusClosedText]}>{data.statusText}</Text>
           </View>
-        ) : null}
-        <Text style={blockStyles.cardChev}>›</Text>
+        ) : data.leaveAction ? (
+          // Seated: cancel is the action (secondary), same fixed
+          // size as join. Presence of the action object is the
+          // server verdict; leave confirm copy rides the object.
+          <ActionPressable
+            actionRef={data.leaveAction}
+            handlers={handlers}
+            style={[blockStyles.cardAction, blockStyles.cardActionSecondary]}
+          >
+            <Text style={blockStyles.cardActionSecondaryText}>{handlers.pageText?.leaveLabel ?? ''}</Text>
+          </ActionPressable>
+        ) : data.joinAction ? (
+          // One-click signup: only 报名 is primary.
+          <ActionPressable
+            actionRef={data.joinAction}
+            handlers={handlers}
+            style={[blockStyles.cardAction, blockStyles.cardActionPrimary]}
+          >
+            <GoldFill />
+            <Text style={blockStyles.cardActionPrimaryText}>{handlers.pageText?.joinLabel ?? ''}</Text>
+          </ActionPressable>
+        ) : data.occupiedCount >= data.maxSlots && data.maxSlots > 0 ? (
+          <View style={[blockStyles.cardAction, blockStyles.cardActionMuted]}>
+            <Text style={blockStyles.cardActionMutedText}>{handlers.pageText?.fullLabel ?? ''}</Text>
+          </View>
+        ) : (
+          <Text style={blockStyles.cardChev}>›</Text>
+        )}
       </View>
     </>
   );

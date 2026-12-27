@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<e2ece273019175bb41ebca0d02e796ae>>
+ * @generated SignedSource<<39cf891e8a45b51b2ff731062bce8203>>
  * @lightSyntaxTransform
  */
 
@@ -15,9 +15,12 @@ export type documentsGuildRosterQuery$data = {
   readonly viewer: {
     readonly guild: {
       readonly memberRoster: ReadonlyArray<{
+        readonly avatarUrl: string | null | undefined;
         readonly discordId: string;
         readonly displayName: string;
         readonly globalName: string | null | undefined;
+        readonly lastWeapon: string | null | undefined;
+        readonly signupCount: number;
       }>;
     } | null | undefined;
   };
@@ -86,6 +89,27 @@ v1 = [
                 "kind": "ScalarField",
                 "name": "globalName",
                 "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "avatarUrl",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "lastWeapon",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "signupCount",
+                "storageKey": null
               }
             ],
             "storageKey": null
@@ -115,16 +139,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "f03c59f73a54c9e693973ac0603edb0d",
+    "cacheID": "242b9cea18ea0a676878699546a41b79",
     "id": null,
     "metadata": {},
     "name": "documentsGuildRosterQuery",
     "operationKind": "query",
-    "text": "query documentsGuildRosterQuery(\n  $slug: String!\n) {\n  viewer {\n    guild(slug: $slug) {\n      memberRoster {\n        discordId\n        displayName\n        globalName\n      }\n    }\n  }\n}\n"
+    "text": "query documentsGuildRosterQuery(\n  $slug: String!\n) {\n  viewer {\n    guild(slug: $slug) {\n      memberRoster {\n        discordId\n        displayName\n        globalName\n        avatarUrl\n        lastWeapon\n        signupCount\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "b6dd5e310a200e12cc551a9ab8575765";
+(node as any).hash = "616922ad625a0b7ca5ecbe708acd6548";
 
 export default node;

@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
@@ -21,6 +21,8 @@ import { BlockNode1View } from '../blocks/BlockRenderer';
 import type { ActionHandlers } from '../blocks/actions';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { useGuildLive } from '../live';
+import { joinGrouping, leaveGrouping } from '../api';
+import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import type { documentsGroupingListBlocksQuery } from '../__generated__/documentsGroupingListBlocksQuery.graphql';
 
 // Page skeleton mirrors Web GuildHome: header row (back link only —
@@ -75,7 +77,8 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         guildName: name,
       },
     }),
-    // The list tree only ever supplies NavigateAction; other actions appear on the detail surface
+    // Card join/leave are composed in ListBlocks (page copy lives
+    // there); these placeholders are overridden before rendering.
     join: () => {},
     leave: () => {},
     disband: () => {},
@@ -187,6 +190,7 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
                 refreshTick={refreshTick}
                 refresh={refresh}
                 handlers={handlers}
+                nick={nick}
               />
             </Suspense>
           </AsyncBoundary>
@@ -347,7 +351,7 @@ function TypeChips({ slug, tab, onChange }: { slug: string; tab: TabKey; onChang
 }
 
 function ListBlocks({
-  slug, tab, weekOffset, onWeekChange, refreshTick, refresh, handlers,
+  slug, tab, weekOffset, onWeekChange, refreshTick, refresh, handlers, nick,
 }: {
   slug: string;
   tab: TabKey;
@@ -356,6 +360,7 @@ function ListBlocks({
   refreshTick: number;
   refresh: () => void;
   handlers: ActionHandlers;
+  nick: string;
 }) {
   const environment = useRelayEnvironment();
   const insets = useSafeAreaInsets();
@@ -385,9 +390,56 @@ function ListBlocks({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshTick]);
 
+  // Card inline signup/cancel (web sync): one-click with the
+  // last-used sect from the action object; no default sect (or a
+  // refusal the card cannot resolve, e.g. required custom fields)
+  // falls through to the detail page dialog. Week-duplicate asks
+  // first, exactly like the detail dialog.
+  const doCardJoin = async (
+    a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
+    confirmWeekDuplicate = false,
+  ) => {
+    if (!a.defaultWeapon) {
+      handlers.navigate({ slug, groupingId: a.groupingId, name: '', nick });
+      return;
+    }
+    try {
+      const r = await joinGrouping(
+        a.groupingId, nick, a.defaultWeapon, a.seatIndex, undefined, [], confirmWeekDuplicate,
+      );
+      if (!r.ok) {
+        if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
+          Alert.alert(page?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
+            { text: page?.confirmCancelLabel ?? '', style: 'cancel' },
+            { text: page?.confirmOkLabel ?? '', onPress: () => { void doCardJoin(a, true); } },
+          ]);
+          return;
+        }
+        Alert.alert('', r.error ?? '');
+        return;
+      }
+      refresh();
+    } catch {
+      Alert.alert('', page?.seatToastJoinFailedTemplate ?? '');
+    }
+  };
   const leafHandlers: ActionHandlers = {
     ...handlers,
-    pageText: { sealText: page?.sealText ?? undefined, statusOpenLabel: page?.statusOpenLabel ?? undefined },
+    join: (a) => { void doCardJoin(a); },
+    leave: async (a) => {
+      try {
+        const r = await leaveGrouping(a.groupingId, a.uid);
+        if (!r.ok) { Alert.alert('', r.error ?? ''); return; }
+        refresh();
+      } catch { /* keep current content */ }
+    },
+    pageText: {
+      sealText: page?.sealText ?? undefined,
+      statusOpenLabel: page?.statusOpenLabel ?? undefined,
+      joinLabel: page?.joinLabel ?? undefined,
+      leaveLabel: page?.leaveLabel ?? undefined,
+      fullLabel: page?.fullLabel ?? undefined,
+    },
   };
   return (
     <>

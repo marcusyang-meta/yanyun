@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  calendarDayDiff, dateStripDays, dateStripIndex, minuteWheelValues, zonedEchoParts,
+  calendarDayDiff, dateStripDays, dateStripIndex, localEchoParts, minuteWheelValues,
 } from './groupingTime';
 
 // Local-calendar cases: construct from local parts so the expectations
@@ -66,24 +66,19 @@ describe('minuteWheelValues', () => {
   });
 });
 
-describe('zonedEchoParts', () => {
-  // 2026-11-02 is a Monday; US DST ended 2026-11-01, so both zones
-  // are on standard time (EST = UTC-5, PST = UTC-8).
-  it('same instant, both zones: weekday and wall clock per zone', () => {
-    const instant = new Date('2026-11-03T01:00:00Z'); // Mon 20:00 EST / Mon 17:00 PST
-    expect(zonedEchoParts(instant, 'America/New_York', 'zh-CN')).toEqual({ weekday: '周一', time: '20:00' });
-    expect(zonedEchoParts(instant, 'America/Los_Angeles', 'zh-CN')).toEqual({ weekday: '周一', time: '17:00' });
-  });
-
-  it('weekday follows each zone’s own calendar when the zones straddle midnight', () => {
-    const instant = new Date('2026-11-02T06:30:00Z'); // Mon 01:30 EST / Sun 22:30 PST
-    expect(zonedEchoParts(instant, 'America/New_York', 'zh-CN')).toEqual({ weekday: '周一', time: '01:30' });
-    expect(zonedEchoParts(instant, 'America/Los_Angeles', 'zh-CN')).toEqual({ weekday: '周日', time: '22:30' });
+describe('localEchoParts', () => {
+  // Local-time echo (ruling 2026-12-26): the picked instant in the
+  // device zone only, no zone label. Construct from local parts so
+  // expectations hold in whatever zone the runner sits in.
+  it('weekday and wall clock in the device zone', () => {
+    // 2026-11-02 is a Monday.
+    expect(localEchoParts(local(2026, 11, 2, 20, 0), 'zh-CN')).toEqual({ weekday: '周一', time: '20:00' });
+    expect(localEchoParts(local(2026, 11, 2, 1, 30), 'zh-CN')).toEqual({ weekday: '周一', time: '01:30' });
   });
 
   it('weekday names come from the requested locale, never a hardcoded table', () => {
-    const instant = new Date('2026-11-03T01:00:00Z');
-    expect(zonedEchoParts(instant, 'America/New_York', 'en').weekday).toBe('Mon');
-    expect(zonedEchoParts(instant, 'America/New_York', 'zh-TW').weekday).toBe('週一');
+    const instant = local(2026, 11, 2, 20, 0);
+    expect(localEchoParts(instant, 'en').weekday).toBe('Mon');
+    expect(localEchoParts(instant, 'zh-TW').weekday).toBe('週一');
   });
 });

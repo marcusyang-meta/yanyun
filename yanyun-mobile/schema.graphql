@@ -196,6 +196,10 @@ type GroupingCardBlock implements Block {
   peopleText: String!
   statusText: String!
   action: Action
+  joinAction: Action
+  leaveAction: Action
+  occupiedCount: Int!
+  maxSlots: Int!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -259,6 +263,7 @@ type JoinAction implements Action {
   actionType: String!
   groupingId: ID!
   seatIndex: Int!
+  defaultWeapon: String
 }
 
 type LeaveAction implements Action {
@@ -342,6 +347,11 @@ type GroupingListPage {
   seatsLeftTemplate: String!
   groupCountTemplate: String!
   fullLabel: String!
+  leaveLabel: String!
+  leaveConfirmTitle: String!
+  leaveConfirmMessageTemplate: String!
+  leaveToastLeft: String!
+  leaveToastFailedTemplate: String!
   confirmOkLabel: String!
   confirmCancelLabel: String!
   seatModalTitleTemplate: String!
@@ -354,6 +364,9 @@ type GroupingListPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -618,9 +631,15 @@ type Grouping {
   seatedMembers: [SeatedMember!]!
   viewerSeated: Boolean!
   joinAction: GroupingJoinAction
+  leaveAction: GroupingLeaveAction
 }
 
 type SeatedMember {
+  nickname: String!
+}
+
+type GroupingLeaveAction {
+  uid: String!
   nickname: String!
 }
 
@@ -725,6 +744,7 @@ type GroupingDetailPage {
   typeShortGather: String!
   typeShortExplore: String!
   seatEmptyJoinLabel: String!
+  seatEmptyInviteTemplate: String!
   seatEmptyLabel: String!
   seatModalTitleTemplate: String!
   seatModalSubtitle: String!
@@ -737,6 +757,9 @@ type GroupingDetailPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -2590,6 +2613,9 @@ type GuildRosterMember {
   discordId: ID!
   displayName: String!
   globalName: String
+  avatarUrl: String
+  lastWeapon: String
+  signupCount: Int!
 }
 
 type Guild {

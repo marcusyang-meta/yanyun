@@ -55,11 +55,18 @@ export default function SeatGridBlockView(props: {
 }) {
   const data = useFragment(SeatGridBlockFragment, props.SeatGridBlock);
   const seats = data.seats ?? [];
-  // Mirrors Web SeatGrid: two-column seat grid (auto-fill minmax(150px,1fr)
-  // is two columns at phone width), filled pairwise by row; an odd tail row
-  // gets an equal-width spacer to keep column widths.
+  // Occupied seats keep the two-column grid; empty seats collapse
+  // into one invite row (web sync 2026-12-27) instead of N dashed
+  // cells. The invite carries the first empty seat's join action;
+  // with no join action (closed/completed/read-only) no invite
+  // renders at all.
+  const occupied = seats.filter((seat) => seat.occupied);
+  const empty = seats.filter((seat) => !seat.occupied);
+  const inviteSeat = empty.find((seat) => seat.action);
   const rows: SeatEntryData[][] = [];
-  for (let i = 0; i < seats.length; i += 2) rows.push(seats.slice(i, i + 2));
+  for (let i = 0; i < occupied.length; i += 2) rows.push(occupied.slice(i, i + 2));
+  const tpl = props.handlers.pageText?.seatEmptyInviteTemplate;
+  const inviteText = tpl ? tpl.split('{n}').join(String(empty.length)) : '';
   return (
     <View style={blockStyles.grid}>
       {rows.map((row, ri) => (
@@ -70,6 +77,11 @@ export default function SeatGridBlockView(props: {
           {row.length === 1 && <View style={blockStyles.seatCellSpacer} />}
         </View>
       ))}
+      {inviteSeat && inviteText ? (
+        <ActionPressable actionRef={inviteSeat.action!} handlers={props.handlers} style={blockStyles.seatInvite}>
+          <Text style={blockStyles.seatInviteText}>{inviteText}</Text>
+        </ActionPressable>
+      ) : null}
     </View>
   );
 }

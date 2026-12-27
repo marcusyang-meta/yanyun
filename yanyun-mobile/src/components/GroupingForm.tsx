@@ -10,7 +10,7 @@ import { LoadingView } from './AsyncBoundary';
 import { parseStartsAt } from '../week';
 import { effectiveLocaleTag } from '../locale';
 import {
-  ECHO_TZ_EAST, ECHO_TZ_WEST, calendarDayDiff, dateStripDays, dateStripIndex, minuteWheelValues, startOfLocalDay, zonedEchoParts,
+  calendarDayDiff, dateStripDays, dateStripIndex, minuteWheelValues, startOfLocalDay, localEchoParts,
 } from '../groupingTime';
 import { createGrouping, createGroupingTemplate, deleteGroupingTemplate, updateGrouping, updateGroupingTemplate } from '../api';
 import { DetailPageTextQuery, FormDungeonsQuery, ListPageTextQuery } from '../documents';
@@ -55,9 +55,6 @@ export interface GroupingFormText {
   formDayTemplate: string;
   formHourTemplate: string;
   formMinuteTemplate: string;
-  formTzEastLabel: string;
-  formTzWestLabel: string;
-  formTzEchoTemplate: string;
   formDungeonLabel: string;
   formDungeonNoneLabel: string;
   formNicknameLabel: string;
@@ -513,8 +510,7 @@ export default function GroupingForm({
   }, [stripScrollX]);
 
   const echoInstant = new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate(), hour, minute, 0);
-  const echoEast = zonedEchoParts(echoInstant, ECHO_TZ_EAST, locale);
-  const echoWest = zonedEchoParts(echoInstant, ECHO_TZ_WEST, locale);
+  const echo = localEchoParts(echoInstant, locale);
 
   return (
     <View style={s.overlay}>
@@ -656,12 +652,7 @@ export default function GroupingForm({
               format={(n) => fill(text.formMinuteTemplate, { n })}
             />
           </View>
-          <Text style={s.echoText}>
-            {fill(text.formTzEchoTemplate, {
-              eastLabel: text.formTzEastLabel, eastWeekday: echoEast.weekday, eastTime: echoEast.time,
-              westLabel: text.formTzWestLabel, westWeekday: echoWest.weekday, westTime: echoWest.time,
-            })}
-          </Text>
+          <Text style={s.echoText}>{echo.weekday} {echo.time}</Text>
 
           {!isEdit && type !== 'ACTIVITY' && type !== 'TOWER' && type !== 'EXPLORE' && (
             <>

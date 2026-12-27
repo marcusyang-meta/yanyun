@@ -51,6 +51,10 @@ const RACE_BLOCKS_PAYLOAD = {
           dungeonName: 'RigDungeon',
           peopleText: '0/20 人',
           statusText: '报名中',
+          occupiedCount: 0,
+          maxSlots: 20,
+          joinAction: null,
+          leaveAction: null,
           action: {
             __typename: 'NavigateAction',
             __isAction: 'NavigateAction',
@@ -72,6 +76,10 @@ const RACE_BLOCKS_PAYLOAD = {
           dungeonName: 'RigDungeon',
           peopleText: '1/5 人',
           statusText: '报名中',
+          occupiedCount: 1,
+          maxSlots: 5,
+          joinAction: null,
+          leaveAction: null,
           action: {
             __typename: 'NavigateAction',
             __isAction: 'NavigateAction',

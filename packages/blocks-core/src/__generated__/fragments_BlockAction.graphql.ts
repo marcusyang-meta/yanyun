@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ae15cce2c6f5e316e065619451f227af>>
+ * @generated SignedSource<<efa8d2f73a2562252050dc095bcc57e6>>
  * @lightSyntaxTransform
  */
 
@@ -31,6 +31,7 @@ export type fragments_BlockAction$data = {
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
   readonly __typename: "JoinAction";
+  readonly defaultWeapon: string | null | undefined;
   readonly groupingId: string;
   readonly seatIndex: number;
   readonly " $fragmentType": "fragments_BlockAction";
@@ -163,6 +164,13 @@ return {
           "kind": "ScalarField",
           "name": "seatIndex",
           "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "defaultWeapon",
+          "storageKey": null
         }
       ],
       "type": "JoinAction",
@@ -217,6 +225,6 @@ return {
 };
 })();
 
-(node as any).hash = "7f5d60b95d827f11a03a71288fe36c0b";
+(node as any).hash = "53e5ea76aa4933d9bd82ff9721093348";
 
 export default node;
