@@ -4,7 +4,7 @@
  * cross-domain services still go through the barrels. */
 import { vcOf, isOmniscientViewer } from './context.ts';
 import { isPlatformAdmin } from './admin-gate.ts';
-import type { Context, ViewerContext } from './context.ts';
+import type { Context, ViewerContext, ViewerRef, Env } from './context.ts';
 import { translate, translateError, negotiateLocale, SUPPORTED_LOCALES, CATALOG } from './i18n.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey } from '../guilds/settings.ts';
 import { getTenantRow, getTenantRowById, getTenantSlug, listTenantSlugs, listTenantsDirectory, type TenantRow } from '../guilds/tenants.ts';
@@ -383,6 +383,118 @@ export async function groupingManageGate(db: any, user: any, request: any, vc: V
   }
   const v = await getGroupingManageVerdict(db, user, request, vc, ev, env, loaders);
   return { writeCode: null, ...v };
+}
+
+/* Seat-modify verdict (marcus ruling): a seat may be modified —
+ * cancelled (leaveGrouping) or its sect changed
+ * (updateSeatWeapon) — only by the car's leader
+ * (events.creator_user_id), the seated member themselves
+ * (signups.discord_id), or the person who proxy-signed them up
+ * (signups.created_by_discord_id, migration 0048). The platform
+ * super-admin lane (PR #132 car management) also passes, and the
+ * omniscient VC passes in full per its doctrine. A guild admin
+ * or officer who is not the leader does NOT pass on that basis —
+ * the manage verdict above is deliberately not reused here,
+ * because its canManage folds those lanes in. The platform-admin
+ * fact is therefore evaluated independently: the manage verdict
+ * short-circuits on its guild-admin lane and would mask a
+ * super-admin who also administers the guild.
+ *
+ * The verdict is split so seat lists stay cheap: the context
+ * (leader + platform-admin facts) is resolved once per car —
+ * callers rendering many cars request-memoize it, since the
+ * platform-admin fact is viewer-scoped — and seatModifyVerdict
+ * then decides each seat by Discord-ID comparison alone. A null
+ * signer stamp (pre-0048 rows) matches nobody: leader / owner /
+ * platform admin only. */
+export interface SeatModifyContext {
+  isLeader: boolean;
+  isPlatformAdmin: boolean;
+  isOmniscient: boolean;
+  viewerDiscordId: string;
+}
+
+export interface SeatModifyVerdict {
+  isLeader: boolean;
+  isSelf: boolean;
+  isProxySigner: boolean;
+  isPlatformAdmin: boolean;
+  canModify: boolean;
+}
+
+export async function getSeatModifyContext(
+  user: ViewerRef | null | undefined,
+  vc: ViewerContext | null | undefined,
+  ev: { creator_user_id?: number | null },
+  env?: Env,
+): Promise<SeatModifyContext> {
+  const isOmniscient = isOmniscientViewer(vc);
+  const isLeader = !!(user && ev.creator_user_id != null
+    && Number(ev.creator_user_id) === Number(user.userId));
+  const platformAdmin = !!(user && env && !isOmniscient
+    && await isPlatformAdmin(env, String(user.userId)).catch(() => false));
+  return {
+    isLeader,
+    isPlatformAdmin: platformAdmin,
+    isOmniscient,
+    viewerDiscordId: user ? String(user.discordId || '') : '',
+  };
+}
+
+export function seatModifyVerdict(
+  ctx: SeatModifyContext,
+  seat: { discord_id?: string | null; created_by_discord_id?: string | null } | null | undefined,
+): SeatModifyVerdict {
+  const me = ctx.viewerDiscordId;
+  const isSelf = !!(me && seat && seat.discord_id && String(seat.discord_id) === me);
+  const isProxySigner = !!(me && seat && seat.created_by_discord_id
+    && String(seat.created_by_discord_id) === me);
+  return {
+    isLeader: ctx.isLeader,
+    isSelf,
+    isProxySigner,
+    isPlatformAdmin: ctx.isPlatformAdmin,
+    canModify: ctx.isOmniscient || ctx.isLeader || ctx.isPlatformAdmin || isSelf || isProxySigner,
+  };
+}
+
+export async function getSeatModifyVerdict(
+  user: ViewerRef | null | undefined,
+  vc: ViewerContext | null | undefined,
+  ev: { creator_user_id?: number | null },
+  seat: { discord_id?: string | null; created_by_discord_id?: string | null } | null | undefined,
+  env?: Env,
+): Promise<SeatModifyVerdict> {
+  return seatModifyVerdict(await getSeatModifyContext(user, vc, ev, env), seat);
+}
+
+/* The seat-modify mutations' full gate: the membership write gate
+ * plus the seat-modify verdict, mirroring groupingManageGate —
+ * the write gate is skipped for the omniscient VC and for
+ * platform admins (the same lanes), and writeCode is its
+ * rejection code, null when the caller passed it. The verdict is
+ * computed either way so callers can order their refusals
+ * (write gate, then seat existence, then the verdict). */
+export async function seatModifyGate(
+  db: D1Database,
+  user: ViewerRef | null | undefined,
+  request: Request,
+  vc: ViewerContext | null | undefined,
+  ev: { tenant: number; creator_user_id?: number | null },
+  seat: { discord_id?: string | null; created_by_discord_id?: string | null } | null | undefined,
+  env?: Env,
+  loaders?: Loaders,
+): Promise<{ writeCode: string | null } & SeatModifyVerdict> {
+  const ctx = await getSeatModifyContext(user, vc, ev, env);
+  const verdict = seatModifyVerdict(ctx, seat);
+  if (!ctx.isOmniscient && !ctx.isPlatformAdmin) {
+    const tenantRow = loaders
+      ? await loaders.tenantById.load(Number(ev.tenant)).catch(() => null)
+      : await getTenantRowById(db, ev.tenant).catch(() => null);
+    const w = await requireWrite(db, user, tenantRow ? tenantRow.slug : '', request, loaders);
+    if (w) return { writeCode: w, ...verdict };
+  }
+  return { writeCode: null, ...verdict };
 }
 
 // The /ws/guild/:slug subscription route reuses this same check —

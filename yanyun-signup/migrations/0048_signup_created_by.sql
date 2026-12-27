@@ -1,0 +1,29 @@
+-- 0048: seat signer stamp (signups.created_by_discord_id).
+--
+-- Seat-modify permission (marcus ruling): a seat may be modified
+-- (cancelled, or its sect changed) only by the car's leader, the
+-- seated member themselves, or the person who proxy-signed them
+-- up. The first two lanes already have their facts (the car's
+-- creator, the seat's discord_id identity stamp); the proxy
+-- signer was recorded nowhere, so this column stamps WHO created
+-- the seat row:
+--   - self signup: the member's own Discord ID (signer = owner);
+--   - proxy signup: the signer's Discord ID, while discord_id
+--     stays the seated member's (reminder mentions unchanged);
+--   - pre-seating at car creation / clone / fill-market seating:
+--     the operator who seated the member;
+--   - auto-signup materialization and ally visitor signup: the
+--     member's own Discord ID (self lanes);
+--   - merge and the wholesale seat-table edit carry the stamp
+--     with the seat; editing never re-stamps.
+--
+-- Discord-boundary IDs are stored verbatim, never remapped (the
+-- same rule as signups.discord_id). NULL means the signer is
+-- unknown — every row predating this migration, and any seat
+-- whose signer cannot be proven after a rewrite — and such seats
+-- are modifiable by the leader / owner / platform admin only.
+--
+-- Pure expand: one nullable column; the previous release never
+-- reads it, and rollback keeps the column harmlessly.
+
+ALTER TABLE signups ADD COLUMN created_by_discord_id TEXT;

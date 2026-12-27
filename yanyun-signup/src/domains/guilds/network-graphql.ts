@@ -835,7 +835,10 @@ export const networkMutations = {
     const outcome = await insertSignupWithCapacityGuard(db, {
       event_id: ev.id, nickname: inv.to_name, uid: newUid(),
       role: roleOf(school), weapon: school, contact: '', note: '',
-      team_name: '', members: '', discord_id: supplierDiscordId, is_visitor: 0,
+      team_name: '', members: '', discord_id: supplierDiscordId,
+      // The operator seats the supplier: they are the proxy
+      // signer for the seat-modify verdict.
+      created_by_discord_id: String(user.discordId), is_visitor: 0,
     });
     if (outcome.outcome === 'full') return nFail(ctx, 'groupingFull');
     if (outcome.outcome === 'needsHealer') return nFail(ctx, 'lastSeatHealer');
@@ -997,7 +1000,9 @@ export const networkMutations = {
     const outcome = await insertSignupWithCapacityGuard(db, {
       event_id: ev.id, nickname: name, uid: newUid(),
       role: roleOf(school), weapon: school, contact: '', note: '',
-      team_name: '', members: '', discord_id: user.discordId, is_visitor: 1,
+      team_name: '', members: '', discord_id: user.discordId,
+      // Visitor signup is a self signup: signer = owner.
+      created_by_discord_id: String(user.discordId), is_visitor: 1,
     });
     if (outcome.outcome === 'full') return nFail(ctx, 'groupingFull');
     if (outcome.outcome === 'needsHealer') return nFail(ctx, 'lastSeatHealer');

@@ -32,6 +32,12 @@ type Seat {
   uid: String
   occupied: Boolean!
   mine: Boolean!
+  actions: SeatActions
+}
+
+type SeatActions {
+  cancelLabel: String!
+  changeSectLabel: String!
 }
 
 type Dungeon {
@@ -637,6 +643,7 @@ type GroupingDetailPage {
   rosterAnswersTitle: String!
   recap: GroupingRecapResult
   combatReport: GroupingCombatReportResult
+  detailMoreActionsLabel: String!
   detailNotFoundText: String!
   detailBackToListLabel: String!
   detailShareLabel: String!

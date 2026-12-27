@@ -26,7 +26,7 @@ import {
   getTenantRow, getTenantRowById, getGuildIdBySlug, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
 import {
-  getEventRow, getEventTenant, getEventTenantCreator, listEventsByTenantType, listEventsByTenant,
+  getEventRow, getEventTenantCreator, listEventsByTenantType, listEventsByTenant,
   insertEvent, updateEventFields, setEventStatus, deleteEventCascade,
   capturedTzOrNull,
 } from './index.ts';
@@ -67,7 +67,7 @@ import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
-import { findSeatByEventAndDiscord } from './signups.ts';
+import { findSeatByEventAndDiscord, getSignupByEventUid } from './signups.ts';
 import { fmtCarStartTimeText, fmtCarTimeDualZones, fmtCarTimeDualZonesCompact } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -92,6 +92,7 @@ import {
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
   serverCanManage, getGuildAccess, publishGroupingEvent, requireWrite,
   getGroupingManageVerdict, groupingManageGate,
+  getSeatModifyContext, seatModifyVerdict, seatModifyGate,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
   TAB_TO_TYPE, TYPE_TO_ENUM, GUILD_TABS, getGameVersion, getCurrentVersionCode,
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
@@ -180,6 +181,26 @@ export class GroupingShell extends ShellBase {
         loadersOf(this.ctx), Number(this.ev.tenant),
         rows.map((r) => r.discord_id),
       ).catch(() => new Map<string, string>());
+      // Seat-modify affordance (Seat.actions): composed only for
+      // seats this viewer may modify — the car's leader, the seat
+      // owner, the proxy signer, or a platform admin (the shared
+      // seat-modify verdict; guild admins/officers who are not
+      // the leader get no actions). The viewer-scoped facts
+      // (platform admin / omniscient) resolve once per request
+      // through the ctx memo; the leader fact is this car's, and
+      // each seat then decides by Discord-ID comparison. The
+      // mutations re-verify the same verdict server-side.
+      const viewerCtx = await this.ctxMemo('seatModifyViewer', () =>
+        getSeatModifyContext(this.ctx.user, this.vc, { creator_user_id: null }, this.ctx.env));
+      const modifyCtx = {
+        ...viewerCtx,
+        isLeader: !!(this.ctx.user && this.ev.creator_user_id != null
+          && Number(this.ev.creator_user_id) === Number(this.ctx.user.userId)),
+      };
+      const seatActions = {
+        cancelLabel: this.t('seat_leaveConfirmTitle'),
+        changeSectLabel: this.t('seat_changeSectLabel'),
+      };
       const seats = [];
       for (let i = 0; i < this.ev.max_slots; i++) {
         const r = rows[i];
@@ -189,7 +210,8 @@ export class GroupingShell extends ShellBase {
           role: r.role === '奶' || r.role === '治疗' ? this.t('seat_roleHealer') : this.t('seat_roleDps'),
           uid: r.uid, occupied: true,
           mine: !!(myId && r.discord_id && String(r.discord_id) === myId),
-        } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, mine: false });
+          actions: seatModifyVerdict(modifyCtx, r).canModify ? seatActions : null,
+        } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, mine: false, actions: null });
       }
       return seats;
     });
@@ -1106,6 +1128,7 @@ export const SHARED_GROUPING_TEXT_RESOLVERS = {
 
 export const DETAIL_TEXT_RESOLVERS = {
   ...defineTextGens(GroupingDetailPageShell, [
+    ['detailMoreActionsLabel', 'groupingDetail_moreActions'],
     ['detailNotFoundText', 'groupingDetail_notFound'],
     ['detailBackToListLabel', 'groupingDetail_backToList'],
     ['detailShareLabel', 'groupingDetail_share'],
@@ -1330,8 +1353,12 @@ export const groupingsResolvers = {
         await replaceCustomFields(db, 'event', eventId, fieldParse.defs);
       }
       if (seatPlan && seatPlan.length) {
+        // Pre-seating is the creator signing members up: the signer
+        // stamp names the creator on every pre-seated row (the
+        // leader seat included — signer = owner there).
         await insertSignups(db, seatPlan.map((p) => ({
           event_id: eventId, nickname: p.nickname, uid: newUid(), role: roleOf(p.weapon), weapon: p.weapon, discord_id: p.discord_id,
+          created_by_discord_id: String(ctx.user!.discordId),
         })));
       }
       // Weekly recurrence (migration 0044): the create form's
@@ -1419,10 +1446,16 @@ export const groupingsResolvers = {
         }) as CustomFieldDef));
       }
       if (plan.seats.length) {
+        // The cloned rows are new seats the operator created by
+        // copying the roster, so the signer stamp names the
+        // operator (who is also the new car's leader); the source
+        // car's signer does not carry into a car they never
+        // signed anyone into.
         await insertSignups(db, plan.seats.map((p) => ({
           event_id: eventId, nickname: p.nickname, uid: newUid(), role: p.role || roleOf(p.weapon),
           weapon: p.weapon, team_name: p.team_name, members: p.members, note: p.note,
-          discord_id: p.discord_id, is_visitor: p.is_visitor,
+          discord_id: p.discord_id, created_by_discord_id: String(ctx.user!.discordId),
+          is_visitor: p.is_visitor,
         })));
       }
       // Fresh car: clear its cache slots so the payload shell's
@@ -1669,7 +1702,7 @@ export const groupingsResolvers = {
       // is written — the patch above included. A name resolving to
       // nobody on the guild's rosters rejects the whole save (patch
       // and seats alike), never a partial write.
-      let seatPlan: { nickname: string; weapon: string; discord_id: string | null }[] | null = null;
+      let seatPlan: { nickname: string; weapon: string; discord_id: string | null; created_by_discord_id: string | null }[] | null = null;
       if (Array.isArray(input.seats)) {
         // Identity stamps when the seat table is rewritten wholesale
         // (conservative): for seats NOT covered by the name lock below,
@@ -1784,7 +1817,23 @@ export const groupingsResolvers = {
           }
           return resolveCache.get(rawNm);
         };
-        const planned: { nickname: string; weapon: string; discord_id: string | null }[] = [];
+        // Signer stamps (created_by_discord_id) follow the seat
+        // through the rewrite, never the editor: editing is not
+        // seating, so a save must not mint proxy rights for the
+        // editor or strip the original signer's. A locked
+        // position keeps its old row's signer; a free position
+        // keeps the signer only when exactly one old seat proves
+        // it is the same seat (unique owner stamp, else unique
+        // nickname) — ambiguity or a brand-new seat leaves the
+        // signer unknown (null), like a pre-0048 row.
+        const carryCreatedBy = (idx: number, nm: string, stamp: string | null, forced: boolean) => {
+          if (forced) return oldOrdered[idx]?.created_by_discord_id ?? null;
+          const matches = stamp
+            ? oldOrdered.filter((r) => r.discord_id && String(r.discord_id) === stamp)
+            : oldOrdered.filter((r) => String(r.nickname || '').trim() === nm);
+          return matches.length === 1 ? (matches[0].created_by_discord_id ?? null) : null;
+        };
+        const planned: { nickname: string; weapon: string; discord_id: string | null; created_by_discord_id: string | null }[] = [];
         const unresolved: string[] = [];
         let insertIdx = 0;
         for (const st of input.seats.slice(0, ev.max_slots)) {
@@ -1812,7 +1861,10 @@ export const groupingsResolvers = {
             stamp = await carryStamp(nm);
           }
           if (!nm) continue;
-          planned.push({ nickname: nm, weapon: wp, discord_id: stamp });
+          planned.push({
+            nickname: nm, weapon: wp, discord_id: stamp,
+            created_by_discord_id: carryCreatedBy(insertIdx, nm, stamp, !!forced),
+          });
           insertIdx++;
         }
         if (unresolved.length) return seatNamesNotInRosterFail(ctx, unresolved);
@@ -1829,6 +1881,7 @@ export const groupingsResolvers = {
         if (seatPlan.length) {
           await insertSignups(db, seatPlan.map((p) => ({
             event_id: gid, nickname: p.nickname, uid: newUid(), role: roleOf(p.weapon), weapon: p.weapon, discord_id: p.discord_id,
+            created_by_discord_id: p.created_by_discord_id,
           })));
         }
       }
@@ -1989,7 +2042,8 @@ export const groupingsResolvers = {
       // identity stamp) seated in BOTH cars keeps the target's
       // seat, and their source seat is discarded with its answers;
       // every other source seat moves as a whole row — id and uid
-      // survive, so custom-field answers follow, and
+      // survive, so custom-field answers follow, the signer stamp
+      // (created_by_discord_id) moves with the seat unchanged, and
       // the seat's place in the merged roster is its signup order,
       // the id ordering every seat read uses. Unstamped seats
       // cannot be proven to belong to anyone in the target and
@@ -2080,6 +2134,10 @@ export const groupingsResolvers = {
       //    guild's roster (guild_members), re-verified server-side;
       //    name = roster nickname (fallback global name), stamp = the
       //    target — so reminder @s and pushes reach the real person.
+      // The signer stamp (created_by_discord_id, migration 0048) is
+      // the acting user in both lanes — on a self signup that is the
+      // owner themselves, on a proxy signup the person who signed
+      // them up — backing the seat-modify verdict.
       let nickname = '';
       let stamp = null;
       const forId = input.forDiscordId ? String(input.forDiscordId).trim() : '';
@@ -2114,6 +2172,7 @@ export const groupingsResolvers = {
       try {
         const r = await insertSignupWithCapacityGuard(db, {
           event_id: gid, nickname, uid, role: roleOf(weapon), weapon, discord_id: stamp,
+          created_by_discord_id: String(ctx.user!.discordId),
         });
         if (r.outcome === 'full') return sFail(ctx, 'groupingFull');
         if (r.outcome === 'needsHealer') return sFail(ctx, 'lastSeatHealer');
@@ -2163,11 +2222,21 @@ export const groupingsResolvers = {
         return sFail(ctx, 'rateLimited');
       }
       const gid = parseInt(input.groupingId, 10) || 0;
-      const ev0 = await getEventTenant(db, gid);
+      const ev0 = await getEventTenantCreator(db, gid);
       if (!ev0) return sFail(ctx, 'groupingNotFound');
+      // Seat-modify permission: only the car's leader, the seat
+      // owner, the proxy signer, or a platform admin may cancel
+      // a seat (the shared seat-modify gate: membership write
+      // gate + verdict, re-verified here regardless of what the
+      // clients rendered from Seat.actions). MCP leave rides
+      // this same mutation with the caller's own seat uid, so it
+      // passes on the owner lane by construction.
+      const seat = await getSignupByEventUid(db, gid, s(input.uid, 30));
+      const gate = await seatModifyGate(db, ctx.user, ctx.request, vcOf(ctx), ev0, seat, ctx.env, loadersOf(ctx));
+      if (gate.writeCode) return sFail(ctx, gate.writeCode);
+      if (!seat) return sFail(ctx, 'seatNotFound');
+      if (!gate.canModify) return sFail(ctx, 'seatModifyNotAllowed');
       const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
-      if (gate) return sFail(ctx, gate);
       const r = await deleteSignupByEventUid(db, gid, s(input.uid, 30));
       if (!r.changes) return sFail(ctx, 'seatNotFound');
       // F7: the seat's form answers leave with the seat.
@@ -2187,11 +2256,16 @@ export const groupingsResolvers = {
       const gid = parseInt(input.groupingId, 10) || 0;
       const weapon = s(input.weapon, 40);
       if (!weapon) return sFail(ctx, 'paramsIncomplete');
-      const ev0 = await getEventTenant(db, gid);
+      const ev0 = await getEventTenantCreator(db, gid);
       if (!ev0) return sFail(ctx, 'groupingNotFound');
+      // Same seat-modify permission as leaveGrouping: leader /
+      // seat owner / proxy signer / platform admin only.
+      const seat = await getSignupByEventUid(db, gid, s(input.uid, 30));
+      const gate = await seatModifyGate(db, ctx.user, ctx.request, vcOf(ctx), ev0, seat, ctx.env, loadersOf(ctx));
+      if (gate.writeCode) return sFail(ctx, gate.writeCode);
+      if (!seat) return sFail(ctx, 'seatNotFound');
+      if (!gate.canModify) return sFail(ctx, 'seatModifyNotAllowed');
       const ev0TenantRow = await getTenantRowById(db, ev0.tenant).catch(() => null);
-      const gate = await requireWrite(db, ctx.user, ev0TenantRow ? ev0TenantRow.slug : '', ctx.request, loadersOf(ctx));
-      if (gate) return sFail(ctx, gate);
       const r = await updateSignupWeaponRoleByUid(db, gid, s(input.uid, 30), weapon, roleOf(weapon));
       if (!r.changes) return sFail(ctx, 'seatNotFound');
       loadersOf(ctx).seatsByEvent.clear(gid);
@@ -2216,7 +2290,8 @@ export const groupingsResolvers = {
     // Explicit field resolvers for plain-data result types: every field
     // delegates to the same-named property of the computed result object
     // (previously these relied on GraphQL default field resolution).
-    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine },
+    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine, actions: (p: { actions?: { cancelLabel: string; changeSectLabel: string } | null }) => p.actions ?? null },
+    SeatActions: { cancelLabel: (p: { cancelLabel: string }) => p.cancelLabel, changeSectLabel: (p: { changeSectLabel: string }) => p.changeSectLabel },
   Grouping: {
     id: (p: any) => p.genId(),
     title: (p: any) => p.genTitle(),

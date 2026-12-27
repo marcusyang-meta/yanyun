@@ -139,6 +139,13 @@ export const signups = sqliteTable('signups', {
   members: text('members').notNull().default(''),
   createdAt: text('created_at').notNull().default(sql`datetime('now')`),
   discordId: text('discord_id'),
+  // Seat signer stamp [migration 0048]: the Discord ID of whoever
+  // created this seat row — the member themselves on a self
+  // signup, the proxy signer on a proxy signup (discord_id above
+  // stays the seated member). Backs the seat-modify verdict
+  // (leader / owner / proxy signer). NULL = signer unknown
+  // (pre-0048 rows): leader / owner / platform admin only.
+  createdByDiscordId: text('created_by_discord_id'),
   // Retired 2026-12-26 with the ready feature: no code reads or
   // writes this column. It stays in the model (and the database)
   // because dropping it in the same release would break the

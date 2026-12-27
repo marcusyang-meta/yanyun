@@ -21514,6 +21514,42 @@
         }
       ],
       "types": []
+    },
+    "U64GP09+C5o1qSrvSSdrBw==": {
+      "description": "Error message for seat operations, used when someone other than the squad leader, the seated member, or the member who proxy-signed them up tries to cancel the seat or change its sect.",
+      "id": "platform/errors_seatModifyNotAllowed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Only the squad leader, the seated member, or whoever signed them up can change this seat",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "yk+F2c/gLGZ0tN+2JcZb2g==": {
+      "description": "Button label for seat actions, used to change the sect of a seat the viewer may modify.",
+      "id": "groupings/seat_changeSectLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Change Sect",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/LCA/q8pI32LXIA4hCpVng==": {
+      "description": "Button label for the squad detail page, used to open the overflow menu of further squad and seat actions.",
+      "id": "groupings/groupingDetail_moreActions",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "More actions",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

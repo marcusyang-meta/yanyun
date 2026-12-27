@@ -74,6 +74,7 @@ export abstract class GroupingListFbtUtils {
 }
 
 export abstract class GroupingDetailFbtUtils {
+  static moreActions(fbs: FbsAPI) { return fbs("更多操作", "Button label for the squad detail page, used to open the overflow menu of further squad and seat actions."); }
   static notFound(fbs: FbsAPI) { return fbs("车队不存在或已解散", "Error text for the squad detail page, used when the squad does not exist or has been disbanded."); }
   static backToList(fbs: FbsAPI) { return fbs("‹ 返回车队列表", "Back link for the squad detail page, used at the top of the page to return to the squad list."); }
   static share(fbs: FbsAPI) { return fbs("🔗 分享车队", "Button label for the squad detail page, used to copy the squad's short share link."); }
@@ -212,6 +213,7 @@ export abstract class SeatFbtUtils {
   static toastLeaveFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["取消失败：", fbs.param("error", pv(p, "error"))], "Toast message for seat actions, used when cancelling a signup fails, where {error} is the failure reason."); }
   static leaveConfirmTitle(fbs: FbsAPI) { return fbs("取消报名", "Title text for the leave-seat confirmation, used as the confirmation dialog heading."); }
   static leaveConfirmMessage(fbs: FbsAPI, p?: StringParams) { return fbs(["确定取消「", fbs.param("nickname", pv(p, "nickname")), "」的报名吗？"], "Confirmation message for leaving a seat, used in the dialog, where {nickname} is the seated member's nickname."); }
+  static changeSectLabel(fbs: FbsAPI) { return fbs("修改流派", "Button label for seat actions, used to change the sect of a seat the viewer may modify."); }
   static weekDuplicateTitle(fbs: FbsAPI) { return fbs("本周已报名", "Title text for the duplicate-week-signup confirmation, used as the confirmation dialog heading when a member signs up for a second squad in the same week."); }
   static roleHealer(fbs: FbsAPI) { return fbs("奶", "Role tag for seated members, used on a seat cell when the member's sect is a healer."); }
   static roleDps(fbs: FbsAPI) { return fbs("输出", "Role tag for seated members, used on a seat cell when the member's sect is a damage dealer."); }

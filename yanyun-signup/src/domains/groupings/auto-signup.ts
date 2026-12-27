@@ -194,6 +194,9 @@ export async function autoSeatOptIns(
         role: optIn.role,
         weapon: optIn.weapon,
         discord_id: optIn.discord_id,
+        // Auto-seating is the member's own opt-in acting: signer
+        // = owner, the self lane of the seat-modify verdict.
+        created_by_discord_id: optIn.discord_id,
       });
       record(r.outcome === 'inserted' ? 'seated' : r.outcome);
     } catch (e) {
