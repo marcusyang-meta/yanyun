@@ -224,6 +224,17 @@ function stmt(sql) {
         const row = tables.guild_members.find((m) => m.tenant === Number(b[0]) && m.discord_id === String(b[1])) || null;
         return { results: row ? [row] : [] };
       }
+      if (/AS weapon/.test(sql) && /ORDER BY signups.id DESC/.test(sql)) {
+        // getLastUsedWeapon: binds [discordId, tenant]
+        const rows = tables.signups
+          .filter((r) => r.discord_id === String(b[0]) && r.weapon)
+          .map((r) => ({ r, ev: tables.events.find((e) => e.id === r.event_id) }))
+          .filter((x) => x.ev)
+          .sort((x, y) => y.r.id - x.r.id)
+          .slice(0, 1)
+          .map((x) => ({ weapon: x.r.weapon }));
+        return { results: rows };
+      }
       if (/FROM signups JOIN events/.test(sql) && /discord_id = \?/.test(sql)) {
         const rows = tables.signups
           .filter((r) => r.discord_id === String(b[0]))
@@ -654,7 +665,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
       grouping {
         seatedMembers { nickname }
         viewerSeated
-        joinAction { seatIndex autoSignup { enabled label } }
+        joinAction { seatIndex defaultWeapon autoSignup { enabled label } }
         leaveAction { uid nickname }
       }
     }
@@ -716,6 +727,22 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     setCar(closedMine, { status: 'closed' });
     seedSeat(closedMine, 'U4', 'U4', '队员4');
     eq('closed seated: no leave action', (await cardFor(closedMine))?.leaveAction, null);
+  });
+
+  it('defaultWeapon is most recently used sect, null when none', async () => {
+    // Viewer U4 has no stamped seat yet in a fresh car: null.
+    const fresh = seedCar();
+    eq('no history: null default', (await cardFor(fresh))?.joinAction?.defaultWeapon, null);
+    // Cross-guild seat is the most recent: it wins.
+    const other = seedCar();
+    Object.assign(tables.events.find((e) => e.id === other), { tenant: 999 });
+    const sameGuildCar = seedCar();
+    const uid = seedSeat(sameGuildCar, 'U4', 'U4', '队员4');
+    Object.assign(seatRow(uid), { weapon: '牵丝·霖' });
+    const uid2 = seedSeat(other, 'U4', 'U4', '队员4');
+    Object.assign(seatRow(uid2), { weapon: '裂石·威' });
+    const target = seedCar();
+    eq('most recent sect wins', (await cardFor(target))?.joinAction?.defaultWeapon, '裂石·威');
   });
 
   it('anonymous viewer gets no joinAction', async () => {

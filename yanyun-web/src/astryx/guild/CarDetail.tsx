@@ -38,6 +38,94 @@ import {
 
 const WEEK_DUPLICATE_ERROR_CODE = 'alreadyBookedThisWeek';
 
+/* One-click signup (marcus ruling 2026-12-27): when the backend
+ * composed joinAction.defaultWeapon (viewer's last-used sect)
+ * and no required custom field needs an answer, sign up
+ * directly — no dialog. Week-duplicate still asks first via
+ * the confirm dialog; auto-signup respects the existing opt-in
+ * state and is never silently enabled. Returns false when the
+ * caller should open the join dialog instead. */
+export function useOneClickJoin({ unknown, show, refetch }: {
+  unknown: string; show: Show; refetch: () => void;
+}) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [weekConfirm, setWeekConfirm] = useState<{
+    page: Rec; message: string; retry: () => Promise<void>;
+  } | null>(null);
+
+  const submit = async (args: {
+    page: Rec; groupingId: string; seatIndex: number; selfName: string;
+    weapon: string; autoSignup: Rec | null;
+  }, confirmWeekDuplicate: boolean): Promise<void> => {
+    const page = args.page;
+    setBusyId(args.groupingId);
+    try {
+      const data = await executeOperation<Rec>('SeatGridJoinMutation', {
+        input: {
+          groupingId: args.groupingId, nickname: args.selfName,
+          weapon: args.weapon, seatIndex: args.seatIndex, answers: [],
+          ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
+          ...(args.autoSignup ? { autoSignupNext: !!args.autoSignup.enabled } : {}),
+        },
+      });
+      const payload = data?.joinGrouping ?? null;
+      if (payload?.ok) {
+        show('success', page.seatToastJoined);
+        refetch();
+      } else if (!confirmWeekDuplicate && payload?.errorCode === WEEK_DUPLICATE_ERROR_CODE) {
+        setWeekConfirm({
+          page,
+          message: payload?.error || unknown,
+          retry: () => submit(args, true),
+        });
+      } else {
+        show('error', failureText(page.seatToastJoinFailedTemplate, payload?.error, unknown));
+      }
+    } catch (e) {
+      show('error', failureText(
+        page.seatToastJoinFailedTemplate,
+        e instanceof Error ? e.message : String(e),
+        unknown,
+      ));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const tryJoin = (args: {
+    page: Rec; groupingId: string; joinAction: Rec | null;
+    customFields: Rec[]; selfName: string;
+  }): boolean => {
+    const weapon = args.joinAction?.defaultWeapon;
+    if (!args.joinAction || !weapon) return false;
+    if ((args.customFields ?? []).some((f) => f.required)) return false;
+    void submit({
+      page: args.page,
+      groupingId: args.groupingId,
+      seatIndex: args.joinAction.seatIndex,
+      selfName: args.selfName,
+      weapon,
+      autoSignup: args.joinAction.autoSignup ?? null,
+    }, false);
+    return true;
+  };
+
+  const weekConfirmDialog = weekConfirm ? (
+    <ConfirmDialog
+      isOpen
+      title={weekConfirm.page.seatWeekDuplicateTitle}
+      message={weekConfirm.message}
+      okLabel={weekConfirm.page.confirmOkLabel}
+      cancelLabel={weekConfirm.page.confirmCancelLabel}
+      busy={busyId != null}
+      onOk={() => { const r = weekConfirm.retry; setWeekConfirm(null); void r(); }}
+      onCancel={() => setWeekConfirm(null)}
+    />
+  ) : null;
+
+  return { busyId, tryJoin, weekConfirmDialog };
+}
+
 type Show = (status: Notice['status'], title: string) => void;
 
 export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBack }: {
@@ -59,6 +147,9 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   const [showEdit, setShowEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [overflowDialog, setOverflowDialog] = useState<string | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
 
   const page: Rec | null = data?.groupingDetailPage ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? unknownErrorText;
@@ -159,6 +250,29 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
       </VStack>
 
       <HStack gap={2} wrap="wrap" vAlign="center">
+        {g.joinAction ? (
+          <Button
+            label={page.detailJoinLabel}
+            variant="primary"
+            size="md"
+            isDisabled={oneClick.busyId === g.id}
+            isLoading={oneClick.busyId === g.id}
+            onClick={() => {
+              const handled = oneClick.tryJoin({
+                page, groupingId: g.id, joinAction: g.joinAction,
+                customFields: g.customFields ?? [], selfName: defaultNickname,
+              });
+              if (!handled) setJoinOpen(true);
+            }}
+          />
+        ) : g.leaveAction ? (
+          <Button
+            label={page.seatLeaveConfirmTitle}
+            variant="secondary"
+            size="md"
+            onClick={() => setLeaveConfirm(true)}
+          />
+        ) : null}
         <Button
           label={page.detailShareLabel}
           variant="secondary"
@@ -230,6 +344,46 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         />
       ) : null}
 
+      {oneClick.weekConfirmDialog}
+      {joinOpen && g.joinAction ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={g.id}
+          seatIndex={g.joinAction.seatIndex}
+          selfName={defaultNickname}
+          customFields={g.customFields ?? []}
+          page={page}
+          autoSignup={g.joinAction.autoSignup ?? null}
+          unknown={unknown}
+          show={show}
+          onClose={() => setJoinOpen(false)}
+          onJoined={() => { setJoinOpen(false); refetch(); }}
+        />
+      ) : null}
+      {leaveConfirm && g.leaveAction ? (
+        <ConfirmDialog
+          isOpen
+          title={page.seatLeaveConfirmTitle}
+          message={fill(page.seatLeaveConfirmMessageTemplate ?? '', {
+            nickname: g.leaveAction.nickname ?? '',
+          })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={busy}
+          onOk={() => {
+            setLeaveConfirm(false);
+            void act(
+              runMutation('SeatGridLeaveMutation',
+                { input: { groupingId: g.id, uid: g.leaveAction.uid } },
+                'leaveGrouping'),
+              page.seatToastLeft,
+              page.seatToastLeaveFailedTemplate,
+            );
+          }}
+          onCancel={() => setLeaveConfirm(false)}
+        />
+      ) : null}
+
       <SeatGrid
         slug={slug}
         groupingId={g.id}
@@ -242,6 +396,8 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         unknown={unknown}
         show={show}
         refetch={refetch}
+        joinAction={g.joinAction ?? null}
+        oneClick={oneClick}
       />
 
       {page.schedulingAdvice ? (
@@ -843,7 +999,7 @@ function AutoSignupControl({ page, g, unknown, show, refetch }: {
 
 /* ---------- Seat grid + join ---------- */
 
-function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch }: {
+function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch, joinAction, oneClick }: {
   slug: string;
   groupingId: string;
   seats: Rec[];
@@ -855,6 +1011,8 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
   unknown: string;
   show: Show;
   refetch: () => void;
+  joinAction?: Rec | null;
+  oneClick?: ReturnType<typeof useOneClickJoin>;
 }) {
   const [joinIdx, setJoinIdx] = useState<number | null>(null);
   const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
@@ -966,7 +1124,13 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
                 key="empty-invite"
                 align="center"
                 className="seat-row seat-invite"
-                onClick={() => setJoinIdx(firstEmpty.index)}
+                onClick={() => {
+                  const handled = oneClick?.tryJoin({
+                    page, groupingId, joinAction: joinAction ?? null,
+                    customFields, selfName: defaultNickname,
+                  });
+                  if (!handled) setJoinIdx(firstEmpty.index);
+                }}
                 startContent={(
                   <span className="seat-invite-plus">
                     <Icon icon={PlusIcon} size="sm" color="secondary" />
