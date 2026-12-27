@@ -328,19 +328,6 @@ function Shell() {
                 )}
               />
             )}
-            topContent={user ? (
-              /* Astryx topContent zone: the create action, promoted
-                 out of the guild list so the list reads as pure
-                 destinations. */
-              <Button
-                label={viewer.pickerCreateGuildLabel}
-                variant={path === '/create' ? 'secondary' : 'primary'}
-                size="md"
-                width="100%"
-                icon={<Icon icon={PlusIcon} size="sm" />}
-                onClick={() => navigate('/create')}
-              />
-            ) : undefined}
             footer={user ? (
               <VStack gap={1} className="sidebar-footer">
                 <HStack gap={2} vAlign="center" className="sidebar-user">
@@ -451,6 +438,17 @@ function Shell() {
                     onClick={() => navigate('/')}
                   />
                 )}
+                {user ? (
+                  /* Create lives with the guild destinations it
+                     extends, not as an orphan primary button above
+                     the list (declutter, 2026-12-26). */
+                  <SideNavItem
+                    label={viewer.pickerCreateGuildLabel}
+                    icon={<Icon icon={PlusIcon} size="md" color="inherit" />}
+                    isSelected={path === '/create'}
+                    onClick={() => navigate('/create')}
+                  />
+                ) : null}
               </SideNavSection>
               {/* Legal links are utility destinations, not a feature
                   group: header hidden (the landing slogan that used

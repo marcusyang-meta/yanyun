@@ -9,9 +9,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
-import { Text } from '@astryxdesign/core/Text';
 import { useOperationQuery } from '../../lib/graphql';
 import { hostGuildSlug } from '../../lib/hostGuild';
 import type { Viewer } from '../../lib/viewer';
@@ -140,21 +139,6 @@ export function GuildPage({ viewer, slug, carId }: {
       ) : undefined}
     >
       <VStack gap={4}>
-        {carId ? null : (
-        <HStack gap={3} vAlign="center">
-          <StackItem size="fill">
-            {guild.viewerNick ? (
-              <Text color="secondary" maxLines={1}>{guild.viewerNick}</Text>
-            ) : null}
-          </StackItem>
-          <Button
-            label={guild.pageBackLabel}
-            variant="ghost"
-            size="md"
-            onClick={() => navigate('/')}
-          />
-        </HStack>
-        )}
 
         {carId ? (
           <CarDetail
