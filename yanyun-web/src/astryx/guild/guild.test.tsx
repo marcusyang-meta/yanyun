@@ -72,7 +72,33 @@ function groupingsPayload(cars: unknown[] = []) {
           undatedGroupLabel: 'UndatedLabel',
           emptyInteractiveText: 'NoCarsText',
           statusClosedLabel: 'ClosedLabel',
-          peopleTemplate: '{occupied}/{max}',
+          peopleTemplate: '{occupied}/{max} people',
+          leaderLabel: 'LeaderLabel',
+          joinLabel: 'JoinLabel',
+          seatedLabel: 'SeatedLabel',
+          seatsLeftTemplate: 'Left{n}',
+          groupCountTemplate: 'Count{n}',
+          fullLabel: 'FullLabel',
+          confirmOkLabel: 'OkLabel',
+          confirmCancelLabel: 'CancelLabel',
+          seatModalTitleTemplate: 'Seat {n}',
+          seatModalSubtitle: 'JoinSubtitle',
+          seatNameLabel: 'NameLabel',
+          seatNamePlaceholder: 'NamePlaceholder',
+          seatSelfTabLabel: 'SelfTab',
+          seatProxyTabLabel: 'ProxyTab',
+          seatSelfNameHint: 'SelfNameHint',
+          seatProxySearchPlaceholder: 'ProxySearch',
+          seatProxyPickRequired: 'ProxyPickRequired',
+          seatProxyEmptyText: 'ProxyEmpty',
+          seatSectLabel: 'SectLabel',
+          seatCancelLabel: 'SeatCancelLabel',
+          seatConfirmJoinLabel: 'ConfirmJoinLabel',
+          seatJoiningLabel: 'JoiningLabel',
+          seatToastSect: 'PickSectToast',
+          seatToastJoined: 'JoinedToast',
+          seatToastJoinFailedTemplate: 'JoinFailed {error}',
+          seatWeekDuplicateTitle: 'WeekDupTitle',
           newCarLabel: 'NewCarLabel',
           sealText: 'S',
           crossCarAdvice: null,
@@ -345,7 +371,7 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('InsightsTitle');
   });
 
-  it('car row shows dual-zone clocks only, no date or open status repeat', async () => {
+  it('activity card leads with local clock block, stack and join button', async () => {
     const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
     installFetch({
       guild: guildPayload(),
@@ -353,27 +379,109 @@ describe('Astryx guild/car surfaces', () => {
       cars: [
         {
           id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
-          startsAt, startClockText: 'East 16:30 West 13:30',
-          occupiedCount: 3, maxSlots: 10, dungeon: null,
+          startsAt, startClockText: '16:30', startWeekdayText: 'WeekdaySentinel',
+          startDateText: 'DateSentinel', creatorName: 'CreatorName',
+          seatedMembers: [{ nickname: 'Alpha' }, { nickname: 'Beta' }],
+          viewerSeated: false,
+          joinAction: { seatIndex: 3, autoSignup: null },
+          customFields: [],
+          occupiedCount: 3, maxSlots: 10, dungeon: { name: 'DungeonName' },
         },
         {
           id: '12', title: 'ClosedCarTitle', type: 'RACE', status: 'closed',
-          startsAt, startClockText: 'East 19:30 West 16:30',
+          startsAt, startClockText: '19:30', startWeekdayText: 'WeekdaySentinel',
+          startDateText: 'DateSentinel', creatorName: null,
+          seatedMembers: [], viewerSeated: false, joinAction: null,
+          customFields: [],
           occupiedCount: 6, maxSlots: 10, dungeon: null,
+        },
+        {
+          id: '13', title: 'SeatedCarTitle', type: 'TOWER', status: 'open',
+          startsAt, startClockText: '20:30', startWeekdayText: 'WeekdaySentinel',
+          startDateText: 'DateSentinel', creatorName: null,
+          seatedMembers: [{ nickname: 'Nick' }], viewerSeated: true,
+          joinAction: null, customFields: [],
+          occupiedCount: 10, maxSlots: 10, dungeon: null,
         },
       ],
     });
     await renderGuild('/alpha');
     const text = container.textContent ?? '';
     expect(text).toContain('RowCarTitle');
-    // Day header carries the date; the row prints clocks only.
-    expect(text).not.toMatch(/\d{4}\/\d{1,2}\/\d{1,2}/);
-    expect(text).toContain('East 16:30 West 13:30');
-    // Open is the default: no status text. Closed still prints.
+    // Local clock block: weekday + big clock + date, no zone label.
+    expect(text).toContain('WeekdaySentinel');
+    expect(text).toContain('16:30');
+    expect(text).toContain('DateSentinel');
+    expect(text).not.toContain('美东');
+    expect(text).not.toContain('美西');
+    // Meta: dungeon + leader label/name; type chip inline.
+    expect(text).toContain('DungeonName');
+    expect(text).toContain('LeaderLabel CreatorName');
+    expect(text).toContain('ActShort');
+    // Avatar stack with overflow, seat count and seats-left.
+    expect(container.querySelectorAll('.car-avatar')).toHaveLength(3);
+    expect(text).toContain('+1');
+    expect(text).toContain('3/10');
+    expect(text).toContain('Left7');
+    // Day group count from the backend template.
+    expect(text).toContain('Count3');
+    // Inline sign-up only where joinAction composed; seated viewer
+    // sees the seated state; closed car gets no button, chip only.
+    expect(text.split('JoinLabel')).toHaveLength(2);
+    expect(text).toContain('SeatedLabel');
     expect(text).not.toContain('OpenLabel');
     expect(text).toContain('ClosedLabel');
+    expect(container.querySelector('.car-card-closed')).not.toBeNull();
     // One back link, no week range bar.
     expect(text.split('BackLabel')).toHaveLength(2);
+  });
+
+  it('inline sign-up opens the shared join dialog and joins that seat', async () => {
+    const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
+    const calls = installFetch({
+      guild: guildPayload(),
+      joinResults: [{ ok: true, error: null, errorCode: null, seats: [] }],
+      cars: [
+        {
+          id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
+          startsAt, startClockText: '16:30', startWeekdayText: 'WeekdaySentinel',
+          startDateText: 'DateSentinel', creatorName: null,
+          seatedMembers: [], viewerSeated: false,
+          joinAction: {
+            seatIndex: 3,
+            autoSignup: {
+              enabled: false, label: 'AutoSignupLabel', hint: 'AutoSignupHint',
+              toastEnabled: 'AutoSignupOnToast', toastDisabled: 'AutoSignupOffToast',
+              toastFailedTemplate: 'AutoSignupFailed {error}',
+            },
+          },
+          customFields: [],
+          occupiedCount: 3, maxSlots: 10, dungeon: null,
+        },
+      ],
+    });
+    await renderGuild('/alpha');
+    await click(buttonByText('JoinLabel'));
+    // Same dialog as detail: seat title, self name, auto-signup toggle.
+    expect(container.textContent).toContain('Seat 4');
+    expect(container.textContent).toContain('AutoSignupLabel');
+    const trigger = container.querySelector('[role="combobox"]') as HTMLElement | null;
+    expect(trigger).not.toBeNull();
+    await click(trigger as HTMLElement);
+    const option = [...container.querySelectorAll('[role="option"], button, li')]
+      .find((el) => (el.textContent ?? '').trim() === 'SectAlpha') as HTMLElement | undefined;
+    expect(option).toBeDefined();
+    await click(option as HTMLElement);
+    await click(buttonByText('ConfirmJoinLabel'));
+    const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
+    expect(joinCalls).toHaveLength(1);
+    expect(joinCalls[0].variables).toEqual({
+      input: {
+        groupingId: '11', nickname: 'Nick', weapon: 'SectAlpha', seatIndex: 3,
+        answers: [], autoSignupNext: false,
+      },
+    });
+    expect(container.textContent).toContain('JoinedToast');
   });
 
   it('?tab=dex deep-links the dex section', async () => {

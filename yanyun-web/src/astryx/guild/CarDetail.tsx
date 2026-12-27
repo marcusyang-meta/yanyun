@@ -1002,13 +1002,19 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
   );
 }
 
-function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, unknown, show, onClose, onJoined }: {
+// The one join dialog, shared by the detail seat grid and the
+// list card's inline sign-up: same mutation, same week-duplicate
+// confirm, same auto-signup opt-in. The detail page passes its
+// page object (copy + autoSignup control); the list passes the
+// list page copy plus the car's joinAction.autoSignup override.
+export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, autoSignup: autoSignupOverride, unknown, show, onClose, onJoined }: {
   slug: string;
   groupingId: string;
   seatIndex: number;
   selfName: string;
   customFields: Rec[];
   page: Rec;
+  autoSignup?: Rec | null;
   unknown: string;
   show: Show;
   onClose: () => void;
@@ -1029,7 +1035,7 @@ function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page,
   // Auto-signup opt-in (weekly series only): the control object is
   // present only for active series cars; its enabled state seeds
   // the toggle. Proxy signups never send it.
-  const autoSignup = page.autoSignup ?? null;
+  const autoSignup = autoSignupOverride !== undefined ? autoSignupOverride : (page.autoSignup ?? null);
   const [autoSignupNext, setAutoSignupNext] = useState<boolean>(!!autoSignup?.enabled);
 
   const q = search.trim().toLowerCase();
