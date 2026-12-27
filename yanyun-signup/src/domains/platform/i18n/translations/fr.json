@@ -625,13 +625,13 @@
       ],
       "types": []
     },
-    "pYar8OyQ/zvwzj3Goh/CXQ==": {
+    "EAUcCmiAcA62KkcTViQgPg==": {
       "description": "Back link for the create-guild page, used at the top of the page to return to the user's guild list.",
       "id": "identity/create_backLink",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Mes guildes",
+          "translation": "Mes guildes",
           "variations": {}
         }
       ],
@@ -1381,13 +1381,13 @@
       ],
       "types": []
     },
-    "+IoWbQBQ+p8MCr/j/ueCYw==": {
+    "WZhsiLBoW6tZZwAAUJYb2Q==": {
       "description": "Back link for the boss guide page, used at the top of the page to return to the compendium.",
       "id": "dex/boss_back",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Retour",
+          "translation": "Retour",
           "variations": {}
         }
       ],
@@ -1693,13 +1693,13 @@
       ],
       "types": []
     },
-    "rUFhRrkuTQwq8kSRr66FMQ==": {
+    "ecCBxOInN3wXAk1wF6wv1A==": {
       "description": "Back link for the squad detail page, used at the top of the page to return to the squad list.",
       "id": "groupings/groupingDetail_backToList",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Retour à la liste des équipes",
+          "translation": "Retour à la liste des équipes",
           "variations": {}
         }
       ],
@@ -2785,13 +2785,13 @@
       ],
       "types": []
     },
-    "VI9o5q3X6VsX5bZDxYId/Q==": {
+    "bK+n5+ZmQYnNro6gDBujZw==": {
       "description": "Back link for sect detail pages, used at the top of the page to return to the sect list.",
       "id": "dex/sect_back",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Retour aux écoles",
+          "translation": "Retour aux écoles",
           "variations": {}
         }
       ],
@@ -3445,13 +3445,13 @@
       ],
       "types": []
     },
-    "89fDIapfdjzpbSMavRjk8g==": {
+    "+rAhznjV4w8xG9KXFFrMMQ==": {
       "description": "Back link for compendium sub-pages, used at the top of dungeon and sect pages to return to the compendium index.",
       "id": "dex/dex_backToDex",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Retour aux guides",
+          "translation": "Retour aux guides",
           "variations": {}
         }
       ],
@@ -5053,13 +5053,13 @@
       ],
       "types": []
     },
-    "sPpsP+V6m+h9rODn3Kq1Hw==": {
+    "cf/BDK6UVsqK7uyBHLA/Hg==": {
       "description": "Back link for the guild home page, used at the top of the page to return to the platform hub.",
       "id": "guilds/guildHome_backToHub",
       "tokens": [],
       "translations": [
         {
-          "translation": "← Rassemblement des guildes",
+          "translation": "Rassemblement des guildes",
           "variations": {}
         }
       ],
@@ -6913,13 +6913,13 @@
       ],
       "types": []
     },
-    "63YJaKuKLbzTkHo2ufzkoQ==": {
+    "aeEFl8P3jD4hBf0MuNsVUw==": {
       "description": "Back link for the guild admin page, used at the top of the page to return to the guild home.",
       "id": "guilds/guildAdmin_backLink",
       "tokens": [],
       "translations": [
         {
-          "translation": "‹ Retour à la guilde",
+          "translation": "Retour à la guilde",
           "variations": {}
         }
       ],
@@ -7993,13 +7993,13 @@
       ],
       "types": []
     },
-    "6yLB0mL8jlSE3WqARIwahg==": {
+    "jL2nSI5hFLBA8+PlQKNGsQ==": {
       "description": "Back link for guild sub-pages, used at the top of pages inside a guild to go back one level.",
       "id": "guilds/guildHome_backPlain",
       "tokens": [],
       "translations": [
         {
-          "translation": "← Retour",
+          "translation": "Retour",
           "variations": {}
         }
       ],

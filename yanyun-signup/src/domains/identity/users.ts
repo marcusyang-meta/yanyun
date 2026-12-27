@@ -51,6 +51,25 @@ export async function listUserIdsByDiscordIds(
   return out;
 }
 
+/** Avatar URLs by Discord ID (picker rows); missing/blank avatars
+ * are absent from the map so clients fall back to monograms. */
+export async function listAvatarUrlsByDiscordIds(
+  d1: D1Database, discordIds: string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!discordIds.length) return out;
+  const db = createDb(d1);
+  const idList = sql.join(discordIds.map((d) => sql`${d}`), sql`, `);
+  const rows = await db.all<{ discord_id: string; avatar: string }>(
+    sql`SELECT ${col('discord_id')}, ${col('avatar')} FROM ${users} WHERE ${col('discord_id')} IN (${idList})`,
+  );
+  for (const r of rows || []) {
+    const url = String(r.avatar || '').trim();
+    if (url) out.set(String(r.discord_id), url);
+  }
+  return out;
+}
+
 export async function listDiscordIdsByUserIds(
   d1: D1Database, userIds: number[],
 ): Promise<Map<number, string>> {

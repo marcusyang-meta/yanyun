@@ -31,7 +31,7 @@ function pv(p: StringParams | undefined, name: string): string {
 }
 
 export abstract class DexFbtUtils {
-  static backToDex(fbs: FbsAPI) { return fbs("‹ 返回攻略", "Back link for compendium sub-pages, used at the top of dungeon and sect pages to return to the compendium index."); }
+  static backToDex(fbs: FbsAPI) { return fbs("返回攻略", "Back link for compendium sub-pages, used at the top of dungeon and sect pages to return to the compendium index."); }
   static bossesLine(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("count", pv(p, "count")), " 位首领"], "Count text for compendium category cards, used to show how many bosses the category contains, where {count} is the number of bosses."); }
   static noBossData(fbs: FbsAPI) { return fbs("暂无 Boss 数据", "Empty-state text for compendium categories, used when a category has no boss data yet."); }
   static empty(fbs: FbsAPI) { return fbs("暂无攻略", "Empty-state text for the compendium index, used when no guides exist yet."); }
@@ -53,7 +53,7 @@ export abstract class DexFbtUtils {
 }
 
 export abstract class BossFbtUtils {
-  static back(fbs: FbsAPI) { return fbs("‹ 返回", "Back link for the boss guide page, used at the top of the page to return to the compendium."); }
+  static back(fbs: FbsAPI) { return fbs("返回", "Back link for the boss guide page, used at the top of the page to return to the compendium."); }
   static notFound(fbs: FbsAPI) { return fbs("Boss 不存在", "Error text for the boss guide page, used when the requested boss does not exist."); }
   static tabMechanics(fbs: FbsAPI) { return fbs("机制", "Tab label for the boss guide page, used to switch to the mechanics section of the guide."); }
   static tabTalents(fbs: FbsAPI) { return fbs("天赋", "Tab label for the boss guide page, used to switch to the talents section of the guide."); }
@@ -70,7 +70,7 @@ export abstract class BossFbtUtils {
 
 export abstract class SectFbtUtils {
   static empty(fbs: FbsAPI) { return fbs("暂无流派", "Empty-state text for the sect list, used when no sects exist yet."); }
-  static back(fbs: FbsAPI) { return fbs("‹ 返回流派", "Back link for sect detail pages, used at the top of the page to return to the sect list."); }
+  static back(fbs: FbsAPI) { return fbs("返回流派", "Back link for sect detail pages, used at the top of the page to return to the sect list."); }
   static tabBis(fbs: FbsAPI) { return fbs("毕业词条", "Tab label for sect detail pages, used to switch to the best-in-slot affixes tab."); }
   static tabRotation(fbs: FbsAPI) { return fbs("输出轴", "Tab label for sect detail pages, used to switch to the rotation tab."); }
   static tabRates(fbs: FbsAPI) { return fbs("三率目标", "Tab label for sect detail pages, used to switch to the stat targets tab."); }

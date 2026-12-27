@@ -167,6 +167,9 @@ export type GroupingsStringKey =
   | 'seat_proxySearchPlaceholder'
   | 'seat_proxyPickRequired'
   | 'seat_proxyEmpty'
+  | 'seat_proxyRecentLabel'
+  | 'seat_proxyAllLabel'
+  | 'seat_proxyNoResults'
   | 'seat_sectLabel'
   | 'seat_confirmJoin'
   | 'seat_joining'
@@ -555,6 +558,9 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'seat_proxySearchPlaceholder',
   'seat_proxyPickRequired',
   'seat_proxyEmpty',
+  'seat_proxyRecentLabel',
+  'seat_proxyAllLabel',
+  'seat_proxyNoResults',
   'seat_sectLabel',
   'seat_confirmJoin',
   'seat_joining',

@@ -87,7 +87,7 @@ export abstract class PickerFbtUtils {
 }
 
 export abstract class CreateFbtUtils {
-  static backLink(fbs: FbsAPI) { return fbs("‹ 我的百业", "Back link for the create-guild page, used at the top of the page to return to the user's guild list."); }
+  static backLink(fbs: FbsAPI) { return fbs("我的百业", "Back link for the create-guild page, used at the top of the page to return to the user's guild list."); }
   static title(fbs: FbsAPI) { return fbs("创建百业", "Title text for the create-guild page, used as the page heading."); }
   static subtitle(fbs: FbsAPI) { return fbs("绑定一个你管理的 Discord 服务器 —— 之后只有该服务器的成员能看到并使用这个百业。", "Subtitle for the create-guild page, used to explain that a Discord server the user manages gets bound and only its members can see and use the guild."); }
   static nameLabel(fbs: FbsAPI) { return fbs("百业名", "Field label for the create-guild form, used for the guild name input."); }

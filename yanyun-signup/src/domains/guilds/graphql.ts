@@ -15,7 +15,7 @@ import { logError, grantTrialEntitlement } from '../platform/index.ts';
 import { resolveGuildAvatarUrl, setBoundServerIcon } from './index.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey, getGuildIdBySlug } from './index.ts';
 import { getUsernameRow } from '../identity/index.ts';
-import { listGuildMembers, getGuildMember, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
+import { listGuildMembers, getGuildMember, liveNickMapForGuild, rosterDisplayName, listAvatarUrlsByDiscordIds } from '../identity/index.ts';
 import { getBossById, listBossesByDungeon, listSchoolsFull, listSchoolsNameSlug, getSchoolNameBySlug, listSchoolBis, getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues } from '../dex/index.ts';
 import { getDungeonByName, getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion } from '../dex/index.ts';
 import {
@@ -26,7 +26,7 @@ import { getEventRow, getEventTenant, getEventTenantCreator, listEventsByTenantT
 import {
   listSignupSeats, listSignupSeatsBasic, listSignupNamesStamps, getSignupCapacityStats,
   insertSignups, deleteSignupById, deleteSignupByEventUid, deleteSignupsByEvent,
-  updateSignupWeaponRoleByUid,
+  updateSignupWeaponRoleByUid, listRosterActivity,
 } from '../groupings/index.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -94,6 +94,9 @@ export class GuildRosterMemberShell extends ShellBase {
   genDiscordId(){ return String(this.data.discordId); }
   genDisplayName(){ return this.data.displayName; }
   genGlobalName(){ return this.data.globalName || null; }
+  genAvatarUrl(){ return this.data.avatarUrl || null; }
+  genLastWeapon(){ return this.data.lastWeapon || null; }
+  genSignupCount(){ return this.data.signupCount || 0; }
 }
 
 /* ---------- Entity shell: Guild ----------
@@ -152,27 +155,48 @@ export class GuildShell extends ShellBase {
     return this.memo('gearSelfStatus', () => gearSelfForMember(this.ctx, this.genSlug()));
   }
   // This guild's member roster (proxy-signup picker): attached only
-  // to the Guild type. Sent sorted by display name; rows whose
-  // display name is empty (no nickname and no global name) are not
-  // sent — picking one could never seat.
+  // to the Guild type. Members with signup history in this guild
+  // come first (most recent seat first, then most signups) so the
+  // picker opens on the people actually being proxied; the rest
+  // follow by display name. Rows whose display name is empty (no
+  // nickname and no global name) are not sent — picking one could
+  // never seat.
   genMemberRoster(){
     return this.memo('memberRoster', async () => {
-      const [results, liveNicks] = await Promise.all([
+      const [results, liveNicks, activity] = await Promise.all([
         listGuildMembers(this.db, this.guildId).catch(() => []),
         liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
+        listRosterActivity(this.db, this.guildId).catch(() => []),
       ]);
-      const out = [];
+      const activityById = new Map(activity.map((a) => [String(a.discord_id), a]));
+      const avatars = await listAvatarUrlsByDiscordIds(
+        this.db, (results || []).map((r) => String(r.discord_id)),
+      ).catch(() => new Map<string, string>());
+      const rows = [];
       for (const r of results || []) {
         const displayName = rosterDisplayName(liveNicks, r);
         if (!displayName) continue;
-        out.push(new GuildRosterMemberShell(this.ctx, {
+        const act = activityById.get(String(r.discord_id));
+        rows.push({
           discordId: String(r.discord_id),
           displayName,
           globalName: String(r.global_name || '').trim(),
-        }));
+          avatarUrl: avatars.get(String(r.discord_id)) || null,
+          lastWeapon: act?.last_weapon ? String(act.last_weapon).trim() : null,
+          signupCount: act ? Number(act.signup_count) || 0 : 0,
+          lastSignupId: act ? Number(act.last_signup_id) || 0 : 0,
+        });
       }
-      out.sort((a: any, b: any) => a.data.displayName.localeCompare(b.data.displayName, 'zh-Hans-CN'));
-      return out;
+      rows.sort((a, b) => {
+        if ((a.signupCount > 0) !== (b.signupCount > 0)) return a.signupCount > 0 ? -1 : 1;
+        if (a.signupCount > 0) {
+          return b.lastSignupId - a.lastSignupId
+            || b.signupCount - a.signupCount
+            || a.displayName.localeCompare(b.displayName, 'zh-Hans-CN');
+        }
+        return a.displayName.localeCompare(b.displayName, 'zh-Hans-CN');
+      });
+      return rows.map((r) => new GuildRosterMemberShell(this.ctx, r));
     });
   }
   // The current user's Discord nickname on this guild's bound server (data, not a permission flag); null when logged out / unbound / no bound server, and null for an empty nickname (the frontend falls back to the global name).
@@ -507,6 +531,9 @@ export const guildsResolvers = {
     discordId: (p: any) => p.genDiscordId(),
     displayName: (p: any) => p.genDisplayName(),
     globalName: (p: any) => p.genGlobalName(),
+    avatarUrl: (p: any) => p.genAvatarUrl(),
+    lastWeapon: (p: any) => p.genLastWeapon(),
+    signupCount: (p: any) => p.genSignupCount(),
   },
   ...guildAdminTypes,
   ...guildAdminPayloadResolvers,
