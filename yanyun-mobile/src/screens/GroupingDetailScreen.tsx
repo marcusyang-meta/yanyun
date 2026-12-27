@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View,
+  Alert, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
@@ -23,7 +23,7 @@ import { BlockNode1View } from '../blocks/BlockRenderer';
 import type { ActionHandlers } from '../blocks/actions';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import * as Clipboard from 'expo-clipboard';
-import { cloneGrouping, completeGrouping, disbandGrouping, joinGrouping, leaveGrouping, mergeGrouping, reopenGrouping, saveGroupingTemplate, stopGroupingRecurrence } from '../api';
+import { cloneGrouping, completeGrouping, disbandGrouping, joinGrouping, leaveGrouping, mergeGrouping, reopenGrouping, saveGroupingTemplate, setGroupingAutoSignup, stopGroupingRecurrence } from '../api';
 import { deliverShareImage, type ShareImageDeps } from '../shareImage';
 import { useGuildLive } from '../live';
 import { useSession } from '../session';
@@ -818,6 +818,12 @@ function JoinModal({
   // field data (creator-written), rendered verbatim.
   const customFields = page?.grouping?.customFields ?? [];
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Auto-signup opt-in (weekly series only): the control object is
+  // present only for active series cars; enabled seeds the toggle.
+  // Initialized once the page text lands (the query suspends until
+  // then, so the first render already carries it).
+  const autoSignup = page?.autoSignup ?? null;
+  const [autoSignupNext, setAutoSignupNext] = useState<boolean>(!!autoSignup?.enabled);
 
   // Signup failure hints use the shell's seatToastJoinFailedTemplate (same
   // source as the Web toast): {error} is the server error, or
@@ -844,7 +850,10 @@ function JoinModal({
         .map((f) => ({ fieldId: f.id, value: answers[f.id].trim() }));
       const r = mode === 'proxy'
         ? await joinGrouping(id, selected!.displayName, sect, seat, selected!.discordId, answerInputs)
-        : await joinGrouping(id, defaultNickname, sect, seat, undefined, answerInputs, confirmWeekDuplicate);
+        : await joinGrouping(
+          id, defaultNickname, sect, seat, undefined, answerInputs, confirmWeekDuplicate,
+          autoSignup ? autoSignupNext : undefined,
+        );
       if (!r.ok) {
         if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
           // Already booked into another car this week: ask before
@@ -969,6 +978,19 @@ function JoinModal({
               </Pressable>
             ))}
           </View>
+          {mode === 'self' && autoSignup ? (
+            <View style={s.autoSignupRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.autoSignupLabel}>{autoSignup.label}</Text>
+                {!!autoSignup.hint && <Text style={s.hint}>{autoSignup.hint}</Text>}
+              </View>
+              <Switch
+                value={autoSignupNext}
+                onValueChange={setAutoSignupNext}
+                trackColor={{ false: theme.border, true: theme.gold }}
+              />
+            </View>
+          ) : null}
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
             <Pressable style={s.cancelBtn} onPress={onClose}>
@@ -985,6 +1007,62 @@ function JoinModal({
         </SheetPanel>
       </Pressable>
     </Modal>
+  );
+}
+
+// Standalone auto-signup toggle under the block tree: rendered
+// only when the server composed the control (active weekly series
+// + writer). Enabling requires a seat in this car; disabling
+// always works. Copy is backend-served; failures alert the
+// server's reason and the switch reverts.
+function AutoSignupToggle({ groupingId, ctl, unknownErrorText, onChanged }: {
+  groupingId: string;
+  ctl: {
+    enabled: boolean; label: string; hint: string;
+    toastEnabled: string; toastDisabled: string; toastFailedTemplate: string;
+  };
+  unknownErrorText: string;
+  onChanged: () => void;
+}) {
+  const [enabled, setEnabled] = useState<boolean>(!!ctl.enabled);
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={s.autoSignupWrap}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.autoSignupLabel}>{ctl.label}</Text>
+          {!!ctl.hint && <Text style={s.hint}>{ctl.hint}</Text>}
+        </View>
+        <Switch
+          value={enabled}
+          disabled={busy}
+          trackColor={{ false: theme.border, true: theme.gold }}
+          onValueChange={(next) => {
+            setEnabled(next);
+            setBusy(true);
+            void (async () => {
+              try {
+                const r = await setGroupingAutoSignup(groupingId, next);
+                if (r.ok) {
+                  Alert.alert(next ? ctl.toastEnabled : ctl.toastDisabled);
+                  onChanged();
+                } else {
+                  setEnabled(!next);
+                  Alert.alert(fill(ctl.toastFailedTemplate, {
+                    error: r.error || unknownErrorText,
+                  }));
+                }
+              } catch {
+                setEnabled(!next);
+                Alert.alert(fill(ctl.toastFailedTemplate, { error: unknownErrorText }));
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -1052,6 +1130,15 @@ function DetailBlocks({
       {/* F7 roster answers: the shell field is non-null only for
           viewers who may manage this car (leader / guild admin) —
           everyone else receives null and the section never renders. */}
+      {page?.autoSignup ? (
+        <AutoSignupToggle
+          key={String(page.autoSignup.enabled)}
+          groupingId={id}
+          ctl={page.autoSignup}
+          unknownErrorText={pageText.viewer?.commonUnknownErrorText ?? ''}
+          onChanged={refresh}
+        />
+      ) : null}
       {!!page?.rosterAnswers?.length && (
         <View style={s.rosterWrap}>
           <Text style={s.rosterTitle}>{page.rosterAnswersTitle}</Text>
@@ -1149,6 +1236,16 @@ const s = StyleSheet.create({
   memberRowOn: { borderColor: 'rgba(236,210,143,.5)' },
   memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
   memberSub: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
+  autoSignupRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    paddingHorizontal: 12, paddingVertical: 10, marginBottom: 16,
+  },
+  autoSignupLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
+  autoSignupWrap: {
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    paddingHorizontal: 14, paddingVertical: 12, marginTop: 18,
+  },
   rosterWrap: { marginTop: 22 },
   rosterTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, letterSpacing: 2, marginBottom: 10 },
   rosterRow: {

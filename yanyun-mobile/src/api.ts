@@ -9,6 +9,7 @@ import {
   SaveGroupingTemplateMutation,
   CloneGroupingMutation,
   StopRecurrenceMutation,
+  SetAutoSignupMutation,
   CreateGuildMutation,
   DisbandGroupingMutation,
   MergeGroupingMutation,
@@ -77,6 +78,7 @@ import type { documentsDeleteGroupingTemplateMutation } from './__generated__/do
 import type { documentsSaveGroupingTemplateMutation } from './__generated__/documentsSaveGroupingTemplateMutation.graphql';
 import type { documentsCloneGroupingMutation } from './__generated__/documentsCloneGroupingMutation.graphql';
 import type { documentsStopRecurrenceMutation } from './__generated__/documentsStopRecurrenceMutation.graphql';
+import type { documentsSetAutoSignupMutation } from './__generated__/documentsSetAutoSignupMutation.graphql';
 import type { documentsCreateGuildMutation } from './__generated__/documentsCreateGuildMutation.graphql';
 import type { documentsUpdateGroupingMutation } from './__generated__/documentsUpdateGroupingMutation.graphql';
 import type { documentsUpdateMyLocaleMutation } from './__generated__/documentsUpdateMyLocaleMutation.graphql';
@@ -303,6 +305,11 @@ export async function joinGrouping(
   // confirmed the second same-week signup after the backend refused
   // the first attempt with alreadyBookedThisWeek.
   confirmWeekDuplicate?: boolean,
+  // Auto-signup opt-in for weekly series cars (self signup only):
+  // true records/refreshes the opt-in, false deletes it, omitted
+  // leaves it unchanged. The join dialog sends it only when the
+  // server composed the autoSignup control.
+  autoSignupNext?: boolean,
 ): Promise<SeatPayload> {
   const r = await commit<documentsJoinGroupingMutation>(JoinGroupingMutation, {
     input: {
@@ -310,6 +317,7 @@ export async function joinGrouping(
       ...(forDiscordId ? { forDiscordId } : {}),
       ...(answers && answers.length ? { answers } : {}),
       ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
+      ...(autoSignupNext !== undefined ? { autoSignupNext } : {}),
     },
   });
   return r.joinGrouping as SeatPayload;
@@ -454,6 +462,15 @@ export async function cloneGrouping(input: {
 export async function stopGroupingRecurrence(groupingId: string): Promise<GroupingPayload> {
   const r = await commit<documentsStopRecurrenceMutation>(StopRecurrenceMutation, { input: { groupingId } });
   return r.stopGroupingRecurrence as GroupingPayload;
+}
+
+export async function setGroupingAutoSignup(
+  groupingId: string, enabled: boolean,
+): Promise<GroupingPayload> {
+  const r = await commit<documentsSetAutoSignupMutation>(SetAutoSignupMutation, {
+    input: { groupingId, enabled },
+  });
+  return r.setGroupingAutoSignup as GroupingPayload;
 }
 
 export type LocalePayload = {

@@ -500,6 +500,14 @@ export const DetailPageTextQuery = graphql`
         toastStopped
         toastFailedTemplate
       }
+      autoSignup {
+        enabled
+        label
+        hint
+        toastEnabled
+        toastDisabled
+        toastFailedTemplate
+      }
       nudgeCopy {
         buttonLabel
         dialogTitle
@@ -681,6 +689,16 @@ export const StopRecurrenceMutation = graphql`
       grouping {
         id
       }
+    }
+  }
+`;
+
+export const SetAutoSignupMutation = graphql`
+  mutation documentsSetAutoSignupMutation($input: SetGroupingAutoSignupInput!) {
+    setGroupingAutoSignup(input: $input) {
+      ok
+      error
+      errorCode
     }
   }
 `;
