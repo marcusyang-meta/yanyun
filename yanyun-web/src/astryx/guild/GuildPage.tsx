@@ -8,7 +8,6 @@
 // expands in place under the same header/tabs.
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
@@ -16,7 +15,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { useOperationQuery } from '../../lib/graphql';
 import { hostGuildSlug } from '../../lib/hostGuild';
 import type { Viewer } from '../../lib/viewer';
-import { avatarToneClass } from '../avatarTone';
+import { GuildMark } from '../GuildMark';
 import { ErrorBanner, LoadingRows, Page } from '../shared';
 import { CarDetail } from './CarDetail';
 import { CarList } from './CarList';
@@ -122,6 +121,7 @@ export function GuildPage({ viewer, slug, carId }: {
     <Page
       title={guild.name ?? slug}
       subtitle={[guild.slogan, guild.gameVersion].filter(Boolean).join(' · ') || undefined}
+      titleLeading={<GuildMark name={guild.name ?? slug} src={guild.avatarUrl} size="lg" />}
       contentWidth={960}
       action={guild.homeAdminLabel ? (
         <Button
@@ -142,14 +142,6 @@ export function GuildPage({ viewer, slug, carId }: {
       <VStack gap={4}>
         {carId ? null : (
         <HStack gap={3} vAlign="center">
-          <Avatar
-            name={guild.name ?? slug}
-            src={guild.avatarUrl ?? undefined}
-            shape="rounded"
-            size="md"
-            tooltip={false}
-            className={avatarToneClass(slug)}
-          />
           <StackItem size="fill">
             {guild.viewerNick ? (
               <Text color="secondary" maxLines={1}>{guild.viewerNick}</Text>

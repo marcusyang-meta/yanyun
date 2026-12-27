@@ -10,7 +10,6 @@
 // return toast). Every string is backend copy.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -24,7 +23,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import type { Viewer } from '../../lib/viewer';
-import { avatarToneClass } from '../avatarTone';
+import { GuildMark } from '../GuildMark';
 import { BackButton, ErrorBanner, LoadingRows, Page, Tags } from '../shared';
 import {
 NoticeBanner, guildBase, runMutation, useNotice, type Rec,
@@ -352,14 +351,7 @@ function OverviewTab({ ctx }: { ctx: AdminCtx }) {
       {premiumActive ? <PremiumActivePanel ctx={ctx} premium={premiumActive} /> : null}
       <AdminSection title={text.adminAvatarTitle} subtitle={text.adminAvatarHint}>
         <HStack gap={4} wrap="wrap" vAlign="center">
-          <Avatar
-            name={data.avatarUrl ? (data.name ?? ctx.slug) : text.adminAvatarNoneText}
-            src={data.avatarUrl ?? undefined}
-            shape="circle"
-            size="lg"
-            tooltip={false}
-            className={avatarToneClass(ctx.slug)}
-          />
+          <GuildMark name={data.name ?? ctx.slug} src={data.avatarUrl} size="lg" />
           <Button
             label={data.avatarUrl ? text.adminAvatarReplaceLabel : text.adminAvatarUploadLabel}
             variant="primary"

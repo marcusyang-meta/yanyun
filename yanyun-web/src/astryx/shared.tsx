@@ -28,9 +28,11 @@ export function useCompact(): boolean {
  * (master-detail; dropped by caller on narrow), optional footer.
  * contentWidth is the TOTAL aligned width including the panel.
  */
-export function Page({ title, subtitle, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, footer, children }: {
+export function Page({ title, subtitle, titleLeading, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, footer, children }: {
   title: string;
   subtitle?: string;
+  /** Identity mark rendered left of the title block (guild header). */
+  titleLeading?: ReactNode;
   action?: ReactNode;
   toolbar?: ReactNode;
   contentWidth?: number;
@@ -51,6 +53,7 @@ export function Page({ title, subtitle, action, toolbar, contentWidth = 960, pan
         <LayoutHeader hasDivider={!isCompact} padding={isCompact ? 4 : 5}>
           <VStack gap={isCompact ? 3 : 4}>
             <HStack gap={3} vAlign="center">
+              {titleLeading}
               <StackItem size="fill">
                 <VStack gap={1}>
                   <Heading level={1} type={isCompact ? undefined : 'display-3'} maxLines={1}>{title}</Heading>

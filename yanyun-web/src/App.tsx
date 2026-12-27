@@ -44,6 +44,7 @@ import {
 import type { Viewer } from './lib/viewer';
 import { appTheme } from './astryx/theme';
 import { avatarToneClass } from './astryx/avatarTone';
+import { GuildMark } from './astryx/GuildMark';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
@@ -323,13 +324,7 @@ function Shell() {
                 heading={viewer.siteTitle}
                 headingHref="/"
                 icon={(
-                  <Avatar
-                    name={viewer.siteSealText}
-                    shape="rounded"
-                    size="md"
-                    tooltip={false}
-                    className={avatarToneClass(viewer.siteTitle)}
-                  />
+                  <GuildMark name={viewer.siteSealText} />
                 )}
               />
             )}
@@ -433,14 +428,7 @@ function Shell() {
                     size="lg"
                     label={guild.name ?? guild.slug}
                     icon={(
-                      <Avatar
-                        name={guild.name ?? guild.slug}
-                        src={guild.avatarUrl ?? undefined}
-                        shape="rounded"
-                        size="md"
-                        tooltip={false}
-                        className={avatarToneClass(guild.slug)}
-                      />
+                      <GuildMark name={guild.name ?? guild.slug} src={guild.avatarUrl} />
                     )}
                     endContent={(
                       <Text type="supporting" color="secondary" hasTabularNumbers>
