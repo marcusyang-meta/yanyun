@@ -537,10 +537,17 @@ function Shell() {
             </VStack>
           </VStack>
         ) : (
-          <>
+          // One wrapper child, not routes + footer as siblings: the
+          // shell's LayoutContent (overflow clip, height 100%) sizes
+          // to the routed Page alone (its Layout is minHeight 100%),
+          // so a sibling footer landed below the scrollable area,
+          // clipped and unreachable. Inside a plain wrapper the
+          // column height is routes + footer and the page scrolls
+          // to it. Mobile already scrolls its own StackItem.
+          <div>
             {routes}
             {footer}
-          </>
+          </div>
         )}
       </AppShell>
   );

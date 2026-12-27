@@ -15,7 +15,6 @@ import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Section } from '@astryxdesign/core/Section';
 import { Token } from '@astryxdesign/core/Token';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
@@ -888,9 +887,13 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
   const peopleText = fill(page.detailPeopleTemplate ?? '', {
     occupied: occupiedCount, max: maxSlots,
   });
+  // The roster surface is a Card, not an Astryx Section: Section
+  // bleeds out of its container with negative container-padding
+  // margins (first-child marginTop = -20px on desktop), which
+  // pulled the roster up over the action button row above it.
   return (
     <VStack gap={3}>
-      <Section variant="section" padding={isCompact ? 2 : 3}>
+      <Card padding={isCompact ? 2 : 3} elevation="low">
         <VStack gap={1}>
           <HStack gap={3} vAlign="center">
             <Text weight="semibold" hasTabularNumbers textWrap="nowrap">{peopleText}</Text>
@@ -964,7 +967,7 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
             )))}
           </List>
         </VStack>
-      </Section>
+      </Card>
 
       {joinIdx !== null ? (
         <JoinDialog

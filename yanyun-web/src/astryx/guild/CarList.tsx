@@ -3,16 +3,19 @@
 // the date once), title + type/dungeon meta, occupancy at the end;
 // status prints only when a car is not open. Type filter tabs,
 // week navigation arrows, cross-car advice, and the create-car
-// entry. Data: ViewerGuildGroupingsQuery($slug, $tab); live push
+// entry. Day groups are Cards, not Astryx Sections: Section bleeds
+// out of its container with negative container-padding margins, so
+// in page flow it overlaps neighbours and outgrows the column.
+// Data: ViewerGuildGroupingsQuery($slug, $tab); live push
 // refetches. All copy is backend-served.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Section } from '@astryxdesign/core/Section';
 import { Token } from '@astryxdesign/core/Token';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
@@ -159,7 +162,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           )}
         />
       ) : sections.map((sec) => (
-        <Section key={sec.key} variant="section" padding={isCompact ? 3 : 4}>
+        <Card key={sec.key} padding={isCompact ? 3 : 4} elevation="low">
           <VStack gap={2}>
             <HStack gap={3} vAlign="center">
               <StackItem size="fill">
@@ -220,7 +223,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
               })}
             </List>
           </VStack>
-        </Section>
+        </Card>
       ))}
 
       {showForm ? (

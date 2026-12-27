@@ -275,6 +275,30 @@ describe('Astryx shell', () => {
       .toBe('/auth/discord/login?returnTo=%2Falpha%2Fcar%2F9');
   });
 
+  it('desktop site footer shares one wrapper with the routed page', async () => {
+    // Regression: routes + footer as siblings inside the shell's
+    // overflow-clip LayoutContent left the footer below the
+    // scrollable area, clipped and unreachable. They must render
+    // inside a single wrapper child so the column height (and the
+    // page scroll range) includes the footer.
+    await renderAt('/', null);
+    const footer = container.querySelector('.site-footer');
+    expect(footer).not.toBeNull();
+    expect(footer?.textContent).toContain('Disclaimer');
+    const wrapper = footer?.parentElement;
+    expect(wrapper?.classList.contains('astryx-layout-content')).toBe(false);
+    expect(wrapper?.textContent).toContain('SiteTitle');
+    const content = footer?.closest('.astryx-layout-content');
+    expect(content?.firstElementChild).toBe(wrapper);
+  });
+
+  it('mobile site footer sits inside the mobile scroller', async () => {
+    setMobileViewport(true);
+    await renderAt('/', null);
+    const footer = container.querySelector('.site-footer');
+    expect(footer?.closest('.mobile-scroll')).not.toBeNull();
+  });
+
   it('legal page renders backend sections', async () => {
     const text = await renderAt('/privacy', null);
     expect(text).toContain('LegalTitle');
