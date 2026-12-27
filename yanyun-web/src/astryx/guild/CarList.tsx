@@ -15,7 +15,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../../lib/graphql';
-import { fill, fmtDate, getWeekRange, parseStartsAt, weekRangeLabel } from '../../lib/format';
+import { fill, fmtTime, getWeekRange, parseStartsAt, weekRangeLabel } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import { ErrorBanner, LoadingRows, StatusLine, useCompact } from '../shared';
 import { CarForm } from './CarForm';
@@ -211,9 +211,9 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                       tooltip={false}
                       className={avatarToneClass(String(e.id))}
                     />
-                    <VStack gap={0} width={isCompact ? 64 : 88}>
+                    <VStack gap={0} width={56}>
                       <Text weight="semibold" hasTabularNumbers textWrap="nowrap">
-                        {e.startsAt ? fmtDate(e.startsAt) : ''}
+                        {e.startsAt ? fmtTime(e.startsAt) : ''}
                       </Text>
                       <Text type="supporting" color="secondary" textWrap="nowrap">
                         {typeShort[e.type] ?? e.type}
@@ -226,6 +226,11 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                     <Text weight="semibold" color={open ? 'primary' : 'secondary'} maxLines={1}>
                       {e.title}
                     </Text>
+                    {e.startTimeText ? (
+                      <Text weight="bold" hasTabularNumbers maxLines={1}>
+                        {e.startTimeText}
+                      </Text>
+                    ) : null}
                     <StatusLine
                       variant={open ? 'success' : 'neutral'}
                       label={open ? page.statusOpenLabel : e.status}

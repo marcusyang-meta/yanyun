@@ -170,6 +170,7 @@ export type GroupingsStringKey =
   | 'seat_roleDps'
   | 'seat_roleFlex'
   | 'seat_leader'
+  | 'seat_notReadyMark'
   | 'seat_readyMark'
   | 'seat_readyAction'
   | 'seat_unreadyAction'
@@ -552,6 +553,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'seat_roleDps',
   'seat_roleFlex',
   'seat_leader',
+  'seat_notReadyMark',
   'seat_readyMark',
   'seat_readyAction',
   'seat_unreadyAction',

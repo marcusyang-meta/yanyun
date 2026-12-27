@@ -658,6 +658,7 @@ type Grouping {
   title: String!
   type: GroupingType!
   startsAt: String!
+  startTimeText: String!  # prominent dual-zone start line, server-formatted
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
@@ -870,6 +871,7 @@ type GroupingDetailPage {
   # 就位 (发车提醒) 文案
   detailReadyProgressTemplate: String!
   seatReadyLabel: String!
+  seatNotReadyLabel: String!
   seatReadyActionLabel: String!
   seatUnreadyActionLabel: String!
   seatToastReady: String!

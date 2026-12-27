@@ -565,6 +565,7 @@ type Grouping {
   title: String!
   type: GroupingType!
   startsAt: String!
+  startTimeText: String!
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!
@@ -696,6 +697,7 @@ type GroupingDetailPage {
   seatWeekDuplicateTitle: String!
   detailReadyProgressTemplate: String!
   seatReadyLabel: String!
+  seatNotReadyLabel: String!
   seatReadyActionLabel: String!
   seatUnreadyActionLabel: String!
   seatToastReady: String!

@@ -68,6 +68,18 @@ export function fmtDate(startsAt?: string | null): string {
   }).format(d);
 }
 
+// Time of day only, for rows already grouped under a day header. The
+// full fmtDate string overflows the fixed row column and overprints
+// the title (production bug, 2026-12-26).
+export function fmtTime(startsAt?: string | null): string {
+  if (!startsAt) return '';
+  const d = parseStartsAt(startsAt);
+  if (!d) return startsAt;
+  return new Intl.DateTimeFormat(appLocale(), {
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(d);
+}
+
 // Week boundary: Monday 05:00 Beijing time (matches the server).
 // Absolute-instant arithmetic, the same shape as the server's
 // weekWindowUtc (yanyun-signup/src/domains/platform/blocks.ts): Beijing
