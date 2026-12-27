@@ -22,7 +22,6 @@ import { BackButton, ErrorBanner, LoadingRows, Page } from './shared';
 interface CreateGuildPageData {
   viewer: {
     discordServers: Array<{ id: string; name: string; icon?: string | null }>;
-    createBackLinkLabel: string;
     createTitle: string;
     createSubtitle: string;
     createNameLabel: string;
@@ -62,10 +61,16 @@ export function CreateGuildPage({ viewer }: { viewer: Viewer }) {
       </Page>
     );
   }
-  return <CreateForm page={data.viewer} />;
+  return <CreateForm page={data.viewer} backLabel={viewer.siteTitle} />;
 }
 
-function CreateForm({ page }: { page: CreateGuildPageData['viewer'] }) {
+function CreateForm({ page, backLabel }: {
+  page: CreateGuildPageData['viewer'];
+  // The back link is named by the site, not "my guilds": there is
+  // no guild-collection page to return to anymore — / lands in the
+  // member's guild, or back on onboarding when they have none.
+  backLabel: string;
+}) {
   const navigate = useNavigate();
   const servers = page.discordServers ?? [];
   const [name, setName] = useState('');
@@ -158,7 +163,7 @@ function CreateForm({ page }: { page: CreateGuildPageData['viewer'] }) {
 
   return (
     <Page title={page.createTitle} subtitle={page.createSubtitle} contentWidth={640}>
-      <BackButton label={page.createBackLinkLabel} onClick={() => navigate('/')} />
+      <BackButton label={backLabel} onClick={() => navigate('/')} />
       {notice ? <Banner status={notice.status} title={notice.title} /> : null}
       <Card padding={5} elevation="low">
         <VStack gap={4}>

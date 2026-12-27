@@ -1,11 +1,14 @@
-// Hub surface: the platform home. Logged out it is the landing page
-// (login card + feature cards + the public recruit directory); logged
-// in it is the guild picker plus the recruit sections (my newcomer
-// checklist/pairings and the open directory with applications). All
-// copy is backend-served via AppViewerQuery; composition (which
-// guilds, whether an application section exists) is the server's —
-// this page renders exactly what was composed. Layout follows the v2
-// preview's hub: two-line data rows in a capped column.
+// Hub surface: what / renders when no guild is selected. Logged
+// out it is the landing page (login card + feature cards + the
+// public recruit directory); logged in with no guilds yet it is
+// onboarding (empty state + create + the recruit directory to
+// apply into). A member with guilds never sees this page: / lands
+// them in their last selected guild and the header switcher covers
+// changing guilds, so there is no guild-picker list here anymore
+// (marcus ruling 2026-12-27). All copy is backend-served via
+// AppViewerQuery; composition (whether an application section
+// exists) is the server's — this page renders exactly what was
+// composed.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -19,7 +22,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { Token } from '@astryxdesign/core/Token';
-import { ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { executeOperation } from '../lib/graphql';
 import type { HomeRecruit, NewcomerEntry, RecruitGuild, Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
@@ -68,7 +71,7 @@ export function HubPage({ viewer, onViewerChanged }: {
   onViewerChanged: () => void;
 }) {
   return viewer.user
-    ? <GuildPicker viewer={viewer} onViewerChanged={onViewerChanged} />
+    ? <NoGuildHub viewer={viewer} onViewerChanged={onViewerChanged} />
     : <Landing viewer={viewer} />;
 }
 
@@ -100,77 +103,29 @@ function Landing({ viewer }: { viewer: Viewer }) {
   );
 }
 
-function GuildPicker({ viewer, onViewerChanged }: {
+// Signed in, no guilds yet: onboarding only. No "my guilds"
+// heading or list — there is nothing to pick, and once a guild
+// exists / lands in it directly. The ways in are creating a guild
+// or applying through the recruit directory below.
+function NoGuildHub({ viewer, onViewerChanged }: {
   viewer: Viewer;
   onViewerChanged: () => void;
 }) {
   const navigate = useNavigate();
   return (
-    <Page
-      title={viewer.siteTitle}
-      subtitle={viewer.siteSubtitle}
-      contentWidth={960}
-      action={(
-        <Button
-          label={viewer.pickerCreateGuildLabel}
-          variant="primary"
-          size="md"
-          icon={<Icon icon={PlusIcon} size="sm" />}
-          onClick={() => navigate('/create')}
-        />
-      )}
-      showActionOnCompact
-    >
-      <VStack gap={4}>
-        <SectionTitle title={viewer.pickerMyGuildsLabel} subtitle={viewer.pickerMyGuildsEnLabel} />
-        {viewer.guilds.length === 0 ? (
-          <EmptyState
-            title={viewer.pickerEmptyTitle}
-            description={viewer.pickerEmptyBody}
-            actions={(
-              <Button
-                label={viewer.pickerCreateGuildLabel}
-                variant="primary"
-                size="md"
-                onClick={() => navigate('/create')}
-              />
-            )}
+    <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
+      <EmptyState
+        title={viewer.pickerEmptyTitle}
+        description={viewer.pickerEmptyBody}
+        actions={(
+          <Button
+            label={viewer.pickerCreateGuildLabel}
+            variant="primary"
+            size="md"
+            onClick={() => navigate('/create')}
           />
-        ) : (
-          <>
-            <List density="balanced" hasDividers edge="outset">
-              {viewer.guilds.map((guild) => (
-                <ListItem
-                  key={guild.slug}
-                  onClick={() => navigate(`/${guild.slug}`)}
-                  align="center"
-                  startContent={(
-                    <GuildMark name={guild.name ?? viewer.siteSealText} src={guild.avatarUrl} />
-                  )}
-                  label={(
-                    <VStack gap={1}>
-                      <Text weight="semibold" maxLines={1}>{guild.name}</Text>
-                      {guild.slogan ? <Text color="secondary" maxLines={1}>{guild.slogan}</Text> : null}
-                      <Text type="supporting" color="secondary" hasTabularNumbers>
-                        {`${guild.gameVersion} · ${guild.memberCount}`}
-                      </Text>
-                    </VStack>
-                  )}
-                  endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
-                />
-              ))}
-            </List>
-            <HStack gap={0} hAlign="center">
-              <Button
-                label={viewer.pickerCreateGuildMoreLabel}
-                variant="ghost"
-                size="md"
-                onClick={() => navigate('/create')}
-              />
-            </HStack>
-          </>
         )}
-      </VStack>
+      />
       <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged} />
     </Page>
   );

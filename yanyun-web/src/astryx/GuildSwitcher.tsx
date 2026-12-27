@@ -40,11 +40,11 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate }: {
 }) {
   const slug = currentGuildSlug(path, hostSlug);
   const current = viewer.guilds.find((guild) => guild.slug === slug) ?? null;
-  // On the hub (or a platform page) no guild is selected, so the
-  // corner falls back to the site title; on a guild the viewer
-  // does not belong to, the shell payload carries no display name
-  // for it and the slug the member navigated to is the honest
-  // label.
+  // On the onboarding hub (or a platform page) no guild is
+  // selected, so the corner falls back to the site title; on a
+  // guild the viewer does not belong to, the shell payload carries
+  // no display name for it and the slug the member navigated to is
+  // the honest label.
   const primary = current?.name ?? slug ?? viewer.siteTitle;
 
   const items = [
