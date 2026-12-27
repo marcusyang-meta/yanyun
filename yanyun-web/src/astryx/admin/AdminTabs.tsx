@@ -4,12 +4,11 @@
 // roster OCR import) and insights. Behavior and variable shapes
 // mirror the production components under guild/components/; every
 // string is backend copy from the GuildAdmin payload.
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
@@ -757,13 +756,10 @@ export function InsightsTab({ ctx }: { ctx: AdminCtx }) {
   const entries: Rec[] = reliability.entries ?? [];
   const cells: Rec[] = heatmap?.cells ?? [];
   const peak = Math.max(1, heatmap?.peakCount ?? 1);
-  const weekdayPeak = Array.from({ length: 7 }, (_, weekday) => {
-    const dayCells = cells.filter((c) => c.weekday === weekday);
-    const best = dayCells.reduce<Rec | null>(
-      (acc, c) => (!acc || c.count > acc.count ? c : acc), null,
-    );
-    return { weekday, label: heatmap?.weekdayLabels?.[weekday] ?? '', best };
-  });
+  // Sparse backend cells keyed weekday:hour (weekday 0 = Monday);
+  // the grid below always renders the full 7x24 matrix.
+  const cellByKey = new Map(cells.map((c) => [`${c.weekday}:${c.hour}`, c]));
+  const weekdayLabels: string[] = heatmap?.weekdayLabels ?? [];
 
   return (
     <VStack gap={5}>
@@ -806,24 +802,54 @@ export function InsightsTab({ ctx }: { ctx: AdminCtx }) {
         >
           {cells.length === 0 ? (
             <EmptyState title={text.adminInsightsHeatmapEmptyText} />
-          ) : weekdayPeak.map(({ weekday, label: dayLabel, best }) => (
-            <VStack key={weekday} gap={1}>
-              <HStack gap={2} vAlign="center">
-                <StackItem size="fill">
-                  <Text weight="semibold">{dayLabel}</Text>
-                </StackItem>
-                <Text color="secondary" hasTabularNumbers>
-                  {best ? `${best.hour}:00 · ${best.count}` : '—'}
-                </Text>
-              </HStack>
-              <ProgressBar
-                label={dayLabel}
-                isLabelHidden
-                value={best?.count ?? 0}
-                max={peak}
-              />
-            </VStack>
-          ))}
+          ) : (
+            <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
+              <div
+                style={{
+                  minWidth: 560,
+                  display: 'grid',
+                  gridTemplateColumns: '44px repeat(24, 1fr)',
+                  gap: 3,
+                  alignItems: 'center',
+                }}
+              >
+                <span />
+                {Array.from({ length: 24 }, (_, hour) => (
+                  <Text
+                    key={hour}
+                    type="supporting"
+                    color="secondary"
+                    justify="center"
+                    hasTabularNumbers
+                  >
+                    {hour}
+                  </Text>
+                ))}
+                {Array.from({ length: 7 }, (_, weekday) => (
+                  <Fragment key={weekday}>
+                    <Text type="supporting" color="secondary">
+                      {weekdayLabels[weekday] ?? ''}
+                    </Text>
+                    {Array.from({ length: 24 }, (_, hour) => {
+                      const cell = cellByKey.get(`${weekday}:${hour}`);
+                      const ratio = cell ? cell.count / peak : 0;
+                      // Filled cells ramp 15%..100% accent by share of
+                      // peak; empty slots stay on the muted token.
+                      const heat = cell ? Math.round((0.15 + ratio * 0.85) * 100) : 0;
+                      return (
+                        <div
+                          key={`${weekday}:${hour}`}
+                          className="heat-cell"
+                          title={cell ? `${cell.weekdayLabel} ${hour}:00 · ${cell.count}` : undefined}
+                          style={{ height: 16, borderRadius: 3, '--heat': heat } as CSSProperties}
+                        />
+                      );
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          )}
         </AdminSection>
       ) : null}
 

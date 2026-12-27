@@ -8,6 +8,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { GuildAdminPage } from './GuildAdminPage';
+import { InsightsTab } from './AdminTabs';
+import type { AdminCtx } from './shared';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -115,5 +117,99 @@ describe('guild admin locked surface', () => {
     expect(container.textContent).toContain('BackLinkSentinel');
     // No tabbed admin surface leaks through the locked variant.
     expect(container.querySelector('[role="tablist"]')).toBeNull();
+  });
+});
+
+// Entitled insights fixture: reliability + heatmap arrive as their
+// full union variants (not GuildInsightsLocked). Weekday labels and
+// copy are sentinels proving they come from the payload; cells are
+// sparse, so the 7x24 matrix must be filled client-side.
+function insightsCtx(cells: unknown[]): AdminCtx {
+  return {
+    slug: 'alpha',
+    data: {
+      reliability: { __typename: 'GuildAdminReliability', entries: [] },
+      participationHeatmap: {
+        __typename: 'GuildAdminParticipationHeatmap',
+        totalText: 'HeatmapTotalSentinel',
+        peakCount: 10,
+        weekdayLabels: ['WD0', 'WD1', 'WD2', 'WD3', 'WD4', 'WD5', 'WD6'],
+        cells,
+      },
+      gearBoard: null,
+      raceSeasonBoard: null,
+    },
+    text: {
+      adminInsightsReliabilityTitle: 'ReliabilityTitleSentinel',
+      adminInsightsReliabilityHint: 'ReliabilityHintSentinel',
+      adminInsightsReliabilityEmptyText: 'ReliabilityEmptySentinel',
+      adminInsightsHeatmapTitle: 'HeatmapTitleSentinel',
+      adminInsightsHeatmapHint: 'HeatmapHintSentinel',
+      adminInsightsHeatmapEmptyText: 'HeatmapEmptySentinel',
+    },
+    confirmLabel: 'ConfirmSentinel',
+    cancelLabel: 'CancelSentinel',
+    unknownError: 'UnknownError',
+    refresh: () => {},
+    show: () => {},
+  };
+}
+
+async function renderInsights(cells: unknown[]) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(<InsightsTab ctx={insightsCtx(cells)} />);
+  });
+  await settle();
+}
+
+describe('guild admin insights heatmap', () => {
+  it('renders the full 7x24 grid from sparse entitled cells', async () => {
+    await renderInsights([
+      { weekday: 0, weekdayLabel: 'WD0', hour: 20, count: 10 },
+      { weekday: 5, weekdayLabel: 'WD5', hour: 9, count: 3 },
+    ]);
+
+    const heatCells = container.querySelectorAll('.heat-cell');
+    expect(heatCells).toHaveLength(168);
+
+    // Grid children: corner + 24 hour headers + 7 rows of
+    // (weekday label + 24 cells).
+    const grid = heatCells[0].parentElement;
+    expect(grid?.children).toHaveLength(1 + 24 + 7 * 25);
+    const headerTexts = Array.from(grid?.children ?? [])
+      .slice(1, 25)
+      .map((el) => el.textContent);
+    expect(headerTexts).toEqual(
+      Array.from({ length: 24 }, (_, hour) => String(hour)),
+    );
+    const rowLabels = Array.from({ length: 7 }, (_, weekday) =>
+      grid?.children[25 + weekday * 25]?.textContent);
+    expect(rowLabels).toEqual(['WD0', 'WD1', 'WD2', 'WD3', 'WD4', 'WD5', 'WD6']);
+
+    // Tooltips only on filled slots, backend weekday label + hour.
+    expect(heatCells[20] /* weekday 0, hour 20 */.getAttribute('title')).toBe('WD0 20:00 · 10');
+    expect(heatCells[5 * 24 + 9].getAttribute('title')).toBe('WD5 9:00 · 3');
+    expect(heatCells[0].getAttribute('title')).toBeNull();
+
+    // Peak cell saturates the accent ramp; empty slots stay muted.
+    const peakCell = heatCells[20] /* weekday 0, hour 20 */ as HTMLElement;
+    expect(peakCell.style.getPropertyValue('--heat')).toBe('100');
+    const sparseCell = heatCells[5 * 24 + 9] as HTMLElement;
+    expect(Number(sparseCell.style.getPropertyValue('--heat'))).toBeGreaterThan(0);
+    expect((heatCells[0] as HTMLElement).style.getPropertyValue('--heat')).toBe('0');
+
+    expect(container.textContent).toContain('HeatmapTitleSentinel');
+    expect(container.textContent).toContain('HeatmapTotalSentinel');
+    expect(container.textContent).not.toContain('HeatmapEmptySentinel');
+  });
+
+  it('renders the backend empty text when there are no cells', async () => {
+    await renderInsights([]);
+
+    expect(container.querySelectorAll('.heat-cell')).toHaveLength(0);
+    expect(container.textContent).toContain('HeatmapEmptySentinel');
   });
 });
