@@ -11,6 +11,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Section } from '@astryxdesign/core/Section';
+import { Token } from '@astryxdesign/core/Token';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -118,8 +121,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           ))}
         </SegmentedControl>
         <StackItem size="fill" />
-        <Button label="‹" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w - 1)} />
-        <Button label="›" variant="ghost" size="md" onClick={() => setWeekOffset((w) => w + 1)} />
+        <Button label={page.prevWeekLabel} variant="ghost" size="md" onClick={() => setWeekOffset((w) => w - 1)} />
+        <Button label={page.nextWeekLabel} variant="ghost" size="md" onClick={() => setWeekOffset((w) => w + 1)} />
         <Button
           label={page.newCarLabel}
           variant="primary"
@@ -156,51 +159,68 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           )}
         />
       ) : sections.map((sec) => (
-        <List
-          key={sec.key}
-          density="balanced"
-          hasDividers
-          edge="outset"
-          header={<Heading level={2}>{sec.header}</Heading>}
-        >
-          {sec.items.map((e) => {
-            const open = e.status === 'open';
-            return (
-              <ListItem
-                key={e.id}
-                align="center"
-                onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`)}
-                label={(
-                  <VStack gap={0}>
-                    <Text weight="semibold" color={open ? 'primary' : 'secondary'} maxLines={1}>
-                      {e.title}
-                    </Text>
-                    {e.startClockText ? (
-                      <Text weight="bold" hasTabularNumbers maxLines={1}>
-                        {e.startClockText}
-                      </Text>
-                    ) : null}
-                    <Text type="supporting" color="secondary" maxLines={1}>
-                      {[
-                        typeShort[e.type] ?? e.type,
-                        e.dungeon?.name,
-                        open ? null : page.statusClosedLabel,
-                      ].filter(Boolean).join(' · ')}
-                    </Text>
-                  </VStack>
-                )}
-                endContent={(
-                  <HStack gap={isCompact ? 2 : 3} vAlign="center">
-                    <Text weight="semibold" hasTabularNumbers textWrap="nowrap">
-                      {fill(page.peopleTemplate ?? '', { occupied: e.occupiedCount, max: e.maxSlots })}
-                    </Text>
-                    <Icon icon={ChevronRightIcon} size="sm" color="secondary" />
-                  </HStack>
-                )}
-              />
-            );
-          })}
-        </List>
+        <Section key={sec.key} variant="section" padding={isCompact ? 3 : 4}>
+          <VStack gap={2}>
+            <HStack gap={3} vAlign="center">
+              <StackItem size="fill">
+                <Heading level={2}>{sec.header}</Heading>
+              </StackItem>
+              <Text color="secondary" hasTabularNumbers>{String(sec.items.length)}</Text>
+            </HStack>
+            <List density="balanced" hasDividers edge="flush">
+              {sec.items.map((e) => {
+                const open = e.status === 'open';
+                const meta = [e.dungeon?.name, open ? null : page.statusClosedLabel]
+                  .filter(Boolean).join(' · ');
+                const people = fill(page.peopleTemplate ?? '', {
+                  occupied: e.occupiedCount, max: e.maxSlots,
+                });
+                return (
+                  <ListItem
+                    key={e.id}
+                    align="center"
+                    onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`)}
+                    label={(
+                      <VStack gap={1}>
+                        <HStack gap={2} vAlign="center">
+                          <Text weight="semibold" color={open ? 'primary' : 'secondary'} maxLines={1}>
+                            {e.title}
+                          </Text>
+                          <Token label={typeShort[e.type] ?? e.type} size="md" />
+                        </HStack>
+                        <HStack gap={2} vAlign="center" wrap="wrap">
+                          {e.startClockText ? (
+                            <Text weight="semibold" color="accent" hasTabularNumbers maxLines={1}>
+                              {e.startClockText}
+                            </Text>
+                          ) : null}
+                          {meta ? (
+                            <Text type="supporting" color="secondary" maxLines={1}>{meta}</Text>
+                          ) : null}
+                        </HStack>
+                      </VStack>
+                    )}
+                    endContent={(
+                      <HStack gap={isCompact ? 2 : 3} vAlign="center">
+                        <VStack gap={1}>
+                          <Text weight="semibold" hasTabularNumbers textWrap="nowrap">{people}</Text>
+                          <ProgressBar
+                            label={people}
+                            isLabelHidden
+                            value={e.occupiedCount ?? 0}
+                            max={Math.max(1, e.maxSlots ?? 1)}
+                            variant={open ? 'accent' : 'neutral'}
+                          />
+                        </VStack>
+                        <Icon icon={ChevronRightIcon} size="sm" color="secondary" />
+                      </HStack>
+                    )}
+                  />
+                );
+              })}
+            </List>
+          </VStack>
+        </Section>
       ))}
 
       {showForm ? (
