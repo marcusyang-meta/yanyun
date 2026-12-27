@@ -4333,18 +4333,6 @@
       ],
       "types": []
     },
-    "OmxrunKSeYrMsS91HSfJjQ==": {
-      "description": "Button label for the squad list, used to open the new squad form.",
-      "id": "groupings/groupingList_newCar",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "📯 Publier une annonce · Nouvelle équipe",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "tgD4LA8juRSqa7te+QlaRw==": {
       "description": "Note for the slug field on the create-guild form, used to warn that the slug cannot be changed after creation.",
       "id": "identity/create_slugNote",
@@ -9116,6 +9104,30 @@
       "translations": [
         {
           "translation": "Former des alliances, voir les alliés et participer aux escouades partagées nécessite que la guilde ait le niveau maximal (T3). Dissoudre une alliance existante n'est pas restreint par le niveau.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8jZDAhM1zJrzMibfTyuLag==": {
+      "description": "Button label for the squad list, used to open the new squad form.",
+      "id": "groupings/groupingList_newCar",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Nouvelle équipe",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TXAbR8a/bqoDev9b2R9F7Q==": {
+      "description": "Status label for squad list rows, used to mark a squad whose signup has closed; open squads print no status on the row.",
+      "id": "groupings/groupingList_statusClosed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Fermé",
           "variations": {}
         }
       ],

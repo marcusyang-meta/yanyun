@@ -27,6 +27,7 @@ import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
 import { getEventRow, getEventTenant, getEventTenantCreator, listEventsByTenantType, insertEvent, updateEventFields, setEventStatus, deleteEventCascade } from '../groupings/index.ts';
+import { fmtCarTimeDualZonesCompact } from '../groupings/index.ts';
 import {
   listSignupSeats, listSignupSeatsBasic, listSignupNamesStamps, getSignupCapacityStats,
   insertSignups, deleteSignupById, deleteSignupByEventUid, deleteSignupsByEvent,
@@ -118,13 +119,18 @@ export class GroupingCardBlockShell extends BlockShell {
   genTitle(){ return this.g.genTitle(); }
   genBadgeText(){ return this.t('groupingType_' + (TYPE_SHORT_KEY[this.g.ev.type] || 'shortActivity')); }
   genTimeText(){
+    // One time representation per row: the dual-zone clocks. The
+    // day header above the card carries the date, so the row does
+    // not repeat it (declutter ruling 2026-12-26).
     const ts = startsAtEpoch(this.g.ev);
-    return ts != null ? fmtStartsAt(ts, this.locale, this.ctx.tz) : '';
+    return ts != null ? fmtCarTimeDualZonesCompact(ts) : '';
   }
   genDungeonName(){ return enDungeonName(this.locale, this.g.ev.dungeon || null); }
   genPeopleText(){ return this.t('groupingList_people', { occupied: this.data.occupied, max: this.g.ev.max_slots }); }
   genStatusText(){
-    return this.g.ev.status === 'open' ? this.t('groupingList_statusOpen')
+    // Open is the default state of a listed car: no pill. Only a
+    // non-open status is worth printing on the row.
+    return this.g.ev.status === 'open' ? ''
       : this.g.ev.status === 'completed' ? this.t('appBlocks_completedStatus')
       : this.t('appBlocks_closedStatus');
   }
