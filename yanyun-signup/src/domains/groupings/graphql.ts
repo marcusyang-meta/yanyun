@@ -338,7 +338,7 @@ export class GroupingShell extends ShellBase {
     return this.memo('leaveAction', async () => {
       if (!this.ctx.user) return null;
       if ((this.ev.status || 'open') !== 'open') return null;
-      const myId = String((this.ctx.user as any).discordId || '');
+      const myId = String(this.ctx.user.discordId || '');
       if (!myId) return null;
       const rows = await this.genSeatRows();
       const mine = rows.find((r) => r.discord_id && String(r.discord_id) === myId);
@@ -2478,8 +2478,8 @@ export const groupingsResolvers = {
     autoSignup: (p: any) => p.autoSignup,
   },
   GroupingLeaveAction: {
-    uid: (p: any) => p.uid,
-    nickname: (p: any) => p.nickname,
+    uid: (p: { uid: string }) => p.uid,
+    nickname: (p: { nickname: string }) => p.nickname,
   },
   GroupingRecapResult: { __resolveType: (p: any) => p.__typename },
   GroupingRecapLocked: {
