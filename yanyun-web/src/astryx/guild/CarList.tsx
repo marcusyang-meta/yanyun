@@ -123,7 +123,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
 
-      <HStack gap={3} wrap="wrap" vAlign="center">
+      <HStack gap={3} wrap="wrap" vAlign="center" className="car-toolbar">
         <SegmentedControl
           label={tabLabel.ALL}
           value={tab}
@@ -136,8 +136,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           ))}
         </SegmentedControl>
         <StackItem size="fill" />
-        <Button label={page.prevWeekLabel} variant="ghost" size="md" onClick={() => setWeekOffset((w) => w - 1)} />
-        <Button label={page.nextWeekLabel} variant="ghost" size="md" onClick={() => setWeekOffset((w) => w + 1)} />
+        <Button label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w - 1)} />
+        <Button label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w + 1)} />
         <Button
           label={page.newCarLabel}
           variant="primary"
@@ -162,17 +162,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
       ) : null}
 
       {eventCount === 0 ? (
-        <EmptyState
-          title={page.emptyInteractiveText}
-          actions={(
-            <Button
-              label={page.newCarLabel}
-              variant="primary"
-              size="md"
-              onClick={() => setShowForm(true)}
-            />
-          )}
-        />
+        <EmptyState title={page.emptyInteractiveText} />
       ) : sections.map((sec) => (
         <section key={sec.key} className="car-group">
           <div className="car-group-head">
@@ -199,8 +189,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                 <Card
                   key={e.id}
                   padding={0}
-                  elevation="low"
-                  className={open ? undefined : 'car-card-closed'}
+                  elevation="none"
+                  className={open ? 'car-card' : 'car-card car-card-closed'}
                 >
                  <div className="car-card-grid">
                   <button

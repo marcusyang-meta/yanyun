@@ -30,13 +30,22 @@ export function useCompact(): boolean {
  * (master-detail; dropped by caller on narrow), optional footer.
  * contentWidth is the TOTAL aligned width including the panel.
  */
-export function Page({ title, subtitle, titleLeading, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, footer, children }: {
+export function Page({ title, subtitle, titleLeading, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, headerDivider = true, className, footer, children }: {
   title: string;
   subtitle?: string;
   /** Identity mark rendered left of the title block (guild header). */
   titleLeading?: ReactNode;
   action?: ReactNode;
   toolbar?: ReactNode;
+  /**
+   * Hairline under the header. Surfaces whose toolbar already
+   * carries its own selected-state rule (guild home tabs) turn it
+   * off: layering and spacing separate header from content, not a
+   * full-bleed line (site design draft, 2026-12-27).
+   */
+  headerDivider?: boolean;
+  /** Page-scoped styling hook (guild home type scale). */
+  className?: string;
   contentWidth?: number;
   panel?: ReactNode;
   panelLabel?: string;
@@ -51,16 +60,17 @@ export function Page({ title, subtitle, titleLeading, action, toolbar, contentWi
     <Layout
       height="auto"
       contentWidth={contentWidth}
+      className={className}
       header={
-        <LayoutHeader hasDivider={!isCompact} padding={isCompact ? 4 : 5}>
-          <VStack gap={isCompact ? 3 : 4}>
+        <LayoutHeader hasDivider={headerDivider && !isCompact} padding={isCompact ? 4 : 5}>
+          <VStack gap={3}>
             <HStack gap={3} vAlign="center">
               {titleLeading}
               <StackItem size="fill">
                 <VStack gap={1}>
                   <Heading level={1} type={isCompact ? undefined : 'display-3'} maxLines={1}>{title}</Heading>
                   {subtitle ? (
-                    <Text type={isCompact ? 'supporting' : 'body'} color="secondary">{subtitle}</Text>
+                    <Text type="supporting" color="secondary">{subtitle}</Text>
                   ) : null}
                 </VStack>
               </StackItem>

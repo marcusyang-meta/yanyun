@@ -294,25 +294,72 @@ a { color: inherit; }
   box-shadow: inset 0 0 0 1px light-dark(rgba(201, 162, 75, .55), rgba(236, 210, 143, .4));
 }
 
+/* Guild home display title (design draft 2.3: 28/34, weight 700;
+   Astryx display-3 runs larger than the draft scale). */
+.guild-page h1 {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -.01em;
+}
+
+/* Guild home section tabs: inactive tabs read as meta, the
+   selected tab carries weight + primary color; its underline is
+   the only rule between header and content. */
+.guild-tabs .astryx-tab {
+  color: var(--color-text-secondary);
+  font-weight: 550;
+}
+.guild-tabs .astryx-tab:hover {
+  color: var(--color-text-primary);
+}
+.guild-tabs .astryx-tab[data-selected] {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
 /* Discord-style activity cards (car list variant B): indigo time
    block with the viewer-local departure clock, title/meta, seated
    avatar stack, seat progress, inline sign-up action. Astryx has
    no activity-card component, so geometry lives here; colors ride
    theme tokens (light + dark), light-dark() only for the slate
    "full" tone tokens cannot express. */
-.car-group { margin-top: 6px; }
+.car-group { margin-top: 4px; }
+.car-group + .car-group { margin-top: 28px; }
 .car-group-head {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 0 2px 10px;
+  padding: 0 2px 12px;
 }
 .car-group-count {
   margin-left: auto;
-  font-size: 12.5px;
-  color: color-mix(in srgb, var(--color-text-secondary) 72%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--color-text-secondary) 78%, transparent);
 }
-.car-cards { display: flex; flex-direction: column; gap: 10px; }
+.car-cards { display: flex; flex-direction: column; gap: 12px; }
+/* Card layer (design draft 2.1): separated from the surface by
+   lightness/shadow, not a drawn box — light: white + shadow-sm +
+   hairline; dark: one lightness step up, no border. */
+.car-cards .car-card {
+  background: var(--color-background-card);
+  border: 1px solid light-dark(rgba(0, 0, 0, .05), transparent);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px light-dark(rgba(0, 0, 0, .04), transparent),
+    0 4px 16px light-dark(rgba(0, 0, 0, .04), transparent);
+  transition: box-shadow .15s ease, background-color .15s ease;
+}
+.car-cards .car-card:hover {
+  box-shadow:
+    0 2px 4px light-dark(rgba(0, 0, 0, .05), transparent),
+    0 8px 24px light-dark(rgba(0, 0, 0, .07), transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .car-cards .car-card:hover { background: #1f1f28; }
+}
+html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 .car-card-closed { opacity: .55; }
 .car-card-grid {
   display: grid;
@@ -347,8 +394,8 @@ a { color: inherit; }
 .car-time-weekday {
   display: block;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .14em;
+  font-weight: 600;
+  letter-spacing: .04em;
   color: var(--color-text-accent);
 }
 .car-time-clock {
@@ -369,8 +416,9 @@ a { color: inherit; }
 .car-card-body { display: block; min-width: 0; }
 .car-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .car-title {
-  font-size: 16.5px;
-  font-weight: 650;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -378,12 +426,11 @@ a { color: inherit; }
 .car-chip {
   flex: none;
   font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: .02em;
-  padding: 2.5px 8px;
-  border-radius: 6px;
-  background: var(--color-accent-muted);
-  color: var(--color-text-accent);
+  font-weight: 600;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
 }
 .car-chip-closed {
   background: var(--color-background-muted);
@@ -410,7 +457,7 @@ a { color: inherit; }
    start and end at the same x regardless of member count,
    seats-left copy, or the action column beside the card body. */
 .car-avatars { display: inline-flex; align-items: center; flex: none; width: 136px; }
-.car-avatars .car-avatar { margin-left: -7px; border: 2px solid var(--color-background-surface, var(--color-background-body)); border-radius: 50%; }
+.car-avatars .car-avatar { margin-left: -7px; border: 2px solid var(--color-background-card); border-radius: 50%; }
 .car-avatars .car-avatar:first-child { margin-left: 0; }
 .car-avatar-more {
   display: grid;
@@ -419,7 +466,7 @@ a { color: inherit; }
   height: 24px;
   margin-left: -7px;
   border-radius: 50%;
-  border: 2px solid var(--color-background-surface, var(--color-background-body));
+  border: 2px solid var(--color-background-card);
   background: var(--color-background-muted);
   color: var(--color-text-secondary);
   font-size: 10px;
@@ -449,9 +496,9 @@ a { color: inherit; }
   display: block;
   flex: 0 1 240px;
   min-width: 72px;
-  height: 5px;
+  height: 4px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--color-text-secondary) 22%, transparent);
+  background: var(--color-background-muted);
   overflow: hidden;
 }
 .car-bar-fill { display: block; height: 100%; border-radius: 99px; background: var(--color-accent); }
@@ -481,6 +528,12 @@ a { color: inherit; }
   white-space: nowrap;
 }
 @media (max-width: 640px) {
+  .car-toolbar { row-gap: 10px; }
+  /* Filter takes its own row; week nav left, create right. The
+     desktop spacer (2nd child) would push week nav right. */
+  .car-toolbar > *:first-child { flex: 1 1 100%; }
+  .car-toolbar > *:nth-child(2) { display: none; }
+  .car-toolbar > *:last-child { margin-left: auto; }
   .car-card-grid { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
   .car-card-main { grid-template-columns: 86px minmax(0, 1fr); gap: 14px; }
   .car-time-block { padding: 10px 4px; }

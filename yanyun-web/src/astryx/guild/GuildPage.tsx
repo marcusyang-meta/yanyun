@@ -64,14 +64,14 @@ export function GuildPage({ viewer, slug, carId }: {
 
   if (loading && !data) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page title={slug} contentWidth={880}>
         <LoadingRows />
       </Page>
     );
   }
   if (error) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page title={slug} contentWidth={880}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -79,7 +79,7 @@ export function GuildPage({ viewer, slug, carId }: {
   if (!guild) {
     if (onHost) {
       return (
-        <Page title={slug} contentWidth={960}>
+        <Page title={slug} contentWidth={880}>
           <LoadingRows />
         </Page>
       );
@@ -120,18 +120,26 @@ export function GuildPage({ viewer, slug, carId }: {
     <Page
       title={guild.name ?? slug}
       subtitle={[guild.slogan, guild.gameVersion].filter(Boolean).join(' · ') || undefined}
-      titleLeading={<GuildMark name={guild.name ?? slug} src={guild.avatarUrl} size="lg" />}
-      contentWidth={960}
+      titleLeading={<GuildMark name={guild.name ?? slug} src={guild.avatarUrl} size="md" />}
+      contentWidth={880}
+      headerDivider={false}
+      className="guild-page"
       action={guild.homeAdminLabel ? (
         <Button
           label={guild.homeAdminLabel}
-          variant="secondary"
-          size="md"
+          variant="ghost"
+          size="sm"
           onClick={() => navigate(`${base}/admin`)}
         />
       ) : undefined}
       toolbar={tabs.length > 0 ? (
-        <TabList value={carId ? '' : activeSection} onChange={selectSection} size="md">
+        <TabList
+          value={carId ? '' : activeSection}
+          onChange={selectSection}
+          size="md"
+          hasDivider={false}
+          className="guild-tabs"
+        >
           {tabs.map((t) => (
             <Tab key={t.key} value={t.key} label={t.label} />
           ))}
