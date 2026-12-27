@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<6685b52a4484a9d0b71056aa92e4f54d>>
+ * @generated SignedSource<<7193d54f189e8e8afcbb574b5dd8b79c>>
  * @lightSyntaxTransform
  */
 
@@ -7,14 +7,14 @@
 /* eslint-disable */
 // @ts-nocheck
 
-// @dataDrivenDependency fragments_BlockNode2Match {"branches":{"ActionButtonBlock":{"component":"ActionButtonBlock","fragment":"fragments_ActionButtonBlock$normalization.graphql"},"BannerBlock":{"component":"BannerBlock","fragment":"fragments_BannerBlock$normalization.graphql"},"ChipRowBlock":{"component":"ChipRowBlock","fragment":"fragments_ChipRowBlock$normalization.graphql"},"EmptyStateBlock":{"component":"EmptyStateBlock","fragment":"fragments_EmptyStateBlock$normalization.graphql"},"FallbackBlock":{"component":"FallbackBlock","fragment":"fragments_FallbackBlock$normalization.graphql"},"GroupingCardBlock":{"component":"GroupingCardBlock","fragment":"fragments_GroupingCardBlock$normalization.graphql"},"SeatGridBlock":{"component":"SeatGridBlock","fragment":"fragments_SeatGridBlock$normalization.graphql"},"SectionBlock":{"component":"SectionNode2","fragment":"fragments_SectionNode2$normalization.graphql"},"SectionHeaderBlock":{"component":"SectionHeaderBlock","fragment":"fragments_SectionHeaderBlock$normalization.graphql"},"SpacerBlock":{"component":"SpacerBlock","fragment":"fragments_SpacerBlock$normalization.graphql"},"TextBlock":{"component":"TextBlock","fragment":"fragments_TextBlock$normalization.graphql"}},"plural":false}
+// @dataDrivenDependency fragments_BlockNode2Match {"branches":{"ActionButtonBlock":{"component":"ActionButtonBlock","fragment":"fragments_ActionButtonBlock$normalization.graphql"},"AvatarBlock":{"component":"AvatarBlock","fragment":"fragments_AvatarBlock$normalization.graphql"},"BannerBlock":{"component":"BannerBlock","fragment":"fragments_BannerBlock$normalization.graphql"},"CardBlock":{"component":"CardNode2","fragment":"fragments_CardNode2$normalization.graphql"},"ChipRowBlock":{"component":"ChipRowBlock","fragment":"fragments_ChipRowBlock$normalization.graphql"},"ColumnBlock":{"component":"ColumnNode2","fragment":"fragments_ColumnNode2$normalization.graphql"},"DividerBlock":{"component":"DividerBlock","fragment":"fragments_DividerBlock$normalization.graphql"},"EmptyStateBlock":{"component":"EmptyStateBlock","fragment":"fragments_EmptyStateBlock$normalization.graphql"},"FallbackBlock":{"component":"FallbackBlock","fragment":"fragments_FallbackBlock$normalization.graphql"},"GroupingCardBlock":{"component":"GroupingCardBlock","fragment":"fragments_GroupingCardBlock$normalization.graphql"},"ImageBlock":{"component":"ImageBlock","fragment":"fragments_ImageBlock$normalization.graphql"},"KeyValueBlock":{"component":"KeyValueBlock","fragment":"fragments_KeyValueBlock$normalization.graphql"},"ListRowBlock":{"component":"ListRowBlock","fragment":"fragments_ListRowBlock$normalization.graphql"},"RowBlock":{"component":"RowNode2","fragment":"fragments_RowNode2$normalization.graphql"},"SeatGridBlock":{"component":"SeatGridBlock","fragment":"fragments_SeatGridBlock$normalization.graphql"},"SectionBlock":{"component":"SectionNode2","fragment":"fragments_SectionNode2$normalization.graphql"},"SectionHeaderBlock":{"component":"SectionHeaderBlock","fragment":"fragments_SectionHeaderBlock$normalization.graphql"},"SpacerBlock":{"component":"SpacerBlock","fragment":"fragments_SpacerBlock$normalization.graphql"},"TextBlock":{"component":"TextBlock","fragment":"fragments_TextBlock$normalization.graphql"}},"plural":false}
 
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type fragments_BlockNode2Match$data = {
   readonly __fragmentPropName?: string | null | undefined;
   readonly __module_component?: string | null | undefined;
-  readonly " $fragmentSpreads": FragmentRefs<"fragments_ActionButtonBlock" | "fragments_BannerBlock" | "fragments_ChipRowBlock" | "fragments_EmptyStateBlock" | "fragments_FallbackBlock" | "fragments_GroupingCardBlock" | "fragments_SeatGridBlock" | "fragments_SectionHeaderBlock" | "fragments_SectionNode2" | "fragments_SpacerBlock" | "fragments_TextBlock">;
+  readonly " $fragmentSpreads": FragmentRefs<"fragments_ActionButtonBlock" | "fragments_AvatarBlock" | "fragments_BannerBlock" | "fragments_CardNode2" | "fragments_ChipRowBlock" | "fragments_ColumnNode2" | "fragments_DividerBlock" | "fragments_EmptyStateBlock" | "fragments_FallbackBlock" | "fragments_GroupingCardBlock" | "fragments_ImageBlock" | "fragments_KeyValueBlock" | "fragments_ListRowBlock" | "fragments_RowNode2" | "fragments_SeatGridBlock" | "fragments_SectionHeaderBlock" | "fragments_SectionNode2" | "fragments_SpacerBlock" | "fragments_TextBlock">;
   readonly " $fragmentType": "fragments_BlockNode2Match";
 };
 export type fragments_BlockNode2Match$key = {
@@ -174,6 +174,76 @@ const node: ReaderFragment = {
         {
           "args": null,
           "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_DividerBlock",
+          "fragmentPropName": "DividerBlock",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "DividerBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_KeyValueBlock",
+          "fragmentPropName": "KeyValueBlock",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "KeyValueBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_ImageBlock",
+          "fragmentPropName": "ImageBlock",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "ImageBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_AvatarBlock",
+          "fragmentPropName": "AvatarBlock",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "AvatarBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_ListRowBlock",
+          "fragmentPropName": "ListRowBlock",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "ListRowBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
           "fragmentName": "fragments_SectionNode2",
           "fragmentPropName": "SectionNode2",
           "kind": "ModuleImport"
@@ -181,12 +251,54 @@ const node: ReaderFragment = {
       ],
       "type": "SectionBlock",
       "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_CardNode2",
+          "fragmentPropName": "CardNode2",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "CardBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_RowNode2",
+          "fragmentPropName": "RowNode2",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "RowBlock",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "args": null,
+          "documentName": "fragments_BlockNode2Match",
+          "fragmentName": "fragments_ColumnNode2",
+          "fragmentPropName": "ColumnNode2",
+          "kind": "ModuleImport"
+        }
+      ],
+      "type": "ColumnBlock",
+      "abstractKey": null
     }
   ],
   "type": "Block",
   "abstractKey": "__isBlock"
 };
 
-(node as any).hash = "64c0d94a63fa2b665a62c392dd28939e";
+(node as any).hash = "030266002b386ead6573bac214caeb84";
 
 export default node;

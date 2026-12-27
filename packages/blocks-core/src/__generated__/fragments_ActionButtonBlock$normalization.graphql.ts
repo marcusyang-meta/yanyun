@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<192d20233b4157cac5526ce55e9442b7>>
+ * @generated SignedSource<<d45601ec3fa6a4bed625c41a425416b1>>
  * @lightSyntaxTransform
  */
 
@@ -62,7 +62,14 @@ v6 = [
 ],
 v7 = [
   (v0/*:: as any*/)
-];
+],
+v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "text",
+  "storageKey": null
+};
 return {
   "kind": "SplitOperation",
   "metadata": {},
@@ -196,6 +203,92 @@ return {
           "kind": "InlineFragment",
           "selections": (v7/*:: as any*/),
           "type": "UncompleteAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "route",
+              "storageKey": null
+            },
+            {
+              "alias": "routeSlug",
+              "args": null,
+              "kind": "ScalarField",
+              "name": "slug",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "id",
+              "storageKey": null
+            }
+          ],
+          "type": "NavigateRouteAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "dialogId",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "title",
+              "storageKey": null
+            }
+          ],
+          "type": "OpenDialogAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "actionType",
+              "storageKey": null
+            }
+          ],
+          "type": "CloseDialogAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            (v8/*:: as any*/),
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "url",
+              "storageKey": null
+            }
+          ],
+          "type": "ShareAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            (v8/*:: as any*/)
+          ],
+          "type": "CopyTextAction",
           "abstractKey": null
         }
       ],

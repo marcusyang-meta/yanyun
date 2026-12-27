@@ -41,7 +41,20 @@ export interface ActionHandlers {
   edit: (a: { groupingId: string }) => void;
   complete: (a: { groupingId: string }) => void;
   uncomplete: (a: { groupingId: string }) => void;
+  // Vocabulary v5 generic actions. Optional: a host that has not
+  // wired one ignores that action safely (dispatch never throws on
+  // a missing handler), so old hosts keep rendering newer trees.
+  navigateRoute?: (a: { route: string; slug: string | null; id: string | null }) => void;
+  openDialog?: (a: { dialogId: string; title: string | null }) => void;
+  closeDialog?: () => void;
+  share?: (a: { text: string; url: string | null }) => void;
+  copyText?: (a: { text: string }) => void;
 }
+
+// Block vocabulary version this core knows. Hosts declare it to the
+// server as blocksVersion; bump together with the backend registry
+// (BLOCK_VOCAB_MAX) when a vocabulary ships.
+export const BLOCKS_VOCAB_VERSION = 5;
 
 // Confirm presentation injection point: all copy comes from the Action object (server i18n);
 // each platform implements this function with its own dialog mechanism (RN: Alert; DOM: own modal, etc.).

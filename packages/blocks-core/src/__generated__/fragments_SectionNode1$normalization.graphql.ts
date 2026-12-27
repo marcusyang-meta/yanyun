@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d19940f2284d47258bec0c6cdb73992e>>
+ * @generated SignedSource<<9dd915c8b7ec161e62d1d8f4b12702a9>>
  * @lightSyntaxTransform
  */
 
@@ -187,12 +187,124 @@ const node: NormalizationSplitOperation = {
             {
               "args": null,
               "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_DividerBlock",
+              "fragmentPropName": "DividerBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "DividerBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_KeyValueBlock",
+              "fragmentPropName": "KeyValueBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "KeyValueBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_ImageBlock",
+              "fragmentPropName": "ImageBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "ImageBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_AvatarBlock",
+              "fragmentPropName": "AvatarBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "AvatarBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_ListRowBlock",
+              "fragmentPropName": "ListRowBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "ListRowBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
               "fragmentName": "fragments_SectionNode2",
               "fragmentPropName": "SectionNode2",
               "kind": "ModuleImport"
             }
           ],
           "type": "SectionBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_CardNode2",
+              "fragmentPropName": "CardNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "CardBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_RowNode2",
+              "fragmentPropName": "RowNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "RowBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_ColumnNode2",
+              "fragmentPropName": "ColumnNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "ColumnBlock",
           "abstractKey": null
         }
       ],

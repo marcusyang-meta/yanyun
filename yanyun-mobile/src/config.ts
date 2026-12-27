@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { BLOCKS_VOCAB_VERSION } from '@yanyun/blocks-core';
 
 // Backend URL: production by default; override with EXPO_PUBLIC_API_URL for local dev (e.g. http://127.0.0.1:8787).
 export const API_URL: string =
@@ -18,5 +19,7 @@ export const APP_AUTH_REDIRECT = 'yanyun://auth-callback';
 // BLOCK_TYPE_SINCE). Bump when a new vocabulary ships.
 // v3: EditAction (edit grouping; only in the leader's detail tree).
 // v4: CompleteAction / UncompleteAction (complete/restore grouping; leader's detail tree only).
-export const BLOCKS_VERSION = 4;
+// v5: generic basic elements + generic actions (mobile rewrite Phase 0);
+// the value itself lives in blocks-core so every host declares the same.
+export const BLOCKS_VERSION = BLOCKS_VOCAB_VERSION;
 

@@ -19,6 +19,17 @@ import SpacerBlockOp from './__generated__/fragments_SpacerBlock$normalization.g
 import FallbackBlockOp from './__generated__/fragments_FallbackBlock$normalization.graphql';
 import SectionNode1Op from './__generated__/fragments_SectionNode1$normalization.graphql';
 import SectionNode2Op from './__generated__/fragments_SectionNode2$normalization.graphql';
+import DividerBlockOp from './__generated__/fragments_DividerBlock$normalization.graphql';
+import KeyValueBlockOp from './__generated__/fragments_KeyValueBlock$normalization.graphql';
+import ImageBlockOp from './__generated__/fragments_ImageBlock$normalization.graphql';
+import AvatarBlockOp from './__generated__/fragments_AvatarBlock$normalization.graphql';
+import ListRowBlockOp from './__generated__/fragments_ListRowBlock$normalization.graphql';
+import CardNode1Op from './__generated__/fragments_CardNode1$normalization.graphql';
+import CardNode2Op from './__generated__/fragments_CardNode2$normalization.graphql';
+import RowNode1Op from './__generated__/fragments_RowNode1$normalization.graphql';
+import RowNode2Op from './__generated__/fragments_RowNode2$normalization.graphql';
+import ColumnNode1Op from './__generated__/fragments_ColumnNode1$normalization.graphql';
+import ColumnNode2Op from './__generated__/fragments_ColumnNode2$normalization.graphql';
 
 const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_TextBlock$normalization.graphql': TextBlockOp,
@@ -33,6 +44,17 @@ const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_FallbackBlock$normalization.graphql': FallbackBlockOp,
   'fragments_SectionNode1$normalization.graphql': SectionNode1Op,
   'fragments_SectionNode2$normalization.graphql': SectionNode2Op,
+  'fragments_DividerBlock$normalization.graphql': DividerBlockOp,
+  'fragments_KeyValueBlock$normalization.graphql': KeyValueBlockOp,
+  'fragments_ImageBlock$normalization.graphql': ImageBlockOp,
+  'fragments_AvatarBlock$normalization.graphql': AvatarBlockOp,
+  'fragments_ListRowBlock$normalization.graphql': ListRowBlockOp,
+  'fragments_CardNode1$normalization.graphql': CardNode1Op,
+  'fragments_CardNode2$normalization.graphql': CardNode2Op,
+  'fragments_RowNode1$normalization.graphql': RowNode1Op,
+  'fragments_RowNode2$normalization.graphql': RowNode2Op,
+  'fragments_ColumnNode1$normalization.graphql': ColumnNode1Op,
+  'fragments_ColumnNode2$normalization.graphql': ColumnNode2Op,
 };
 
 function lookupSplitOperation(ref: unknown): NormalizationSplitOperation | null {

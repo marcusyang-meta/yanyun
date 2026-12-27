@@ -78,6 +78,25 @@ export function dispatchAction(
     case 'UncompleteAction':
       handlers.uncomplete({ groupingId: action.groupingId ?? '' });
       break;
+    case 'NavigateRouteAction':
+      handlers.navigateRoute?.({
+        route: action.route ?? '',
+        slug: action.routeSlug ?? null,
+        id: action.id ?? null,
+      });
+      break;
+    case 'OpenDialogAction':
+      handlers.openDialog?.({ dialogId: action.dialogId ?? '', title: action.title ?? null });
+      break;
+    case 'CloseDialogAction':
+      handlers.closeDialog?.();
+      break;
+    case 'ShareAction':
+      handlers.share?.({ text: action.text ?? '', url: action.url ?? null });
+      break;
+    case 'CopyTextAction':
+      handlers.copyText?.({ text: action.text ?? '' });
+      break;
     default:
       // Unknown action type: ignore safely (version negotiation is server-side; this is only a fallback)
       break;
