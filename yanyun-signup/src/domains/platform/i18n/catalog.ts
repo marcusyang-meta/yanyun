@@ -1055,6 +1055,31 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "停止失败：{error}",
       "en": "Stop failed: {error}"
     },
+    "autoSignupLabel": {
+      "zh-CN": "下周也自动报名",
+      "en": "Also sign me up next week",
+      "zh-TW": "下週也自動報名"
+    },
+    "autoSignupHint": {
+      "zh-CN": "下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。",
+      "en": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
+      "zh-TW": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過，不會重複報名。離開本車不會自動關閉。"
+    },
+    "autoSignupToastEnabled": {
+      "zh-CN": "已开启下周自动报名",
+      "en": "Auto-signup for next week is on",
+      "zh-TW": "已開啟下週自動報名"
+    },
+    "autoSignupToastDisabled": {
+      "zh-CN": "已关闭下周自动报名",
+      "en": "Auto-signup for next week is off",
+      "zh-TW": "已關閉下週自動報名"
+    },
+    "autoSignupToastFailed": {
+      "zh-CN": "操作失败：{error}",
+      "en": "Failed: {error}",
+      "zh-TW": "操作失敗：{error}"
+    },
     "nudgeButton": {
       "zh-CN": "催报名",
       "en": "Sign-up nudge"
@@ -4569,7 +4594,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     },
     "notSeated": {
       "zh-CN": "你还没有落座这辆车",
-      "en": "You have not taken a seat in this squad yet"
+      "en": "You have not taken a seat in this squad yet",
+      "zh-TW": "你還沒有落座這輛車"
     },
     "reminderOffsetsInvalid": {
       "zh-CN": "提醒提前量不在可选范围内",

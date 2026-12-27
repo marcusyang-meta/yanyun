@@ -74,9 +74,11 @@ export const events = sqliteTable('events', {
  * start of the chain's most recent instance. The daily cron keeps
  * exactly one future instance per active rule (rolling one-ahead);
  * instances are ordinary events rows linked back via
- * events.recurrence_id and always start with empty seats. status
+ * events.recurrence_id. status
  * 'active' | 'stopped' — stopping ends future materialization only,
- * already-materialized instances stay ordinary cars. */
+ * already-materialized instances stay ordinary cars. Members who
+ * opted into auto-signup (grouping_recurrence_auto_signups,
+ * migration 0047) are auto-seated into each new instance. */
 export const groupingRecurrences = sqliteTable('grouping_recurrences', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),
@@ -97,6 +99,30 @@ export const groupingRecurrences = sqliteTable('grouping_recurrences', {
   updatedAt: integer('updated_at').notNull().default(0),
 }, (t) => [
   index('idx_grouping_recurrences_tenant').on(t.tenant, t.status),
+]);
+
+/* ---------------- grouping_recurrence_auto_signups [migration 0047] ----
+ * Auto-signup opt-ins for weekly series: one row per (series,
+ * user) who opted in at signup time. The row snapshots the seat
+ * identity of the original signup (nickname / weapon / role +
+ * the true Discord ID stamped onto seats); materializing the
+ * next instance auto-seats opt-ins in created_at order under
+ * the capacity guard and the same-week duplicate rule. Opting
+ * out deletes the row. */
+export const groupingRecurrenceAutoSignups = sqliteTable('grouping_recurrence_auto_signups', {
+  id: integer('id').primaryKey(),
+  tenant: integer('tenant').notNull().default(0),
+  recurrenceId: integer('recurrence_id').notNull(),
+  userId: integer('user_id').notNull(),
+  discordId: text('discord_id').notNull().default(''),
+  nickname: text('nickname').notNull().default(''),
+  weapon: text('weapon').notNull().default(''),
+  role: text('role').notNull().default(''),
+  createdAt: integer('created_at').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+}, (t) => [
+  uniqueIndex('grouping_recurrence_auto_signups_unique').on(t.recurrenceId, t.userId),
+  index('idx_grouping_recurrence_auto_signups_order').on(t.recurrenceId, t.createdAt, t.id),
 ]);
 
 /* ---------------- signups [ddl chain baseline] --------------------- */

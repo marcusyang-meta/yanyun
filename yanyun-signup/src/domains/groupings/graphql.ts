@@ -60,9 +60,14 @@ import {
 } from './index.ts';
 import { planCloneSeats, nextCloneDefaultStart } from './clone.ts';
 import {
-  createRecurrenceRuleForEvent, getActiveRecurrenceForEvent, stopRecurrenceRule,
-  materializeRecurrenceForEvent,
+  createRecurrenceRuleForEvent, getActiveRecurrenceForEvent, getRecurrenceRule,
+  stopRecurrenceRule, materializeRecurrenceForEvent,
 } from './recurrence.ts';
+import {
+  getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
+  isMissingAutoSignupTable,
+} from './auto-signup.ts';
+import { findSeatByEventAndDiscord } from './signups.ts';
 import { fmtCarStartTimeText, fmtCarTimeDualZones } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -664,6 +669,35 @@ export class GroupingDetailPageShell extends ShellBase {
       confirmMessageTemplate: this.t('groupingDetail_recurrenceConfirmMessage'),
       toastStopped: this.t('groupingDetail_recurrenceToastStopped'),
       toastFailedTemplate: this.t('groupingDetail_recurrenceToastFailed'),
+    };
+  }
+  // Auto-signup toggle object: composed only when this car
+  // belongs to an active weekly series and the viewer may write
+  // in the guild; everyone else gets null and no toggle renders
+  // (join dialog or detail). enabled is the viewer's own opt-in
+  // state for the series. A missing opt-in table (preview before
+  // migration 0047 applies) reads as null, never an error.
+  async genAutoSignup(){
+    if (!this.ctx.user) return null;
+    const rule = await getActiveRecurrenceForEvent(this.db, this.data);
+    if (!rule) return null;
+    const tRow = await getTenantRowById(this.db, this.data.tenant).catch(() => null);
+    const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
+    if (!access.canWrite) return null;
+    let optIn = null;
+    try {
+      optIn = await getAutoSignupOptIn(this.db, rule.id, this.ctx.user.userId);
+    } catch (e) {
+      if (isMissingAutoSignupTable(e)) return null;
+      throw e;
+    }
+    return {
+      enabled: !!optIn,
+      label: this.t('groupingDetail_autoSignupLabel'),
+      hint: this.t('groupingDetail_autoSignupHint'),
+      toastEnabled: this.t('groupingDetail_autoSignupToastEnabled'),
+      toastDisabled: this.t('groupingDetail_autoSignupToastDisabled'),
+      toastFailedTemplate: this.t('groupingDetail_autoSignupToastFailed'),
     };
   }
   // Sign-up nudge action set: composed only for viewers who may
@@ -1414,6 +1448,45 @@ export const groupingsResolvers = {
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, ev) });
     },
 
+    /* ---------- Auto-signup opt-in toggle (weekly series) ----------
+     * The detail page toggle: enabling requires the viewer to
+     * hold a seat in this car (its identity is snapshotted) and
+     * the series to be active; disabling always works — even
+     * after leaving the seat or the series stopping — so an
+     * opt-in can never become undeletable. Write access is
+     * re-verified here regardless of what clients rendered. */
+    setGroupingAutoSignup: async (_: any, { input }: any, ctx: Context) => {
+      const db = ctx.env.DB;
+      if (!rateLimit('mut:autosignup:' + getClientIp(ctx.request), 20)) {
+        return gFail(ctx, 'rateLimited');
+      }
+      const gid = parseInt(input.groupingId, 10) || 0;
+      const ev = await getEventRow(db, gid);
+      if (!ev) return gFail(ctx, 'groupingNotFound');
+      const evTenantRow = await getTenantRowById(db, ev.tenant).catch(() => null);
+      const gate = await requireWrite(db, ctx.user, evTenantRow ? evTenantRow.slug : '', ctx.request, loadersOf(ctx));
+      if (gate) return gFail(ctx, gate);
+      const ruleId = ev.recurrence_id ? Number(ev.recurrence_id) : 0;
+      if (!ruleId) return gFail(ctx, 'recurrenceNotActive');
+      if (input.enabled === true) {
+        const rule = await getActiveRecurrenceForEvent(db, ev);
+        if (!rule) return gFail(ctx, 'recurrenceNotActive');
+        const seat = await findSeatByEventAndDiscord(db, gid, String(ctx.user!.discordId));
+        if (!seat) return gFail(ctx, 'notSeated');
+        await upsertAutoSignupOptIn(db, {
+          tenant: ev.tenant, recurrenceId: rule.id, userId: ctx.user!.userId,
+          discordId: String(ctx.user!.discordId),
+          nickname: seat.nickname, weapon: seat.weapon, role: seat.role,
+          nowSec: Math.floor(Date.now() / 1000),
+        });
+      } else {
+        const rule = await getRecurrenceRule(db, ruleId).catch(() => null);
+        if (!rule) return gFail(ctx, 'recurrenceNotActive');
+        await deleteAutoSignupOptIn(db, rule.id, ctx.user!.userId);
+      }
+      return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, ev) });
+    },
+
     /* ---------- Grouping templates (guild-shared) ---------- */
 
     createGroupingTemplate: async (_: any, { input }: any, ctx: Context) => {
@@ -2036,6 +2109,31 @@ export const groupingsResolvers = {
       for (const a of answerRows) {
         await insertSignupAnswer(db, { eventId: gid, signupUid: uid, fieldId: a.fieldId, value: a.value });
       }
+      // Auto-signup opt-in (weekly series cars, self signup only):
+      // true records/refreshes the opt-in from this seat's
+      // identity, false deletes it, absent leaves it unchanged.
+      // Proxy signups never touch it — consent belongs to the
+      // seated member. A missing opt-in table (preview before
+      // migration 0047) is tolerated; any other failure surfaces
+      // rather than silently claiming the opt-in was saved.
+      if (!forId && input.autoSignupNext != null) {
+        const rule = await getActiveRecurrenceForEvent(db, ev);
+        if (rule) {
+          try {
+            if (input.autoSignupNext === true) {
+              await upsertAutoSignupOptIn(db, {
+                tenant: ev.tenant, recurrenceId: rule.id, userId: ctx.user!.userId,
+                discordId: stamp!, nickname, weapon, role: roleOf(weapon),
+                nowSec: Math.floor(Date.now() / 1000),
+              });
+            } else {
+              await deleteAutoSignupOptIn(db, rule.id, ctx.user!.userId);
+            }
+          } catch (e) {
+            if (!isMissingAutoSignupTable(e)) throw e;
+          }
+        }
+      }
       // The payload seat grid reads through the loader; drop the
       // pre-join cache entry so it includes the new seat.
       loadersOf(ctx).seatsByEvent.clear(gid);
@@ -2291,6 +2389,7 @@ export const groupingsResolvers = {
     templateSave: (p: any) => p.genTemplateSave(),
     cloneAction: (p: any) => p.genCloneAction(),
     recurrence: (p: any) => p.genRecurrence(),
+    autoSignup: (p: any) => p.genAutoSignup(),
     nudgeCopy: (p: any) => p.genNudgeCopy(),
     blocks: (p: any, args: any) => p.genBlocks(args),
     manageActions: (p: any) => p.genManageActions(),
@@ -2394,6 +2493,17 @@ export const groupingsResolvers = {
     confirmTitle: (p: any) => p.confirmTitle,
     confirmMessageTemplate: (p: any) => p.confirmMessageTemplate,
     toastStopped: (p: any) => p.toastStopped,
+    toastFailedTemplate: (p: any) => p.toastFailedTemplate,
+  },
+  // Plain-data auto-signup toggle object: fields delegate to the
+  // object the detail shell composed for writers of an active
+  // weekly series car only.
+  GroupingAutoSignupControl: {
+    enabled: (p: any) => p.enabled,
+    label: (p: any) => p.label,
+    hint: (p: any) => p.hint,
+    toastEnabled: (p: any) => p.toastEnabled,
+    toastDisabled: (p: any) => p.toastDisabled,
     toastFailedTemplate: (p: any) => p.toastFailedTemplate,
   },
   CloneGroupingPayload: {

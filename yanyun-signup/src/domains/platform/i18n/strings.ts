@@ -548,6 +548,21 @@ export abstract class GroupingDetailFbtUtils {
 	static recurrenceToastFailed(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("停止失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "3J42Q1" });
 	}
+	static autoSignupLabel(fbs: FbsRuntime) {
+		return fbs._("下周也自动报名", null, { hk: "3Nr5tn" });
+	}
+	static autoSignupHint(fbs: FbsRuntime) {
+		return fbs._("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。", null, { hk: "2Vfqgo" });
+	}
+	static autoSignupToastEnabled(fbs: FbsRuntime) {
+		return fbs._("已开启下周自动报名", null, { hk: "1TXTr0" });
+	}
+	static autoSignupToastDisabled(fbs: FbsRuntime) {
+		return fbs._("已关闭下周自动报名", null, { hk: "2Fqvq9" });
+	}
+	static autoSignupToastFailed(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("操作失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "35wj66" });
+	}
 	static nudgeButton(fbs: FbsRuntime) {
 		return fbs._("催报名", null, { hk: "2kzmsk" });
 	}
@@ -2213,7 +2228,7 @@ export abstract class ErrorsFbtUtils {
 		return fbs._("未找到该报名", null, { hk: "3fPe8z" });
 	}
 	static notSeated(fbs: FbsRuntime) {
-		return fbs._("你还没有落座这辆车", null, { hk: "4abppU" });
+		return fbs._("你还没有落座这辆车", null, { hk: "bwwdu" });
 	}
 	static reminderOffsetsInvalid(fbs: FbsRuntime) {
 		return fbs._("提醒提前量不在可选范围内", null, { hk: "2UilSo" });
@@ -5701,6 +5716,11 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingDetail_recurrenceConfirmMessage": GroupingDetailFbtUtils.recurrenceConfirmMessage,
 	"groupingDetail_recurrenceToastStopped": GroupingDetailFbtUtils.recurrenceToastStopped,
 	"groupingDetail_recurrenceToastFailed": GroupingDetailFbtUtils.recurrenceToastFailed,
+	"groupingDetail_autoSignupLabel": GroupingDetailFbtUtils.autoSignupLabel,
+	"groupingDetail_autoSignupHint": GroupingDetailFbtUtils.autoSignupHint,
+	"groupingDetail_autoSignupToastEnabled": GroupingDetailFbtUtils.autoSignupToastEnabled,
+	"groupingDetail_autoSignupToastDisabled": GroupingDetailFbtUtils.autoSignupToastDisabled,
+	"groupingDetail_autoSignupToastFailed": GroupingDetailFbtUtils.autoSignupToastFailed,
 	"groupingDetail_nudgeButton": GroupingDetailFbtUtils.nudgeButton,
 	"groupingDetail_nudgeDialogTitle": GroupingDetailFbtUtils.nudgeDialogTitle,
 	"groupingDetail_nudgeHintText": GroupingDetailFbtUtils.nudgeHintText,

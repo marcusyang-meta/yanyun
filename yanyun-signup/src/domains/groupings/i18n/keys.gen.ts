@@ -86,6 +86,11 @@ export type GroupingsStringKey =
   | 'groupingDetail_recurrenceConfirmMessage'
   | 'groupingDetail_recurrenceToastStopped'
   | 'groupingDetail_recurrenceToastFailed'
+  | 'groupingDetail_autoSignupLabel'
+  | 'groupingDetail_autoSignupHint'
+  | 'groupingDetail_autoSignupToastEnabled'
+  | 'groupingDetail_autoSignupToastDisabled'
+  | 'groupingDetail_autoSignupToastFailed'
   | 'groupingDetail_nudgeButton'
   | 'groupingDetail_nudgeDialogTitle'
   | 'groupingDetail_nudgeHintText'
@@ -460,6 +465,11 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingDetail_recurrenceConfirmMessage',
   'groupingDetail_recurrenceToastStopped',
   'groupingDetail_recurrenceToastFailed',
+  'groupingDetail_autoSignupLabel',
+  'groupingDetail_autoSignupHint',
+  'groupingDetail_autoSignupToastEnabled',
+  'groupingDetail_autoSignupToastDisabled',
+  'groupingDetail_autoSignupToastFailed',
   'groupingDetail_nudgeButton',
   'groupingDetail_nudgeDialogTitle',
   'groupingDetail_nudgeHintText',
