@@ -27,6 +27,20 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Relay artifact drift gate: documents/fragments edits must land
+      # with regenerated artifacts and synced schema copies, or the
+      # shipped operation text lacks fields the readers select and
+      # the app breaks on missing data (2026-12-27 OTA incident).
+      - name: Relay artifacts + schema sync drift check
+        run: |
+          pnpm run sync-schema
+          node packages/schema/scripts/merge-schema.mjs packages/blocks-core/schema.graphql
+          pnpm exec relay-compiler relay.config.json
+          git diff --exit-code -- \
+            packages/schema packages/blocks-core/schema.graphql \
+            packages/blocks-core/src/__generated__ \
+            yanyun-mobile/schema.graphql yanyun-mobile/src/__generated__ \
+            yanyun-web/schema.graphql yanyun-signup/schema.graphql
       - name: Unit tests (vitest)
         working-directory: yanyun-mobile
         run: pnpm exec vitest run
