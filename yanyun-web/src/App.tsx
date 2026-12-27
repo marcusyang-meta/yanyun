@@ -377,10 +377,10 @@ function Shell() {
                 <Button
                   label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
                   variant="ghost"
-                  size="md"
+                  size="sm"
                   width="100%"
                   className="sidebar-footer-btn"
-                  icon={<Icon icon={ArrowRightOnRectangleIcon} size="md" />}
+                  icon={<Icon icon={ArrowRightOnRectangleIcon} size="sm" />}
                   isDisabled={leaving}
                   isLoading={leaving}
                   onClick={() => { void logout(); }}
@@ -583,7 +583,7 @@ function ProfileButton({ user, label }: { user: ViewerUser; label: string }) {
         name={user.name}
         src={user.avatar ?? undefined}
         shape="circle"
-        size="md"
+        size={28}
         tooltip={false}
         className={avatarToneClass(user.discordId)}
       />
@@ -608,7 +608,7 @@ function ProfileTab({ user, label }: { user: ViewerUser; label: string }) {
           name={user.name}
           src={user.avatar ?? undefined}
           shape="circle"
-          size="sm"
+          size="xsm"
           tooltip={false}
           className={avatarToneClass(user.discordId)}
         />
