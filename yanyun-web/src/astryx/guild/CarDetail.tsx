@@ -10,8 +10,8 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
-import { Grid } from '@astryxdesign/core/Grid';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
@@ -23,6 +23,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
@@ -150,12 +151,11 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
           <StatusLine
             variant={g.status === 'open' ? 'success' : 'neutral'}
             label={statusLabel}
-            meta={completed ? page.detailCompletedHint : page.detailOpenHint}
+            meta={completed ? page.detailCompletedHint : (page.detailOpenHint ?? undefined)}
           />
-          <Text color="secondary" hasTabularNumbers>
-            {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
-            {g.dungeon?.name ? ` · ${g.dungeon.name}` : ''}
-          </Text>
+          {g.dungeon?.name ? (
+            <Text color="secondary" maxLines={1}>{g.dungeon.name}</Text>
+          ) : null}
         </HStack>
       </VStack>
 
@@ -885,48 +885,56 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
 
   const isCompact = useCompact();
   const occupiedCount = cells.filter((c) => c.occupied).length;
+  const peopleText = fill(page.detailPeopleTemplate ?? '', {
+    occupied: occupiedCount, max: maxSlots,
+  });
   return (
     <VStack gap={3}>
-      <Section variant="section" padding={isCompact ? 3 : 4}>
-        <VStack gap={2}>
+      <Section variant="section" padding={isCompact ? 2 : 3}>
+        <VStack gap={1}>
           <HStack gap={3} vAlign="center">
-            <StackItem size="fill">
-              <Text weight="semibold" hasTabularNumbers textWrap="nowrap">
-                {fill(page.detailPeopleTemplate ?? '', { occupied: occupiedCount, max: maxSlots })}
-              </Text>
-            </StackItem>
-            <ProgressBar
-              label={fill(page.detailPeopleTemplate ?? '', { occupied: occupiedCount, max: maxSlots })}
-              isLabelHidden
-              value={occupiedCount}
-              max={Math.max(1, maxSlots)}
-            />
+            <Text weight="semibold" hasTabularNumbers textWrap="nowrap">{peopleText}</Text>
+            <div style={{ width: 96, flexShrink: 0 }}>
+              <ProgressBar
+                label={peopleText}
+                isLabelHidden
+                value={occupiedCount}
+                max={Math.max(1, maxSlots)}
+                variant="neutral"
+              />
+            </div>
           </HStack>
-          <Grid columns={{ minWidth: 280, max: 2 }} gap={2}>
+          <List density="compact" hasDividers edge="flush">
             {cells.map((seat) => (seat.occupied ? (
-              <Card key={seat.index} padding={3} elevation="low" variant={seat.mine ? 'muted' : 'default'}>
-                <HStack gap={2} vAlign="center">
+              <ListItem
+                key={seat.index}
+                align="center"
+                className={seat.mine ? 'seat-row seat-row-mine' : 'seat-row'}
+                startContent={(
                   <Avatar
                     name={seat.nickname ?? ''}
                     shape="circle"
-                    size="md"
+                    size="sm"
                     tooltip={false}
                     className={avatarToneClass(seat.uid ?? seat.nickname ?? '')}
                   />
-                  <StackItem size="fill">
-                    <VStack gap={0}>
-                      <HStack gap={2} vAlign="center">
-                        <Text weight="semibold" color={seat.mine ? 'accent' : 'primary'} maxLines={1}>
-                          {seat.nickname}
-                        </Text>
-                        {seat.weapon ? <Token label={seat.weapon} size="md" /> : null}
-                      </HStack>
-                      {seat.role ? (
-                        <Text type="supporting" color="secondary" maxLines={1}>{seat.role}</Text>
-                      ) : null}
-                    </VStack>
-                  </StackItem>
-                  {seat.actions ? (
+                )}
+                label={(
+                  <HStack gap={2} vAlign="center">
+                    <Text weight="semibold" color={seat.mine ? 'accent' : 'primary'} maxLines={1}>
+                      {seat.nickname}
+                    </Text>
+                    {seat.weapon ? <Token label={seat.weapon} size="sm" /> : null}
+                    {seat.role ? (
+                      <Text type="supporting" color="secondary" maxLines={1}>{seat.role}</Text>
+                    ) : null}
+                  </HStack>
+                )}
+                endContent={seat.actions ? (
+                  // Wrapper carries the hover-reveal class: MoreMenu's
+                  // own className lands on its popover root, not the
+                  // trigger, so it cannot anchor row-hover CSS.
+                  <span className="seat-menu">
                     <MoreMenu
                       label={seat.actions.cancelLabel}
                       size="sm"
@@ -938,25 +946,23 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                         onClick: () => setLeaveSeat(seat),
                       }]}
                     />
-                  ) : null}
-                </HStack>
-              </Card>
+                  </span>
+                ) : undefined}
+              />
             ) : (
-              <Card key={seat.index} padding={3} elevation="low" variant="muted">
-                <HStack gap={2} vAlign="center">
-                  <StackItem size="fill">
-                    <Text color="secondary" weight="semibold">{page.seatEmptyLabel}</Text>
-                  </StackItem>
-                  <Button
-                    label={page.seatEmptyJoinLabel}
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setJoinIdx(seat.index)}
-                  />
-                </HStack>
-              </Card>
+              <ListItem
+                key={seat.index}
+                align="center"
+                className="seat-row"
+                onClick={() => setJoinIdx(seat.index)}
+                startContent={<div style={{ width: 24, flexShrink: 0 }} />}
+                label={(
+                  <Text color="secondary" maxLines={1}>{page.seatEmptyJoinLabel}</Text>
+                )}
+                endContent={<Icon icon={PlusIcon} size="sm" color="secondary" />}
+              />
             )))}
-          </Grid>
+          </List>
         </VStack>
       </Section>
 
