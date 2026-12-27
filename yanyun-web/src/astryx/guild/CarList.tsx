@@ -226,32 +226,32 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                       </span>
                       {meta ? <span className="car-meta">{meta}</span> : null}
                       <span className="car-seat-line">
-                        {members.length ? (
-                          <span className="car-avatars" aria-hidden="true">
-                            {members.map((m, i) => (
-                              <Avatar
-                                key={i}
-                                name={m.nickname ?? ''}
-                                shape="circle"
-                                size="sm"
-                                tooltip={false}
-                                className={`car-avatar ${avatarToneClass(m.nickname ?? '')}`}
-                              />
-                            ))}
-                            {overflow > 0 ? (
-                              <span className="car-avatar-more">+{overflow}</span>
-                            ) : null}
-                          </span>
-                        ) : null}
+                        {/* Always rendered: the fixed-width slots keep
+                            the progress track aligned across cards. */}
+                        <span className="car-avatars" aria-hidden="true">
+                          {members.map((m, i) => (
+                            <Avatar
+                              key={i}
+                              name={m.nickname ?? ''}
+                              shape="circle"
+                              size="sm"
+                              tooltip={false}
+                              className={`car-avatar ${avatarToneClass(m.nickname ?? '')}`}
+                            />
+                          ))}
+                          {overflow > 0 ? (
+                            <span className="car-avatar-more">+{overflow}</span>
+                          ) : null}
+                        </span>
                         <span className="car-seats-num" aria-label={people}>
                           {occupied}
                           <span className="car-seats-cap">/{max}</span>
                         </span>
-                        {open && left > 0 ? (
-                          <span className="car-seats-left">
-                            {fill(page.seatsLeftTemplate ?? '', { n: left })}
-                          </span>
-                        ) : null}
+                        <span className="car-seats-left">
+                          {open && left > 0
+                            ? fill(page.seatsLeftTemplate ?? '', { n: left })
+                            : null}
+                        </span>
                         <span className="car-bar" aria-hidden="true">
                           <span
                             className={`car-bar-fill${full ? ' car-bar-full' : ''}${open ? '' : ' car-bar-closed'}`}
