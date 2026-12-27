@@ -96,6 +96,9 @@ function groupingsPayload(cars: unknown[] = []) {
           seatProxySearchPlaceholder: 'ProxySearch',
           seatProxyPickRequired: 'ProxyPickRequired',
           seatProxyEmptyText: 'ProxyEmpty',
+          seatProxyRecentLabel: 'ProxyRecent',
+          seatProxyAllLabel: 'ProxyAll',
+          seatProxyNoResultsText: 'ProxyNoResults',
           seatSectLabel: 'SectLabel',
           seatCancelLabel: 'SeatCancelLabel',
           seatConfirmJoinLabel: 'ConfirmJoinLabel',
@@ -147,6 +150,9 @@ function detailPayload() {
       seatProxySearchPlaceholder: 'ProxySearch',
       seatProxyPickRequired: 'ProxyPickRequired',
       seatProxyEmptyText: 'ProxyEmpty',
+      seatProxyRecentLabel: 'ProxyRecent',
+      seatProxyAllLabel: 'ProxyAll',
+      seatProxyNoResultsText: 'ProxyNoResults',
       seatSectLabel: 'SectLabel',
       seatCancelLabel: 'SeatCancelLabel',
       seatConfirmJoinLabel: 'ConfirmJoinLabel',
@@ -216,7 +222,10 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
           data: {
             viewer: {
               guild: {
-                memberRoster: [{ discordId: '7', displayName: 'Leader', globalName: null }],
+                memberRoster: [
+                  { discordId: '7', displayName: 'Leader', globalName: null, avatarUrl: null, lastWeapon: 'SectAlpha', signupCount: 3 },
+                  { discordId: '8', displayName: 'Newbie', globalName: 'newb', avatarUrl: null, lastWeapon: null, signupCount: 0 },
+                ],
               },
             },
           },
@@ -305,14 +314,8 @@ async function joinSeatOne() {
   expect(row).toBeDefined();
   await click(row as HTMLElement);
   expect(container.textContent).toContain('Seat 2');
-  // Sect selector: open the combobox, pick the backend option.
-  const trigger = container.querySelector('[role="combobox"]') as HTMLElement | null;
-  expect(trigger).not.toBeNull();
-  await click(trigger as HTMLElement);
-  const option = [...container.querySelectorAll('[role="option"], button, li')]
-    .find((el) => (el.textContent ?? '').trim() === 'SectAlpha') as HTMLElement | undefined;
-  expect(option).toBeDefined();
-  await click(option as HTMLElement);
+  // Sect picker: chip buttons, pick the backend option.
+  await click(buttonByText('SectAlpha'));
   await click(buttonByText('ConfirmJoinLabel'));
 }
 
@@ -473,13 +476,7 @@ describe('Astryx guild/car surfaces', () => {
     // Same dialog as detail: seat title, self name, auto-signup toggle.
     expect(container.textContent).toContain('Seat 4');
     expect(container.textContent).toContain('AutoSignupLabel');
-    const trigger = container.querySelector('[role="combobox"]') as HTMLElement | null;
-    expect(trigger).not.toBeNull();
-    await click(trigger as HTMLElement);
-    const option = [...container.querySelectorAll('[role="option"], button, li')]
-      .find((el) => (el.textContent ?? '').trim() === 'SectAlpha') as HTMLElement | undefined;
-    expect(option).toBeDefined();
-    await click(option as HTMLElement);
+    await click(buttonByText('SectAlpha'));
     await click(buttonByText('ConfirmJoinLabel'));
     const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
     expect(joinCalls).toHaveLength(1);
@@ -567,6 +564,39 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('JoinedToast');
     const detailCallsAfter = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
     expect(detailCallsAfter).toBeGreaterThan(detailCallsBefore);
+  });
+
+
+  it('proxy picker groups frequent members and prefills their sect', async () => {
+    const calls = installFetch({
+      guild: guildPayload(),
+      joinResults: [{ ok: true, error: null, errorCode: null, seats: [] }],
+    });
+    await renderGuild('/alpha/car/9', '9');
+    const row = [...container.querySelectorAll('li')]
+      .find((el) => (el.textContent ?? '').includes('InviteLeft1'));
+    await click(row as HTMLElement);
+    await click(buttonByText('ProxyTab'));
+    // Frequent section first (Leader has signup history), then all.
+    const text = container.textContent ?? '';
+    expect(text).toContain('ProxyRecent');
+    expect(text).toContain('ProxyAll');
+    expect(text.indexOf('ProxyRecent')).toBeLessThan(text.indexOf('Newbie'));
+    expect(container.querySelector('.picker-scroll')).not.toBeNull();
+    expect(container.querySelector('.dialog-scroll')).not.toBeNull();
+    // Pick Leader: sect prefills from lastWeapon, confirm seats them.
+    const leaderRow = [...container.querySelectorAll('.picker-scroll li')]
+      .find((el) => (el.textContent ?? '').includes('Leader'));
+    await click(leaderRow as HTMLElement);
+    await click(buttonByText('ConfirmJoinLabel'));
+    const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
+    expect(joinCalls).toHaveLength(1);
+    expect(joinCalls[0].variables).toEqual({
+      input: {
+        groupingId: '9', nickname: 'Leader', weapon: 'SectAlpha', seatIndex: 1,
+        forDiscordId: '7', answers: [],
+      },
+    });
   });
 
   it('many empty seats collapse into a single invite row', async () => {

@@ -678,7 +678,7 @@ describe('guildadmin', () => {
 
     const chromeQ = `{ viewer { guild(slug: "admintest") { ... on Guild { pageBackLabel pageFooterDisclaimerText } } } }`;
     r = await gql(chromeQ, { user: MEMBER });
-    eq('成员面默认返回标签带平台名', r.data?.viewer?.guild?.pageBackLabel, '← 百业集结');
+    eq('成员面默认返回标签带平台名', r.data?.viewer?.guild?.pageBackLabel, '百业集结');
     check('成员面默认页脚 = 平台声明', (r.data?.viewer?.guild?.pageFooterDisclaimerText || '').includes('非官方工具'));
     const ogWlQ = `{ ogGuildCard(slug: "admintest") { ogAccentColor ogTitleSuffix } }`;
     r = await gql(ogWlQ, { user: null });
@@ -703,7 +703,7 @@ describe('guildadmin', () => {
     eq('读回: 标题后缀', r.data?.viewer?.guildAdmin?.ogTitleSuffix, '· 招募中 第二行');
     eq('读回: 管理面页脚声明变 null', r.data?.viewer?.guildAdmin?.pageFooterDisclaimerText, null);
     r = await gql(chromeQ, { user: MEMBER });
-    eq('隐藏后返回标签 = 素文案', r.data?.viewer?.guild?.pageBackLabel, '← 返回');
+    eq('隐藏后返回标签 = 素文案', r.data?.viewer?.guild?.pageBackLabel, '返回');
     eq('隐藏后页脚声明 = null', r.data?.viewer?.guild?.pageFooterDisclaimerText, null);
     r = await gql(ogWlQ, { user: null });
     eq('OG 强调色 = 翡翠 hex (服务端解析)', r.data?.ogGuildCard?.ogAccentColor, '#3fa37c');

@@ -29,6 +29,39 @@ a { color: inherit; }
 }
 @media (max-width: 767px) { .toast { bottom: 96px; } }
 
+/* Dialog scroll shell: Astryx Dialog caps height (75dvh) with an
+   overflow-hidden inner, so dialog content must own its scroll
+   region — header/footer stay fixed, the body scrolls (wheel +
+   touch). Without this, tall dialogs clip their bottom. */
+.dialog-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dialog-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+/* Proxy member picker: bounded internal scroll so the dialog
+   never grows with roster size. */
+.picker-scroll {
+  max-height: min(320px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
 /* Per-guild/member avatar identity: tinted fill + saturated initial.
    Tone picked deterministically in avatarTone.ts. */
 .avatar-tone-0 .astryx-avatar-fallback { background: light-dark(#e0e7ff, rgba(99,102,241,.50)); color: light-dark(#4338ca, #c7d2fe); }

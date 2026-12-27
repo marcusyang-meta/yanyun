@@ -7,7 +7,7 @@
 // read-only (server names the seat), weekly recurrence and custom
 // signup fields are create-only, templates prefill/save/delete.
 // All copy arrives in the `text` bundle from the host page query.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Divider } from '@astryxdesign/core/Divider';
@@ -52,6 +52,18 @@ function fieldInputsFromDrafts(drafts: CustomFieldDraft[]) {
         : [],
       required: d.required,
     }));
+}
+
+/** One labelled form field: visible label row + control, so
+ * controls with aria-only labels (SegmentedControl) align with
+ * labelled fields (Selector/TextInput) in the same row. */
+function FormField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <VStack gap={2}>
+      <Text weight="semibold">{label}</Text>
+      {children}
+    </VStack>
+  );
 }
 
 export interface CarFormInitial {
@@ -331,33 +343,38 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
             </VStack>
           ) : null}
 
-          <HStack gap={3} wrap="wrap">
+          <HStack gap={3} wrap="wrap" vAlign="start">
             <StackItem size="fill">
-              <SelectField
-                label={text.formTypeLabel}
-                value={type}
-                options={typeOpts}
-                isDisabled={isEdit}
-                onChange={setType}
-              />
+              <FormField label={text.formTypeLabel}>
+                <SelectField
+                  label={text.formTypeLabel}
+                  isLabelHidden
+                  value={type}
+                  options={typeOpts}
+                  isDisabled={isEdit}
+                  onChange={setType}
+                />
+              </FormField>
             </StackItem>
             {!isEdit && type === 'EXPLORE' ? (
               <StackItem size="fill">
-                <SegmentedControl
-                  label={text.formSizeLabel}
-                  value={String(exploreSize)}
-                  onChange={(v) => setExploreSize(Number(v))}
-                  size="md"
-                  layout="fill"
-                >
-                  {[5, 10].map((n) => (
-                    <SegmentedControlItem
-                      key={n}
-                      value={String(n)}
-                      label={fill(text.formSizeOptionTemplate ?? '', { n })}
-                    />
-                  ))}
-                </SegmentedControl>
+                <FormField label={text.formSizeLabel}>
+                  <SegmentedControl
+                    label={text.formSizeLabel}
+                    value={String(exploreSize)}
+                    onChange={(v) => setExploreSize(Number(v))}
+                    size="md"
+                    layout="fill"
+                  >
+                    {[5, 10].map((n) => (
+                      <SegmentedControlItem
+                        key={n}
+                        value={String(n)}
+                        label={fill(text.formSizeOptionTemplate ?? '', { n })}
+                      />
+                    ))}
+                  </SegmentedControl>
+                </FormField>
               </StackItem>
             ) : null}
           </HStack>
@@ -383,6 +400,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
               <StackItem size="fill">
                 <SelectField
                   label={fill(text.formMonthTemplate ?? '', { n: month })}
+                  isLabelHidden
                   value={String(month)}
                   options={Array.from({ length: 12 }, (_, i) => ({
                     value: String(i + 1),
@@ -394,6 +412,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
               <StackItem size="fill">
                 <SelectField
                   label={fill(text.formDayTemplate ?? '', { n: day })}
+                  isLabelHidden
                   value={String(day)}
                   options={Array.from({ length: 31 }, (_, i) => ({
                     value: String(i + 1),
@@ -405,6 +424,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
               <StackItem size="fill">
                 <SelectField
                   label={fill(text.formHourTemplate ?? '', { n: hour })}
+                  isLabelHidden
                   value={String(hour)}
                   options={Array.from({ length: 24 }, (_, i) => ({
                     value: String(i),
@@ -416,6 +436,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
               <StackItem size="fill">
                 <SelectField
                   label={fill(text.formMinuteTemplate ?? '', { n: minute })}
+                  isLabelHidden
                   value={String(minute)}
                   options={minuteOptions.map((m) => ({
                     value: String(m),
@@ -475,7 +496,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
               ) : null}
               {fieldDrafts.map((d, i) => (
                 <VStack key={i} gap={2}>
-                  <HStack gap={2} wrap="wrap">
+                  <HStack gap={2} wrap="wrap" vAlign="end">
                     <StackItem size="fill">
                       <TextInput
                         label={text.formCustomFieldsTitle}
@@ -490,6 +511,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
                     </StackItem>
                     <SelectField
                       label={text.formCustomFieldTypeText}
+                      isLabelHidden
                       value={d.fieldType}
                       options={[
                         { value: 'TEXT', label: text.formCustomFieldTypeText },
@@ -551,7 +573,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
                   {fill(text.templateEditingNoticeTemplate ?? '', { name: editingTemplate.name })}
                 </Text>
               ) : null}
-              <HStack gap={2} wrap="wrap">
+              <HStack gap={2} wrap="wrap" vAlign="end">
                 <StackItem size="fill">
                   <TextInput
                     label={text.templateNameLabel}

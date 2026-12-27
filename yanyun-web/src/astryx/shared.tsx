@@ -17,6 +17,8 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { Icon } from '@astryxdesign/core/Icon';
+import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 
 export function useCompact(): boolean {
   return useMediaQuery('(max-width: 768px)');
@@ -149,9 +151,19 @@ export function StatTiles({ items }: { items: Array<{ label: string; value: stri
 }
 
 export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
+  // One clean affordance: chevron icon + label. Backend copy is
+  // arrow-free; strip any legacy leading arrow so a stale label
+  // can never double up with the icon.
+  const clean = label.replace(/^[‹←<\s]+/, '');
   return (
     <HStack gap={0} hAlign="start">
-      <Button label={`← ${label}`} variant="ghost" size="md" onClick={onClick} />
+      <Button
+        label={clean}
+        icon={<Icon icon={ChevronLeftIcon} size="sm" />}
+        variant="ghost"
+        size="md"
+        onClick={onClick}
+      />
     </HStack>
   );
 }
