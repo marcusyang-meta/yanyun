@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOperationDescriptor, fetchQuery, getRequest } from 'relay-runtime';
 import { relayEnvironment } from './relay';
-import { GroupingListBlocksQuery } from './documents';
+import { GroupingListBlocksQuery, ListPageTextQuery } from './documents';
 import type { documentsGroupingListBlocksQuery } from './__generated__/documentsGroupingListBlocksQuery.graphql';
 
 // Regression test for the 2026-10-28 production crash: re-entering a
@@ -137,5 +137,67 @@ describe('relayEnvironment store wiring', () => {
       'GroupingCardBlock',
       'GroupingCardBlock',
     ]);
+  });
+
+  // The 2026-12-27 OTA incident: the card inline signup sync added
+  // fields to the documents (card join/leave actions + counts, list
+  // page join/leave/full labels) and the phone would not open after
+  // the update. Whatever the device-side failure was, the wire query
+  // must carry every field the readers expect -- a stale artifact
+  // whose operation text lacks a selected field makes the server
+  // omit it and the reader suspends/throws on the missing data.
+  // These assertions pin the generated operation texts to the new
+  // selections so a documents edit without a relay-compiler run
+  // fails here (and the mobile-check drift gate fails the PR).
+  it('operation texts carry the card join/leave selections', () => {
+    const blocksText = getRequest(GroupingListBlocksQuery).params.text ?? '';
+    for (const field of ['joinAction', 'leaveAction', 'occupiedCount', 'maxSlots', 'defaultWeapon']) {
+      expect(blocksText).toContain(field);
+    }
+    const listText = getRequest(ListPageTextQuery).params.text ?? '';
+    for (const field of ['joinLabel', 'leaveLabel', 'fullLabel', 'seatWeekDuplicateTitle']) {
+      expect(listText).toContain(field);
+    }
+  });
+
+  it('reads a card tree whose cards carry join and leave actions', async () => {
+    // Same tree as the RACE payload, but the cards now carry the
+    // inline action objects the server composes for a member who
+    // can join one car and is seated in the other.
+    const payload = structuredClone(RACE_BLOCKS_PAYLOAD) as typeof RACE_BLOCKS_PAYLOAD;
+    const cards = payload.data.groupingListPage.blocks.filter(
+      (b) => b.__typename === 'GroupingCardBlock',
+    ) as Array<Record<string, unknown>>;
+    cards[0].joinAction = {
+      __typename: 'JoinAction',
+      __isAction: 'JoinAction',
+      groupingId: '8',
+      seatIndex: 0,
+      defaultWeapon: 'SectName',
+    };
+    cards[1].leaveAction = {
+      __typename: 'LeaveAction',
+      __isAction: 'LeaveAction',
+      groupingId: '1',
+      uid: 'uid-1',
+      confirmTitle: 'LeaveTitle',
+      confirmMessage: 'LeaveMessage',
+      okLabel: 'Ok',
+      cancelLabel: 'Cancel',
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => payload })));
+
+    const cold = await fetchQuery<documentsGroupingListBlocksQuery>(
+      relayEnvironment, GroupingListBlocksQuery,
+      { slug: 'rigtest', tab: 'ACTIVITY', weekOffset: 0, blocksVersion: 4 },
+      { fetchPolicy: 'network-only' },
+    ).toPromise();
+    expect(cold?.groupingListPage?.blocks).toHaveLength(4);
+
+    const operation = createOperationDescriptor(
+      getRequest(GroupingListBlocksQuery),
+      { slug: 'rigtest', tab: 'ACTIVITY', weekOffset: 0, blocksVersion: 4 },
+    );
+    expect(relayEnvironment.check(operation).status).toBe('available');
   });
 });
