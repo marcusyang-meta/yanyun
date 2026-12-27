@@ -243,7 +243,7 @@ export class JoinActionShell extends ActionShell {
   genDefaultWeapon(){ return this.data.defaultWeapon ?? null; }
 }
 export class ProxyJoinActionShell extends ActionShell {
-  constructor(ctx: Context, data: any){ super(ctx, 'ProxyJoinAction', data); }
+  constructor(ctx: Context, data: { groupingId: string; seatIndex: number }){ super(ctx, 'ProxyJoinAction', data); }
   genGroupingId(){ return this.data.groupingId; }
   genSeatIndex(){ return this.data.seatIndex; }
 }
