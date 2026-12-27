@@ -13,7 +13,8 @@ import { yoga } from '../src/graphql.ts';
 import { CATALOG } from '../src/domains/platform/i18n.ts';
 import {
   AVATAR_MAX_BYTES, sniffAvatarType, webhookIdentity, avatarPublicUrl,
-  putGuildAvatar, deleteGuildAvatar,
+  putGuildAvatar, deleteGuildAvatar, discordGuildIconUrl,
+  resolveGuildAvatarUrl, recordBoundServerIcons,
 } from '../src/domains/guilds/guildavatar.ts';
 import { postWebhook, REMINDER_USERNAME, REMINDER_AVATAR_URL } from '../src/domains/groupings/reminder.ts';
 import { sendHeirloomTest } from '../src/domains/gear/index.ts';
@@ -160,7 +161,13 @@ function makeDb({ tenants = [], settings = {}, users = {} } = {}) {
       }
       return kind === 'first' ? null : { results: [] };
     }
-    if (/INSERT INTO settings|UPDATE settings/.test(sql)) return { meta: {} };
+    if (/INSERT INTO settings/.test(sql)) {
+      // Upsert binds are (tenant, key, value); persist so login/bind
+      // icon stamping is observable in state.
+      state.settings.set(`${b[0]}::${b[1]}`, String(b[2] ?? ''));
+      return { meta: {} };
+    }
+    if (/UPDATE settings/.test(sql)) return { meta: {} };
     if (/COUNT\(DISTINCT/.test(sql)) return kind === 'first' ? { c: 0 } : { results: [{ c: 0 }] };
     if (/PRAGMA/.test(sql)) return { results: [] };
     if (kind === 'first') return null;
@@ -436,5 +443,68 @@ describe('avatar', () => {
     }
 
     await Promise.all(pending);
+  });
+});
+
+describe('bound Discord server icon (guild identity chain)', () => {
+  const iconDb = (settings: Record<string, string>) => makeDb({
+    tenants: [{ id: GID1, slug: 'test1', guild_name: '测试一业', slogan: '', password_hash: pwHash }],
+    settings,
+  });
+
+  it('CDN URL: png, animated gif, and invalid halves rejected', () => {
+    eq('png', discordGuildIconUrl(DG1, 'abc123'),
+      `https://cdn.discordapp.com/icons/${DG1}/abc123.png?size=128`);
+    eq('animated gif', discordGuildIconUrl(DG1, 'a_abc123'),
+      `https://cdn.discordapp.com/icons/${DG1}/a_abc123.gif?size=128`);
+    eq('bad server id', discordGuildIconUrl('x', 'abc123'), null);
+    eq('bad hash', discordGuildIconUrl(DG1, '../etc'), null);
+    eq('empty hash', discordGuildIconUrl(DG1, ''), null);
+  });
+
+  it('resolution: custom upload > Discord icon > null', async () => {
+    const { db: d } = iconDb({
+      [`${GID1}::discord_guild_id`]: DG1,
+      [`${GID1}::discord_guild_icon`]: 'iconhash',
+    });
+    eq('icon when no upload', await resolveGuildAvatarUrl(d, 'test1', 'http://local'),
+      `https://cdn.discordapp.com/icons/${DG1}/iconhash.png?size=128`);
+    const { hash } = await putGuildAvatar(d, 'test1', 'image/png', pngBytes());
+    eq('custom upload wins', await resolveGuildAvatarUrl(d, 'test1', 'http://local'),
+      `http://local/guilds/test1/avatar?v=${hash.slice(0, 8)}`);
+    await deleteGuildAvatar(d, 'test1');
+    eq('back to icon after delete', await resolveGuildAvatarUrl(d, 'test1', 'http://local'),
+      `https://cdn.discordapp.com/icons/${DG1}/iconhash.png?size=128`);
+    const ident3 = await webhookIdentity(d, 'test1');
+    eq('webhook identity uses icon', ident3?.avatarUrl,
+      `https://cdn.discordapp.com/icons/${DG1}/iconhash.png?size=128`);
+    eq('webhook identity names the guild', ident3?.username, '测试一业');
+
+    const { db: bare } = iconDb({ [`${GID1}::discord_guild_id`]: DG1 });
+    eq('bound but no icon recorded -> null', await resolveGuildAvatarUrl(bare, 'test1'), null);
+    eq('unknown guild -> null', await resolveGuildAvatarUrl(bare, 'nope'), null);
+  });
+
+  it('login stamp: recordBoundServerIcons writes bound guilds only', async () => {
+    const { db: d, state: st } = makeDb({
+      tenants: [
+        { id: GID1, slug: 'test1', guild_name: '测试一业', slogan: '', password_hash: pwHash },
+        { id: GID2, slug: 'test2', guild_name: '测试二业', slogan: '', password_hash: pwHash },
+      ],
+      settings: {
+        [`${GID1}::discord_guild_id`]: DG1,
+        [`${GID2}::discord_guild_id`]: DG2,
+        [`${GID2}::discord_guild_icon`]: 'oldhash',
+      },
+    });
+    await recordBoundServerIcons(d, [
+      { id: DG1, icon: 'newhash' },
+      { id: '333333333333333333', icon: 'unboundhash' },
+    ]);
+    eq('bound guild stamped', st.settings.get(`${GID1}::discord_guild_icon`), 'newhash');
+    eq('guild whose server was absent untouched', st.settings.get(`${GID2}::discord_guild_icon`), 'oldhash');
+    await recordBoundServerIcons(d, [{ id: DG2, icon: '' }]);
+    eq('icon removed on Discord clears the stamp', st.settings.get(`${GID2}::discord_guild_icon`), '');
+    eq('cleared icon resolves null', await resolveGuildAvatarUrl(d, 'test2'), null);
   });
 });

@@ -26,7 +26,7 @@ import {
   ShellBase, defineTextGens, getGuildAdminAccess, getOfficerVerdict,
   OFFICER_CAPABILITIES, hasCapability,
   getTenantSetting,
-  setTenantSetting, getGameVersion, TYPE_TO_ENUM, PayloadBase, s,
+  setTenantSetting, getGameVersion, getServersForUser, TYPE_TO_ENUM, PayloadBase, s,
   publishGroupingEvent,
 } from '../platform/graphql-base.ts';
 import type { OfficerVerdict, OfficerCapability } from '../platform/graphql-base.ts';
@@ -34,7 +34,7 @@ import { governanceResultFor, GuildAdminSectionLockedShell } from './governance-
 import { recordGuildAudit } from './guild-audit.ts';
 import { fmtStartsAt } from '../platform/index.ts';
 import {
-  getGuildAvatarMeta, avatarPath, putGuildAvatar,
+  getGuildAvatarMeta, avatarPath, putGuildAvatar, setBoundServerIcon,
   deleteGuildAvatar as deleteGuildAvatarRepo, sniffAvatarType, AVATAR_MAX_BYTES,
 } from './guildavatar.ts';
 import { updateTenantProfile, updateTenantWebhook, updateTenantRecruitOpen, getGuildIdBySlug } from './tenants.ts';
@@ -741,6 +741,9 @@ export class GuildAdminShell extends ShellBase {
   genAvatarMeta(){
     return this.memo('avatarMeta', () => getGuildAvatarMeta(this.db, this.genSlug()).catch(() => null));
   }
+  // Custom-upload state only: the management surface offers
+  // upload/replace/remove off this field, so the Discord-icon
+  // fallback every display surface resolves must not leak in here.
   async genAvatarUrl(){
     if (!this.hasCap('profile')) return null;
     const meta = await this.genAvatarMeta();
@@ -1371,6 +1374,15 @@ export const guildAdminMutations = {
       const d = String(input.discordGuildId).trim();
       if (d && !DGID_RE.test(d)) return aFail(ctx, 'discordIdInvalid');
       await setTenantSetting(db, g.access.tenant.id, 'discord_guild_id', d, loadersOf(ctx));
+      // Keep the guild mark in step with the binding: stamp the
+      // new server's icon from the viewer's server list when it
+      // is there, clear it on unbind or when unknown (the next
+      // member login re-stamps it either way).
+      const servers = d && ctx.user
+        ? await getServersForUser(db, ctx.user, loadersOf(ctx)).catch(() => [])
+        : [];
+      const sv = (servers || []).find((x: { id: string; icon?: string }) => String(x.id) === d);
+      await setBoundServerIcon(db, Number(g.access.tenant.id), sv ? String(sv.icon || '') : '').catch(() => {});
     }
     if (webhookChanged) nudgeHub(ctx, g.access.slug);
     if (input.webhook != null || input.discordGuildId != null) {

@@ -12,7 +12,7 @@ import { isValidPushToken, savePushToken, deletePushToken } from '../platform/in
 import { evaluateHeirloomPushes } from '../gear/index.ts';
 import { translate, negotiateLocale, SUPPORTED_LOCALES, CATALOG } from '../platform/index.ts';
 import { logError, grantTrialEntitlement } from '../platform/index.ts';
-import { getGuildAvatarMeta, avatarPath } from './index.ts';
+import { resolveGuildAvatarUrl, setBoundServerIcon } from './index.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey, getGuildIdBySlug } from './index.ts';
 import { getUsernameRow } from '../identity/index.ts';
 import { listGuildMembers, getGuildMember, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
@@ -112,14 +112,14 @@ export class GuildShell extends ShellBase {
   get guildId(): number { return this.access.tenant ? this.access.tenant.id : 0; }
   genSlug(){ return this.access.tenant ? this.access.tenant.slug : this.access.slug; }
   genName(){ return this.access.tenant.guild_name; }
-  // Custom guild avatar: only with an avatar, a versioned URL carrying the hash (relative to this origin); otherwise null — clients render the field as-is and must not build URLs themselves.
+  // Guild mark, resolved server-side: custom upload > bound
+  // Discord server icon > null (client monogram). Clients render
+  // the field as-is and must not build URLs themselves.
   genAvatarUrl(){
     return this.memo('avatarUrl', async () => {
-      const meta = await getGuildAvatarMeta(this.db, this.genSlug()).catch(() => null);
-      if (!meta) return null;
       let origin = '';
       try { origin = new URL(this.ctx.request.url).origin; } catch { /* Without a request, fall back to a relative path. */ }
-      return origin + avatarPath(this.genSlug(), meta.hash);
+      return resolveGuildAvatarUrl(this.db, this.genSlug(), origin);
     });
   }
   genSlogan(){ return this.access.tenant.slogan || ''; }
@@ -303,11 +303,9 @@ export class GuildCardShell extends ShellBase {
   genMemberCount(){ return this.data.memberCount; }
   genAvatarUrl(){
     return this.memo('avatarUrl', async () => {
-      const meta = await getGuildAvatarMeta(this.db, this.genSlug()).catch(() => null);
-      if (!meta) return null;
       let origin = '';
       try { origin = new URL(this.ctx.request.url).origin; } catch { /* as in GuildShell: origin stays empty */ }
-      return origin + avatarPath(this.genSlug(), meta.hash);
+      return resolveGuildAvatarUrl(this.db, this.genSlug(), origin);
     });
   }
 }
@@ -439,6 +437,9 @@ export const guildsResolvers = {
       const hash = await sha256hexLocal(crypto.randomUUID() + ':' + user.discordId + ':' + Date.now());
       const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash, announcement: '' });
       await setTenantSetting(db, newGuildId, 'discord_guild_id', dgid, loadersOf(ctx));
+      // Stamp the bound server's icon now so the guild has its
+      // mark from birth (login refresh keeps it current after).
+      await setBoundServerIcon(db, Number(newGuildId), String(sv.icon || '')).catch(() => {});
       // Trial arming (lifecycle ruling, 2026-10-28): creating the
       // guild IS completing the create/bind flow — the tenant row
       // and its Discord binding both exist at this point — so the

@@ -34,7 +34,7 @@ import {
 import { fmtStartsAt } from '../platform/index.ts';
 import { listTenantsDirectory, getGuildIdBySlug } from './tenants.ts';
 import { listSettingsByKey } from './settings.ts';
-import { getGuildAvatarMeta, avatarPath } from './guildavatar.ts';
+import { resolveGuildAvatarUrl } from './guildavatar.ts';
 import {
   APPLICATION_MAX_MESSAGE,
   getLatestApplication, getPendingApplication, insertApplication,
@@ -181,15 +181,13 @@ export class HomeRecruitGuildShell extends ShellBase {
   genSlug(){ return this.data.tenant.slug; }
   genName(){ return this.data.tenant.guild_name; }
   genSlogan(){ return this.data.tenant.slogan || ''; }
-  // Custom guild avatar: same public brand image as GuildCard —
-  // a versioned URL carrying the hash, otherwise null.
+  // Guild mark: same resolution as GuildCard (custom upload >
+  // bound Discord server icon > null).
   genAvatarUrl(){
     return this.memo('avatarUrl', async () => {
-      const meta = await getGuildAvatarMeta(this.db, this.data.tenant.slug).catch(() => null);
-      if (!meta) return null;
       let origin = '';
       try { origin = new URL(this.ctx.request.url).origin; } catch { /* Without a request, fall back to a relative path. */ }
-      return origin + avatarPath(this.data.tenant.slug, meta.hash);
+      return resolveGuildAvatarUrl(this.db, this.data.tenant.slug, origin);
     });
   }
   /* The application section exists only for the audience that can
@@ -204,6 +202,16 @@ export class HomeRecruitGuildShell extends ShellBase {
 export class HomeRecruitNewcomerShell extends ShellBase {
   genSlug(){ return this.data.slug; }
   genGuildName(){ return this.data.guildName; }
+  // Guild mark for the newcomer row: same resolution as the
+  // directory card, so a member's own guild never renders a
+  // bare monogram while its icon exists.
+  genAvatarUrl(){
+    return this.memo('avatarUrl', async () => {
+      let origin = '';
+      try { origin = new URL(this.ctx.request.url).origin; } catch { /* Without a request, fall back to a relative path. */ }
+      return resolveGuildAvatarUrl(this.db, this.data.slug, origin);
+    });
+  }
   /* The checklist exists only for members of the guild (bound +
    * in the bound server): a pairing-only entry carries null here —
    * the type composition carries the distinction, never a flag. */
@@ -384,6 +392,7 @@ export const homeRecruitTypes = {
   HomeRecruitNewcomer: {
     slug: (p: any) => p.genSlug(),
     guildName: (p: any) => p.genGuildName(),
+    avatarUrl: (p: any) => p.genAvatarUrl(),
     checklist: (p: any) => p.genChecklist(),
     myPairings: (p: any) => p.genMyPairings(),
   },
