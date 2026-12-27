@@ -10,7 +10,8 @@
 // - The yy_theme_pref mirror (lib/theme.ts) still tracks the server
 //   value so the settings chunk can reconcile; only the DOM attribute
 //   is no longer ours to set — Astryx owns html[data-theme] as
-//   light/dark, so applyTheme/syncThemeFromServer must not run here.
+//   light/dark, so the classic/glass marker must never be written
+//   to it.
 import { resolveThemePref, type ThemePref } from './theme';
 
 export type Appearance = 'light' | 'dark' | 'system';

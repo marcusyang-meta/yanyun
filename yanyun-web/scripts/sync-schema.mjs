@@ -1,4 +1,6 @@
-// Derive the relay-compiler schema from the backend source of truth.
+// Derive the local schema copy from the backend source of truth.
+// src/lib/graphql.test.ts validates every catalogued operation
+// against this file, so it must track the backend SDL.
 //
 // The backend SDL (packages/schema/schema.graphql — the canonical SDL in @yanyun/schema, which is also the
 // exact string served as typeDefs by the Worker) declares most root fields in

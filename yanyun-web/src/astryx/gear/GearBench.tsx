@@ -17,7 +17,7 @@ import {
   consumePendingGearTarget, fmt1, hasWorkState, loadWorkState,
   onGearTarget, pct1, poolOf, ratioPct1, requestOcrSlot, saveWorkState,
   type GearItem, type GearWorkState, type SavedBuild,
-} from '../../guild/components/gearStore';
+} from './legacy/gearStore';
 import { ErrorBanner, LoadingRows, StatTiles, Tags } from '../shared';
 import {
   ConfirmDialog, NoticeBanner, SelectField, copyText, useNotice, type Rec,

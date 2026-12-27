@@ -17,7 +17,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation } from '../../lib/graphql';
 import { fill } from '../../lib/format';
-import { runRosterOcr } from '../../guild/components/RosterOcr';
+import { runRosterOcr } from '../gear/legacy/RosterOcr';
 import { LockedCard, MultilineText, SelectField, runMutation } from '../guild/common';
 import { Tags } from '../shared';
 import {
