@@ -156,3 +156,17 @@ a { color: inherit; }
   margin: 0 auto;
   padding: 24px 20px 40px;
 }
+
+/* Seat roster rows (car detail): the overflow menu is a hover /
+   focus affordance for pointer users — ten always-visible menus
+   read as clutter — while touch devices (no hover) and the
+   viewer's own seat keep it visible. Opacity only: the trigger
+   stays focusable, and focus-within reveals it for keyboard. */
+.seat-row .seat-menu { transition: opacity .12s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .seat-row .seat-menu { opacity: 0; }
+  .seat-row:hover .seat-menu,
+  .seat-row:focus-within .seat-menu,
+  .seat-row .seat-menu:has([aria-expanded="true"]),
+  .seat-row-mine .seat-menu { opacity: 1; }
+}

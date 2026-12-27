@@ -167,7 +167,7 @@ function detailPayload() {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[] }) {
+function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown }) {
   const calls: Call[] = [];
   let joinIndex = 0;
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
@@ -178,7 +178,7 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
       const q = item.query;
       if (q.includes('query GuildRouteQuery')) return { data: opts.guild };
       if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload(opts.cars) };
-      if (q.includes('query GroupingDetailQuery')) return { data: detailPayload() };
+      if (q.includes('query GroupingDetailQuery')) return { data: opts.detail ?? detailPayload() };
       if (q.includes('query SeatGridRosterQuery')) {
         return {
           data: {
@@ -268,7 +268,10 @@ async function click(el: HTMLElement) {
 }
 
 async function joinSeatOne() {
-  await click(buttonByText('JoinSeatLabel'));
+  const row = [...container.querySelectorAll('li')]
+    .find((el) => (el.textContent ?? '').includes('JoinSeatLabel'));
+  expect(row).toBeDefined();
+  await click(row as HTMLElement);
   expect(container.textContent).toContain('Seat 2');
   // Sect selector: open the combobox, pick the backend option.
   const trigger = container.querySelector('[role="combobox"]') as HTMLElement | null;
@@ -391,8 +394,17 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('Leader');
     // Weekly-series car: the auto-signup toggle renders on detail.
     expect(container.textContent).toContain('AutoSignupLabel');
-    // Exactly one empty seat in the fixture, so exactly one empty label.
-    expect((container.textContent ?? '').split('EmptySeatLabel')).toHaveLength(2);
+    // Exactly one empty seat in the fixture, so exactly one join row.
+    expect((container.textContent ?? '').split('JoinSeatLabel')).toHaveLength(2);
+    // People count renders once visibly (roster section), not in
+    // the header too; the second DOM copy is the progress bar's
+    // visually-hidden accessible label.
+    expect((container.textContent ?? '').split('1/2')).toHaveLength(3);
+    // State-aware hint from the payload sits beside the status.
+    expect(container.textContent).toContain('OpenHint');
+    // The occupied seat carries no actions in the fixture, so no
+    // seat menu affordance renders for it.
+    expect(container.querySelector('.seat-menu')).toBeNull();
     const detailCallsBefore = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
     await joinSeatOne();
     const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
@@ -406,6 +418,20 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('JoinedToast');
     const detailCallsAfter = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
     expect(detailCallsAfter).toBeGreaterThan(detailCallsBefore);
+  });
+
+  it('own seat carries the always-visible menu affordance', async () => {
+    const detail = detailPayload();
+    detail.groupingDetailPage.grouping.seats = [{
+      index: 0, nickname: 'Nick', weapon: 'SectAlpha', role: null,
+      uid: 'u1', occupied: true, mine: true,
+      actions: { cancelLabel: 'LeaveSeatLabel', changeSectLabel: 'ChangeSectLabel' },
+    } as never];
+    installFetch({ guild: guildPayload(), joinResults: [], detail });
+    await renderGuild('/alpha/car/9', '9');
+    const menu = container.querySelector('.seat-menu');
+    expect(menu).not.toBeNull();
+    expect(menu?.closest('.seat-row-mine')).not.toBeNull();
   });
 
   it('same-week duplicate asks first, then resubmits with the confirm flag', async () => {
