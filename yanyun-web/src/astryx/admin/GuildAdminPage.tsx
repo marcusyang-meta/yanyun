@@ -94,7 +94,9 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
         <VStack gap={4}>
           <NoticeBanner notice={notice} />
           <BackButton
-            label={locked.adminBackLinkLabel ?? viewer.pickerMyGuildsLabel}
+            // Fallback names the guild itself: the destination is
+            // the guild home, and there is no "my guilds" page.
+            label={locked.adminBackLinkLabel ?? slug}
             onClick={() => navigate(base || '/')}
           />
           <Card padding={5} elevation="low">

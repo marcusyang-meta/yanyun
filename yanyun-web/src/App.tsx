@@ -2,14 +2,18 @@
 // viewer.user null means the login gate (landing at /, login card on
 // member routes), exactly the disposition of the Relay AppRoot this
 // replaces. Route shapes keep parity with production, including the
-// guild-host (subdomain) variants and the legacy redirects.
+// guild-host (subdomain) variants and the legacy redirects. There
+// is no "my guilds" nav entry anywhere (marcus ruling 2026-12-27):
+// the header guild switcher covers switching, so / lands a member
+// in their last selected guild (else their first) and the hub page
+// renders only when no guild is selected — signed out (landing) or
+// signed in with no guilds yet (onboarding + create).
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
 } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Avatar } from '@astryxdesign/core/Avatar';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
@@ -21,10 +25,10 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
   ArrowRightOnRectangleIcon, BookOpenIcon, ChevronRightIcon, ComputerDesktopIcon,
-  HomeIcon, MoonIcon, PlusIcon, ShieldCheckIcon, SunIcon, UserGroupIcon,
+  MoonIcon, PlusIcon, ShieldCheckIcon, SunIcon, UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import {
-  BookOpenIcon as BookOpenSolidIcon, HomeIcon as HomeSolidIcon,
+  BookOpenIcon as BookOpenSolidIcon,
   ShieldCheckIcon as ShieldCheckSolidIcon,
 } from '@heroicons/react/24/solid';
 import { useOperationQuery } from './lib/graphql';
@@ -42,9 +46,12 @@ import {
   type Appearance,
 } from './lib/appearance';
 import type { Viewer } from './lib/viewer';
+import {
+  readLastGuildSlug, resolveLandingGuildSlug, writeLastGuildSlug,
+} from './lib/lastGuild';
 import { appTheme } from './astryx/theme';
 import { GuildMark } from './astryx/GuildMark';
-import { GuildSwitcher } from './astryx/GuildSwitcher';
+import { GuildSwitcher, currentGuildSlug } from './astryx/GuildSwitcher';
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
@@ -207,15 +214,29 @@ function Shell() {
     });
   };
 
+  // Remember the selected guild so / can land back in it. Only a
+  // guild the viewer actually belongs to is recorded: visiting a
+  // guild they are not a member of must not become their landing.
+  useEffect(() => {
+    if (!viewer?.user) return;
+    const slug = currentGuildSlug(location.pathname, hostSlug);
+    if (slug && viewer.guilds.some((guild) => guild.slug === slug)) {
+      writeLastGuildSlug(slug);
+    }
+  }, [viewer, location.pathname, hostSlug]);
+
   const [leaving, setLeaving] = useState(false);
   const logout = async () => {
     setLeaving(true);
     try {
       await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
     } catch { /* return to the landing page either way */ }
-    setLeaving(false);
-    navigate('/');
-    refetch();
+    // Full reload, not an SPA navigate + refetch: until the refetch
+    // lands the shell still holds the signed-in viewer, and / would
+    // redirect that stale viewer straight back into their guild,
+    // where the refreshed anonymous viewer meets a login gate
+    // instead of the landing page.
+    window.location.href = '/';
   };
 
   if (!viewer) {
@@ -240,13 +261,24 @@ function Shell() {
     user ? <CombatReportPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
 
+  // Default landing: a member with guilds goes straight into the
+  // last selected one (else their first) — the switcher in the
+  // corner is how they change guilds, so no picker page is needed.
+  // The hub renders only with no guild to land in: signed out, or
+  // signed in with no guilds yet (onboarding + create + recruit).
+  const landingSlug = user
+    ? resolveLandingGuildSlug(viewer.guilds, readLastGuildSlug())
+    : null;
+
   const routes = (
     <Routes>
       <Route
         path="/"
         element={hostSlug
           ? guildRoute(hostSlug)
-          : <HubPage viewer={viewer} onViewerChanged={refetch} />}
+          : landingSlug
+            ? <Navigate to={`/${landingSlug}`} replace />
+            : <HubPage viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (
         <>
@@ -299,15 +331,13 @@ function Shell() {
   ) : null;
 
   const path = location.pathname;
-  const primaryTab = path === '/'
-    ? 'hub'
-    : path === '/create'
-      ? 'create'
-      : path === '/terms'
-        ? 'terms'
-        : path === '/privacy'
-          ? 'privacy'
-          : '';
+  const primaryTab = path === '/create'
+    ? 'create'
+    : path === '/terms'
+      ? 'terms'
+      : path === '/privacy'
+        ? 'privacy'
+        : '';
 
   const shell = (
       <AppShell
@@ -402,22 +432,10 @@ function Shell() {
             )}
           >
             <div className="sidebar-nav">
-              {/* Guild destinations live in the header switcher
-                  dropdown now; the rail body keeps only the hub
-                  itself so the way back to the collection stays
-                  visible without opening anything. */}
-              <SideNavSection title={viewer.pickerMyGuildsLabel} isHeaderHidden>
-                <SideNavItem
-                  label={viewer.pickerMyGuildsLabel}
-                  icon={<Icon icon={HomeIcon} size="md" color="inherit" />}
-                  selectedIcon={<Icon icon={HomeSolidIcon} size="md" color="inherit" />}
-                  endContent={user && viewer.guilds.length > 0 ? (
-                    <Badge label={String(viewer.guilds.length)} />
-                  ) : undefined}
-                  isSelected={path === '/' && !hostSlug}
-                  onClick={() => navigate('/')}
-                />
-              </SideNavSection>
+              {/* No guild-collection row in the rail body: guild
+                  destinations live in the header switcher dropdown,
+                  and a "my guilds" entry would only duplicate it
+                  (marcus ruling 2026-12-27). */}
               {/* Legal links are utility destinations, not a feature
                   group: header hidden (the landing slogan that used
                   to title this section stays on the landing), rows
@@ -475,9 +493,10 @@ function Shell() {
                   // 'profile' never reaches here: ProfileTab opens
                   // the dialog from its own onClick and stops the
                   // selection — settings is a dialog, not a route,
-                  // so the tab is never the selected one.
-                  if (value === 'hub') navigate('/');
-                  else if (value === 'create') {
+                  // so the tab is never the selected one. There is
+                  // no hub tab either: guild switching is the top
+                  // switcher bar, same as the desktop corner.
+                  if (value === 'create') {
                     if (user) navigate('/create');
                     else window.location.href = loginHref(path + location.search);
                   } else if (value === 'terms') navigate('/terms');
@@ -487,11 +506,6 @@ function Shell() {
                 layout="fill"
                 edge="bleed"
               >
-                <Tab
-                  value="hub"
-                  label={viewer.pickerMyGuildsLabel}
-                  icon={<Icon icon={primaryTab === 'hub' ? HomeSolidIcon : HomeIcon} size="sm" />}
-                />
                 <Tab
                   value="create"
                   label={user ? viewer.pickerCreateGuildLabel : viewer.loginButtonLabel}
