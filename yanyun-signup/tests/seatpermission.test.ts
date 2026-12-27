@@ -642,3 +642,73 @@ describe('detail hint follows car state', () => {
       page?.detailCompletedHint);
   });
 });
+
+/* List-card fields (variant B): avatar-stack members, the viewer's
+ * own seat state, and the inline sign-up action object. Presence
+ * of joinAction is the verdict — open + seat free + viewer not
+ * seated + viewer may write; every other state resolves null and
+ * no sign-up button renders. */
+describe('list card seatedMembers / viewerSeated / joinAction', () => {
+  const cardQuery = `query($slug: String, $id: ID!) {
+    groupingDetailPage(slug: $slug, id: $id) {
+      grouping {
+        seatedMembers { nickname }
+        viewerSeated
+        joinAction { seatIndex autoSignup { enabled label } }
+      }
+    }
+  }`;
+  const setCar = (car: number, patch: Record<string, unknown>) => {
+    Object.assign(tables.events.find((e) => e.id === car), patch);
+  };
+  const cardFor = async (car: number, user: any = random) => {
+    const r = await gql(cardQuery, { user, variables: { slug: SLUG, id: String(car) } });
+    return r.data?.groupingDetailPage?.grouping ?? null;
+  };
+
+  it('caps the avatar stack at five seats in seat order', async () => {
+    const car = seedCar();
+    for (let i = 1; i <= 7; i++) seedSeat(car, 'U' + ((i % 8) + 1), null, '队员甲' + i);
+    const g = await cardFor(car);
+    eq('stack length capped', g.seatedMembers.length, 5);
+    eq('stack order is seat order', g.seatedMembers[0].nickname, '队员甲1');
+    eq('stack last shown', g.seatedMembers[4].nickname, '队员甲5');
+  });
+
+  it('joinAction present for an unseated member, seatIndex is first empty', async () => {
+    const car = seedCar();
+    seedSeat(car, 'U2', 'U2', '队员2');
+    seedSeat(car, 'U3', 'U3', '队员3');
+    const g = await cardFor(car);
+    eq('viewer not seated', g.viewerSeated, false);
+    eq('join seat index', g.joinAction?.seatIndex, 2);
+    eq('non-series car has no auto-signup control', g.joinAction?.autoSignup, null);
+  });
+
+  it('already-seated viewer gets viewerSeated and no joinAction', async () => {
+    const car = seedCar();
+    seedSeat(car, 'U4', 'U4', '队员4');
+    const g = await cardFor(car);
+    eq('viewer seated', g.viewerSeated, true);
+    eq('no join action', g.joinAction, null);
+  });
+
+  it('full and closed cars compose no joinAction', async () => {
+    const full = seedCar();
+    setCar(full, { max_slots: 1 });
+    seedSeat(full, 'U2', 'U2', '队员2');
+    eq('full: no join action', (await cardFor(full))?.joinAction, null);
+    const closed = seedCar();
+    setCar(closed, { status: 'closed' });
+    eq('closed: no join action', (await cardFor(closed))?.joinAction, null);
+    const completed = seedCar();
+    setCar(completed, { status: 'completed' });
+    eq('completed: no join action', (await cardFor(completed))?.joinAction, null);
+  });
+
+  it('anonymous viewer gets no joinAction', async () => {
+    const car = seedCar();
+    const g = await cardFor(car, null);
+    check('no join action for anonymous', !g || g.joinAction === null, JSON.stringify(g));
+  });
+});

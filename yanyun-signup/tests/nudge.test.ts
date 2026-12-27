@@ -325,7 +325,7 @@ describe('sign-up nudge copy', () => {
     eq('button label', n.buttonLabel, '催报名');
     eq('candidate count', n.candidateCount, 3);
     check('text names the car', n.text.includes('周六双十车'), n.text);
-    check('time in dual-zone share format', n.text.includes('美东') && n.text.includes('美西'), n.text);
+    check('time in viewer-local format, no zone label', n.text.includes('1月15日 周五 15:59') && !n.text.includes('美东') && !n.text.includes('美西'), n.text);
     check('unsigned member mentioned', n.text.includes('<@D1>'), n.text);
     check('proxy-seated member still mentioned', n.text.includes('<@D3>'), n.text);
     check('leader themself mentioned (roster caliber)', n.text.includes('<@UL>'), n.text);

@@ -68,7 +68,7 @@ import {
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
 import { findSeatByEventAndDiscord, getSignupByEventUid } from './signups.ts';
-import { fmtCarStartTimeText, fmtCarTimeDualZones, fmtCarTimeDualZonesCompact } from './car-tz.ts';
+import { fmtCarStartLocalParts, fmtCarStartTimeText } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
   listGearBuilds, insertGearBuild, deleteGearBuildRow,
@@ -128,6 +128,38 @@ export class CloneGroupingPayloadShell extends GroupingPayloadShell {
 }
 const cloneFail = (ctx: Context, code: any) => new CloneGroupingPayloadShell(ctx, { ok: false, errorCode: code });
 
+/* Auto-signup toggle object for one car: composed only when the
+ * car belongs to an active weekly series and the viewer may write
+ * in the guild; null otherwise (no toggle renders, join dialog or
+ * detail). enabled is the viewer's own opt-in state for the
+ * series. A missing opt-in table (preview before migration 0047
+ * applies) reads as null, never an error. Shared by the detail
+ * page shell and the list card's joinAction so both surfaces seed
+ * the same control. */
+async function composeAutoSignupControl(shell: ShellBase, ev: any) {
+  if (!shell.ctx.user) return null;
+  const rule = await getActiveRecurrenceForEvent(shell.db, ev);
+  if (!rule) return null;
+  const tRow = await getTenantRowById(shell.db, ev.tenant).catch(() => null);
+  const access = await getGuildAccess(shell.db, shell.ctx.user, tRow ? tRow.slug : '', shell.ctx.request, undefined, loadersOf(shell.ctx));
+  if (!access.canWrite) return null;
+  let optIn = null;
+  try {
+    optIn = await getAutoSignupOptIn(shell.db, rule.id, shell.ctx.user.userId);
+  } catch (e) {
+    if (isMissingAutoSignupTable(e)) return null;
+    throw e;
+  }
+  return {
+    enabled: !!optIn,
+    label: shell.t('groupingDetail_autoSignupLabel'),
+    hint: shell.t('groupingDetail_autoSignupHint'),
+    toastEnabled: shell.t('groupingDetail_autoSignupToastEnabled'),
+    toastDisabled: shell.t('groupingDetail_autoSignupToastDisabled'),
+    toastFailedTemplate: shell.t('groupingDetail_autoSignupToastFailed'),
+  };
+}
+
 export class GroupingShell extends ShellBase {
   constructor(ctx: Context, ev: any){ super(ctx, ev); }
   get ev() { return this.data; }
@@ -135,9 +167,40 @@ export class GroupingShell extends ShellBase {
   genTitle(){ return this.ev.title; }
   genType(){ return TYPE_TO_ENUM[this.ev.type] || 'ACTIVITY'; }
   genStartsAt(){ return this.ev.starts_at_utc ? String(this.ev.starts_at_utc) : (this.ev.starts_at || ''); }
-  genStartTimeText(){ return fmtCarStartTimeText(this.genStartsAt()); }
-  // List rows sit under a day header: clocks only, no date repeat.
-  genStartClockText(){ return fmtCarTimeDualZonesCompact(this.genStartsAt()); }
+  // Start time prints in the viewer's local zone with no zone
+  // label (marcus ruling 2026-12-26): full date + weekday + clock
+  // for the detail header, bare clock under list day headers, and
+  // structured parts for the list card time block. ctx.tz rides
+  // the x-tz header; absent/invalid falls back to Asia/Shanghai
+  // inside the formatter.
+  genStartTimeText(){ return fmtCarStartTimeText(this.genStartsAt(), this.ctx.tz); }
+  genStartLocalParts(){
+    return this.memo('startLocalParts', () => fmtCarStartLocalParts(this.genStartsAt(), this.ctx.tz));
+  }
+  genStartClockText(){ return this.genStartLocalParts().clockText; }
+  genStartWeekdayText(){ return this.genStartLocalParts().weekdayText; }
+  genStartDateText(){ return this.genStartLocalParts().dateText; }
+  // Creator display name for list-row meta: live bound-server
+  // nickname first, then the roster snapshot, then the global
+  // name — the same chain template creatorName uses. Null when
+  // the car recorded no creator account.
+  genCreatorName(){
+    return this.memo('creatorName', async () => {
+      const cid = await this.genCreatorDiscordId();
+      if (!cid) return null;
+      const live = await liveNicksForTenant(loadersOf(this.ctx), Number(this.ev.tenant), [cid])
+        .catch(() => new Map<string, string>());
+      if (live.get(String(cid))) return live.get(String(cid));
+      const m = await loadersOf(this.ctx).guildMember.load(pairKey(this.ev.tenant, cid)).catch(() => null);
+      const nick = m ? String(m.nick || '').trim() : '';
+      if (nick) return nick;
+      const globalName = m ? String(m.global_name || '').trim() : '';
+      if (globalName) return globalName;
+      const u = await getUsernameRow(this.db, String(cid)).catch(() => null);
+      const name = u ? String(u.username || '').trim() : '';
+      return name || null;
+    });
+  }
   genStatus(){ return this.ev.status || 'open'; }
   genMaxSlots(){ return this.ev.max_slots; }
   genCreatorDiscordId(){
@@ -218,6 +281,54 @@ export class GroupingShell extends ShellBase {
   }
   genOccupiedCount(){
     return this.memo('occupiedCount', async () => (await this.genSeatRows()).length);
+  }
+  // Avatar-stack members for list cards: first five seats in seat
+  // order, display name from the live bound-server nickname with
+  // the frozen seat name as fallback (the genSeats chain).
+  genSeatedMembers(){
+    return this.memo('seatedMembers', async () => {
+      const rows = (await this.genSeatRows()).slice(0, 5);
+      const liveNicks = await liveNicksForTenant(
+        loadersOf(this.ctx), Number(this.ev.tenant),
+        rows.map((r) => r.discord_id),
+      ).catch(() => new Map<string, string>());
+      return rows.map((r) => ({
+        nickname: (r.discord_id && liveNicks.get(String(r.discord_id))) || r.nickname,
+      }));
+    });
+  }
+  genViewerSeated(){
+    return this.memo('viewerSeated', async () => {
+      const myId = this.ctx.user ? String((this.ctx.user as any).discordId) : '';
+      if (!myId) return false;
+      const rows = await this.genSeatRows();
+      return rows.some((r) => r.discord_id && String(r.discord_id) === myId);
+    });
+  }
+  // Inline sign-up action: composed only when the viewer may take
+  // a seat right now — car open, a seat free, viewer not already
+  // seated, viewer may write in the guild. Presence is the
+  // verdict; joinGrouping re-verifies server-side. The guild
+  // access verdict memoizes per tenant so a list of cards pays it
+  // once, and the auto-signup control composes through the same
+  // helper the detail page uses.
+  genJoinAction(){
+    return this.memo('joinAction', async () => {
+      if (!this.ctx.user) return null;
+      if ((this.ev.status || 'open') !== 'open') return null;
+      const rows = await this.genSeatRows();
+      if (rows.length >= (this.ev.max_slots || 0)) return null;
+      if (await this.genViewerSeated()) return null;
+      const access = await this.ctxMemo(`guildAccess:${this.ev.tenant}`, async () => {
+        const tRow = await getTenantRowById(this.db, this.ev.tenant).catch(() => null);
+        return getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
+      });
+      if (!access.canWrite) return null;
+      return {
+        seatIndex: rows.length,
+        autoSignup: await composeAutoSignupControl(this, this.ev),
+      };
+    });
   }
   genDungeon(){
     return this.memo('dungeon', async () => {
@@ -619,6 +730,34 @@ export const LIST_TEXT_RESOLVERS = {
     ['statusOpenLabel', 'groupingList_statusOpen'],
     ['statusClosedLabel', 'groupingList_statusClosed'],
     ['peopleTemplate', 'groupingList_people'],
+    ['leaderLabel', 'seat_leader'],
+    ['joinLabel', 'groupingList_join'],
+    ['seatedLabel', 'groupingList_seated'],
+    ['seatsLeftTemplate', 'groupingList_seatsLeft'],
+    ['groupCountTemplate', 'groupingList_groupCount'],
+    ['fullLabel', 'groupingDetail_fullHint'],
+    // Inline sign-up dialog copy: the same seat-dialog strings the
+    // detail page serves, so the list card opens the same dialog.
+    ['confirmOkLabel', 'common_confirm'],
+    ['confirmCancelLabel', 'common_cancel'],
+    ['seatModalTitleTemplate', 'seat_modalTitle'],
+    ['seatModalSubtitle', 'seat_modalSubtitle'],
+    ['seatNameLabel', 'seat_nameLabel'],
+    ['seatNamePlaceholder', 'seat_namePlaceholder'],
+    ['seatSelfTabLabel', 'seat_selfTab'],
+    ['seatProxyTabLabel', 'seat_proxyTab'],
+    ['seatSelfNameHint', 'seat_selfNameHint'],
+    ['seatProxySearchPlaceholder', 'seat_proxySearchPlaceholder'],
+    ['seatProxyPickRequired', 'seat_proxyPickRequired'],
+    ['seatProxyEmptyText', 'seat_proxyEmpty'],
+    ['seatSectLabel', 'seat_sectLabel'],
+    ['seatCancelLabel', 'common_cancel'],
+    ['seatConfirmJoinLabel', 'seat_confirmJoin'],
+    ['seatJoiningLabel', 'seat_joining'],
+    ['seatToastSect', 'seat_toastSect'],
+    ['seatToastJoined', 'seat_toastJoined'],
+    ['seatToastJoinFailedTemplate', 'seat_toastJoinFailed'],
+    ['seatWeekDuplicateTitle', 'seat_weekDuplicateTitle'],
     ['newCarLabel', 'groupingList_newCar'],
     ['sealText', 'groupingList_seal'],
     ...FORM_TEXT_SPEC,
@@ -731,27 +870,7 @@ export class GroupingDetailPageShell extends ShellBase {
   // state for the series. A missing opt-in table (preview before
   // migration 0047 applies) reads as null, never an error.
   async genAutoSignup(){
-    if (!this.ctx.user) return null;
-    const rule = await getActiveRecurrenceForEvent(this.db, this.data);
-    if (!rule) return null;
-    const tRow = await getTenantRowById(this.db, this.data.tenant).catch(() => null);
-    const access = await getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
-    if (!access.canWrite) return null;
-    let optIn = null;
-    try {
-      optIn = await getAutoSignupOptIn(this.db, rule.id, this.ctx.user.userId);
-    } catch (e) {
-      if (isMissingAutoSignupTable(e)) return null;
-      throw e;
-    }
-    return {
-      enabled: !!optIn,
-      label: this.t('groupingDetail_autoSignupLabel'),
-      hint: this.t('groupingDetail_autoSignupHint'),
-      toastEnabled: this.t('groupingDetail_autoSignupToastEnabled'),
-      toastDisabled: this.t('groupingDetail_autoSignupToastDisabled'),
-      toastFailedTemplate: this.t('groupingDetail_autoSignupToastFailed'),
-    };
+    return composeAutoSignupControl(this, this.data);
   }
   // Sign-up nudge action set: composed only for viewers who may
   // manage this car (the same verdict as manageActions). The text is
@@ -788,7 +907,7 @@ export class GroupingDetailPageShell extends ShellBase {
     const startsAt = this.data.starts_at_utc ? Number(this.data.starts_at_utc) : null;
     const text = candidates.length === 0 ? null : (startsAt
       ? this.t('groupingDetail_nudgeMessage', {
-          title, time: fmtCarTimeDualZones(startsAt), mentions,
+          title, time: fmtCarStartTimeText(startsAt, this.ctx.tz), mentions,
         })
       : this.t('groupingDetail_nudgeMessageNoTime', { title, mentions }));
     return {
@@ -2318,6 +2437,12 @@ export const groupingsResolvers = {
     startsAt: (p: any) => p.genStartsAt(),
     startTimeText: (p: GroupingShell) => p.genStartTimeText(),
     startClockText: (p: GroupingShell) => p.genStartClockText(),
+    startWeekdayText: (p: GroupingShell) => p.genStartWeekdayText(),
+    startDateText: (p: GroupingShell) => p.genStartDateText(),
+    creatorName: (p: GroupingShell) => p.genCreatorName(),
+    seatedMembers: (p: GroupingShell) => p.genSeatedMembers(),
+    viewerSeated: (p: GroupingShell) => p.genViewerSeated(),
+    joinAction: (p: GroupingShell) => p.genJoinAction(),
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),
@@ -2325,6 +2450,11 @@ export const groupingsResolvers = {
     status: (p: any) => p.genStatus(),
     creatorDiscordId: (p: any) => p.genCreatorDiscordId(),
     customFields: (p: any) => p.genCustomFields(),
+  },
+  SeatedMember: { nickname: (p: any) => p.nickname },
+  GroupingJoinAction: {
+    seatIndex: (p: any) => p.seatIndex,
+    autoSignup: (p: any) => p.autoSignup,
   },
   GroupingRecapResult: { __resolveType: (p: any) => p.__typename },
   GroupingRecapLocked: {

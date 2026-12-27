@@ -27,7 +27,7 @@ import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
 import { getEventRow, getEventTenant, getEventTenantCreator, listEventsByTenantType, insertEvent, updateEventFields, setEventStatus, deleteEventCascade } from '../groupings/index.ts';
-import { fmtCarTimeDualZonesCompact } from '../groupings/index.ts';
+import { fmtCarClockText } from '../groupings/index.ts';
 import {
   listSignupSeats, listSignupSeatsBasic, listSignupNamesStamps, getSignupCapacityStats,
   insertSignups, deleteSignupById, deleteSignupByEventUid, deleteSignupsByEvent,
@@ -119,11 +119,11 @@ export class GroupingCardBlockShell extends BlockShell {
   genTitle(){ return this.g.genTitle(); }
   genBadgeText(){ return this.t('groupingType_' + (TYPE_SHORT_KEY[this.g.ev.type] || 'shortActivity')); }
   genTimeText(){
-    // One time representation per row: the dual-zone clocks. The
-    // day header above the card carries the date, so the row does
-    // not repeat it (declutter ruling 2026-12-26).
+    // One time representation per row: the viewer's local clock,
+    // no zone label (ruling 2026-12-26). The day header above the
+    // card carries the date, so the row does not repeat it.
     const ts = startsAtEpoch(this.g.ev);
-    return ts != null ? fmtCarTimeDualZonesCompact(ts) : '';
+    return ts != null ? fmtCarClockText(ts, this.ctx.tz) : '';
   }
   genDungeonName(){ return enDungeonName(this.locale, this.g.ev.dungeon || null); }
   genPeopleText(){ return this.t('groupingList_people', { occupied: this.data.occupied, max: this.g.ev.max_slots }); }

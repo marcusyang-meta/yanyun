@@ -9144,6 +9144,54 @@
         }
       ],
       "types": []
+    },
+    "MqXjdhFNUlF2BQJT4uInKQ==": {
+      "description": "Button label on a squad list card, used to sign up for that squad without opening its detail page.",
+      "id": "groupings/groupingList_join",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Apuntarse",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bvsHGaTwxCJU1gl9EIGHtQ==": {
+      "description": "State label on a squad list card, used in place of the sign-up button when the viewer already holds a seat in that squad.",
+      "id": "groupings/groupingList_seated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Apuntado",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Me8/xmFbOrVWzclvkXwoSw==": {
+      "description": "Seat line text on a squad list card, used to show how many seats remain open, where {n} is the remaining seat count.",
+      "id": "groupings/groupingList_seatsLeft",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Faltan {n}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zWH5UZt3IQ0JxGA9LzCU3Q==": {
+      "description": "Count text beside a day header in the squad list, used to show how many squads depart that day, where {n} is the squad count.",
+      "id": "groupings/groupingList_groupCount",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{n} grupos",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

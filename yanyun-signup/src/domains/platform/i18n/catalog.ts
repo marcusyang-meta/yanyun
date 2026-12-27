@@ -778,6 +778,34 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "sam.",
       "zh-TW": "週六"
     },
+    "join": {
+      "zh-CN": "报名",
+      "en": "Sign up",
+      "es": "Apuntarse",
+      "fr": "S'inscrire",
+      "zh-TW": "報名"
+    },
+    "seated": {
+      "zh-CN": "已报名",
+      "en": "Signed up",
+      "es": "Apuntado",
+      "fr": "Inscrit",
+      "zh-TW": "已報名"
+    },
+    "seatsLeft": {
+      "zh-CN": "还差 {n} 人",
+      "en": "{n} seats left",
+      "es": "Faltan {n}",
+      "fr": "Plus que {n} places",
+      "zh-TW": "還差 {n} 人"
+    },
+    "groupCount": {
+      "zh-CN": "{n} 辆车",
+      "en": "{n} squads",
+      "es": "{n} grupos",
+      "fr": "{n} groupes",
+      "zh-TW": "{n} 輛車"
+    },
     "undatedGroup": {
       "zh-CN": "未定时间",
       "en": "Time TBD",

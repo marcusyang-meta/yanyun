@@ -322,7 +322,7 @@ describe('weekly squad image data channel', () => {
     eq('boundary car included', first.startsAtUtc, FROM);
     eq('occupied from signup rows', first.occupiedCount, 2);
     eq('capacity passthrough', first.maxSlots, 10);
-    check('dual-zone card time', first.cardTimeText.includes('美东') && first.cardTimeText.includes('美西'), first.cardTimeText);
+    eq('home-zone card time, no zone label', first.cardTimeText, '1月15日 周五 16:00');
     eq('leader name via guild nick', first.leaderName, '服昵L');
     eq('leader fallback to creation stamp', cars[1].leaderName, '热心侠客');
     eq('open status passthrough', first.status, 'open');
