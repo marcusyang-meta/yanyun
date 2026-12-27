@@ -37,8 +37,6 @@ export const blockStyles = StyleSheet.create({
   cardMeta: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 4 },
   // Status chip mirrors Web: radius 4; open = green (#7fc97f) outline/text, otherwise plain outline
   statusPill: { borderWidth: 1, borderRadius: 4, paddingVertical: 2, paddingHorizontal: 8 },
-  statusOpen: { borderColor: '#7fc97f' },
-  statusOpenText: { color: '#7fc97f' },
   statusClosed: { borderColor: theme.border },
   statusClosedText: { color: theme.muted },
   statusText: { fontFamily: fonts.serif, fontSize: 12 },

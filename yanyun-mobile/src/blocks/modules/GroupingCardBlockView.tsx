@@ -13,13 +13,11 @@ export default function GroupingCardBlockView(props: {
 }) {
   const { handlers } = props;
   const data = useFragment(GroupingCardBlockFragment, props.GroupingCardBlock);
-  // Mirrors the Web .yy-card row: [36px seal sealText] [middle: type chip +
-  // title (wrappable) / meta row time-count-dungeon] [status chip: open =
-  // green outline and text, otherwise plain] [>]. Open state compares only
-  // the server copy (same source as statusOpenLabel).
+  // Card row: [36px seal] [middle: type chip + title / meta row
+  // dual-zone clocks · people · dungeon] [status pill only when
+  // the car is not open — the server sends empty statusText for
+  // open cars] [>]. The day header carries the date.
   const sealText = handlers.pageText?.sealText;
-  const open = !!data.statusText && !!handlers.pageText?.statusOpenLabel
-    && data.statusText === handlers.pageText.statusOpenLabel;
   const inner = (
     <>
       <CardFill />
@@ -37,8 +35,8 @@ export default function GroupingCardBlockView(props: {
           </Text>
         </View>
         {data.statusText ? (
-          <View style={[blockStyles.statusPill, open ? blockStyles.statusOpen : blockStyles.statusClosed]}>
-            <Text style={[blockStyles.statusText, open ? blockStyles.statusOpenText : blockStyles.statusClosedText]}>{data.statusText}</Text>
+          <View style={[blockStyles.statusPill, blockStyles.statusClosed]}>
+            <Text style={[blockStyles.statusText, blockStyles.statusClosedText]}>{data.statusText}</Text>
           </View>
         ) : null}
         <Text style={blockStyles.cardChev}>›</Text>
