@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<1cb99026d544c37f076b231fa01e4ef4>>
+ * @generated SignedSource<<7742bce424c2f4b0890f726ac0bc3b99>>
  * @lightSyntaxTransform
  */
 
@@ -208,21 +208,6 @@ return {
           "kind": "InlineFragment",
           "selections": (v6/*:: as any*/),
           "type": "UncompleteAction",
-          "abstractKey": null
-        },
-        {
-          "kind": "InlineFragment",
-          "selections": [
-            (v0/*:: as any*/),
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "ready",
-              "storageKey": null
-            }
-          ],
-          "type": "SetReadyAction",
           "abstractKey": null
         }
       ],
