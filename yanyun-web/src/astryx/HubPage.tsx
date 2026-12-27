@@ -132,6 +132,31 @@ function NoGuildHub({ viewer, onViewerChanged }: {
 }
 
 /**
+ * The /recruit page: the recruit directory as its own destination,
+ * reached from the guild switcher's join-other row. Members with
+ * guilds land straight in a guild from /, so without this route
+ * the directory (and applying to another guild) was unreachable
+ * for them. Same sections as the hub, no new composition.
+ */
+export function RecruitPage({ viewer, onViewerChanged }: {
+  viewer: Viewer;
+  onViewerChanged: () => void;
+}) {
+  const section = viewer.homeRecruit;
+  const empty = !section
+    || ((section.guilds ?? []).length === 0 && (section.myNewcomer ?? []).length === 0);
+  return (
+    <Page title={viewer.pickerJoinOtherGuildLabel} contentWidth={960}>
+      {empty && section ? (
+        <EmptyState title={section.directoryTitle} description={section.homeBody} />
+      ) : (
+        <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged} />
+      )}
+    </Page>
+  );
+}
+
+/**
  * Recruit sections (Viewer.homeRecruit): newcomer entries (members)
  * above the open directory (not-yet-members, or anonymous read-only).
  * A section renders only when its composed list is non-empty. Detail

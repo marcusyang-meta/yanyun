@@ -25,6 +25,8 @@
     scrollbar-width: none;
   }
   .mobile-scroll::-webkit-scrollbar { display: none; }
+  /* Signed out there is no tab bar; don't reserve its clearance. */
+  .mobile-scroll-notab { padding-bottom: 24px; }
 
   /* Scroll-edge fade under both glass layers. */
   .glass-edge {

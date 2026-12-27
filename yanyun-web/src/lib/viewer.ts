@@ -10,6 +10,19 @@ export interface PickerGuild {
   gameVersion: string;
   memberCount: number;
   avatarUrl?: string | null;
+  // Shell guild-nav labels (Guild.homeTab*Label): the sidebar and
+  // mobile tab bar compose the selected guild's section entries
+  // from these; null where the backend gates the surface away.
+  homeTabTeamLabel?: string | null;
+  homeTabDexLabel?: string | null;
+  homeTabSectLabel?: string | null;
+  homeTabAnnouncementsLabel?: string | null;
+  homeTabScheduleLabel?: string | null;
+  homeTabMarketLabel?: string | null;
+  homeTabAlliesLabel?: string | null;
+  homeTabInsightsLabel?: string | null;
+  homeAdminLabel?: string | null;
+  homeRailProfileLabel?: string | null;
 }
 
 export interface RecruitApplication {
@@ -108,6 +121,7 @@ export interface Viewer {
   pickerEmptyBody: string;
   pickerCreateGuildLabel: string;
   pickerCreateGuildMoreLabel: string;
+  pickerJoinOtherGuildLabel: string;
   commonUnknownErrorText: string;
   homeRecruit: HomeRecruit;
 }

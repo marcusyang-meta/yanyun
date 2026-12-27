@@ -252,6 +252,9 @@ async function renderSettings() {
       <SettingsHost
         user={{ discordId: '42', name: 'Member Name', avatar: null }}
         unknownErrorText="UnknownError"
+        termsLabel="TermsLabel"
+        privacyLabel="PrivacyLabel"
+        onOpenLegal={() => {}}
         logoutLabel="LogoutLabel"
         loggingOutLabel="LoggingOutLabel"
         leaving={false}

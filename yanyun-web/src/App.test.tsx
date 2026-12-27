@@ -12,8 +12,15 @@ import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ALPHA = { slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 3, avatarUrl: null };
-const BETA = { slug: 'beta', name: 'Beta Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 5, avatarUrl: null };
+const NAV_LABELS = {
+  homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
+  homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: 'AnnTab',
+  homeTabScheduleLabel: 'SchedTab', homeTabMarketLabel: 'MarketTab',
+  homeTabAlliesLabel: null, homeTabInsightsLabel: null,
+  homeAdminLabel: 'AdminLabel', homeRailProfileLabel: 'ProfileLabel',
+};
+const ALPHA = { slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 3, avatarUrl: null, ...NAV_LABELS };
+const BETA = { slug: 'beta', name: 'Beta Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 5, avatarUrl: null, ...NAV_LABELS };
 
 function viewerPayload(user: unknown, guilds?: unknown[]) {
   return {
@@ -53,6 +60,7 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       pickerEmptyBody: 'EmptyBody',
       pickerCreateGuildLabel: 'CreateGuildLabel',
       pickerCreateGuildMoreLabel: 'CreateMoreLabel',
+      pickerJoinOtherGuildLabel: 'JoinOtherLabel',
       commonUnknownErrorText: 'UnknownError',
       homeRecruit: {
         directoryTitle: 'DirectoryTitle',
@@ -117,7 +125,8 @@ function installFetch(user: unknown, guilds?: unknown[]) {
                 homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
                 homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: null,
                 homeTabScheduleLabel: null, homeTabMarketLabel: null,
-                homeTabAlliesLabel: null, homeAdminLabel: null,
+                homeTabAlliesLabel: null, homeTabInsightsLabel: null,
+                homeAdminLabel: null,
                 raceSeasonBoard: { __typename: 'GuildInsightsLocked', premiumTitle: 'Locked' },
                 gearSelfStatus: null,
               },
@@ -359,24 +368,46 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('MyGuildsLabel');
   });
 
-  it('logged-in guild route renders the guild home with backend tabs and car list', async () => {
+  it('logged-in guild route: sidebar carries section nav, header names the section', async () => {
     const text = await renderAt('/alpha', USER);
-    expect(text).toContain('Alpha Guild');
     expect(text).toContain('Member Name');
-    expect(text).toContain('TeamTab');
     expect(text).toContain('NoCarsText');
     expect(text).toContain('NewCarLabel');
     expect(text).not.toContain('MyGuildsLabel');
+    // The page header names the active section; the guild name
+    // lives in the switcher only, not repeated as a page title.
+    expect(container.querySelector('h1')?.textContent).toBe('TeamTab');
+    expect(container.querySelector('.guild-switcher')?.textContent)
+      .toContain('Alpha Guild');
+    // Section nav lives in the sidebar body, legal only in the
+    // footer (shell audit 2026-12-27).
+    const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
+    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AnnTab', 'SchedTab', 'MarketTab', 'AdminLabel']) {
+      expect(sidebar).toContain(label);
+    }
+    expect(sidebar).not.toContain('TermsLabel');
+    expect(sidebar).not.toContain('PrivacyLabel');
+    expect(container.querySelector('.site-footer')?.textContent).toContain('TermsLabel');
   });
 
-  it('mobile tab bar has no hub tab; switching is the top switcher bar', async () => {
+  it('recruit route renders the directory for a member with guilds', async () => {
+    const text = await renderAt('/recruit', USER);
+    expect(window.location.pathname).toBe('/recruit');
+    expect(text).toContain('JoinOtherLabel');
+    expect(text).toContain('DirectoryTitle');
+    expect(text).toContain('Beta Guild');
+  });
+
+  it('mobile tab bar is guild sections plus profile only', async () => {
     setMobileViewport(true);
     const text = await renderAt('/alpha', USER);
     expect(container.querySelector('[data-tab-value="hub"]')).toBeNull();
     expect(text).not.toContain('MyGuildsLabel');
+    // No create/legal tabs: create is in the switcher dropdown,
+    // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['create', 'terms', 'privacy', 'profile']);
+    expect(values).toEqual(['team', 'dex', 'sect', 'announcements', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
@@ -386,9 +417,9 @@ describe('Astryx shell', () => {
     await renderAt('/', USER);
     const tab = container.querySelector('[data-tab-value="profile"]');
     expect(tab).not.toBeNull();
-    // Yourself in the tab bar: Discord name shown, backend
-    // settings label as the accessible name.
-    expect(tab?.textContent).toContain('Member Name');
+    // Yourself in the tab bar: avatar + backend profile label,
+    // backend settings label as the accessible name.
+    expect(tab?.textContent).toContain('ProfileLabel');
     expect(tab?.getAttribute('aria-label')).toContain('SettingsLabel');
     const settingsQueries = () => (lastFetch?.mock.calls ?? [])
       .filter(([, init]) => (init as { body: string }).body.includes('SettingsDialogQuery'));
@@ -441,13 +472,14 @@ describe('Astryx shell', () => {
     });
     const menu = document.querySelector('[role="menu"]');
     expect(menu?.textContent).toContain('Alpha Guild');
+    expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
-    // No hub row, no identity row: guilds + create only.
+    // No hub row, no identity row: guilds + join-other + create.
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
     expect(menu?.textContent).not.toContain('Member Name');
   });
 
-  it('guild switcher on the onboarding hub names the site, dropdown is create only', async () => {
+  it('guild switcher on the onboarding hub names the site, dropdown is join/create', async () => {
     await renderAt('/', USER, []);
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger?.textContent).toContain('SiteTitle');
@@ -460,6 +492,7 @@ describe('Astryx shell', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     const menu = document.querySelector('[role="menu"]');
+    expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
     expect(menu?.textContent).not.toContain('Member Name');
@@ -470,6 +503,7 @@ describe('Astryx shell', () => {
     expect(currentGuildSlug('/alpha/car/9', null)).toBe('alpha');
     expect(currentGuildSlug('/', null)).toBeNull();
     expect(currentGuildSlug('/create', null)).toBeNull();
+    expect(currentGuildSlug('/recruit', null)).toBeNull();
     expect(currentGuildSlug('/terms', null)).toBeNull();
     expect(currentGuildSlug('/', 'hosted')).toBe('hosted');
   });

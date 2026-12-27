@@ -3,8 +3,9 @@
 // time block — viewer-local departure clock big, weekday above it (the day-group header
 // carries the date, so the block does not repeat it), no zone label (ruling 2026-12-26) — then title +
 // type chip, dungeon / leader meta, seated-member avatar stack,
-// seat count with seats-left and progress, and an inline sign-up
-// button on the right. Sign-up opens the detail page's own join
+// seat count with seats-left and progress, and the one-click
+// seat button on the right — the screen's only primary; creating
+// a car is secondary. Sign-up opens the detail page's own join
 // dialog (same mutation, week-duplicate confirm, auto-signup
 // opt-in); the button renders only when the backend composes
 // joinAction, an already-seated viewer gets a secondary
@@ -141,7 +142,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
         <Button label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w + 1)} />
         <Button
           label={page.newCarLabel}
-          variant="primary"
+          variant="secondary"
           size="md"
           icon={<Icon icon={PlusIcon} size="sm" />}
           onClick={() => setShowForm(true)}
