@@ -377,6 +377,7 @@ type GroupingListPage {
   undatedGroupLabel: String!
   emptyInteractiveText: String!
   statusOpenLabel: String!
+  statusClosedLabel: String!
   peopleTemplate: String!
   newCarLabel: String!
   sealText: String!
@@ -673,7 +674,10 @@ type Grouping {
   title: String!
   type: GroupingType!
   startsAt: String!
-  startTimeText: String!  # prominent dual-zone start line, server-formatted
+  startTimeText: String!  # prominent dual-zone start line with date, server-formatted (detail)
+  # Dual-zone clocks only, no date: the day-grouped list rows print
+  # this under their day header so the date is stated once.
+  startClockText: String!
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!

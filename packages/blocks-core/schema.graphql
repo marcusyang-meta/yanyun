@@ -328,6 +328,7 @@ type GroupingListPage {
   undatedGroupLabel: String!
   emptyInteractiveText: String!
   statusOpenLabel: String!
+  statusClosedLabel: String!
   peopleTemplate: String!
   newCarLabel: String!
   sealText: String!
@@ -571,6 +572,7 @@ type Grouping {
   type: GroupingType!
   startsAt: String!
   startTimeText: String!
+  startClockText: String!
   dungeon: Dungeon
   seats: [Seat!]!
   occupiedCount: Int!

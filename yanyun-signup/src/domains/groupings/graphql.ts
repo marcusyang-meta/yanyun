@@ -68,7 +68,7 @@ import {
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
 import { findSeatByEventAndDiscord } from './signups.ts';
-import { fmtCarStartTimeText, fmtCarTimeDualZones } from './car-tz.ts';
+import { fmtCarStartTimeText, fmtCarTimeDualZones, fmtCarTimeDualZonesCompact } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
   listGearBuilds, insertGearBuild, deleteGearBuildRow,
@@ -135,6 +135,8 @@ export class GroupingShell extends ShellBase {
   genType(){ return TYPE_TO_ENUM[this.ev.type] || 'ACTIVITY'; }
   genStartsAt(){ return this.ev.starts_at_utc ? String(this.ev.starts_at_utc) : (this.ev.starts_at || ''); }
   genStartTimeText(){ return fmtCarStartTimeText(this.genStartsAt()); }
+  // List rows sit under a day header: clocks only, no date repeat.
+  genStartClockText(){ return fmtCarTimeDualZonesCompact(this.genStartsAt()); }
   genStatus(){ return this.ev.status || 'open'; }
   genMaxSlots(){ return this.ev.max_slots; }
   genCreatorDiscordId(){
@@ -581,6 +583,7 @@ export const LIST_TEXT_RESOLVERS = {
     ['undatedGroupLabel', 'groupingList_undatedGroup'],
     ['emptyInteractiveText', 'groupingList_emptyInteractive'],
     ['statusOpenLabel', 'groupingList_statusOpen'],
+    ['statusClosedLabel', 'groupingList_statusClosed'],
     ['peopleTemplate', 'groupingList_people'],
     ['newCarLabel', 'groupingList_newCar'],
     ['sealText', 'groupingList_seal'],
@@ -2208,6 +2211,7 @@ export const groupingsResolvers = {
     type: (p: any) => p.genType(),
     startsAt: (p: any) => p.genStartsAt(),
     startTimeText: (p: GroupingShell) => p.genStartTimeText(),
+    startClockText: (p: GroupingShell) => p.genStartClockText(),
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),

@@ -4621,18 +4621,6 @@
       ],
       "types": []
     },
-    "OmxrunKSeYrMsS91HSfJjQ==": {
-      "description": "Button label for the squad list, used to open the new squad form.",
-      "id": "groupings/groupingList_newCar",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "📯 Post Notice · New Squad",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "tgD4LA8juRSqa7te+QlaRw==": {
       "description": "Note for the slug field on the create-guild form, used to warn that the slug cannot be changed after creation.",
       "id": "identity/create_slugNote",
@@ -21498,6 +21486,30 @@
       "translations": [
         {
           "translation": "You have not taken a seat in this squad yet",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8jZDAhM1zJrzMibfTyuLag==": {
+      "description": "Button label for the squad list, used to open the new squad form.",
+      "id": "groupings/groupingList_newCar",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "New squad",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TXAbR8a/bqoDev9b2R9F7Q==": {
+      "description": "Status label for squad list rows, used to mark a squad whose signup has closed; open squads print no status on the row.",
+      "id": "groupings/groupingList_statusClosed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Closed",
           "variations": {}
         }
       ],

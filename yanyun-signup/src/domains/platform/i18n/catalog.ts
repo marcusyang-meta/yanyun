@@ -694,6 +694,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Ouvert",
       "zh-TW": "報名中"
     },
+    "statusClosed": {
+      "zh-CN": "已关闭",
+      "en": "Closed",
+      "es": "Cerrado",
+      "fr": "Fermé",
+      "zh-TW": "已關閉"
+    },
     "people": {
       "zh-CN": "{occupied}/{max} 人",
       "en": "{occupied}/{max} members",
@@ -702,11 +709,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "{occupied}/{max} 人"
     },
     "newCar": {
-      "zh-CN": "📯 张贴告示 · 发新车",
-      "en": "📯 Post Notice · New Squad",
-      "es": "📯 Publicar aviso · Nuevo equipo",
-      "fr": "📯 Publier une annonce · Nouvelle équipe",
-      "zh-TW": "📯 張貼告示 · 發新車"
+      "zh-CN": "发新车",
+      "en": "New squad",
+      "es": "Nuevo escuadrón",
+      "fr": "Nouvelle équipe",
+      "zh-TW": "發新車"
     },
     "seal": {
       "zh-CN": "募",

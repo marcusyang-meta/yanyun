@@ -25,6 +25,7 @@ export type GroupingsStringKey =
   | 'groupingList_weekHeader'
   | 'groupingList_emptyInteractive'
   | 'groupingList_statusOpen'
+  | 'groupingList_statusClosed'
   | 'groupingList_people'
   | 'groupingList_newCar'
   | 'groupingList_seal'
@@ -404,6 +405,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingList_weekHeader',
   'groupingList_emptyInteractive',
   'groupingList_statusOpen',
+  'groupingList_statusClosed',
   'groupingList_people',
   'groupingList_newCar',
   'groupingList_seal',

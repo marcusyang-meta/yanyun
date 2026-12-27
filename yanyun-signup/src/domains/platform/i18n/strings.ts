@@ -359,11 +359,14 @@ export abstract class GroupingListFbtUtils {
 	static statusOpen(fbs: FbsRuntime) {
 		return fbs._("报名中", null, { hk: "2w0LaA" });
 	}
+	static statusClosed(fbs: FbsRuntime) {
+		return fbs._("已关闭", null, { hk: "2eQwzO" });
+	}
 	static people(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("{occupied}/{max} 人", [fbs._param("occupied", pv(p, "occupied")), fbs._param("max", pv(p, "max"))], { hk: "25f8zN" });
 	}
 	static newCar(fbs: FbsRuntime) {
-		return fbs._("📯 张贴告示 · 发新车", null, { hk: "1yjgii" });
+		return fbs._("发新车", null, { hk: "3xtKUO" });
 	}
 	static seal(fbs: FbsRuntime) {
 		return fbs._("募", null, { hk: "2saVta" });
@@ -5655,6 +5658,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingList_weekHeader": GroupingListFbtUtils.weekHeader,
 	"groupingList_emptyInteractive": GroupingListFbtUtils.emptyInteractive,
 	"groupingList_statusOpen": GroupingListFbtUtils.statusOpen,
+	"groupingList_statusClosed": GroupingListFbtUtils.statusClosed,
 	"groupingList_people": GroupingListFbtUtils.people,
 	"groupingList_newCar": GroupingListFbtUtils.newCar,
 	"groupingList_seal": GroupingListFbtUtils.seal,

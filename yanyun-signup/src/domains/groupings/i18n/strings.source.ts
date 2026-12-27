@@ -58,8 +58,9 @@ export abstract class GroupingListFbtUtils {
   static weekHeader(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("range", pv(p, "range")), " · ", fbs.param("count", pv(p, "count")), " 队"], "Header text for the squad list week view, used to show the week range and squad count, where {range} is the formatted Monday-to-Sunday range and {count} the number of squads."); }
   static emptyInteractive(fbs: FbsAPI) { return fbs("暂无车队，来发第一车吧", "Empty-state text for the squad list, used when a writable week has no squads, inviting the viewer to post the first one."); }
   static statusOpen(fbs: FbsAPI) { return fbs("报名中", "Status label for squad cards, used to mark a squad that is open for signup."); }
+  static statusClosed(fbs: FbsAPI) { return fbs("已关闭", "Status label for squad list rows, used to mark a squad whose signup has closed; open squads print no status on the row."); }
   static people(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("occupied", pv(p, "occupied")), "/", fbs.param("max", pv(p, "max")), " 人"], "Count text for squad cards, used to show seated members against capacity, where {occupied} is the seated count and {max} the capacity."); }
-  static newCar(fbs: FbsAPI) { return fbs("📯 张贴告示 · 发新车", "Button label for the squad list, used to open the new squad form."); }
+  static newCar(fbs: FbsAPI) { return fbs("发新车", "Button label for the squad list, used to open the new squad form."); }
   static seal(fbs: FbsAPI) { return fbs("募", "Seal character for squad list artwork, used as the decorative seal glyph on the recruit section of the list page."); }
   static dayGroupHeader(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("month", pv(p, "month")), "月", fbs.param("day", pv(p, "day")), "日 ", fbs.param("weekday", pv(p, "weekday"))], "Header text for day groups in the squad list, used above the squads of one day, where {month} and {day} form the date and {weekday} is the weekday name."); }
   static weekday0(fbs: FbsAPI) { return fbs("周日", "Weekday name for Sunday, used in day group headers and schedule views to label the day."); }
