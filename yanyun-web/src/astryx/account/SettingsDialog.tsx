@@ -22,6 +22,8 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { Icon } from '@astryxdesign/core/Icon';
+import { ChevronLeftIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { TimeInput } from '@astryxdesign/core/TimeInput';
 import { useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
@@ -175,28 +177,36 @@ function SettingsDialog(props: SettingsHostProps & {
       padding={6}
       aria-label={title || props.unknownErrorText}
     >
-      <VStack gap={4}>
+      <div className="dialog-shell">
         <HStack gap={2} vAlign="center">
           {view !== 'main' ? (
-            <Button label="‹" variant="ghost" size="md" onClick={popPage} />
+            <Button
+              label={String(page?.accountBackLabel ?? '').replace(/^[‹←<\s]+/, '')}
+              icon={<Icon icon={ChevronLeftIcon} size="sm" />}
+              variant="ghost"
+              size="md"
+              onClick={popPage}
+            />
           ) : null}
           <StackItem size="fill"><Heading level={2}>{title}</Heading></StackItem>
           <Button label="✕" variant="ghost" size="md" onClick={props.onClose} />
         </HStack>
-        {loading && !data ? <LoadingRows /> : null}
-        {error || (!loading && !page) ? <ErrorBanner title={unknown} /> : null}
-        {page && data ? (
-          <SettingsPages
-            {...props}
-            data={data}
-            page={page}
-            unknown={unknown}
-            refetch={refetch}
-            view={view}
-            pushPage={pushPage}
-          />
-        ) : null}
-      </VStack>
+        <div className="dialog-scroll">
+          {loading && !data ? <LoadingRows /> : null}
+          {error || (!loading && !page) ? <ErrorBanner title={unknown} /> : null}
+          {page && data ? (
+            <SettingsPages
+              {...props}
+              data={data}
+              page={page}
+              unknown={unknown}
+              refetch={refetch}
+              view={view}
+              pushPage={pushPage}
+            />
+          ) : null}
+        </div>
+      </div>
     </Dialog>
   );
 }
@@ -466,16 +476,13 @@ function SettingsPages(props: SettingsHostProps & {
           {localeOptions.map((opt) => (
             <ListItem
               key={opt.value}
+              align="center"
+              isSelected={opt.value === currentLocale}
+              onClick={localeBusy ? undefined : () => { void chooseLocale(opt.value); }}
               label={<Text weight={opt.value === currentLocale ? 'semibold' : 'normal'}>{opt.label}</Text>}
-              endContent={opt.value === currentLocale ? <Text>●</Text> : (
-                <Button
-                  label={opt.label}
-                  variant="ghost"
-                  size="md"
-                  isDisabled={localeBusy}
-                  onClick={() => { void chooseLocale(opt.value); }}
-                />
-              )}
+              endContent={opt.value === currentLocale
+                ? <Icon icon={CheckIcon} size="sm" color="accent" />
+                : null}
             />
           ))}
         </List>

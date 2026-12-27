@@ -22,7 +22,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { PlusIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
@@ -1221,6 +1221,52 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
     ? roster.filter((m) => String(m.displayName).toLowerCase().includes(q)
       || String(m.globalName || '').toLowerCase().includes(q))
     : roster;
+  // Roster arrives activity-sorted (recent/frequent first); the
+  // picker opens on a frequent section, then everyone else.
+  const frequent = roster.filter((m) => (m.signupCount ?? 0) > 0).slice(0, 8);
+  const frequentIds = new Set(frequent.map((m) => m.discordId));
+  const rest = roster.filter((m) => !frequentIds.has(m.discordId));
+  const [sectTouched, setSectTouched] = useState(false);
+  const pickMember = (m: Rec) => {
+    setSelected(m);
+    // Prefill the member's usual sect; a sect the signer picked
+    // by hand is never overridden.
+    if (!sectTouched && m.lastWeapon) setSect(m.lastWeapon);
+  };
+  const memberRow = (m: Rec) => (
+    <ListItem
+      key={m.discordId}
+      align="center"
+      isSelected={selected?.discordId === m.discordId}
+      onClick={() => pickMember(m)}
+      startContent={(
+        <Avatar
+          name={m.displayName}
+          src={m.avatarUrl ?? undefined}
+          shape="circle"
+          size="sm"
+          tooltip={false}
+          className={avatarToneClass(String(m.discordId))}
+        />
+      )}
+      label={(
+        <HStack gap={2} vAlign="center">
+          <Text weight="semibold" maxLines={1}>{m.displayName}</Text>
+          {m.globalName && m.globalName !== m.displayName ? (
+            <Text type="supporting" color="secondary" maxLines={1}>{m.globalName}</Text>
+          ) : null}
+        </HStack>
+      )}
+      endContent={(
+        <HStack gap={2} vAlign="center">
+          {m.lastWeapon ? <Token label={m.lastWeapon} size="sm" /> : null}
+          {selected?.discordId === m.discordId ? (
+            <Icon icon={CheckIcon} size="sm" color="accent" />
+          ) : null}
+        </HStack>
+      )}
+    />
+  );
 
   const submitJoin = async (confirmWeekDuplicate = false) => {
     if (!sect) { show('error', page.seatToastSect); return; }
@@ -1298,44 +1344,105 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
           </SegmentedControl>
 
           {mode === 'self' ? (
-            <VStack gap={1}>
-              <Text weight="semibold">{page.seatNameLabel}</Text>
-              <Text>{selfName || page.seatNamePlaceholder}</Text>
-              {page.seatSelfNameHint ? (
-                <Text type="supporting" color="secondary">{page.seatSelfNameHint}</Text>
-              ) : null}
-            </VStack>
+            <Card padding={3} elevation="low">
+              <HStack gap={3} vAlign="center">
+                <Avatar
+                  name={selfName || page.seatNamePlaceholder}
+                  shape="circle"
+                  size="md"
+                  tooltip={false}
+                  className={avatarToneClass(selfName)}
+                />
+                <VStack gap={0}>
+                  <Text weight="semibold">{selfName || page.seatNamePlaceholder}</Text>
+                  {page.seatSelfNameHint ? (
+                    <Text type="supporting" color="secondary">{page.seatSelfNameHint}</Text>
+                  ) : null}
+                </VStack>
+              </HStack>
+            </Card>
           ) : (
-            <VStack gap={2}>
-              <TextInput
-                label={page.seatProxySearchPlaceholder}
-                isLabelHidden
-                placeholder={page.seatProxySearchPlaceholder}
-                value={search}
-                onChange={setSearch}
-                width="100%"
-              />
-              {filtered.length === 0 ? (
-                <Text color="secondary">{page.seatProxyEmptyText}</Text>
-              ) : (
-                <List density="compact" hasDividers edge="outset">
-                  {filtered.slice(0, 50).map((m) => (
-                    <ListItem
-                      key={m.discordId}
-                      align="center"
-                      isSelected={selected?.discordId === m.discordId}
-                      onClick={() => setSelected(m)}
-                      label={(
-                        <HStack gap={2} vAlign="center">
-                          <Text weight="semibold">{m.displayName}</Text>
-                          {m.globalName && m.globalName !== m.displayName ? (
-                            <Text type="supporting" color="secondary">{m.globalName}</Text>
-                          ) : null}
-                        </HStack>
-                      )}
+            <VStack gap={3}>
+              <div
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && filtered.length > 0) {
+                    e.preventDefault();
+                    pickMember(filtered[0]);
+                  }
+                }}
+              >
+                <TextInput
+                  label={page.seatProxySearchPlaceholder}
+                  isLabelHidden
+                  placeholder={page.seatProxySearchPlaceholder}
+                  value={search}
+                  onChange={setSearch}
+                  width="100%"
+                />
+              </div>
+              {selected ? (
+                <Card padding={3} elevation="low">
+                  <HStack gap={3} vAlign="center">
+                    <Avatar
+                      name={selected.displayName}
+                      src={selected.avatarUrl ?? undefined}
+                      shape="circle"
+                      size="md"
+                      tooltip={false}
+                      className={avatarToneClass(String(selected.discordId))}
                     />
-                  ))}
-                </List>
+                    <StackItem size="fill">
+                      <VStack gap={0}>
+                        <Text weight="semibold" maxLines={1}>{selected.displayName}</Text>
+                        {selected.globalName && selected.globalName !== selected.displayName ? (
+                          <Text type="supporting" color="secondary" maxLines={1}>
+                            {selected.globalName}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    </StackItem>
+                    {selected.lastWeapon ? <Token label={selected.lastWeapon} size="sm" /> : null}
+                    <Icon icon={CheckIcon} size="sm" color="accent" />
+                  </HStack>
+                </Card>
+              ) : null}
+              {roster.length === 0 ? (
+                <Text color="secondary">{page.seatProxyEmptyText}</Text>
+              ) : q ? (
+                filtered.length === 0 ? (
+                  <Text color="secondary">{page.seatProxyNoResultsText}</Text>
+                ) : (
+                  <div className="picker-scroll">
+                    <List density="compact" hasDividers edge="flush">
+                      {filtered.slice(0, 50).map(memberRow)}
+                    </List>
+                  </div>
+                )
+              ) : (
+                <div className="picker-scroll">
+                  <VStack gap={3}>
+                    {frequent.length > 0 ? (
+                      <VStack gap={1}>
+                        <Text type="supporting" color="secondary" weight="semibold">
+                          {page.seatProxyRecentLabel}
+                        </Text>
+                        <List density="compact" hasDividers edge="flush">
+                          {frequent.map(memberRow)}
+                        </List>
+                      </VStack>
+                    ) : null}
+                    {rest.length > 0 ? (
+                      <VStack gap={1}>
+                        <Text type="supporting" color="secondary" weight="semibold">
+                          {page.seatProxyAllLabel}
+                        </Text>
+                        <List density="compact" hasDividers edge="flush">
+                          {rest.slice(0, 100).map(memberRow)}
+                        </List>
+                      </VStack>
+                    ) : null}
+                  </VStack>
+                </div>
               )}
             </VStack>
           )}
@@ -1367,12 +1474,20 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
             </VStack>
           ))}
 
-          <SelectField
-            label={page.seatSectLabel}
-            value={sect}
-            options={sectOptions.map((s) => ({ value: s.name, label: s.name }))}
-            onChange={setSect}
-          />
+          <VStack gap={2}>
+            <Text weight="semibold">{page.seatSectLabel}</Text>
+            <HStack gap={2} wrap="wrap">
+              {sectOptions.map((s) => (
+                <Button
+                  key={s.slug ?? s.name}
+                  label={s.name}
+                  variant={sect === s.name ? 'primary' : 'secondary'}
+                  size="md"
+                  onClick={() => { setSect(s.name); setSectTouched(true); }}
+                />
+              ))}
+            </HStack>
+          </VStack>
 
           {mode === 'self' && autoSignup ? (
             <VStack gap={1}>

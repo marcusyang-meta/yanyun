@@ -485,6 +485,7 @@ function GradCalcInner(props: {
         aria-label={openSlot !== null ? slots[openSlot]?.label : t.gradTitle}
       >
         {openSlot !== null ? (
+          <div className="dialog-scroll">
           <VStack gap={4}>
             <HStack gap={2} vAlign="center">
               <StackItem size="fill">
@@ -594,6 +595,7 @@ function GradCalcInner(props: {
               );
             })}
           </VStack>
+          </div>
         ) : null}
       </Dialog>
     </VStack>

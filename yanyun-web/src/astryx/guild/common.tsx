@@ -129,11 +129,11 @@ export function FormDialog({ isOpen, onClose, title, children, footer, width = 5
       padding={5}
       aria-label={title}
     >
-      <VStack gap={4}>
+      <div className="dialog-shell">
         <Heading level={2}>{title}</Heading>
-        {children}
+        <div className="dialog-scroll">{children}</div>
         {footer}
-      </VStack>
+      </div>
     </Dialog>
   );
 }
@@ -175,16 +175,18 @@ export function ConfirmDialog({ isOpen, title, message, okLabel, cancelLabel, bu
 }
 
 /** Controlled single-select field over backend-labelled options. */
-export function SelectField({ label, value, options, onChange, isDisabled }: {
+export function SelectField({ label, value, options, onChange, isDisabled, isLabelHidden }: {
   label: string;
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
   isDisabled?: boolean;
+  isLabelHidden?: boolean;
 }) {
   return (
     <Selector
       label={label}
+      isLabelHidden={isLabelHidden}
       value={value}
       options={options}
       size="md"
