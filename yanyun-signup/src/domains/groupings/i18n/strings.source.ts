@@ -87,7 +87,8 @@ export abstract class GroupingDetailFbtUtils {
   static disbanding(fbs: FbsAPI) { return fbs("解散中…", "Button label for the squad detail page, used while disbanding is in progress."); }
   static statusOpen(fbs: FbsAPI) { return fbs("报名中", "Status label for the squad detail page, used to mark a squad that is open for signup."); }
   static people(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("occupied", pv(p, "occupied")), "/", fbs.param("max", pv(p, "max")), " 人"], "Count text for the squad detail page, used to show seated members against capacity, where {occupied} is the seated count and {max} the capacity."); }
-  static openHint(fbs: FbsAPI) { return fbs("人人可管 · 无需管理码 — 点空位即可落座", "Hint text for the squad detail page, used under the roster to explain that everyone can manage seats without an admin code."); }
+  static openHint(fbs: FbsAPI) { return fbs("点空位即可落座", "Hint text for the squad detail page, used beside the signup status when the squad is open and still has empty seats, inviting the viewer to tap an empty seat to join."); }
+  static fullHint(fbs: FbsAPI) { return fbs("已满员", "Hint text for the squad detail page, used beside the signup status when the squad is open but every seat is taken."); }
   static toastDisbanded(fbs: FbsAPI) { return fbs("车队已解散", "Toast message for the squad detail page, used after the squad is disbanded."); }
   static toastDisbandFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["解散失败：", fbs.param("error", pv(p, "error"))], "Toast message for the squad detail page, used when disbanding fails, where {error} is the failure reason."); }
   static linkCopied(fbs: FbsAPI) { return fbs("链接已复制", "Confirmation text for the share action, used as a transient notice after the share link is copied."); }
@@ -193,7 +194,7 @@ export abstract class SeatFbtUtils {
   static emptyJoin(fbs: FbsAPI) { return fbs("空位 · 点击落座", "Seat cell text for empty seats, used on writable squad pages to invite clicking the seat to sign up."); }
   static empty(fbs: FbsAPI) { return fbs("空位", "Seat cell text for empty seats, used on read-only squad pages."); }
   static modalTitle(fbs: FbsAPI, p?: StringParams) { return fbs(["落座 · ", fbs.param("n", pv(p, "n")), " 号位"], "Title text for the seat signup dialog, used as the dialog heading, where {n} is the seat number."); }
-  static modalSubtitle(fbs: FbsAPI) { return fbs("人人可管 · 无需管理码", "Subtitle for the seat signup dialog, used under the title to explain that seats are self-managed without an admin code."); }
+  static modalSubtitle(fbs: FbsAPI) { return fbs("确认名字与流派后落座", "Subtitle for the seat signup dialog, used under the title to explain that confirming the name and sect takes the seat."); }
   static nameLabel(fbs: FbsAPI) { return fbs("名字", "Field label for the seat signup dialog, used for the name input in proxy mode."); }
   static namePlaceholder(fbs: FbsAPI) { return fbs("你的名字", "Placeholder text for the seat signup dialog, used in the proxy name input."); }
   static nameRequired(fbs: FbsAPI) { return fbs("请填写名字", "Validation text for the seat signup dialog, used when the name is left empty."); }

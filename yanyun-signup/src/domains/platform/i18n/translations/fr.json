@@ -433,18 +433,6 @@
       ],
       "types": []
     },
-    "atS+hdiygpCH6galDYqeNA==": {
-      "description": "Subtitle for the seat signup dialog, used under the title to explain that seats are self-managed without an admin code.",
-      "id": "groupings/seat_modalSubtitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Tout le monde peut gérer · Aucun code",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "FG6TEnkrnB4WkrspC6CnVg==": {
       "description": "Title text for the clear-library confirmation, used as the confirmation dialog heading.",
       "id": "gear/gear_clearConfirmTitle",
@@ -4028,18 +4016,6 @@
       "translations": [
         {
           "translation": "Connectez-vous avec Discord",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mWUtUDn4rWJDLQ+IL/kKng==": {
-      "description": "Hint text for the squad detail page, used under the roster to explain that everyone can manage seats without an admin code.",
-      "id": "groupings/groupingDetail_openHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Tout le monde peut gérer · Aucun code — touchez un siège libre pour rejoindre",
           "variations": {}
         }
       ],
@@ -9128,6 +9104,42 @@
       "translations": [
         {
           "translation": "Fermé",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "e2rNAHv8MpqsJvl2PYqwAQ==": {
+      "description": "Hint text for the squad detail page, used beside the signup status when the squad is open and still has empty seats, inviting the viewer to tap an empty seat to join.",
+      "id": "groupings/groupingDetail_openHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Touchez une place libre pour rejoindre",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PKAU2wLK42SyjlvbIEfSdQ==": {
+      "description": "Hint text for the squad detail page, used beside the signup status when the squad is open but every seat is taken.",
+      "id": "groupings/groupingDetail_fullHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Équipe complète",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "4D1MWrNFxlHYNvq/NsYWSQ==": {
+      "description": "Subtitle for the seat signup dialog, used under the title to explain that confirming the name and sect takes the seat.",
+      "id": "groupings/seat_modalSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Confirmez votre nom et votre école pour prendre la place",
           "variations": {}
         }
       ],

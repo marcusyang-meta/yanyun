@@ -445,18 +445,6 @@
       ],
       "types": []
     },
-    "atS+hdiygpCH6galDYqeNA==": {
-      "description": "Subtitle for the seat signup dialog, used under the title to explain that seats are self-managed without an admin code.",
-      "id": "groupings/seat_modalSubtitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Anyone can manage · No code needed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "FG6TEnkrnB4WkrspC6CnVg==": {
       "description": "Title text for the clear-library confirmation, used as the confirmation dialog heading.",
       "id": "gear/gear_clearConfirmTitle",
@@ -4256,18 +4244,6 @@
       "translations": [
         {
           "translation": "Please sign in with Discord",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mWUtUDn4rWJDLQ+IL/kKng==": {
-      "description": "Hint text for the squad detail page, used under the roster to explain that everyone can manage seats without an admin code.",
-      "id": "groupings/groupingDetail_openHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Anyone can manage · No code needed — tap an empty seat to join",
           "variations": {}
         }
       ],
@@ -21546,6 +21522,42 @@
       "translations": [
         {
           "translation": "More actions",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "e2rNAHv8MpqsJvl2PYqwAQ==": {
+      "description": "Hint text for the squad detail page, used beside the signup status when the squad is open and still has empty seats, inviting the viewer to tap an empty seat to join.",
+      "id": "groupings/groupingDetail_openHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tap an empty seat to join",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PKAU2wLK42SyjlvbIEfSdQ==": {
+      "description": "Hint text for the squad detail page, used beside the signup status when the squad is open but every seat is taken.",
+      "id": "groupings/groupingDetail_fullHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Squad full",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "4D1MWrNFxlHYNvq/NsYWSQ==": {
+      "description": "Subtitle for the seat signup dialog, used under the title to explain that confirming the name and sect takes the seat.",
+      "id": "groupings/seat_modalSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Confirm your name and sect to take the seat",
           "variations": {}
         }
       ],

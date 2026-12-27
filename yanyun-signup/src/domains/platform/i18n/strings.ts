@@ -444,7 +444,10 @@ export abstract class GroupingDetailFbtUtils {
 		return fbs._("{occupied}/{max} 人", [fbs._param("occupied", pv(p, "occupied")), fbs._param("max", pv(p, "max"))], { hk: "47UNcm" });
 	}
 	static openHint(fbs: FbsRuntime) {
-		return fbs._("人人可管 · 无需管理码 — 点空位即可落座", null, { hk: "1t3TFu" });
+		return fbs._("点空位即可落座", null, { hk: "45YlBM" });
+	}
+	static fullHint(fbs: FbsRuntime) {
+		return fbs._("已满员", null, { hk: "2sdRa9" });
 	}
 	static toastDisbanded(fbs: FbsRuntime) {
 		return fbs._("车队已解散", null, { hk: "1X1Q25" });
@@ -759,7 +762,7 @@ export abstract class SeatFbtUtils {
 		return fbs._("落座 · {n} 号位", [fbs._param("n", pv(p, "n"))], { hk: "d0yj9" });
 	}
 	static modalSubtitle(fbs: FbsRuntime) {
-		return fbs._("人人可管 · 无需管理码", null, { hk: "2ht33g" });
+		return fbs._("确认名字与流派后落座", null, { hk: "2IuS8c" });
 	}
 	static nameLabel(fbs: FbsRuntime) {
 		return fbs._("名字", null, { hk: "2Tb5im" });
@@ -5694,6 +5697,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingDetail_statusOpen": GroupingDetailFbtUtils.statusOpen,
 	"groupingDetail_people": GroupingDetailFbtUtils.people,
 	"groupingDetail_openHint": GroupingDetailFbtUtils.openHint,
+	"groupingDetail_fullHint": GroupingDetailFbtUtils.fullHint,
 	"groupingDetail_toastDisbanded": GroupingDetailFbtUtils.toastDisbanded,
 	"groupingDetail_toastDisbandFailed": GroupingDetailFbtUtils.toastDisbandFailed,
 	"groupingDetail_linkCopied": GroupingDetailFbtUtils.linkCopied,

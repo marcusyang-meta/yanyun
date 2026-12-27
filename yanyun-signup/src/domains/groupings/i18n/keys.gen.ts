@@ -52,6 +52,7 @@ export type GroupingsStringKey =
   | 'groupingDetail_statusOpen'
   | 'groupingDetail_people'
   | 'groupingDetail_openHint'
+  | 'groupingDetail_fullHint'
   | 'groupingDetail_toastDisbanded'
   | 'groupingDetail_toastDisbandFailed'
   | 'groupingDetail_linkCopied'
@@ -434,6 +435,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingDetail_statusOpen',
   'groupingDetail_people',
   'groupingDetail_openHint',
+  'groupingDetail_fullHint',
   'groupingDetail_toastDisbanded',
   'groupingDetail_toastDisbandFailed',
   'groupingDetail_linkCopied',

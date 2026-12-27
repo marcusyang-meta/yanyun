@@ -351,6 +351,9 @@ const weaponMut = `mutation($input: UpdateSeatWeaponInput!) {
 const detailQuery = `query($slug: String, $id: ID!) {
   groupingDetailPage(slug: $slug, id: $id) {
     detailMoreActionsLabel
+    detailOpenHint
+    detailCompletedHint
+    seatModalSubtitle
     grouping { seats { nickname occupied mine actions { cancelLabel changeSectLabel } } }
   }
 }`;
@@ -580,9 +583,62 @@ describe('Seat.actions affordance matches the verdict', () => {
     eq('guild admin denied at verdict level', denied.canModify, false);
   });
 
+  it('regular members get actions=null on every seat, empty seats included', async () => {
+    const car = seedCar();
+    seedSeat(car, 'U2', 'U3', '队员2');
+    for (const viewer of [random, guildAdmin]) {
+      const r = await gql(detailQuery, { user: viewer, variables: { slug: SLUG, id: String(car) } });
+      const seats = r.data?.groupingDetailPage?.grouping?.seats || [];
+      eq('all ten seats present', seats.length, 10);
+      check('every actions is null', seats.every((x: any) => x.actions === null),
+        JSON.stringify(seats.map((x: any) => x.actions)));
+    }
+  });
+
   it('no unknown SQL was routed', async () => {
     await new Promise((r) => setTimeout(r, 10));
     eq('unknownSql empty', unknownSql.size, 0);
     if (unknownSql.size) console.log('\n[FakeDB 未路由 SQL]\n' + [...unknownSql].join('\n'));
+  });
+});
+
+describe('detail hint follows car state', () => {
+  async function hintFor(car: number, locale = 'zh-CN') {
+    const r = await gql(detailQuery, { user: random, locale, variables: { slug: SLUG, id: String(car) } });
+    return r.data?.groupingDetailPage;
+  }
+  const setCar = (car: number, patch: Record<string, unknown>) => {
+    Object.assign(tables.events.find((e: any) => e.id === car), patch);
+  };
+
+  it('open with an empty seat invites joining; modal subtitle stays neutral', async () => {
+    const car = seedCar();
+    seedSeat(car, 'U2', 'U3', '队员2');
+    const page = await hintFor(car);
+    eq('open hint', page?.detailOpenHint, '点空位即可落座');
+    eq('modal subtitle', page?.seatModalSubtitle, '确认名字与流派后落座');
+    const en = await hintFor(car, 'en');
+    eq('en open hint', en?.detailOpenHint, 'Tap an empty seat to join');
+    eq('en modal subtitle', en?.seatModalSubtitle, 'Confirm your name and sect to take the seat');
+  });
+
+  it('open and full reports full instead of inviting', async () => {
+    const car = seedCar();
+    setCar(car, { max_slots: 2 });
+    seedSeat(car, 'U1', 'U1', '队员1');
+    seedSeat(car, 'U2', 'U3', '队员2');
+    eq('full hint', (await hintFor(car))?.detailOpenHint, '已满员');
+  });
+
+  it('closed and completed cars get no open hint', async () => {
+    const closed = seedCar();
+    setCar(closed, { status: 'closed' });
+    eq('closed hint null', (await hintFor(closed))?.detailOpenHint, null);
+    const completed = seedCar();
+    setCar(completed, { status: 'completed' });
+    const page = await hintFor(completed);
+    eq('completed hint null', page?.detailOpenHint, null);
+    check('completed keeps its own hint', String(page?.detailCompletedHint || '').includes('已完成'),
+      page?.detailCompletedHint);
   });
 });
