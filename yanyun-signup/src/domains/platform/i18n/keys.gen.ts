@@ -95,6 +95,7 @@ export type PlatformStringKey =
   | 'errors_alreadyBookedThisWeek'
   | 'errors_seatNotFound'
   | 'errors_notSeated'
+  | 'errors_seatModifyNotAllowed'
   | 'errors_reminderOffsetsInvalid'
   | 'errors_ogAccentInvalid'
   | 'errors_paramsIncomplete'
@@ -429,6 +430,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_alreadyBookedThisWeek',
   'errors_seatNotFound',
   'errors_notSeated',
+  'errors_seatModifyNotAllowed',
   'errors_reminderOffsetsInvalid',
   'errors_ogAccentInvalid',
   'errors_paramsIncomplete',

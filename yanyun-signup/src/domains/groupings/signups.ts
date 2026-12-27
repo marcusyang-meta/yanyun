@@ -32,6 +32,10 @@ export interface SignupRow {
   members: string | null;
   created_at: string;
   discord_id: string | null;
+  /* Signer stamp (migration 0048): who created this seat row —
+   * the member on a self signup, the proxy signer otherwise.
+   * Null on rows predating the stamp (signer unknown). */
+  created_by_discord_id: string | null;
   is_visitor: number;
 }
 
@@ -71,15 +75,32 @@ export async function listSignupDetailRows(d1: D1Database, eventId: number): Pro
 }
 
 export async function listSignupSeats(d1: D1Database, eventId: number): Promise<{
-  id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null;
+  id: number; nickname: string; uid: string; role: string; weapon: string;
+  discord_id: string | null; created_by_discord_id: string | null;
 }[]> {
   const db = createDb(d1);
   const rows = await db.all<{
-    id: number; nickname: string; uid: string; role: string; weapon: string; discord_id: string | null;
+    id: number; nickname: string; uid: string; role: string; weapon: string;
+    discord_id: string | null; created_by_discord_id: string | null;
   }>(
-    sql`SELECT ${col('id')}, ${col('nickname')}, ${col('uid')}, ${col('role')}, ${col('weapon')}, ${col('discord_id')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
+    sql`SELECT ${col('id')}, ${col('nickname')}, ${col('uid')}, ${col('role')}, ${col('weapon')}, ${col('discord_id')}, ${col('created_by_discord_id')} FROM ${signups} WHERE ${col('event_id')} = ${eventId} ORDER BY ${col('id')} ASC`,
   );
   return rows || [];
+}
+
+/* One seat by its uid within a car: the seat-modify mutations
+ * (leaveGrouping / updateSeatWeapon) read the row first so the
+ * seat-modify verdict can compare the viewer against the seat's
+ * owner stamp (discord_id) and signer stamp
+ * (created_by_discord_id) before anything is written. */
+export async function getSignupByEventUid(
+  d1: D1Database, eventId: number, uid: string,
+): Promise<SignupRow | null> {
+  const db = createDb(d1);
+  const row = await db.get<SignupRow>(
+    sql`SELECT * FROM ${signups} WHERE ${col('event_id')} = ${eventId} AND ${col('uid')} = ${uid} LIMIT 1`,
+  );
+  return row ?? null;
 }
 
 export async function listSignupSeatsBasic(d1: D1Database, eventId: number): Promise<{
@@ -223,7 +244,7 @@ export async function getSignupTenant(d1: D1Database, signupId: number, tenant: 
 
 const SIGNUP_COLUMNS = new Set([
   'event_id', 'nickname', 'uid', 'role', 'weapon', 'contact', 'note',
-  'team_name', 'members', 'discord_id', 'is_visitor',
+  'team_name', 'members', 'discord_id', 'created_by_discord_id', 'is_visitor',
 ]);
 
 function checkedColumns(row: Record<string, unknown>): string[] {
@@ -453,7 +474,10 @@ export async function listBookedCarsByDiscordId(d1: D1Database, discordId: strin
  * the seat's contact (the holder's own personal contact string) is
  * cleared, and uid becomes a per-seat tombstone ('__deleted__' + seat
  * id) so the (event_id, uid) unique index can never collide when a
- * user held several seats in one car. */
+ * user held several seats in one car. The signer stamp is cut the
+ * same way: seats this user proxy-signed for others keep their
+ * owner, but created_by_discord_id no longer names the deleted
+ * account (the seat falls back to leader / owner modification). */
 export async function anonymizeSignupsByDiscordId(
   d1: D1Database, discordId: string, tombstoneName: string,
 ): Promise<number> {
@@ -461,8 +485,14 @@ export async function anonymizeSignupsByDiscordId(
   const r = await db.run(
     sql`UPDATE ${signups}
         SET ${col('nickname')} = ${tombstoneName}, ${col('discord_id')} = NULL,
+            ${col('created_by_discord_id')} = NULL,
             ${col('uid')} = '__deleted__' || ${col('id')}, ${col('contact')} = ''
         WHERE ${col('discord_id')} = ${discordId}`,
+  );
+  await db.run(
+    sql`UPDATE ${signups}
+        SET ${col('created_by_discord_id')} = NULL
+        WHERE ${col('created_by_discord_id')} = ${discordId}`,
   );
   return metaOf(r).changes;
 }

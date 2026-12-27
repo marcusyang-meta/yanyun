@@ -404,6 +404,9 @@ export abstract class GroupingListFbtUtils {
 	}
 }
 export abstract class GroupingDetailFbtUtils {
+	static moreActions(fbs: FbsRuntime) {
+		return fbs._("更多操作", null, { hk: "42reSL" });
+	}
 	static notFound(fbs: FbsRuntime) {
 		return fbs._("车队不存在或已解散", null, { hk: "JkZQr" });
 	}
@@ -814,6 +817,9 @@ export abstract class SeatFbtUtils {
 	}
 	static leaveConfirmMessage(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("确定取消「{nickname}」的报名吗？", [fbs._param("nickname", pv(p, "nickname"))], { hk: "TKeEq" });
+	}
+	static changeSectLabel(fbs: FbsRuntime) {
+		return fbs._("修改流派", null, { hk: "1Q2OWq" });
 	}
 	static weekDuplicateTitle(fbs: FbsRuntime) {
 		return fbs._("本周已报名", null, { hk: "1IWVTP" });
@@ -2232,6 +2238,9 @@ export abstract class ErrorsFbtUtils {
 	}
 	static notSeated(fbs: FbsRuntime) {
 		return fbs._("你还没有落座这辆车", null, { hk: "bwwdu" });
+	}
+	static seatModifyNotAllowed(fbs: FbsRuntime) {
+		return fbs._("只有车头、本人或代报名的人可以改这个座位", null, { hk: "cfWgN" });
 	}
 	static reminderOffsetsInvalid(fbs: FbsRuntime) {
 		return fbs._("提醒提前量不在可选范围内", null, { hk: "2UilSo" });
@@ -5671,6 +5680,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingList_weekday5": GroupingListFbtUtils.weekday5,
 	"groupingList_weekday6": GroupingListFbtUtils.weekday6,
 	"groupingList_undatedGroup": GroupingListFbtUtils.undatedGroup,
+	"groupingDetail_moreActions": GroupingDetailFbtUtils.moreActions,
 	"groupingDetail_notFound": GroupingDetailFbtUtils.notFound,
 	"groupingDetail_backToList": GroupingDetailFbtUtils.backToList,
 	"groupingDetail_share": GroupingDetailFbtUtils.share,
@@ -5803,6 +5813,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"seat_toastLeaveFailed": SeatFbtUtils.toastLeaveFailed,
 	"seat_leaveConfirmTitle": SeatFbtUtils.leaveConfirmTitle,
 	"seat_leaveConfirmMessage": SeatFbtUtils.leaveConfirmMessage,
+	"seat_changeSectLabel": SeatFbtUtils.changeSectLabel,
 	"seat_weekDuplicateTitle": SeatFbtUtils.weekDuplicateTitle,
 	"seat_roleHealer": SeatFbtUtils.roleHealer,
 	"seat_roleDps": SeatFbtUtils.roleDps,
@@ -6256,6 +6267,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_alreadyBookedThisWeek": ErrorsFbtUtils.alreadyBookedThisWeek,
 	"errors_seatNotFound": ErrorsFbtUtils.seatNotFound,
 	"errors_notSeated": ErrorsFbtUtils.notSeated,
+	"errors_seatModifyNotAllowed": ErrorsFbtUtils.seatModifyNotAllowed,
 	"errors_reminderOffsetsInvalid": ErrorsFbtUtils.reminderOffsetsInvalid,
 	"errors_ogAccentInvalid": ErrorsFbtUtils.ogAccentInvalid,
 	"errors_paramsIncomplete": ErrorsFbtUtils.paramsIncomplete,

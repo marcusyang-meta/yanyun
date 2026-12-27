@@ -38,6 +38,15 @@ type Seat {
   uid: String
   occupied: Boolean!
   mine: Boolean!   # 本座是否为当前观看者本人的座位 (身份戳比对, 服务端判定)
+  actions: SeatActions  # 改座动作集: 仅当观看者可改本座 (车头/本人/代报名者/平台超管) 时下发, 否则 null; 组合即权限, 无布尔旗标
+}
+
+# 座位改动动作 (取消报名 / 修改流派): 文案由后端按 locale 生成;
+# 动作对象存在即代表观看者可对该座位执行这两项改动, 服务端在
+# leaveGrouping / updateSeatWeapon 复验同一判定。
+type SeatActions {
+  cancelLabel: String!
+  changeSectLabel: String!
 }
 
 type Dungeon {
@@ -822,6 +831,7 @@ type GroupingDetailPage {
   combatReport: GroupingCombatReportResult
   # 无管理码，人人可管
   # UI 文案: 全部由本页 shell 的 gen 方法按请求 locale 生成
+  detailMoreActionsLabel: String!
   detailNotFoundText: String!
   detailBackToListLabel: String!
   detailShareLabel: String!

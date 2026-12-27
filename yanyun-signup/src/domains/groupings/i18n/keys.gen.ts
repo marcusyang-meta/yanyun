@@ -38,6 +38,7 @@ export type GroupingsStringKey =
   | 'groupingList_weekday5'
   | 'groupingList_weekday6'
   | 'groupingList_undatedGroup'
+  | 'groupingDetail_moreActions'
   | 'groupingDetail_notFound'
   | 'groupingDetail_backToList'
   | 'groupingDetail_share'
@@ -170,6 +171,7 @@ export type GroupingsStringKey =
   | 'seat_toastLeaveFailed'
   | 'seat_leaveConfirmTitle'
   | 'seat_leaveConfirmMessage'
+  | 'seat_changeSectLabel'
   | 'seat_weekDuplicateTitle'
   | 'seat_roleHealer'
   | 'seat_roleDps'
@@ -418,6 +420,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingList_weekday5',
   'groupingList_weekday6',
   'groupingList_undatedGroup',
+  'groupingDetail_moreActions',
   'groupingDetail_notFound',
   'groupingDetail_backToList',
   'groupingDetail_share',
@@ -550,6 +553,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'seat_toastLeaveFailed',
   'seat_leaveConfirmTitle',
   'seat_leaveConfirmMessage',
+  'seat_changeSectLabel',
   'seat_weekDuplicateTitle',
   'seat_roleHealer',
   'seat_roleDps',

@@ -787,6 +787,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "groupingDetail": {
+    "moreActions": {
+      "zh-CN": "更多操作",
+      "en": "More actions",
+      "zh-TW": "更多操作"
+    },
     "notFound": {
       "zh-CN": "车队不存在或已解散",
       "en": "This squad does not exist or has been disbanded",
@@ -1570,6 +1575,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "¿Cancelar la inscripción de «{nickname}»?",
       "fr": "Annuler l’inscription de « {nickname} » ?",
       "zh-TW": "確定取消「{nickname}」的報名嗎？"
+    },
+    "changeSectLabel": {
+      "zh-CN": "修改流派",
+      "en": "Change Sect",
+      "zh-TW": "修改流派"
     },
     "weekDuplicateTitle": {
       "zh-CN": "本周已报名",
@@ -4603,6 +4613,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "你还没有落座这辆车",
       "en": "You have not taken a seat in this squad yet",
       "zh-TW": "你還沒有落座這輛車"
+    },
+    "seatModifyNotAllowed": {
+      "zh-CN": "只有车头、本人或代报名的人可以改这个座位",
+      "en": "Only the squad leader, the seated member, or whoever signed them up can change this seat",
+      "zh-TW": "只有車頭、本人或代報名的人可以改這個座位"
     },
     "reminderOffsetsInvalid": {
       "zh-CN": "提醒提前量不在可选范围内",

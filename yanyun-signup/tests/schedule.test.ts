@@ -288,9 +288,9 @@ function makeDb(fx = {}) {
     if (/SELECT id FROM events WHERE tenant = \? AND creator_user_id = \?/i.test(sql)) {
       return first(tables.events.find((e) => e.tenant === b[0] && e.creator_user_id === Number(b[1])) ? { id: 1 } : null);
     }
-    if (/SELECT id, tenant FROM events WHERE id = \?/i.test(sql)) {
+    if (/SELECT id, tenant(, creator_user_id)? FROM events WHERE id = \?/i.test(sql)) {
       const ev = tables.events.find((e) => e.id === Number(b[0]));
-      return first(ev ? { id: ev.id, tenant: ev.tenant } : null);
+      return first(ev ? { id: ev.id, tenant: ev.tenant, creator_user_id: ev.creator_user_id } : null);
     }
     if (/FROM events WHERE (?:events\.)?id IN/i.test(sql)) return all(tables.events.filter((e) => b.map(Number).includes(e.id)));
     if (/SELECT \* FROM events WHERE id = \?/i.test(sql)) {
@@ -320,7 +320,9 @@ function makeDb(fx = {}) {
     }
     if (/FROM signups WHERE (?:signups\.)?event_id IN/i.test(sql)) return all(tables.signups.filter((x) => b.map(Number).includes(Number(x.event_id))).sort((x, y) => x.id - y.id));
     if (/FROM signups WHERE event_id = \?/i.test(sql)) {
-      return all(tables.signups.filter((x) => x.event_id === Number(b[0])).sort((x, y) => x.id - y.id));
+      let rows = tables.signups.filter((x) => x.event_id === Number(b[0]));
+      if (/uid = \?/i.test(sql)) rows = rows.filter((x) => x.uid === String(b[1]));
+      return all(rows.sort((x, y) => x.id - y.id));
     }
     if (/FROM guild_members WHERE (?:guild_members\.)?tenant IN/i.test(sql)) {
       const groups = [...sql.matchAll(/IN \(([^)]*)\)/gi)].map((g) => (g[1].match(/\?/g) || []).length);
