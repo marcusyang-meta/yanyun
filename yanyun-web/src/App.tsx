@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
@@ -19,7 +20,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  BookOpenIcon, HomeIcon, PlusIcon, ShieldCheckIcon, TruckIcon, UserGroupIcon,
+  ArrowRightOnRectangleIcon, BookOpenIcon, Cog6ToothIcon, ComputerDesktopIcon,
+  HomeIcon, MoonIcon, PlusIcon, ShieldCheckIcon, SunIcon, UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import {
   BookOpenIcon as BookOpenSolidIcon, HomeIcon as HomeSolidIcon,
@@ -32,7 +34,9 @@ import {
 } from './lib/locale';
 import { canonicalLocaleOf, fill } from './lib/format';
 import { loadChromeText, type ChromeText } from './lib/chromeText';
-import { readThemeMirror, resolveThemePref, writeThemeMirror } from './lib/theme';
+import {
+  guardedServerThemePref, readThemeMirror, syncThemeFromServer,
+} from './lib/theme';
 import {
   appearanceForThemePref, isAppearance, readStoredAppearance, writeStoredAppearance,
   type Appearance,
@@ -168,13 +172,16 @@ function Shell() {
 
   // Theme reconciliation: keep the yy_theme_pref mirror aligned with
   // the server value, and seed the local appearance from it (glass ->
-  // dark) until the member toggles appearance locally. The DOM
-  // attribute is Astryx's (light/dark), never the old glass marker.
+  // dark) until the member toggles appearance locally. Through the
+  // session-confirmed guard (lib/theme.ts): a stale pre-save snapshot
+  // landing late must not regress the mirror or the seeded
+  // appearance. The DOM attribute is Astryx's (light/dark), never
+  // the old glass marker.
   useEffect(() => {
     if (!viewer) return;
-    writeThemeMirror(resolveThemePref(viewer.myThemePref));
+    const theme = syncThemeFromServer(viewer.myThemePref);
     if (!hasLocalAppearance.current) {
-      setAppearance(appearanceForThemePref(viewer.myThemePref));
+      setAppearance(appearanceForThemePref(theme));
     }
   }, [viewer]);
 
@@ -182,7 +189,9 @@ function Shell() {
   // theme (classic/glass) when signed in; system has no server
   // equivalent and stays local-only. The settings dialog saves
   // through its own picker and uses the local-only handler.
-  const serverTheme = resolveThemePref(viewer?.myThemePref);
+  // Guarded for the same reason: the rollback / no-op truth must be
+  // the confirmed save, not a stale snapshot that landed after it.
+  const serverTheme = guardedServerThemePref(viewer?.myThemePref);
   const changeAppearanceAndSave = (next: Appearance) => {
     changeAppearance(next);
     if (!viewer?.user || next === 'system') return;
@@ -304,118 +313,184 @@ function Shell() {
         variant="elevated"
         sideNav={(
           <SideNav
+            className="app-sidenav"
             resizable={{ defaultWidth: 248, minWidth: 232, maxWidth: 280 }}
             header={(
+              /* Brand lockup only: the long site tagline truncates in
+                 the rail and already headlines the hub, so the rail
+                 carries seal + name and doubles as the hub link. */
               <SideNavHeading
                 heading={viewer.siteTitle}
-                subheading={isMobile ? undefined : viewer.siteSubtitle}
                 headingHref="/"
                 icon={(
                   <Avatar
                     name={viewer.siteSealText}
                     shape="rounded"
-                    size="sm"
+                    size="md"
                     tooltip={false}
                     className={avatarToneClass(viewer.siteTitle)}
                   />
                 )}
               />
             )}
-            footer={(
-              <VStack gap={2}>
-                {user ? (
-                  <HStack gap={2} vAlign="center">
-                    <Avatar
-                      name={user.name}
-                      src={user.avatar ?? undefined}
-                      shape="circle"
-                      size="sm"
-                      tooltip={false}
-                      className={avatarToneClass(user.discordId)}
-                    />
-                    <StackItem size="fill">
-                      <Text weight="semibold" maxLines={1}>{user.name}</Text>
-                    </StackItem>
-                  </HStack>
-                ) : null}
-                {/* Glyph labels: no backend copy field names the three
-                    appearances yet; the group label reuses the nearest
-                    shell field until the settings chunk lands. */}
-                <SegmentedControl
-                  label={viewer.userBarSettingsLabel}
-                  value={appearance}
-                  onChange={(value) => {
-                    if (isAppearance(value)) changeAppearanceAndSave(value);
-                  }}
+            topContent={user ? (
+              /* Astryx topContent zone: the create action, promoted
+                 out of the guild list so the list reads as pure
+                 destinations. */
+              <Button
+                label={viewer.pickerCreateGuildLabel}
+                variant={path === '/create' ? 'secondary' : 'primary'}
+                size="md"
+                width="100%"
+                icon={<Icon icon={PlusIcon} size="sm" />}
+                onClick={() => navigate('/create')}
+              />
+            ) : undefined}
+            footer={user ? (
+              <VStack gap={1} className="sidebar-footer">
+                <HStack gap={2} vAlign="center" className="sidebar-user">
+                  <Avatar
+                    name={user.name}
+                    src={user.avatar ?? undefined}
+                    shape="circle"
+                    size="md"
+                    tooltip={false}
+                    className={avatarToneClass(user.discordId)}
+                  />
+                  <StackItem size="fill">
+                    <Text weight="semibold" maxLines={1}>{user.name}</Text>
+                  </StackItem>
+                </HStack>
+                <SettingsButton label={viewer.userBarSettingsLabel} />
+                <Button
+                  label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
+                  variant="ghost"
                   size="md"
-                  layout="fill"
-                >
-                  <SegmentedControlItem value="light" label="☀" />
-                  <SegmentedControlItem value="dark" label="☾" />
-                  <SegmentedControlItem value="system" label="◐" />
-                </SegmentedControl>
-                {user ? <SettingsButton label={viewer.userBarSettingsLabel} /> : null}
-                {user ? (
-                  <Button
-                    label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
-                    variant="secondary"
-                    size="md"
-                    width="100%"
-                    isDisabled={leaving}
-                    isLoading={leaving}
-                    onClick={() => { void logout(); }}
-                  />
-                ) : (
-                  <Button
-                    label={viewer.loginButtonLabel}
-                    variant="primary"
-                    size="md"
-                    width="100%"
-                    href={loginHref(path + location.search)}
-                  />
-                )}
+                  width="100%"
+                  className="sidebar-footer-btn"
+                  icon={<Icon icon={ArrowRightOnRectangleIcon} size="md" />}
+                  isDisabled={leaving}
+                  isLoading={leaving}
+                  onClick={() => { void logout(); }}
+                />
               </VStack>
+            ) : (
+              <Button
+                label={viewer.loginButtonLabel}
+                variant="primary"
+                size="md"
+                width="100%"
+                href={loginHref(path + location.search)}
+              />
+            )}
+            footerIcons={(
+              /* Appearance switch in the footer icon bar. Glyph
+                 labels stay as the accessible names: no backend copy
+                 field names the three appearances yet, and the group
+                 label reuses the nearest shell field. */
+              <SegmentedControl
+                label={viewer.userBarSettingsLabel}
+                value={appearance}
+                onChange={(value) => {
+                  if (isAppearance(value)) changeAppearanceAndSave(value);
+                }}
+                size="sm"
+                layout="fill"
+                className="sidebar-appearance"
+              >
+                <SegmentedControlItem
+                  value="light"
+                  label="☀"
+                  isLabelHidden
+                  icon={<Icon icon={SunIcon} size="sm" />}
+                />
+                <SegmentedControlItem
+                  value="dark"
+                  label="☾"
+                  isLabelHidden
+                  icon={<Icon icon={MoonIcon} size="sm" />}
+                />
+                <SegmentedControlItem
+                  value="system"
+                  label="◐"
+                  isLabelHidden
+                  icon={<Icon icon={ComputerDesktopIcon} size="sm" />}
+                />
+              </SegmentedControl>
             )}
           >
-            <SideNavSection title={viewer.pickerMyGuildsLabel}>
-              <SideNavItem
-                label={viewer.pickerMyGuildsLabel}
-                icon={<Icon icon={HomeIcon} size="sm" />}
-                isSelected={path === '/'}
-                onClick={() => navigate('/')}
-              />
-              {user && viewer.guilds.map((guild) => (
+            <div className="sidebar-nav">
+              <SideNavSection
+                title={viewer.pickerMyGuildsLabel}
+                isHeaderHidden={!(user && viewer.guilds.length > 0)}
+                endContent={user && viewer.guilds.length > 0 ? (
+                  <Badge label={String(viewer.guilds.length)} />
+                ) : undefined}
+              >
+                {user && viewer.guilds.length > 0 ? viewer.guilds.map((guild) => (
+                  <SideNavItem
+                    key={guild.slug}
+                    size="lg"
+                    label={guild.name ?? guild.slug}
+                    icon={(
+                      <Avatar
+                        name={guild.name ?? guild.slug}
+                        src={guild.avatarUrl ?? undefined}
+                        shape="rounded"
+                        size="md"
+                        tooltip={false}
+                        className={avatarToneClass(guild.slug)}
+                      />
+                    )}
+                    endContent={(
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        {guild.memberCount}
+                      </Text>
+                    )}
+                    isSelected={path === `/${guild.slug}` || path.startsWith(`/${guild.slug}/`)}
+                    onClick={() => navigate(`/${guild.slug}`)}
+                  />
+                )) : (
+                  /* No guilds to list (signed out, or none bound yet):
+                     the hub itself is the destination. With guilds
+                     present the brand heading is the hub link, so the
+                     section label is never duplicated by an item. */
+                  <SideNavItem
+                    label={viewer.pickerMyGuildsLabel}
+                    icon={<Icon icon={HomeIcon} size="md" color="inherit" />}
+                    selectedIcon={<Icon icon={HomeSolidIcon} size="md" color="inherit" />}
+                    isSelected={path === '/'}
+                    onClick={() => navigate('/')}
+                  />
+                )}
+              </SideNavSection>
+              {/* Legal links are utility destinations, not a feature
+                  group: header hidden (the landing slogan that used
+                  to title this section stays on the landing), rows
+                  one size down, anchored above the footer. */}
+              <SideNavSection
+                title={viewer.landingFeaturesTitle}
+                isHeaderHidden
+                className="sidebar-legal"
+              >
                 <SideNavItem
-                  key={guild.slug}
-                  label={guild.name ?? guild.slug}
-                  icon={<Icon icon={TruckIcon} size="sm" />}
-                  isSelected={path === `/${guild.slug}` || path.startsWith(`/${guild.slug}/`)}
-                  onClick={() => navigate(`/${guild.slug}`)}
+                  label={viewer.footerTermsLabel}
+                  size="sm"
+                  icon={<Icon icon={BookOpenIcon} size="sm" color="inherit" />}
+                  selectedIcon={<Icon icon={BookOpenSolidIcon} size="sm" color="inherit" />}
+                  isSelected={path === '/terms'}
+                  onClick={() => navigate('/terms')}
                 />
-              ))}
-              {user ? (
                 <SideNavItem
-                  label={viewer.pickerCreateGuildLabel}
-                  icon={<Icon icon={PlusIcon} size="sm" />}
-                  isSelected={path === '/create'}
-                  onClick={() => navigate('/create')}
+                  label={viewer.footerPrivacyLabel}
+                  size="sm"
+                  icon={<Icon icon={ShieldCheckIcon} size="sm" color="inherit" />}
+                  selectedIcon={<Icon icon={ShieldCheckSolidIcon} size="sm" color="inherit" />}
+                  isSelected={path === '/privacy'}
+                  onClick={() => navigate('/privacy')}
                 />
-              ) : null}
-            </SideNavSection>
-            <SideNavSection title={viewer.landingFeaturesTitle}>
-              <SideNavItem
-                label={viewer.footerTermsLabel}
-                icon={<Icon icon={BookOpenIcon} size="sm" />}
-                isSelected={path === '/terms'}
-                onClick={() => navigate('/terms')}
-              />
-              <SideNavItem
-                label={viewer.footerPrivacyLabel}
-                icon={<Icon icon={ShieldCheckIcon} size="sm" />}
-                isSelected={path === '/privacy'}
-                onClick={() => navigate('/privacy')}
-              />
-            </SideNavSection>
+              </SideNavSection>
+            </div>
           </SideNav>
         )}
       >
@@ -430,6 +505,10 @@ function Shell() {
               <TabList
                 value={primaryTab}
                 onChange={(value) => {
+                  // 'settings' never reaches here: SettingsTab opens
+                  // the dialog from its own onClick and stops the
+                  // selection — settings is a dialog, not a route,
+                  // so the tab is never the selected one.
                   if (value === 'hub') navigate('/');
                   else if (value === 'create') {
                     if (user) navigate('/create');
@@ -461,6 +540,11 @@ function Shell() {
                   label={viewer.footerPrivacyLabel}
                   icon={<Icon icon={primaryTab === 'privacy' ? ShieldCheckSolidIcon : ShieldCheckIcon} size="sm" />}
                 />
+                {/* Mobile settings entry: the sidebar footer button
+                    is unreachable on mobile, so signed-in members get
+                    the same dialog from the tab bar. Anonymous
+                    viewers keep the login tab above instead. */}
+                {user ? <SettingsTab label={viewer.userBarSettingsLabel} /> : null}
               </TabList>
             </VStack>
           </VStack>
@@ -498,10 +582,30 @@ function SettingsButton({ label }: { label: string }) {
   return (
     <Button
       label={label}
-      variant="secondary"
+      variant="ghost"
       size="md"
       width="100%"
+      className="sidebar-footer-btn"
+      icon={<Icon icon={Cog6ToothIcon} size="md" />}
       onClick={() => openSettings()}
+    />
+  );
+}
+
+// Mobile tab-bar twin of SettingsButton: same host, same backend
+// label. preventDefault keeps TabList from treating the tap as a
+// tab selection (see the onChange note in Shell).
+function SettingsTab({ label }: { label: string }) {
+  const { openSettings } = useSettingsHost();
+  return (
+    <Tab
+      value="settings"
+      label={label}
+      icon={<Icon icon={Cog6ToothIcon} size="sm" />}
+      onClick={(event) => {
+        event.preventDefault();
+        openSettings();
+      }}
     />
   );
 }

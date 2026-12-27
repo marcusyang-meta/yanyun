@@ -26,7 +26,7 @@ import { TimeInput } from '@astryxdesign/core/TimeInput';
 import { useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import { emitLocaleChanged, writePrefMirror } from '../../lib/locale';
-import { resolveThemePref, type ThemePref } from '../../lib/theme';
+import { guardedServerThemePref, type ThemePref } from '../../lib/theme';
 import { useThemeSave } from '../../lib/useThemeSave';
 import { appearanceForThemePref, type Appearance } from '../../lib/appearance';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
@@ -252,7 +252,10 @@ function SettingsPages(props: SettingsHostProps & {
 
   /* ---- theme ---- */
   const [themePicked, setThemePicked] = useState<ThemePref | null>(null);
-  const serverTheme: ThemePref = resolveThemePref(page.themePref);
+  // Guarded read: a SettingsDialogQuery snapshot from before a
+  // confirmed save must not move the picker (or the rollback target)
+  // back to the pre-save theme — see lib/theme.ts.
+  const serverTheme: ThemePref = guardedServerThemePref(page.themePref);
   useEffect(() => {
     if (themePicked !== null && themePicked === serverTheme) setThemePicked(null);
   }, [themePicked, serverTheme]);

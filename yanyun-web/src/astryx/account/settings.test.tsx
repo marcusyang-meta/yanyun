@@ -9,6 +9,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { SettingsHost, useSettingsHost } from './SettingsDialog';
 import { PlatformAdmin } from './PlatformAdmin';
+import { clearSessionConfirmedTheme } from '../../lib/theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -294,6 +295,9 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  // The session-confirmed theme anchor is module state; do not let a
+  // confirmed save in one case guard the next case's server value.
+  clearSessionConfirmedTheme();
 });
 
 describe('settings dialog', () => {
@@ -321,6 +325,29 @@ describe('settings dialog', () => {
     expect(mutation?.variables).toEqual({ theme: 'glass' });
     expect(window.localStorage.getItem('yy_theme_pref')).toBe('glass');
     expect(appearances).toContain('dark');
+
+    // Stale-snapshot guard: the stubbed SettingsDialogQuery keeps
+    // answering the pre-save themePref ('classic'), so closing and
+    // reopening the dialog delivers exactly the late snapshot that
+    // used to regress the picker. The confirmed glass save is
+    // anchored for the session: the picker still holds glass (a
+    // glass tap is a no-op, no second mutation) and the mirror is
+    // not rewritten to classic.
+    await click(buttonByText('✕'));
+    await click(buttonByText('OpenSettingsMarker'));
+    expect(container.textContent).toContain('SettingsTitle');
+    expect(window.localStorage.getItem('yy_theme_pref')).toBe('glass');
+    await click(buttonByText('ThemeGlass'));
+    expect(
+      calls.filter((c) => c.query.includes('useThemeSaveMutation')),
+    ).toHaveLength(1);
+
+    // The picker is still live: saving classic moves the anchor.
+    await click(buttonByText('ThemeClassic'));
+    const mutations = calls.filter((c) => c.query.includes('useThemeSaveMutation'));
+    expect(mutations).toHaveLength(2);
+    expect(mutations[1].variables).toEqual({ theme: 'classic' });
+    expect(window.localStorage.getItem('yy_theme_pref')).toBe('classic');
   });
 });
 
