@@ -432,7 +432,7 @@ describe('daycomplete', () => {
     // Detail tree before completion: the creator has CompleteAction.
     const dBefore = await gql(detailQ, { variables: { slug: SLUG, id: '201' } });
     const actsBefore = (dBefore.data?.groupingDetailPage?.blocks || []).filter((b) => b.__typename === 'ActionButtonBlock').map((b) => b.action?.__typename);
-    eq('完成前车头动作集 = Edit/Complete/Disband', actsBefore.join(','), 'EditAction,CompleteAction,DisbandAction');
+    eq('完成前车头动作集 = ProxyJoin/Edit/Complete/Disband', actsBefore.join(','), 'ProxyJoinAction,EditAction,CompleteAction,DisbandAction');
     eq('detailCompleteLabel (zh)', dBefore.data?.groupingDetailPage?.detailCompleteLabel, '完成车队');
 
     // Creator completes 201.
