@@ -413,6 +413,9 @@ type GroupingListPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -965,6 +968,9 @@ type GroupingDetailPage {
   seatProxySearchPlaceholder: String!
   seatProxyPickRequired: String!
   seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
   seatSectLabel: String!
   seatCancelLabel: String!
   seatConfirmJoinLabel: String!
@@ -3149,10 +3155,16 @@ type DiscordServer {
 
 # 百业成员名册条目 (代报名选人用): 名字口径与服务端落座一致
 # (名册昵称, 回退全局名); globalName 供选择器在昵称重名时消歧。
+# 排序: 本百业有报名记录者按最近落座在前, 其余按名字。
+# lastWeapon 为其最近一次报名的流派 (代报预填), signupCount
+# 为本百业报名次数 (常用成员分区依据)。
 type GuildRosterMember {
   discordId: ID!
   displayName: String!
   globalName: String
+  avatarUrl: String
+  lastWeapon: String
+  signupCount: Int!
 }
 
 # 已绑定服务器 + 当前用户是成员: 完整数据

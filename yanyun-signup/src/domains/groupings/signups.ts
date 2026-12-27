@@ -405,6 +405,38 @@ export async function getLastUsedWeapon(
   return w || null;
 }
 
+/* Roster activity for the proxy-signup picker: per-member signup
+ * count in this guild, most recent seat id, and the sect on that
+ * most recent seat. The picker sorts recent/frequent members
+ * first and prefills their usual sect. */
+export interface RosterActivityRow {
+  discord_id: string;
+  signup_count: number;
+  last_signup_id: number;
+  last_weapon: string;
+}
+
+export async function listRosterActivity(
+  d1: D1Database, tenant: number,
+): Promise<RosterActivityRow[]> {
+  const db = createDb(d1);
+  const rows = await db.all<RosterActivityRow>(
+    sql`SELECT ${signups.discordId} AS discord_id,
+               COUNT(*) AS signup_count,
+               MAX(${signups.id}) AS last_signup_id,
+               (SELECT s2.weapon FROM ${signups} s2
+                 JOIN ${events} e2 ON e2.id = s2.event_id
+                 WHERE e2.tenant = ${tenant}
+                   AND s2.discord_id = ${signups.discordId}
+                   AND s2.weapon != ''
+                 ORDER BY s2.id DESC LIMIT 1) AS last_weapon
+        FROM ${signups} JOIN ${events} ON ${events.id} = ${signups.eventId}
+        WHERE ${events.tenant} = ${tenant} AND ${signups.discordId} IS NOT NULL AND ${signups.discordId} != ''
+        GROUP BY ${signups.discordId}`,
+  );
+  return rows || [];
+}
+
 /* ---------- account deletion / export (seat-stamp keyed) ---------- */
 
 export interface UserSeatRow {

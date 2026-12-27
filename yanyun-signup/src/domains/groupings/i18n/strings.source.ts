@@ -80,7 +80,7 @@ export abstract class GroupingListFbtUtils {
 export abstract class GroupingDetailFbtUtils {
   static moreActions(fbs: FbsAPI) { return fbs("更多操作", "Button label for the squad detail page, used to open the overflow menu of further squad and seat actions."); }
   static notFound(fbs: FbsAPI) { return fbs("车队不存在或已解散", "Error text for the squad detail page, used when the squad does not exist or has been disbanded."); }
-  static backToList(fbs: FbsAPI) { return fbs("‹ 返回车队列表", "Back link for the squad detail page, used at the top of the page to return to the squad list."); }
+  static backToList(fbs: FbsAPI) { return fbs("返回车队列表", "Back link for the squad detail page, used at the top of the page to return to the squad list."); }
   static share(fbs: FbsAPI) { return fbs("🔗 分享车队", "Button label for the squad detail page, used to copy the squad's short share link."); }
   static shareImage(fbs: FbsAPI) { return fbs("🖼 分享图", "Button label for the squad detail page and the public squad share page, used to share the squad's card image together with its short link, for posting into chat groups that render no link previews."); }
   static shareImageSaved(fbs: FbsAPI) { return fbs("图片已保存、链接已复制，去微信发图粘贴即可", "Toast message for the share image action, used after the card image is saved and the short link copied, telling the user to post the image in WeChat and paste the link there."); }
@@ -209,6 +209,9 @@ export abstract class SeatFbtUtils {
   static proxySearchPlaceholder(fbs: FbsAPI) { return fbs("搜索成员名字", "Placeholder text for the proxy member search in the seat signup dialog, used to prompt searching roster members by name."); }
   static proxyPickRequired(fbs: FbsAPI) { return fbs("请选择要代报的成员", "Validation text for the seat signup dialog, used when proxy mode is submitted without picking a member."); }
   static proxyEmpty(fbs: FbsAPI) { return fbs("名册里还没有成员", "Empty-state text for the proxy member picker, used when the guild roster has no members yet."); }
+  static proxyRecentLabel(fbs: FbsAPI) { return fbs("常用成员", "Section heading for the proxy member picker, used above members who have signed up in this guild before, most recent first."); }
+  static proxyAllLabel(fbs: FbsAPI) { return fbs("全部成员", "Section heading for the proxy member picker, used above the full alphabetical member list."); }
+  static proxyNoResults(fbs: FbsAPI) { return fbs("搜不到这个成员", "Empty-state text for the proxy member picker, used when the search matches no roster member."); }
   static sectLabel(fbs: FbsAPI) { return fbs("流派", "Field label for the seat signup dialog, used for the sect selector."); }
   static confirmJoin(fbs: FbsAPI) { return fbs("确认落座", "Button label for the seat signup dialog, used to confirm taking the seat."); }
   static joining(fbs: FbsAPI) { return fbs("落座中…", "Button label for the seat signup dialog, used while the signup is being submitted."); }

@@ -12,6 +12,7 @@ import {
   liveNickMapForGuild, rosterDisplayName, upsertGuildMember, listGuildMembers,
 } from '../src/domains/identity/index.ts';
 import { createLoaders, liveNicksForTenant } from '../src/domains/platform/loaders.ts';
+import { listRosterActivity } from '../src/domains/groupings/signups.ts';
 
 function makeD1Double(db: DatabaseSync): D1Database {
   const prepare = (query: string) => {
@@ -137,5 +138,23 @@ describe('live nickname display resolution', () => {
     await upsertGuildMember(db, TENANT, '111', '新昵称', '');
     rows = await listGuildMembers(db, TENANT);
     expect(rows).toEqual([{ discord_id: '111', nick: '新昵称', global_name: 'GlobalName' }]);
+  });
+
+  it('roster activity counts signups and resolves the last sect per member', async () => {
+    const { sqlite, db } = makeDb();
+    sqlite.exec('CREATE TABLE events (id INTEGER PRIMARY KEY, tenant INTEGER NOT NULL)');
+    sqlite.prepare('INSERT INTO events VALUES (10, ?)').run(TENANT);
+    sqlite.prepare('INSERT INTO events VALUES (11, ?)').run(TENANT);
+    sqlite.prepare('INSERT INTO events VALUES (12, 999)').run();
+    const seat = sqlite.prepare('INSERT INTO signups VALUES (?, ?, ?, ?, ?, ?, ?)');
+    seat.run(1, 10, '甲', 'u1', '输出', '鸣金', '111');
+    seat.run(2, 11, '甲', 'u2', '输出', '裂石', '111');
+    seat.run(3, 11, '乙', 'u3', '奶', '牵丝', '222');
+    // Other guild's seat must not count toward this roster.
+    seat.run(4, 12, '甲', 'u4', '输出', '破竹', '111');
+    const rows = await listRosterActivity(db, TENANT);
+    const byId = new Map(rows.map((r) => [r.discord_id, r]));
+    expect(byId.get('111')).toMatchObject({ signup_count: 2, last_signup_id: 2, last_weapon: '裂石' });
+    expect(byId.get('222')).toMatchObject({ signup_count: 1, last_signup_id: 3, last_weapon: '牵丝' });
   });
 });

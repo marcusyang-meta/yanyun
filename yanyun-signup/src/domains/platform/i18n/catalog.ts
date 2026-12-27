@@ -323,11 +323,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "create": {
     "backLink": {
-      "zh-CN": "‹ 我的百业",
-      "en": "‹ My Guilds",
-      "es": "‹ Mis gremios",
-      "fr": "‹ Mes guildes",
-      "zh-TW": "‹ 我的百業"
+      "zh-CN": "我的百业",
+      "en": "My Guilds",
+      "es": "Mis gremios",
+      "fr": "Mes guildes",
+      "zh-TW": "我的百業"
     },
     "title": {
       "zh-CN": "创建百业",
@@ -479,18 +479,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "guildHome": {
     "backToHub": {
-      "zh-CN": "← 百业集结",
-      "en": "← Guild Rally",
-      "es": "← Reunión de gremios",
-      "fr": "← Rassemblement des guildes",
-      "zh-TW": "← 百業集結"
+      "zh-CN": "百业集结",
+      "en": "Guild Rally",
+      "es": "Reunión de gremios",
+      "fr": "Rassemblement des guildes",
+      "zh-TW": "百業集結"
     },
     "backPlain": {
-      "zh-CN": "← 返回",
-      "en": "← Back",
-      "es": "← Volver",
-      "fr": "← Retour",
-      "zh-TW": "← 返回"
+      "zh-CN": "返回",
+      "en": "Back",
+      "es": "Volver",
+      "fr": "Retour",
+      "zh-TW": "返回"
     },
     "tabTeam": {
       "zh-CN": "组队",
@@ -828,11 +828,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "車隊不存在或已解散"
     },
     "backToList": {
-      "zh-CN": "‹ 返回车队列表",
-      "en": "‹ Back to squad list",
-      "es": "‹ Volver a la lista de equipos",
-      "fr": "‹ Retour à la liste des équipes",
-      "zh-TW": "‹ 返回車隊列表"
+      "zh-CN": "返回车队列表",
+      "en": "Back to squad list",
+      "es": "Volver a la lista de equipos",
+      "fr": "Retour à la liste des équipes",
+      "zh-TW": "返回車隊列表"
     },
     "share": {
       "zh-CN": "🔗 分享车队",
@@ -1545,6 +1545,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Aucun membre dans la liste pour le moment",
       "zh-TW": "名冊裡還沒有成員"
     },
+    "proxyRecentLabel": {
+      "zh-CN": "常用成员",
+      "en": "Frequent members"
+    },
+    "proxyAllLabel": {
+      "zh-CN": "全部成员",
+      "en": "All members"
+    },
+    "proxyNoResults": {
+      "zh-CN": "搜不到这个成员",
+      "en": "No member matches that search"
+    },
     "sectLabel": {
       "zh-CN": "流派",
       "en": "School",
@@ -1682,11 +1694,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "dex": {
     "backToDex": {
-      "zh-CN": "‹ 返回攻略",
-      "en": "‹ Back to guides",
-      "es": "‹ Volver a las guías",
-      "fr": "‹ Retour aux guides",
-      "zh-TW": "‹ 返回攻略"
+      "zh-CN": "返回攻略",
+      "en": "Back to guides",
+      "es": "Volver a las guías",
+      "fr": "Retour aux guides",
+      "zh-TW": "返回攻略"
     },
     "bossesLine": {
       "zh-CN": "{count} 位首领",
@@ -1817,11 +1829,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "boss": {
     "back": {
-      "zh-CN": "‹ 返回",
-      "en": "‹ Back",
-      "es": "‹ Volver",
-      "fr": "‹ Retour",
-      "zh-TW": "‹ 返回"
+      "zh-CN": "返回",
+      "en": "Back",
+      "es": "Volver",
+      "fr": "Retour",
+      "zh-TW": "返回"
     },
     "notFound": {
       "zh-CN": "Boss 不存在",
@@ -1917,11 +1929,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "暫無流派"
     },
     "back": {
-      "zh-CN": "‹ 返回流派",
-      "en": "‹ Back to schools",
-      "es": "‹ Volver a escuelas",
-      "fr": "‹ Retour aux écoles",
-      "zh-TW": "‹ 返回流派"
+      "zh-CN": "返回流派",
+      "en": "Back to schools",
+      "es": "Volver a escuelas",
+      "fr": "Retour aux écoles",
+      "zh-TW": "返回流派"
     },
     "tabBis": {
       "zh-CN": "毕业词条",
@@ -5457,11 +5469,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "只有該百業所綁 Discord 伺服器的管理員（伺服器主或擁有管理權限）可以進入管理頁。"
     },
     "backLink": {
-      "zh-CN": "‹ 返回百业",
-      "en": "‹ Back to guild",
-      "es": "‹ Volver al gremio",
-      "fr": "‹ Retour à la guilde",
-      "zh-TW": "‹ 返回百業"
+      "zh-CN": "返回百业",
+      "en": "Back to guild",
+      "es": "Volver al gremio",
+      "fr": "Retour à la guilde",
+      "zh-TW": "返回百業"
     },
     "tabProfile": {
       "zh-CN": "资料",
@@ -8355,8 +8367,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "DPS"
     },
     "backLabel": {
-      "zh-CN": "‹ 返回百业",
-      "en": "‹ Back to Guild Home"
+      "zh-CN": "返回百业",
+      "en": "Back to Guild Home"
     }
   },
   "allies": {
@@ -8487,8 +8499,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Save Sharing Settings"
     },
     "backLabel": {
-      "zh-CN": "‹ 返回百业",
-      "en": "‹ Back to Guild Home"
+      "zh-CN": "返回百业",
+      "en": "Back to Guild Home"
     }
   },
   "governance": {

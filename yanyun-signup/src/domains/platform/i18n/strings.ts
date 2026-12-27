@@ -177,7 +177,7 @@ export abstract class PickerFbtUtils {
 }
 export abstract class CreateFbtUtils {
 	static backLink(fbs: FbsRuntime) {
-		return fbs._("‹ 我的百业", null, { hk: "4DEBet" });
+		return fbs._("我的百业", null, { hk: "1alcSt" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("创建百业", null, { hk: "1OMIvG" });
@@ -245,10 +245,10 @@ export abstract class CreateFbtUtils {
 }
 export abstract class GuildHomeFbtUtils {
 	static backToHub(fbs: FbsRuntime) {
-		return fbs._("← 百业集结", null, { hk: "4qETst" });
+		return fbs._("百业集结", null, { hk: "1WlXUC" });
 	}
 	static backPlain(fbs: FbsRuntime) {
-		return fbs._("← 返回", null, { hk: "IbRN8" });
+		return fbs._("返回", null, { hk: "3KxB44" });
 	}
 	static tabTeam(fbs: FbsRuntime) {
 		return fbs._("组队", null, { hk: "2M1thr" });
@@ -423,7 +423,7 @@ export abstract class GroupingDetailFbtUtils {
 		return fbs._("车队不存在或已解散", null, { hk: "JkZQr" });
 	}
 	static backToList(fbs: FbsRuntime) {
-		return fbs._("‹ 返回车队列表", null, { hk: "4Afz4z" });
+		return fbs._("返回车队列表", null, { hk: "6cH9r" });
 	}
 	static share(fbs: FbsRuntime) {
 		return fbs._("🔗 分享车队", null, { hk: "2T1YHP" });
@@ -806,6 +806,15 @@ export abstract class SeatFbtUtils {
 	static proxyEmpty(fbs: FbsRuntime) {
 		return fbs._("名册里还没有成员", null, { hk: "31z0R6" });
 	}
+	static proxyRecentLabel(fbs: FbsRuntime) {
+		return fbs._("常用成员", null, { hk: "3a5GKS" });
+	}
+	static proxyAllLabel(fbs: FbsRuntime) {
+		return fbs._("全部成员", null, { hk: "3tUXY7" });
+	}
+	static proxyNoResults(fbs: FbsRuntime) {
+		return fbs._("搜不到这个成员", null, { hk: "d5ZHQ" });
+	}
 	static sectLabel(fbs: FbsRuntime) {
 		return fbs._("流派", null, { hk: "1Tx9PV" });
 	}
@@ -871,7 +880,7 @@ export abstract class AppBlocksFbtUtils {
 }
 export abstract class DexFbtUtils {
 	static backToDex(fbs: FbsRuntime) {
-		return fbs._("‹ 返回攻略", null, { hk: "159LFQ" });
+		return fbs._("返回攻略", null, { hk: "3vkUwm" });
 	}
 	static bossesLine(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("{count} 位首领", [fbs._param("count", pv(p, "count"))], { hk: "fVk5j" });
@@ -934,7 +943,7 @@ export abstract class DexFbtUtils {
 }
 export abstract class BossFbtUtils {
 	static back(fbs: FbsRuntime) {
-		return fbs._("‹ 返回", null, { hk: "4qNmEq" });
+		return fbs._("返回", null, { hk: "IgI6O" });
 	}
 	static notFound(fbs: FbsRuntime) {
 		return fbs._("Boss 不存在", null, { hk: "BPEXm" });
@@ -978,7 +987,7 @@ export abstract class SectFbtUtils {
 		return fbs._("暂无流派", null, { hk: "1LhgRT" });
 	}
 	static back(fbs: FbsRuntime) {
-		return fbs._("‹ 返回流派", null, { hk: "164Cid" });
+		return fbs._("返回流派", null, { hk: "4oppGk" });
 	}
 	static tabBis(fbs: FbsRuntime) {
 		return fbs._("毕业词条", null, { hk: "25ir4i" });
@@ -2743,7 +2752,7 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("只有该百业所绑 Discord 服务器的管理员（服务器主或拥有管理权限）可以进入管理页。", null, { hk: "3YUq72" });
 	}
 	static backLink(fbs: FbsRuntime) {
-		return fbs._("‹ 返回百业", null, { hk: "24fZWW" });
+		return fbs._("返回百业", null, { hk: "3bxAfP" });
 	}
 	static tabProfile(fbs: FbsRuntime) {
 		return fbs._("资料", null, { hk: "1HgYhF" });
@@ -4480,7 +4489,7 @@ export abstract class MarketFbtUtils {
 		return fbs._("输出", null, { hk: "Xi2D0" });
 	}
 	static backLabel(fbs: FbsRuntime) {
-		return fbs._("‹ 返回百业", null, { hk: "uq5Er" });
+		return fbs._("返回百业", null, { hk: "35l6Rj" });
 	}
 }
 export abstract class AlliesFbtUtils {
@@ -4575,7 +4584,7 @@ export abstract class AlliesFbtUtils {
 		return fbs._("保存共享设置", null, { hk: "hkAcm" });
 	}
 	static backLabel(fbs: FbsRuntime) {
-		return fbs._("‹ 返回百业", null, { hk: "2IhABW" });
+		return fbs._("返回百业", null, { hk: "3BHj6K" });
 	}
 }
 export abstract class GovernanceFbtUtils {
@@ -5827,6 +5836,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"seat_proxySearchPlaceholder": SeatFbtUtils.proxySearchPlaceholder,
 	"seat_proxyPickRequired": SeatFbtUtils.proxyPickRequired,
 	"seat_proxyEmpty": SeatFbtUtils.proxyEmpty,
+	"seat_proxyRecentLabel": SeatFbtUtils.proxyRecentLabel,
+	"seat_proxyAllLabel": SeatFbtUtils.proxyAllLabel,
+	"seat_proxyNoResults": SeatFbtUtils.proxyNoResults,
 	"seat_sectLabel": SeatFbtUtils.sectLabel,
 	"seat_confirmJoin": SeatFbtUtils.confirmJoin,
 	"seat_joining": SeatFbtUtils.joining,

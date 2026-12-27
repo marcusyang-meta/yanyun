@@ -32,8 +32,8 @@ function pv(p: StringParams | undefined, name: string): string {
 
 
 export abstract class GuildHomeFbtUtils {
-  static backToHub(fbs: FbsAPI) { return fbs("← 百业集结", "Back link for the guild home page, used at the top of the page to return to the platform hub."); }
-  static backPlain(fbs: FbsAPI) { return fbs("← 返回", "Back link for guild sub-pages, used at the top of pages inside a guild to go back one level."); }
+  static backToHub(fbs: FbsAPI) { return fbs("百业集结", "Back link for the guild home page, used at the top of the page to return to the platform hub."); }
+  static backPlain(fbs: FbsAPI) { return fbs("返回", "Back link for guild sub-pages, used at the top of pages inside a guild to go back one level."); }
   static tabTeam(fbs: FbsAPI) { return fbs("组队", "Tab label for the guild home page, used to switch to the squads tab."); }
   static tabDex(fbs: FbsAPI) { return fbs("攻略", "Tab label for the guild home page, used to switch to the guides tab."); }
   static tabSect(fbs: FbsAPI) { return fbs("流派攻略", "Tab label for the guild home page, used to switch to the sect guides tab."); }
@@ -51,7 +51,7 @@ export abstract class GuildAdminFbtUtils {
   static title(fbs: FbsAPI) { return fbs("管理百业", "Title text for the guild admin page, used as the page heading."); }
   static lockedTitle(fbs: FbsAPI) { return fbs("无权管理这个百业", "Title text for the guild admin locked page, used as the heading shown to viewers without admin access."); }
   static lockedBody(fbs: FbsAPI) { return fbs("只有该百业所绑 Discord 服务器的管理员（服务器主或拥有管理权限）可以进入管理页。", "Body text for the guild admin locked page, used to explain that only administrators of the guild's bound Discord server may enter."); }
-  static backLink(fbs: FbsAPI) { return fbs("‹ 返回百业", "Back link for the guild admin page, used at the top of the page to return to the guild home."); }
+  static backLink(fbs: FbsAPI) { return fbs("返回百业", "Back link for the guild admin page, used at the top of the page to return to the guild home."); }
   static tabProfile(fbs: FbsAPI) { return fbs("资料", "Tab label for the guild admin page, used to switch to the profile settings tab."); }
   static tabDiscord(fbs: FbsAPI) { return fbs("Discord", "Tab label for the guild admin page, used to switch to the Discord integration tab."); }
   static tabEvents(fbs: FbsAPI) { return fbs("活动", "Tab label for the guild admin page, used to switch to the events tab."); }
@@ -523,7 +523,7 @@ export abstract class MarketFbtUtils {
   static seatedLabel(fbs: FbsAPI) { return fbs("已落座", "Status text for accepted invitation rows, used once the supplier sits in the squad."); }
   static roleHealer(fbs: FbsAPI) { return fbs("奶", "Role label for fill requests and offers, used for the healer role."); }
   static roleDps(fbs: FbsAPI) { return fbs("输出", "Role label for fill requests and offers, used for the damage role."); }
-  static backLabel(fbs: FbsAPI) { return fbs("‹ 返回百业", "Back link for the fill-in market page, used at the top to return to the guild home page."); }
+  static backLabel(fbs: FbsAPI) { return fbs("返回百业", "Back link for the fill-in market page, used at the top to return to the guild home page."); }
 }
 
 export abstract class AlliesFbtUtils {
@@ -557,7 +557,7 @@ export abstract class AlliesFbtUtils {
   static allyVisibleLabel(fbs: FbsAPI) { return fbs("对盟友可见", "Label text for the squad sharing switch, used to flag the squad visible to allied guilds."); }
   static visitorSlotsLabel(fbs: FbsAPI) { return fbs("访客名额", "Field label for the squad sharing controls, used for the visitor seat quota input."); }
   static sharingSaveButton(fbs: FbsAPI) { return fbs("保存共享设置", "Button label for the squad sharing controls, used to save ally visibility and the visitor quota."); }
-  static backLabel(fbs: FbsAPI) { return fbs("‹ 返回百业", "Back link for the allied guilds page, used at the top to return to the guild home page."); }
+  static backLabel(fbs: FbsAPI) { return fbs("返回百业", "Back link for the allied guilds page, used at the top to return to the guild home page."); }
 }
 
 export abstract class GovernanceFbtUtils {
