@@ -6,7 +6,7 @@ import {
 } from './index.ts';
 import { tlCalculateExcel } from '../gear/index.ts';
 import { getUserServers, getGuildNick, maybeRefreshGuildNicks, getUserLocalePref, setUserLocalePref } from '../identity/auth.ts';
-import { upsertGuildMember } from '../groupings/index.ts';
+import { upsertGuildMember, getLastUsedWeapon } from '../groupings/index.ts';
 import { isValidPushToken, savePushToken, deletePushToken } from './index.ts';
 import {
   insertFeedback, countFeedbackSince, FEEDBACK_CATEGORIES,
@@ -134,6 +134,23 @@ export class GroupingCardBlockShell extends BlockShell {
       : this.g.ev.status === 'completed' ? this.t('appBlocks_completedStatus')
       : this.t('appBlocks_closedStatus');
   }
+  // Inline card signup/cancel (mobile sync of the web card):
+  // verdicts reuse the grouping shell's join/leave composition,
+  // so presence here means exactly what it means on web.
+  async genJoinAction(){
+    const a = await this.g.genJoinAction();
+    return a ? new JoinActionShell(this.ctx, {
+      groupingId: String(this.g.ev.id), seatIndex: a.seatIndex, defaultWeapon: a.defaultWeapon,
+    }) : null;
+  }
+  async genLeaveAction(){
+    const a = await this.g.genLeaveAction();
+    return a ? new LeaveActionShell(this.ctx, {
+      groupingId: String(this.g.ev.id), uid: a.uid, nickname: a.nickname,
+    }) : null;
+  }
+  genOccupiedCount(){ return this.data.occupied; }
+  genMaxSlots(){ return this.g.ev.max_slots; }
 }
 export class SeatEntryShell extends ShellBase {
   // data: { row|null, index, ev, access } — actions are generated per viewer here
@@ -153,7 +170,7 @@ export class SeatEntryShell extends ShellBase {
       && String(row.discord_id) === String(creatorDiscordId);
   }
   genAction(){
-    return this.memo('action', () => {
+    return this.memo('action', async () => {
       const { row, ev, access } = this.data;
       const user = this.ctx.user;
       if (row) {
@@ -163,7 +180,16 @@ export class SeatEntryShell extends ShellBase {
         return null;
       }
       if (access && access.canWrite && ev.status === 'open') {
-        return new JoinActionShell(this.ctx, { groupingId: String(ev.id), seatIndex: this.data.index });
+        // One-click default sect, same source as the web join
+        // action; memoized per tenant+viewer across seat entries.
+        const discordId = String(user?.discordId || '');
+        const defaultWeapon = discordId
+          ? await this.ctxMemo(`lastUsedWeapon:${ev.tenant}:${discordId}`, () =>
+            getLastUsedWeapon(this.db, Number(ev.tenant), discordId).catch(() => null))
+          : null;
+        return new JoinActionShell(this.ctx, {
+          groupingId: String(ev.id), seatIndex: this.data.index, defaultWeapon,
+        });
       }
       return null;
     });
@@ -208,6 +234,7 @@ export class JoinActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'JoinAction', data); }
   genGroupingId(){ return this.data.groupingId; }
   genSeatIndex(){ return this.data.seatIndex; }
+  genDefaultWeapon(){ return this.data.defaultWeapon ?? null; }
 }
 export class LeaveActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'LeaveAction', data); }
@@ -346,6 +373,8 @@ export const platformResolvers = {
     badgeText: (p: any) => p.genBadgeText(), timeText: (p: any) => p.genTimeText(),
     dungeonName: (p: any) => p.genDungeonName(), peopleText: (p: any) => p.genPeopleText(),
     statusText: (p: any) => p.genStatusText(), action: (p: any) => p.genAction(),
+    joinAction: (p: GroupingCardBlockShell) => p.genJoinAction(), leaveAction: (p: GroupingCardBlockShell) => p.genLeaveAction(),
+    occupiedCount: (p: GroupingCardBlockShell) => p.genOccupiedCount(), maxSlots: (p: GroupingCardBlockShell) => p.genMaxSlots(),
     children: (p: any) => p.genChildren(),
   },
   SeatGridBlock: { js: (p: any, a: any) => a.module, seats: (p: any) => p.genSeats(), children: (p: any) => p.genChildren() },
@@ -370,7 +399,7 @@ export const platformResolvers = {
   },
   JoinAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
-    seatIndex: (p: any) => p.genSeatIndex(),
+    seatIndex: (p: any) => p.genSeatIndex(), defaultWeapon: (p: JoinActionShell) => p.genDefaultWeapon(),
   },
   LeaveAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),

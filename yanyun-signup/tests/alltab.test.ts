@@ -392,7 +392,11 @@ const blocksQ = `query($slug: String!, $tab: GroupingTab!) {
   groupingListPage(slug: $slug, tab: $tab) {
     blocks(blocksVersion: 3, weekOffset: 0) {
       __typename
-      ... on GroupingCardBlock { badgeText title }
+      ... on GroupingCardBlock {
+        badgeText title occupiedCount maxSlots
+        joinAction { __typename ... on JoinAction { seatIndex defaultWeapon } }
+        leaveAction { __typename }
+      }
     }
   }
 }`;
@@ -402,6 +406,13 @@ const byTitle = Object.fromEntries(cards.map((c: any) => [c.title, c.badgeText])
 eq('ALL blocks 卡片数', cards.length, 2);
 eq('双十车 badge', byTitle['双十甲车'], '双十');
 eq('天赋车 badge', byTitle['天赋乙车'], '天赋');
+// Mobile card inline signup (2026-12-27 sync): the leader is
+// seated in both seeded cars, so cards carry LeaveAction and no
+// JoinAction; counts ride the card for the full-state label.
+check('ALL blocks 已报名卡片带 leaveAction', cards.every((c: any) => c.leaveAction?.__typename === 'LeaveAction'),
+  JSON.stringify(cards).slice(0, 300));
+check('ALL blocks 已报名无 joinAction', cards.every((c: any) => c.joinAction == null));
+check('ALL blocks 卡片带人数', cards.every((c: any) => typeof c.occupiedCount === 'number' && c.maxSlots > 0));
   });
 
   it('(e) gates: ALL changes no access verdict; ALL cannot be created', async () => {
