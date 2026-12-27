@@ -1,30 +1,37 @@
-// Team section: car list grouped by day. One time representation
-// per row (the dual-zone clocks under the day header, which states
-// the date once), title + type/dungeon meta, occupancy at the end;
-// status prints only when a car is not open. Type filter tabs,
-// week navigation arrows, cross-car advice, and the create-car
-// entry. Day groups are Cards, not Astryx Sections: Section bleeds
-// out of its container with negative container-padding margins, so
-// in page flow it overlaps neighbours and outgrows the column.
-// Data: ViewerGuildGroupingsQuery($slug, $tab); live push
-// refetches. All copy is backend-served.
+// Team section: car list as Discord-style activity cards
+// (variant B), grouped by day. Each card leads with an indigo
+// time block — viewer-local departure clock big, weekday and date
+// around it, no zone label (ruling 2026-12-26) — then title +
+// type chip, dungeon / leader meta, seated-member avatar stack,
+// seat count with seats-left and progress, and an inline sign-up
+// button on the right. Sign-up opens the detail page's own join
+// dialog (same mutation, week-duplicate confirm, auto-signup
+// opt-in); the button renders only when the backend composes
+// joinAction, an already-seated viewer sees the seated state
+// instead, and full/closed cars get no button (status chip only
+// when not open). Type filter tabs, week navigation, cross-car
+// advice, and the create-car entry stay above the cards. Cards
+// are Astryx Cards, never Sections (Section bleeds out of its
+// container, PR #193); card geometry lives in app.css (.car-*)
+// with theme tokens. Data: ViewerGuildGroupingsQuery($slug,
+// $tab); live push refetches. All copy is backend-served.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
-import { List, ListItem } from '@astryxdesign/core/List';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Token } from '@astryxdesign/core/Token';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../../lib/graphql';
 import { fill, getWeekRange, parseStartsAt } from '../../lib/format';
+import { avatarToneClass } from '../avatarTone';
 import { ErrorBanner, LoadingRows, useCompact } from '../shared';
 import { CarForm } from './CarForm';
+import { JoinDialog } from './CarDetail';
 import {
   LockedCard, NoticeBanner, guildBase, useGuildLiveRefetch, useNotice,
   type Rec,
@@ -43,7 +50,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const [tab, setTab] = useState<TabKey>('ALL');
   const [weekOffset, setWeekOffset] = useState(0);
   const [showForm, setShowForm] = useState(false);
-  const { notice } = useNotice();
+  const [joiningCar, setJoiningCar] = useState<Rec | null>(null);
+  const { notice, show } = useNotice();
 
   const { data, error, loading, refetch } = useOperationQuery<Rec>(
     'ViewerGuildGroupingsQuery', { slug, tab },
@@ -162,69 +170,138 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           )}
         />
       ) : sections.map((sec) => (
-        <Card key={sec.key} padding={isCompact ? 3 : 4} elevation="low">
-          <VStack gap={2}>
-            <HStack gap={3} vAlign="center">
-              <StackItem size="fill">
-                <Heading level={2}>{sec.header}</Heading>
-              </StackItem>
-              <Text color="secondary" hasTabularNumbers>{String(sec.items.length)}</Text>
-            </HStack>
-            <List density="balanced" hasDividers edge="flush">
-              {sec.items.map((e) => {
-                const open = e.status === 'open';
-                const meta = [e.dungeon?.name, open ? null : page.statusClosedLabel]
-                  .filter(Boolean).join(' · ');
-                const people = fill(page.peopleTemplate ?? '', {
-                  occupied: e.occupiedCount, max: e.maxSlots,
-                });
-                return (
-                  <ListItem
-                    key={e.id}
-                    align="center"
+        <section key={sec.key} className="car-group">
+          <div className="car-group-head">
+            <Heading level={2}>{sec.header}</Heading>
+            <span className="car-group-count">
+              {fill(page.groupCountTemplate ?? '', { n: sec.items.length })}
+            </span>
+          </div>
+          <div className="car-cards">
+            {sec.items.map((e) => {
+              const open = e.status === 'open';
+              const occupied = e.occupiedCount ?? 0;
+              const max = e.maxSlots ?? 0;
+              const full = open && max > 0 && occupied >= max;
+              const left = Math.max(0, max - occupied);
+              const members: Rec[] = e.seatedMembers ?? [];
+              const overflow = occupied - members.length;
+              const meta = [
+                e.dungeon?.name,
+                e.creatorName ? `${page.leaderLabel ?? ''} ${e.creatorName}`.trim() : null,
+              ].filter(Boolean).join(' · ');
+              const people = fill(page.peopleTemplate ?? '', { occupied, max });
+              return (
+                <Card
+                  key={e.id}
+                  padding={0}
+                  elevation="low"
+                  className={open ? undefined : 'car-card-closed'}
+                >
+                 <div className="car-card-grid">
+                  <button
+                    type="button"
+                    className="car-card-main"
                     onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`)}
-                    label={(
-                      <VStack gap={1}>
-                        <HStack gap={2} vAlign="center">
-                          <Text weight="semibold" color={open ? 'primary' : 'secondary'} maxLines={1}>
-                            {e.title}
-                          </Text>
-                          <Token label={typeShort[e.type] ?? e.type} size="md" />
-                        </HStack>
-                        <HStack gap={2} vAlign="center" wrap="wrap">
-                          {e.startClockText ? (
-                            <Text weight="semibold" color="accent" hasTabularNumbers maxLines={1}>
-                              {e.startClockText}
-                            </Text>
-                          ) : null}
-                          {meta ? (
-                            <Text type="supporting" color="secondary" maxLines={1}>{meta}</Text>
-                          ) : null}
-                        </HStack>
-                      </VStack>
-                    )}
-                    endContent={(
-                      <HStack gap={isCompact ? 2 : 3} vAlign="center">
-                        <VStack gap={1}>
-                          <Text weight="semibold" hasTabularNumbers textWrap="nowrap">{people}</Text>
-                          <ProgressBar
-                            label={people}
-                            isLabelHidden
-                            value={e.occupiedCount ?? 0}
-                            max={Math.max(1, e.maxSlots ?? 1)}
-                            variant={open ? 'accent' : 'neutral'}
+                  >
+                    <span className="car-time-block">
+                      {e.startClockText ? (
+                        <>
+                          <span className="car-time-weekday">{e.startWeekdayText}</span>
+                          <span className="car-time-clock">{e.startClockText}</span>
+                          <span className="car-time-div" aria-hidden="true" />
+                          <span className="car-time-date">{e.startDateText}</span>
+                        </>
+                      ) : (
+                        <span className="car-time-undated">{page.undatedGroupLabel}</span>
+                      )}
+                    </span>
+                    <span className="car-card-body">
+                      <span className="car-title-row">
+                        <span className="car-title">{e.title}</span>
+                        <span className="car-chip">{typeShort[e.type] ?? e.type}</span>
+                        {open ? null : (
+                          <span className="car-chip car-chip-closed">{page.statusClosedLabel}</span>
+                        )}
+                      </span>
+                      {meta ? <span className="car-meta">{meta}</span> : null}
+                      <span className="car-seat-line">
+                        {members.length ? (
+                          <span className="car-avatars" aria-hidden="true">
+                            {members.map((m, i) => (
+                              <Avatar
+                                key={i}
+                                name={m.nickname ?? ''}
+                                shape="circle"
+                                size="sm"
+                                tooltip={false}
+                                className={`car-avatar ${avatarToneClass(m.nickname ?? '')}`}
+                              />
+                            ))}
+                            {overflow > 0 ? (
+                              <span className="car-avatar-more">+{overflow}</span>
+                            ) : null}
+                          </span>
+                        ) : null}
+                        <span className="car-seats-num" aria-label={people}>
+                          {occupied}
+                          <span className="car-seats-cap">/{max}</span>
+                        </span>
+                        {open && left > 0 ? (
+                          <span className="car-seats-left">
+                            {fill(page.seatsLeftTemplate ?? '', { n: left })}
+                          </span>
+                        ) : null}
+                        <span className="car-bar" aria-hidden="true">
+                          <span
+                            className={`car-bar-fill${full ? ' car-bar-full' : ''}${open ? '' : ' car-bar-closed'}`}
+                            style={{ width: `${max > 0 ? Math.min(100, (occupied / max) * 100) : 0}%` }}
                           />
-                        </VStack>
-                        <Icon icon={ChevronRightIcon} size="sm" color="secondary" />
-                      </HStack>
-                    )}
-                  />
-                );
-              })}
-            </List>
-          </VStack>
-        </Card>
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  {e.joinAction ? (
+                    <span className="car-card-action">
+                      <Button
+                        label={page.joinLabel}
+                        variant="primary"
+                        size="md"
+                        onClick={() => setJoiningCar(e)}
+                      />
+                    </span>
+                  ) : e.viewerSeated ? (
+                    <span className="car-card-action">
+                      <span className="car-seated-pill">{page.seatedLabel}</span>
+                    </span>
+                  ) : full ? (
+                    <span className="car-card-action">
+                      <span className="car-full-label">{page.fullLabel}</span>
+                    </span>
+                  ) : null}
+                 </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
       ))}
+
+      {joiningCar ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={joiningCar.id}
+          seatIndex={joiningCar.joinAction.seatIndex}
+          selfName={defaultNickname}
+          customFields={joiningCar.customFields ?? []}
+          page={page}
+          autoSignup={joiningCar.joinAction.autoSignup ?? null}
+          unknown={unknown}
+          show={show}
+          onClose={() => setJoiningCar(null)}
+          onJoined={() => { setJoiningCar(null); refetch(); }}
+        />
+      ) : null}
 
       {showForm ? (
         <CarForm
