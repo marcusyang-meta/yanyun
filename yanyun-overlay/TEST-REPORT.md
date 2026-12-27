@@ -3,7 +3,7 @@
 - Vitest/jsdom: 3 项原有 UI 交互通过（导入、复制、手动确认、持久化、浮窗切换、失败处理）。
 - Vite 生产构建成功，JS/CSS 压缩约 82 KB；不是 EXE 体积。
 - 0.1.0 真实公开码表解析曾得到 97 个候选码，不是已领码。此前浏览器实际检查了主窗口与紧凑浮窗。
-- 0.2.0 Windows 代码仅源码，未在 Windows 编译、运行或使用游戏窗口；Win32 输入、Windows OCR、窗口捕获、PowerShell 辅助模块仍待实际验证。CI 添加 PowerShell 语法检查，尚未执行 CI。
+- 0.2.0 Windows [CI 52102084376](https://github.com/marcusyang-meta/yanyun/actions/runs/52102084376) 已通过 npm 测试、PowerShell 5.1 语法检查、Tauri/MSVC 编译与 NSIS 打包；产物 ZIP SHA-256 和两个 PE 文件头已核验。Win32 输入、Windows OCR、窗口捕获及真实游戏行为仍未在交互桌面验证。
 - 提供本地独立模拟兑换页用于进一步 Windows 测试。没有对游戏账户进行任何提交或兑换。
 
 ## 0.2.1 离线隔离改进
