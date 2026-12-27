@@ -162,7 +162,7 @@ export async function stampEventCreators(
 
 /* REST weekly list: signup_count computed column; type/from/to are
  * optional filters assembled here. Ordering preserved: open first,
- * timeless last, newest first within a group. Completed cars are
+ * timeless last, newest first within a group. Completed and closed cars are
  * excluded by default (the list surfaces are forward-looking);
  * includeCompleted opts back in — the weekly squad image uses it,
  * since the picture records the whole week, finished cars included.
@@ -175,7 +175,7 @@ export async function listEventsWeekView(
   const db = createDb(d1);
   const query = q.includeCompleted
     ? sql`SELECT e.*, (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count FROM ${events} e WHERE e.tenant = ${q.tenant} AND e.status NOT IN ('draft')`
-    : sql`SELECT e.*, (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count FROM ${events} e WHERE e.tenant = ${q.tenant} AND e.status NOT IN ('draft', 'completed')`;
+    : sql`SELECT e.*, (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count FROM ${events} e WHERE e.tenant = ${q.tenant} AND e.status NOT IN ('draft', 'completed', 'closed')`;
   if (q.type) query.append(sql`AND e.type = ${q.type}`);
   if (q.from) query.append(sql`AND e.starts_at_utc >= ${q.from}`);
   if (q.to) query.append(sql`AND e.starts_at_utc <= ${q.to}`);
@@ -210,11 +210,11 @@ export async function listEventsInWindow(
 }
 
 /* GraphQL list page: recruiting groupings of one type in one guild
- * (completed/draft never listed; open first, timeless last, newest
+ * (completed/closed/draft never listed; open first, timeless last, newest
  * first within a group). */
 export async function listEventsByTenantType(d1: D1Database, tenant: number, type: string): Promise<EventRow[]> {
   const db = createDb(d1);
-  const rows = await db.all<EventRow>(sql`SELECT * FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('type')} = ${type} AND ${col('status')} NOT IN ('draft', 'completed') ORDER BY CASE ${col('status')} WHEN 'open' THEN 0 ELSE 1 END, COALESCE(${col('starts_at_utc')}, 9999999999) ASC, ${col('id')} DESC`);
+  const rows = await db.all<EventRow>(sql`SELECT * FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('type')} = ${type} AND ${col('status')} NOT IN ('draft', 'completed', 'closed') ORDER BY CASE ${col('status')} WHEN 'open' THEN 0 ELSE 1 END, COALESCE(${col('starts_at_utc')}, 9999999999) ASC, ${col('id')} DESC`);
   return rows || [];
 }
 
@@ -223,7 +223,7 @@ export async function listEventsByTenantType(d1: D1Database, tenant: number, typ
  * status exclusion and ordering; clients group by start time). */
 export async function listEventsByTenant(d1: D1Database, tenant: number): Promise<EventRow[]> {
   const db = createDb(d1);
-  const rows = await db.all<EventRow>(sql`SELECT * FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('status')} NOT IN ('draft', 'completed') ORDER BY CASE ${col('status')} WHEN 'open' THEN 0 ELSE 1 END, COALESCE(${col('starts_at_utc')}, 9999999999) ASC, ${col('id')} DESC`);
+  const rows = await db.all<EventRow>(sql`SELECT * FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('status')} NOT IN ('draft', 'completed', 'closed') ORDER BY CASE ${col('status')} WHEN 'open' THEN 0 ELSE 1 END, COALESCE(${col('starts_at_utc')}, 9999999999) ASC, ${col('id')} DESC`);
   return rows || [];
 }
 
@@ -238,13 +238,13 @@ export async function listEventsByRecurrence(d1: D1Database, recurrenceId: numbe
   return rows || [];
 }
 
-/* OG guild card: this week's recruiting activity count (completed/draft excluded). */
+/* OG guild card: this week's recruiting activity count (completed/closed/draft excluded). */
 export async function countActivityEventsInWindow(
   d1: D1Database, tenant: number, fromUtc: number, toUtc: number,
 ): Promise<number> {
   const db = createDb(d1);
   const row = await db.get<{ c: number }>(
-    sql`SELECT COUNT(*) AS c FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('type')} = 'activity' AND ${col('status')} NOT IN ('draft', 'completed') AND ${col('starts_at_utc')} >= ${fromUtc} AND ${col('starts_at_utc')} < ${toUtc}`,
+    sql`SELECT COUNT(*) AS c FROM ${events} WHERE ${col('tenant')} = ${tenant} AND ${col('type')} = 'activity' AND ${col('status')} NOT IN ('draft', 'completed', 'closed') AND ${col('starts_at_utc')} >= ${fromUtc} AND ${col('starts_at_utc')} < ${toUtc}`,
   );
   return row ? Number(row.c) || 0 : 0;
 }

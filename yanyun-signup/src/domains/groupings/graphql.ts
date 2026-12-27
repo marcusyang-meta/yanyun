@@ -658,7 +658,7 @@ export class GroupingListPageShell extends ShellBase {
   }
   async genGroupings(){
     return this.memo('groupings', async () => {
-      // completed, like draft, appears in no list: a completed grouping opens only via a direct detail link. closed stays listed (it merely closed signups) — a separate state from completed.
+      // completed and closed, like draft, appear in no list: they open only via a direct detail link (marcus ruling 2026-12-27: closed cars are not shown).
       const gid = await this.resolveGuildId();
       // The ALL tab is a view over every type, not a type of its own: it
       // reads the unfiltered tenant list. TAB_TO_TYPE deliberately has

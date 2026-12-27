@@ -129,6 +129,7 @@ function listOrder(rows) {
     || (b.id - a.id));
 }
 function statusExcluded(sql, status) {
+  if (/NOT IN \('draft', 'completed', 'closed'\)/.test(sql)) return status === 'draft' || status === 'completed' || status === 'closed';
   if (/NOT IN \('draft', 'completed'\)/.test(sql)) return status === 'draft' || status === 'completed';
   if (/status != 'draft'/.test(sql)) return status === 'draft';
   return false;

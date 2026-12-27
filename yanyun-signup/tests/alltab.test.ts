@@ -6,7 +6,7 @@
 // GroupingTab gains ALL, GroupingType does not, and create paths
 // (which type through GroupingType / TAB_TO_TYPE) can never mint
 // an "all" grouping. The ALL list keeps the per-type list's rules
-// (draft/completed never listed; the week window stays a client
+// (draft/completed/closed never listed; the week window stays a client
 // concern) and every card keeps its own type. Tab labels are
 // backend-issued like the other five (groupingType_tabAll).
 // Coverage: schema surface -> seeded cars of every type -> ALL
@@ -237,10 +237,10 @@ function stmt(sql) {
         return { results: [{ c: rows.length, h: rows.filter((r) => r.role === '奶' || r.role === '治疗').length, m: ev ? ev.max_slots : 0 }] };
       }
       if (/FROM events WHERE tenant = \? AND type = \?/.test(sql)) {
-        return { results: tables.events.filter((e) => e.tenant === b[0] && e.type === b[1] && e.status !== 'draft' && e.status !== 'completed') };
+        return { results: tables.events.filter((e) => e.tenant === b[0] && e.type === b[1] && e.status !== 'draft' && e.status !== 'completed' && e.status !== 'closed') };
       }
       if (/FROM events WHERE tenant = \? AND status NOT IN/.test(sql)) {
-        return { results: tables.events.filter((e) => e.tenant === b[0] && e.status !== 'draft' && e.status !== 'completed') };
+        return { results: tables.events.filter((e) => e.tenant === b[0] && e.status !== 'draft' && e.status !== 'completed' && e.status !== 'closed') };
       }
       if (/FROM signups WHERE event_id\s*=\s*\?/.test(sql)) {
         return { results: tables.signups.filter((r) => r.event_id === Number(b[0])) };
@@ -348,6 +348,9 @@ const towerRow = tables.events.find((e) => e.id === Number(seed.TOWER));
 if (towerRow) towerRow.status = 'completed';
 const raceRow = tables.events.find((e) => e.id === Number(seed.RACE));
 if (raceRow) raceRow.status = 'draft';
+// Closed cars are not shown either (marcus ruling 2026-12-27).
+const exploreRow = tables.events.find((e) => e.id === Number(seed.EXPLORE));
+if (exploreRow) exploreRow.status = 'closed';
 (allIds as any).seed = seed;
   });
 
@@ -359,14 +362,14 @@ const listQ = `query($slug: String!, $tab: GroupingTab!) {
     groupings { id title type maxSlots occupiedCount }
   }
 }`;
-const visible = [seed.ACTIVITY, seed.TALENT, seed.EXPLORE].sort();
+const visible = [seed.ACTIVITY, seed.TALENT].sort();
 const la = await gql(listQ, { variables: { slug: SLUG, tab: 'ALL' } });
 const allGot = (la.data?.groupingListPage?.groupings || []).map((g: any) => g.id).sort();
 eq('ALL 页签 = 三类可见车并集', JSON.stringify(allGot), JSON.stringify(visible));
-check('ALL 每车保留自身 type', (la.data?.groupingListPage?.groupings || []).every((g: any) => ['ACTIVITY', 'TALENT', 'EXPLORE'].includes(g.type)));
+check('ALL 每车保留自身 type', (la.data?.groupingListPage?.groupings || []).every((g: any) => ['ACTIVITY', 'TALENT'].includes(g.type)));
 eq('ALL tabAllLabel (zh)', la.data?.groupingListPage?.tabAllLabel, '全部');
 
-for (const [tab, want] of [['ACTIVITY', seed.ACTIVITY], ['TALENT', seed.TALENT], ['EXPLORE', seed.EXPLORE], ['TOWER', null], ['RACE', null]] as const) {
+for (const [tab, want] of [['ACTIVITY', seed.ACTIVITY], ['TALENT', seed.TALENT], ['EXPLORE', null], ['TOWER', null], ['RACE', null]] as const) {
   const lt = await gql(listQ, { variables: { slug: SLUG, tab } });
   const got = (lt.data?.groupingListPage?.groupings || []).map((g: any) => g.id);
   eq(tab + ' 页签隔离', JSON.stringify(got), JSON.stringify(want ? [want] : []));
@@ -396,10 +399,9 @@ const blocksQ = `query($slug: String!, $tab: GroupingTab!) {
 const bk = await gql(blocksQ, { variables: { slug: SLUG, tab: 'ALL' } });
 const cards = (bk.data?.groupingListPage?.blocks || []).filter((b: any) => b.__typename === 'GroupingCardBlock');
 const byTitle = Object.fromEntries(cards.map((c: any) => [c.title, c.badgeText]));
-eq('ALL blocks 卡片数', cards.length, 3);
+eq('ALL blocks 卡片数', cards.length, 2);
 eq('双十车 badge', byTitle['双十甲车'], '双十');
 eq('天赋车 badge', byTitle['天赋乙车'], '天赋');
-eq('探索车 badge', byTitle['探索戊车'], '联机探索');
   });
 
   it('(e) gates: ALL changes no access verdict; ALL cannot be created', async () => {

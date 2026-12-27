@@ -215,7 +215,7 @@ function makeDb(fx = {}) {
       // week view or admin list (both compute signup_count over e.*)
       let rows = tables.events.filter((e) => e.tenant === b[0]);
       let bi = 1;
-      if (/e\.status NOT IN/i.test(sql)) rows = rows.filter((e) => !['draft', 'completed'].includes(e.status));
+      if (/e\.status NOT IN/i.test(sql)) rows = rows.filter((e) => !['draft', 'completed', 'closed'].includes(e.status));
       if (/e\.type = \?/i.test(sql)) { rows = rows.filter((e) => e.type === b[bi]); bi++; }
       if (/e\.starts_at_utc >= \?/i.test(sql)) { rows = rows.filter((e) => e.starts_at_utc != null && e.starts_at_utc >= b[bi]); bi++; }
       if (/e\.starts_at_utc <= \?/i.test(sql)) { rows = rows.filter((e) => e.starts_at_utc != null && e.starts_at_utc <= b[bi]); bi++; }
