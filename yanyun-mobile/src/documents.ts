@@ -296,11 +296,6 @@ export const ListPageTextQuery = graphql`
     }
     groupingListPage(slug: $slug, tab: $tab) {
       newCarLabel
-      weekShareImageLabel
-      weekShareImageUrl
-      weekShareText
-      weekShareUrl
-      weekShareImageFailed
       tabAllLabel
       tabActivityLabel
       tabTalentLabel
@@ -309,7 +304,6 @@ export const ListPageTextQuery = graphql`
       tabExploreLabel
       sealText
       statusOpenLabel
-      weekHeaderTemplate
       currentVersion
       formCreateTitle
       formEditTitle

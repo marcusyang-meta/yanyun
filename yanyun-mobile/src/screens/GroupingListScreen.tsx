@@ -1,7 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
@@ -22,8 +20,6 @@ import type { documentsListPageTextQuery } from '../__generated__/documentsListP
 import { BlockNode1View } from '../blocks/BlockRenderer';
 import type { ActionHandlers } from '../blocks/actions';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
-import { getWeekRange, weekRangeLabel } from '../week';
-import { deliverShareImage, type ShareImageDeps } from '../shareImage';
 import { useGuildLive } from '../live';
 import type { documentsGroupingListBlocksQuery } from '../__generated__/documentsGroupingListBlocksQuery.graphql';
 
@@ -48,12 +44,6 @@ const TAB_FALLBACK_LABELS = ['全部', '双十人本', '天赋组队', '竞速�
 
 type TabKey = (typeof TAB_KEYS)[number];
 type Props = { slug: string; name: string; nick: string; gameVersion?: string; avatarUrl?: string };
-
-function fill(template: string, params: Record<string, string | number>): string {
-  let out = template;
-  for (const [k, v] of Object.entries(params)) out = out.split('{' + k + '}').join(String(v));
-  return out;
-}
 
 type SectionKey = 'team' | 'dex' | 'sect' | 'announcements' | 'schedule' | 'insights';
 
@@ -174,9 +164,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         <>
           <View style={s.createRow}>
             <Suspense fallback={null}>
-              <WeekShareButton slug={slug} weekOffset={weekOffset} />
-            </Suspense>
-            <Suspense fallback={null}>
               <CreateCarButton slug={slug} onPress={() => setShowCreate(true)} />
             </Suspense>
             <Suspense fallback={null}>
@@ -275,63 +262,6 @@ function GuildHeaderLive({ slug, name, fallbackVersion, avatarUrl }: { slug: str
 // detail screen's: download into the cache directory via
 // expo-file-system, hand the local file to expo-sharing; the link
 // fallback is the plain RN Share call).
-const nativeShareImageDeps: ShareImageDeps = {
-  download: async (url, fileName) => {
-    const file = await File.downloadFileAsync(url, new File(Paths.cache, fileName), { idempotent: true });
-    return file.uri;
-  },
-  isSharingAvailable: () => Sharing.isAvailableAsync(),
-  shareFile: (uri, options) => Sharing.shareAsync(uri, options),
-  shareLink: async (url) => { await Share.share({ url, message: url }); },
-};
-
-// Weekly squad image entry: beside the create button, mirroring
-// Web's list page. Runs the same deliverShareImage flow as the
-// detail page's share-image action with the list shell's composed
-// URL / text / guild link; only failure is surfaced (the share
-// sheet itself is the success feedback), like the detail action.
-function WeekShareButton({ slug, weekOffset }: { slug: string; weekOffset: number }) {
-  const data = useLazyLoadQuery<documentsListPageTextQuery>(
-    ListPageTextQuery,
-    { slug, tab: 'ACTIVITY' },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const page = data.groupingListPage;
-  const [busy, setBusy] = useState(false);
-  if (!page?.weekShareImageLabel || !page?.weekShareImageUrl) return null;
-  const onShare = () => {
-    if (busy) return;
-    setBusy(true);
-    void (async () => {
-      try {
-        // The image follows the week on screen: carry the exact
-        // window this list is showing (getWeekRange on the current
-        // weekOffset) — the OG route validates it and falls back to
-        // the current week if the params are ever off.
-        const { start, end } = getWeekRange(weekOffset);
-        const baseUrl = page.weekShareImageUrl;
-        const sep = baseUrl.includes('?') ? '&' : '?';
-        const imageUrl = `${baseUrl}${sep}from=${Math.floor(start.getTime() / 1000)}&to=${Math.floor(end.getTime() / 1000)}`;
-        const outcome = await deliverShareImage(nativeShareImageDeps, {
-          imageUrl,
-          linkUrl: page.weekShareUrl ?? null,
-          dialogTitle: page.weekShareText ?? '',
-        });
-        if (outcome === 'failed') {
-          Alert.alert(page.weekShareImageFailed ?? '');
-        }
-      } finally {
-        setBusy(false);
-      }
-    })();
-  };
-  return (
-    <Pressable style={[s.weekShareBtn, busy && { opacity: 0.5 }]} onPress={onShare} disabled={busy}>
-      <Text style={s.weekShareBtnText}>{page.weekShareImageLabel}</Text>
-    </Pressable>
-  );
-}
-
 // New-grouping entry: same position as Web's list page (gold button,
 // right-aligned above the list); newCarLabel is supplied by the list
 // shell per locale; shown only for writable guilds.
@@ -442,7 +372,6 @@ function ListBlocks({
   );
   const page = pageText.groupingListPage;
   const blocks = data.groupingListPage?.blocks ?? [];
-  const cardCount = blocks.filter((b) => b.__typename === 'GroupingCardBlock').length;
   const [refreshing, setRefreshing] = useState(false);
 
   const firstTick = useRef(true);
@@ -460,20 +389,14 @@ function ListBlocks({
     ...handlers,
     pageText: { sealText: page?.sealText ?? undefined, statusOpenLabel: page?.statusOpenLabel ?? undefined },
   };
-  // When the template is unavailable (data not yet loaded), show only the
-  // date range itself -- no shell field backs a count unit, so the client
-  // never fabricates one (see the missing-fields list in the report).
-  const weekLabel = page?.weekHeaderTemplate
-    ? fill(page.weekHeaderTemplate, { range: weekRangeLabel(weekOffset), count: cardCount })
-    : weekRangeLabel(weekOffset);
-
   return (
     <>
+      {/* Week navigation only: the day headers carry the dates, so
+          no range/count bar repeats them. */}
       <View style={s.weekBar}>
         <Pressable onPress={() => onWeekChange(weekOffset - 1)} hitSlop={6} style={s.weekBtn}>
           <Text style={s.weekArrow}>‹</Text>
         </Pressable>
-        <Text style={s.weekLabel} numberOfLines={1}>{weekLabel}</Text>
         <Pressable onPress={() => onWeekChange(weekOffset + 1)} hitSlop={6} style={s.weekBtn}>
           <Text style={s.weekArrow}>›</Text>
         </Pressable>
@@ -520,11 +443,6 @@ const s = StyleSheet.create({
     paddingHorizontal: 22, paddingVertical: 10,
   },
   createBtnText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 14, fontWeight: '700' },
-  weekShareBtn: {
-    borderRadius: 10, borderWidth: 1, borderColor: 'rgba(201,163,92,.45)',
-    paddingHorizontal: 18, paddingVertical: 10, marginRight: 10,
-  },
-  weekShareBtnText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
   // .yy-fchip row: left-aligned ghost chips; active = gold text + gold border + pale gold fill + 600
   chipsZone: { paddingHorizontal: 20, marginBottom: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -536,11 +454,10 @@ const s = StyleSheet.create({
   fchipText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
   fchipTextOn: { color: theme.goldHi, fontWeight: '600' },
   // Week nav: outlined square buttons at both ends (navBtn), centered title copy at 13px gold
-  weekBar: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, paddingHorizontal: 20, gap: 10 },
+  weekBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 12, paddingHorizontal: 20, gap: 10 },
   weekBtn: {
     borderWidth: 1, borderColor: 'rgba(201,163,92,.4)', borderRadius: 8,
     paddingVertical: 6, paddingHorizontal: 16,
   },
   weekArrow: { color: theme.gold, fontSize: 16, lineHeight: 19 },
-  weekLabel: { flex: 1, textAlign: 'center', fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13 },
 });
