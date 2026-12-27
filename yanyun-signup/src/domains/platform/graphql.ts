@@ -52,7 +52,7 @@ import {
   enAffixSys, enMartialArtName, enClassLabel, enGearSetName,
 } from '../dex/index.ts';
 import {
-  ShellBase, defineTextGens, loadMyLocalePref, errText, assertTenant,
+  ShellBase, AsyncControllerShell, defineTextGens, loadMyLocalePref, errText, assertTenant,
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
   serverCanManage, getGuildAccess, publishGroupingEvent, requireWrite,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
@@ -223,11 +223,75 @@ export class FallbackBlockShell extends BlockShell {
   genText(){ return this.t('appBlocks_unknownBlock'); }
 }
 
+/* Vocabulary v5 generic block shells (mobile rewrite Phase 0).
+ * Data carries already-localized copy or catalog refs exactly like
+ * the v1-v4 shells; layout fields are semantic tier tokens only. */
+export class CardBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { title?: string | null; variant?: string; children?: BlockShell[] }){
+    super(ctx, 'CardBlock', data);
+  }
+  genTitle(){ return this.data.title ?? null; }
+  genVariant(){ return this.data.variant || 'default'; }
+}
+export class RowBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { align?: string; gap?: string; children?: BlockShell[] }){
+    super(ctx, 'RowBlock', data);
+  }
+  genAlign(){ return this.data.align || 'center'; }
+  genGap(){ return this.data.gap || 'md'; }
+}
+export class ColumnBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { gap?: string; children?: BlockShell[] }){
+    super(ctx, 'ColumnBlock', data);
+  }
+  genGap(){ return this.data.gap || 'md'; }
+}
+export class DividerBlockShell extends BlockShell {
+  constructor(ctx: Context){ super(ctx, 'DividerBlock', {}); }
+}
+export class KeyValueBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { label: string; value: string }){
+    super(ctx, 'KeyValueBlock', data);
+  }
+  genLabel(){ return this.data.label; }
+  genValue(){ return this.data.value; }
+}
+export class ImageBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { url: string; alt?: string | null; aspect?: string }){
+    super(ctx, 'ImageBlock', data);
+  }
+  genUrl(){ return this.data.url; }
+  genAlt(){ return this.data.alt ?? null; }
+  genAspect(){ return this.data.aspect || 'wide'; }
+}
+export class AvatarBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { url?: string | null; name: string; size?: string }){
+    super(ctx, 'AvatarBlock', data);
+  }
+  genUrl(){ return this.data.url ?? null; }
+  genName(){ return this.data.name; }
+  genSize(){ return this.data.size || 'md'; }
+}
+export class ListRowBlockShell extends BlockShell {
+  constructor(ctx: Context, data: {
+    title: string; subtitle?: string | null; value?: string | null;
+    action?: AsyncControllerShell | null;
+  }){
+    super(ctx, 'ListRowBlock', data);
+  }
+  genTitle(){ return this.data.title; }
+  genSubtitle(){ return this.data.subtitle ?? null; }
+  genValue(){ return this.data.value ?? null; }
+}
+
 /* ---------- Bloks-lite action shells ---------- */
-export class ActionShell extends ShellBase {
-  __typename: any;
-  constructor(ctx: Context, typename: any, data: any){ super(ctx, data); this.__typename = typename; }
-  genActionType(){ return this.__typename; }
+// Every composed action is an AsyncController (graphql-base.ts): the
+// existing grouping actions hang off the framework base unchanged,
+// and generic v5 actions below are controllers of the same shape.
+export class ActionShell extends AsyncControllerShell {
+  constructor(ctx: Context, typename: string, data: Record<string, unknown>){
+    super(ctx, typename, data);
+  }
 }
 export class NavigateActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'NavigateAction', data); }
@@ -283,6 +347,39 @@ export class CompleteActionShell extends ActionShell {
 export class UncompleteActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'UncompleteAction', data); }
   genGroupingId(){ return this.data.groupingId; }
+}
+// Vocabulary v5 generic actions: host behaviors (navigation, dialog
+// host, share sheet, clipboard), composed like every other action.
+export class NavigateRouteActionShell extends ActionShell {
+  constructor(ctx: Context, data: { route: string; slug?: string | null; id?: string | null }){
+    super(ctx, 'NavigateRouteAction', data);
+  }
+  genRoute(){ return this.data.route; }
+  genSlug(){ return this.data.slug ?? null; }
+  genId(){ return this.data.id ?? null; }
+}
+export class OpenDialogActionShell extends ActionShell {
+  constructor(ctx: Context, data: { dialogId: string; title?: string | null }){
+    super(ctx, 'OpenDialogAction', data);
+  }
+  genDialogId(){ return this.data.dialogId; }
+  genTitle(){ return this.data.title ?? null; }
+}
+export class CloseDialogActionShell extends ActionShell {
+  constructor(ctx: Context){ super(ctx, 'CloseDialogAction', {}); }
+}
+export class ShareActionShell extends ActionShell {
+  constructor(ctx: Context, data: { text: string; url?: string | null }){
+    super(ctx, 'ShareAction', data);
+  }
+  genText(){ return this.data.text; }
+  genUrl(){ return this.data.url ?? null; }
+}
+export class CopyTextActionShell extends ActionShell {
+  constructor(ctx: Context, data: { text: string }){
+    super(ctx, 'CopyTextAction', data);
+  }
+  genText(){ return this.data.text; }
 }
 /* ---------- Page shell: grouping list ----------
  * groupings/currentVersion are data fields (lazy query + memo); the rest
@@ -404,6 +501,29 @@ export const platformResolvers = {
   EmptyStateBlock: { js: (p: any, a: any) => a.module, text: (p: any) => p.genText(), children: (p: any) => p.genChildren() },
   SpacerBlock: { js: (p: any, a: any) => a.module, size: (p: any) => p.genSize(), children: (p: any) => p.genChildren() },
   FallbackBlock: { js: (p: any, a: any) => a.module, text: (p: any) => p.genText(), children: (p: any) => p.genChildren() },
+  CardBlock: { js: (p: CardBlockShell, a: { module: string }) => a.module,
+    title: (p: CardBlockShell) => p.genTitle(), variant: (p: CardBlockShell) => p.genVariant(),
+    children: (p: CardBlockShell) => p.genChildren() },
+  RowBlock: { js: (p: RowBlockShell, a: { module: string }) => a.module,
+    align: (p: RowBlockShell) => p.genAlign(), gap: (p: RowBlockShell) => p.genGap(),
+    children: (p: RowBlockShell) => p.genChildren() },
+  ColumnBlock: { js: (p: ColumnBlockShell, a: { module: string }) => a.module,
+    gap: (p: ColumnBlockShell) => p.genGap(), children: (p: ColumnBlockShell) => p.genChildren() },
+  DividerBlock: { js: (p: DividerBlockShell, a: { module: string }) => a.module,
+    children: (p: DividerBlockShell) => p.genChildren() },
+  KeyValueBlock: { js: (p: KeyValueBlockShell, a: { module: string }) => a.module,
+    label: (p: KeyValueBlockShell) => p.genLabel(), value: (p: KeyValueBlockShell) => p.genValue(),
+    children: (p: KeyValueBlockShell) => p.genChildren() },
+  ImageBlock: { js: (p: ImageBlockShell, a: { module: string }) => a.module,
+    url: (p: ImageBlockShell) => p.genUrl(), alt: (p: ImageBlockShell) => p.genAlt(),
+    aspect: (p: ImageBlockShell) => p.genAspect(), children: (p: ImageBlockShell) => p.genChildren() },
+  AvatarBlock: { js: (p: AvatarBlockShell, a: { module: string }) => a.module,
+    url: (p: AvatarBlockShell) => p.genUrl(), name: (p: AvatarBlockShell) => p.genName(),
+    size: (p: AvatarBlockShell) => p.genSize(), children: (p: AvatarBlockShell) => p.genChildren() },
+  ListRowBlock: { js: (p: ListRowBlockShell, a: { module: string }) => a.module,
+    title: (p: ListRowBlockShell) => p.genTitle(), subtitle: (p: ListRowBlockShell) => p.genSubtitle(),
+    value: (p: ListRowBlockShell) => p.genValue(), action: (p: ListRowBlockShell) => p.genAction(),
+    children: (p: ListRowBlockShell) => p.genChildren() },
   NavigateAction: {
     actionType: (p: any) => p.genActionType(), slug: (p: any) => p.genSlug(),
     groupingId: (p: any) => p.genGroupingId(), name: (p: any) => p.genName(),
@@ -439,6 +559,29 @@ export const platformResolvers = {
   },
   UncompleteAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
+  },
+  NavigateRouteAction: {
+    actionType: (p: NavigateRouteActionShell) => p.genActionType(),
+    route: (p: NavigateRouteActionShell) => p.genRoute(),
+    slug: (p: NavigateRouteActionShell) => p.genSlug(),
+    id: (p: NavigateRouteActionShell) => p.genId(),
+  },
+  OpenDialogAction: {
+    actionType: (p: OpenDialogActionShell) => p.genActionType(),
+    dialogId: (p: OpenDialogActionShell) => p.genDialogId(),
+    title: (p: OpenDialogActionShell) => p.genTitle(),
+  },
+  CloseDialogAction: {
+    actionType: (p: CloseDialogActionShell) => p.genActionType(),
+  },
+  ShareAction: {
+    actionType: (p: ShareActionShell) => p.genActionType(),
+    text: (p: ShareActionShell) => p.genText(),
+    url: (p: ShareActionShell) => p.genUrl(),
+  },
+  CopyTextAction: {
+    actionType: (p: CopyTextActionShell) => p.genActionType(),
+    text: (p: CopyTextActionShell) => p.genText(),
   },
   LegalPage: {
     kind: (p: any) => p.genKind(),

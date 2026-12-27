@@ -49,6 +49,39 @@ export class ShellBase {
   }
 }
 
+/* App-infra framework base (mobile rewrite Phase 0). The framework
+ * has exactly three classes on the client -- ScreenQuery,
+ * ComponentQuery, AsyncController (AsyncQuery was rejected and
+ * folded into AsyncController). This is the server half of the
+ * third: every async action composed into a block tree is an
+ * AsyncControllerShell, generated per viewer at composition time.
+ * No permission, no object: the entry does not exist in that
+ * viewer's tree, and execution re-verifies every condition in the
+ * mutation resolver. Naming split: genAction is reserved for the
+ * controller generation entry; ordinary fields keep gen<Field>.
+ * ScreenQuery / ComponentQuery have no server class of their own:
+ * a screen is a page shell under the viewer -> guild hierarchy and
+ * a component is a field subtree of that shell. Defined here, next
+ * to ShellBase, because a separate module in the platform import
+ * cycle evaluates before ShellBase exists. */
+export abstract class AsyncControllerShell extends ShellBase {
+  __typename: string;
+  protected constructor(ctx: Context, typename: string, data: Record<string, unknown>) {
+    super(ctx, data);
+    this.__typename = typename;
+  }
+  genActionType(): string {
+    return this.__typename;
+  }
+  /* Generation entry: composition calls genAction() to obtain the
+   * typed action object for the tree. The default is the shell
+   * itself; a controller whose action shape differs from its
+   * composition shape overrides this. */
+  genAction(): AsyncControllerShell {
+    return this;
+  }
+}
+
 /** Request-level memo shared across shells and resolvers (e.g.
  * gameVersion): the first producer for a key wins for the whole
  * request, so duplicate reads of the same fact collapse into one. */

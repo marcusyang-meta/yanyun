@@ -7,17 +7,28 @@
  * above the client's declared blocksVersion are replaced with
  * FallbackBlock; actions above it are nulled (block kept, not tappable).
  * This registry owns only safe downgrade for old clients. */
-export const BLOCK_VOCAB_MAX = 4;
+export const BLOCK_VOCAB_MAX = 5;
 export const BLOCK_TYPE_SINCE: Record<string, number> = {
   FallbackBlock: 0,
   SectionBlock: 1, SectionHeaderBlock: 1, TextBlock: 1, GroupingCardBlock: 1,
   SeatGridBlock: 1, ActionButtonBlock: 1, EmptyStateBlock: 1, SpacerBlock: 1,
   BannerBlock: 2, ChipRowBlock: 2,
+  // v5: generic basic elements (mobile rewrite Phase 0).
+  CardBlock: 5, RowBlock: 5, ColumnBlock: 5, DividerBlock: 5,
+  KeyValueBlock: 5, ImageBlock: 5, AvatarBlock: 5, ListRowBlock: 5,
 };
 export const ACTION_TYPE_SINCE: Record<string, number> = {
   NavigateAction: 1, JoinAction: 1, LeaveAction: 1, DisbandAction: 1,
   EditAction: 3,
   CompleteAction: 4, UncompleteAction: 4,
+  // ProxyJoinAction shipped unregistered with the card inline-signup
+  // surface while clients declared v4, and v4 trees carry it on
+  // action buttons today; it is v4 vocabulary in fact, so register
+  // it there (older v4 clients without the arm ignore it safely).
+  ProxyJoinAction: 4,
+  // v5: generic actions (mobile rewrite Phase 0).
+  NavigateRouteAction: 5, OpenDialogAction: 5, CloseDialogAction: 5,
+  ShareAction: 5, CopyTextAction: 5,
 };
 
 export function clampBlocksVersion(v: any) {
@@ -29,14 +40,19 @@ export function clampBlocksVersion(v: any) {
 // Version-substitute composed block shells, recursing into children.
 // Shell shape: { __typename, _children: [], _action: shell|null }.
 // SeatEntry.action is always a v1 action by construction; out of scope here.
+// Unknown types are treated as above every version: a block type with
+// no registry entry becomes FallbackBlock and an action type with no
+// entry is nulled, so a registry omission can never leak an unknown
+// type to a client (the registry-completeness test guards the other
+// direction: every schema type must be registered).
 export function substituteForVersion(blocks: any, version: number, makeFallback: () => any) {
   const out: any[] = [];
   for (const b of blocks || []) {
     const since = BLOCK_TYPE_SINCE[b.__typename];
-    if (since != null && since > version) { out.push(makeFallback()); continue; }
+    if (since == null || since > version) { out.push(makeFallback()); continue; }
     if (b._action) {
       const aSince = ACTION_TYPE_SINCE[b._action.__typename];
-      if (aSince != null && aSince > version) b._action = null;
+      if (aSince == null || aSince > version) b._action = null;
     }
     if (Array.isArray(b._children) && b._children.length) {
       b._children = substituteForVersion(b._children, version, makeFallback);

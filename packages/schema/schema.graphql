@@ -272,6 +272,77 @@ type FallbackBlock implements Block {
   js(module: String!, id: String): JSDependency
 }
 
+# ---- Vocabulary v5 (mobile rewrite Phase 0): generic basic elements.
+# Semantic tokens only (variant / align / gap / size / aspect are
+# client-defined tier names); the server never sends pixel values,
+# colors, or arbitrary style objects. Clients below v5 receive
+# FallbackBlock in place of each of these (registry: BLOCK_TYPE_SINCE).
+
+# Card container: ink-gold card shell + optional title + children.
+type CardBlock implements Block {
+  title: String
+  variant: String! # default | muted | accent
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Horizontal layout container: children side by side.
+type RowBlock implements Block {
+  align: String! # start | center | end | stretch
+  gap: String! # none | sm | md | lg
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Vertical layout container: children stacked.
+type ColumnBlock implements Block {
+  gap: String! # none | sm | md | lg
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type DividerBlock implements Block {
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Label-value row (profile / detail facts).
+type KeyValueBlock implements Block {
+  label: String!
+  value: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type ImageBlock implements Block {
+  url: String!
+  alt: String
+  aspect: String! # wide | square | tall
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Avatar with server-composed fallback initial (name's first glyph is
+# rendered by the client when url is null; name is display copy).
+type AvatarBlock implements Block {
+  url: String
+  name: String!
+  size: String! # sm | md | lg
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Whole-row tappable list entry; action presence is the verdict
+# (null action renders a plain, non-tappable row).
+type ListRowBlock implements Block {
+  title: String!
+  subtitle: String
+  value: String
+  action: Action
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
 # ---------- 动作 (带类型对象; 客户端按类型映射到已知 mutation/导航) ----------
 interface Action {
   actionType: String!
@@ -343,6 +414,44 @@ type CompleteAction implements Action {
 type UncompleteAction implements Action {
   actionType: String!
   groupingId: ID!
+}
+
+# ---- Vocabulary v5 generic actions (mobile rewrite Phase 0).
+# Clients below v5 receive null in place of each of these (the block
+# stays, untappable); registry: ACTION_TYPE_SINCE.
+
+# Generalized navigation: route is a client-known route name, slug/id
+# are its typed parameters (never a server-sent URL or path string).
+type NavigateRouteAction implements Action {
+  actionType: String!
+  route: String!
+  slug: String
+  id: ID
+}
+
+# Open the single dialog host at a named dialogPage; the page content
+# is resolved by the client registry (ComponentQuery), so the tree
+# never embeds a second tree inside an action.
+type OpenDialogAction implements Action {
+  actionType: String!
+  dialogId: String!
+  title: String
+}
+
+type CloseDialogAction implements Action {
+  actionType: String!
+}
+
+# System share sheet; text/url are server-composed whole strings.
+type ShareAction implements Action {
+  actionType: String!
+  text: String!
+  url: String
+}
+
+type CopyTextAction implements Action {
+  actionType: String!
+  text: String!
 }
 
 # ============ 页面：组队列表 ============
