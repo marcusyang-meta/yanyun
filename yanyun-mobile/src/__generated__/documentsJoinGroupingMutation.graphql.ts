@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<33f842e564c8ed949ea323f8e2c33438>>
+ * @generated SignedSource<<2f21a5453b5119091c2976b247ce6470>>
  * @lightSyntaxTransform
  */
 
@@ -10,6 +10,7 @@
 import { ConcreteRequest } from 'relay-runtime';
 export type JoinGroupingInput = {
   answers?: ReadonlyArray<SignupAnswerInput> | null | undefined;
+  autoSignupNext?: boolean | null | undefined;
   confirmWeekDuplicate?: boolean | null | undefined;
   forDiscordId?: string | null | undefined;
   groupingId: string;
