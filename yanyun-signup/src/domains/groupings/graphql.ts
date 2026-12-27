@@ -67,7 +67,7 @@ import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
-import { findSeatByEventAndDiscord, getSignupByEventUid } from './signups.ts';
+import { findSeatByEventAndDiscord, getLastUsedWeapon, getSignupByEventUid } from './signups.ts';
 import { fmtCarStartLocalParts, fmtCarStartTimeText } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -324,8 +324,18 @@ export class GroupingShell extends ShellBase {
         return getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
       });
       if (!access.canWrite) return null;
+      // One-click signup default sect: the viewer's most
+      // recently used sect from signup history. Null means the client falls
+      // back to the join dialog. Memoized per tenant so a list
+      // of cards resolves it once.
+      const discordId = String(this.ctx.user.discordId || '');
+      const defaultWeapon = discordId
+        ? await this.ctxMemo(`lastUsedWeapon:${this.ev.tenant}:${discordId}`, () =>
+          getLastUsedWeapon(this.db, Number(this.ev.tenant), discordId).catch(() => null))
+        : null;
       return {
         seatIndex: rows.length,
+        defaultWeapon,
         autoSignup: await composeAutoSignupControl(this, this.ev),
       };
     });
@@ -1291,6 +1301,7 @@ export const DETAIL_TEXT_RESOLVERS = {
     ['detailNotFoundText', 'groupingDetail_notFound'],
     ['detailBackToListLabel', 'groupingDetail_backToList'],
     ['detailShareLabel', 'groupingDetail_share'],
+    ['detailJoinLabel', 'groupingList_join'],
     ['detailShareImageLabel', 'groupingDetail_shareImage'],
     ['detailShareImageSaved', 'groupingDetail_shareImageSaved'],
     ['detailShareImageCopied', 'groupingDetail_shareImageCopied'],
@@ -2476,6 +2487,7 @@ export const groupingsResolvers = {
   SeatedMember: { nickname: (p: any) => p.nickname },
   GroupingJoinAction: {
     seatIndex: (p: any) => p.seatIndex,
+    defaultWeapon: (p: { defaultWeapon?: string | null }) => p.defaultWeapon ?? null,
     autoSignup: (p: any) => p.autoSignup,
   },
   GroupingLeaveAction: {

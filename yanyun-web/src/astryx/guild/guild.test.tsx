@@ -492,6 +492,38 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('JoinedToast');
   });
 
+  it('one-click sign-up uses default sect without opening the dialog', async () => {
+    const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
+    const calls = installFetch({
+      guild: guildPayload(),
+      joinResults: [{ ok: true, error: null, errorCode: null, seats: [] }],
+      cars: [
+        {
+          id: '11', title: 'RowCarTitle', type: 'ACTIVITY', status: 'open',
+          startsAt, startClockText: '16:30', startWeekdayText: 'WeekdaySentinel',
+          startDateText: 'DateSentinel', creatorName: null,
+          seatedMembers: [], viewerSeated: false,
+          joinAction: { seatIndex: 3, defaultWeapon: 'SectAlpha', autoSignup: null },
+          customFields: [],
+          occupiedCount: 3, maxSlots: 10, dungeon: null,
+        },
+      ],
+    });
+    await renderGuild('/alpha');
+    await click(buttonByText('JoinLabel'));
+    // No dialog: direct seat with the default sect.
+    expect(container.textContent).not.toContain('Seat 4');
+    const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
+    expect(joinCalls).toHaveLength(1);
+    expect(joinCalls[0].variables).toEqual({
+      input: {
+        groupingId: '11', nickname: 'Nick', weapon: 'SectAlpha', seatIndex: 3,
+        answers: [],
+      },
+    });
+    expect(container.textContent).toContain('JoinedToast');
+  });
+
   it('?tab=dex deep-links the dex section', async () => {
     installFetch({ guild: guildPayload(), joinResults: [] });
     await renderGuild('/alpha?tab=dex');

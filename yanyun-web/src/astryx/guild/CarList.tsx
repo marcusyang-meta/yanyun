@@ -32,7 +32,7 @@ import { fill, getWeekRange, parseStartsAt } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import { ErrorBanner, LoadingRows, useCompact } from '../shared';
 import { CarForm } from './CarForm';
-import { JoinDialog } from './CarDetail';
+import { JoinDialog, useOneClickJoin } from './CarDetail';
 import {
   ConfirmDialog, LockedCard, NoticeBanner, failureText, guildBase,
   runMutation, useGuildLiveRefetch, useNotice, type Rec,
@@ -59,6 +59,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const { data, error, loading, refetch } = useOperationQuery<Rec>(
     'ViewerGuildGroupingsQuery', { slug, tab },
   );
+  const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
   useGuildLiveRefetch(slug, refetch);
 
   const page: Rec | null = data?.viewer?.guild?.groupings ?? null;
@@ -268,7 +269,16 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                         label={page.joinLabel}
                         variant="primary"
                         size="md"
-                        onClick={() => setJoiningCar(e)}
+                        isDisabled={oneClick.busyId === e.id}
+                        isLoading={oneClick.busyId === e.id}
+                        onClick={() => {
+                          const handled = oneClick.tryJoin({
+                            page, groupingId: e.id, joinAction: e.joinAction,
+                            customFields: e.customFields ?? [],
+                            selfName: defaultNickname,
+                          });
+                          if (!handled) setJoiningCar(e);
+                        }}
                       />
                     </span>
                   ) : e.leaveAction ? (
@@ -296,6 +306,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           </div>
         </section>
       ))}
+
+      {oneClick.weekConfirmDialog}
 
       {leavingCar ? (
         <ConfirmDialog

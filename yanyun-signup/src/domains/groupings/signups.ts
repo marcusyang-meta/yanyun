@@ -386,6 +386,25 @@ export async function listUserSeatFactsInGuild(
   return rows || [];
 }
 
+/* Viewer's most recent sect for one-click signup, resolved
+ * from signup history (marcus ruling 2026-12-27: use the sect
+ * from previous signups, no settings). Null when the viewer
+ * has never held a stamped seat with a sect. */
+export async function getLastUsedWeapon(
+  d1: D1Database, _tenant: number, discordId: string,
+): Promise<string | null> {
+  const db = createDb(d1);
+  const rows = await db.all<{ weapon: string }>(
+    sql`SELECT ${signups.weapon} AS weapon
+        FROM ${signups} JOIN ${events} ON ${events.id} = ${signups.eventId}
+        WHERE ${signups.discordId} = ${discordId} AND ${signups.weapon} != ''
+        ORDER BY ${signups.id} DESC
+        LIMIT 1`,
+  );
+  const w = rows && rows[0] ? String(rows[0].weapon || '').trim() : '';
+  return w || null;
+}
+
 /* ---------- account deletion / export (seat-stamp keyed) ---------- */
 
 export interface UserSeatRow {
