@@ -767,6 +767,9 @@ export abstract class SeatFbtUtils {
 	static emptyJoin(fbs: FbsRuntime) {
 		return fbs._("空位 · 点击落座", null, { hk: "tQSG1" });
 	}
+	static emptyInvite(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("还差 {n} 人 · 点击落座", [fbs._param("n", pv(p, "n"))], { hk: "1aNwEK" });
+	}
 	static empty(fbs: FbsRuntime) {
 		return fbs._("空位", null, { hk: "2vmR8X" });
 	}
@@ -5811,6 +5814,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingForm_weeklyLabel": GroupingFormFbtUtils.weeklyLabel,
 	"groupingForm_weeklyHint": GroupingFormFbtUtils.weeklyHint,
 	"seat_emptyJoin": SeatFbtUtils.emptyJoin,
+	"seat_emptyInvite": SeatFbtUtils.emptyInvite,
 	"seat_empty": SeatFbtUtils.empty,
 	"seat_modalTitle": SeatFbtUtils.modalTitle,
 	"seat_modalSubtitle": SeatFbtUtils.modalSubtitle,

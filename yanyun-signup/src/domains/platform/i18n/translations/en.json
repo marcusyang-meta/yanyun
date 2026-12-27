@@ -3961,6 +3961,18 @@
       ],
       "types": []
     },
+    "bIsUqWx+YJ7WbcocXgFWQQ==": {
+      "description": "Collapsed empty-seat invite row on the squad detail page, used as the single clickable row standing in for all empty seats, where {n} is the remaining seat count.",
+      "id": "groupings/seat_emptyInvite",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{n} seats left · Tap to sit",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "dzA9PYjjO3ztQjEknjdQJw==": {
       "description": "Error message for server membership, used when the user is not a member of the Discord server involved in the operation.",
       "id": "platform/errors_notInServer",

@@ -951,6 +951,7 @@ type GroupingDetailPage {
   typeShortExplore: String!
   # 座位文案
   seatEmptyJoinLabel: String!
+  seatEmptyInviteTemplate: String!
   seatEmptyLabel: String!
   seatModalTitleTemplate: String!
   seatModalSubtitle: String!

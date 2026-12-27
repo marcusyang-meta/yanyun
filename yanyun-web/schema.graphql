@@ -736,6 +736,7 @@ type GroupingDetailPage {
   typeShortGather: String!
   typeShortExplore: String!
   seatEmptyJoinLabel: String!
+  seatEmptyInviteTemplate: String!
   seatEmptyLabel: String!
   seatModalTitleTemplate: String!
   seatModalSubtitle: String!

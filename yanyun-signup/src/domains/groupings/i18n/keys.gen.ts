@@ -154,6 +154,7 @@ export type GroupingsStringKey =
   | 'groupingForm_weeklyLabel'
   | 'groupingForm_weeklyHint'
   | 'seat_emptyJoin'
+  | 'seat_emptyInvite'
   | 'seat_empty'
   | 'seat_modalTitle'
   | 'seat_modalSubtitle'
@@ -541,6 +542,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingForm_weeklyLabel',
   'groupingForm_weeklyHint',
   'seat_emptyJoin',
+  'seat_emptyInvite',
   'seat_empty',
   'seat_modalTitle',
   'seat_modalSubtitle',

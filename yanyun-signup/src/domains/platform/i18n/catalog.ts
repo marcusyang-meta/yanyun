@@ -1457,6 +1457,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Libre · Touchez pour prendre ce siège",
       "zh-TW": "空位 · 點擊落座"
     },
+    "emptyInvite": {
+      "zh-CN": "还差 {n} 人 · 点击落座",
+      "en": "{n} seats left · Tap to sit"
+    },
     "empty": {
       "zh-CN": "空位",
       "en": "Empty",
