@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 function Reply($data) { [Console]::WriteLine(($data | ConvertTo-Json -Compress -Depth 8)) }
 try {
  $p = $env:YANYUN_DESKTOP_PAYLOAD | ConvertFrom-Json
+ if($p.fixture -isnot [bool]){throw 'Missing explicit target mode'}
  Add-Type -AssemblyName System.Drawing,System.Windows.Forms,System.Runtime.WindowsRuntime
  Add-Type @'
 using System;
@@ -32,7 +33,12 @@ public static class Desktop {
   $title=New-Object System.Text.StringBuilder 512
   [void][Desktop]::GetWindowText($w,$title,$title.Capacity)
   # Limit to the game or deliberately named offline test window.
-  if($title.ToString() -notmatch 'Where\s*Winds\s*Meet|\u71d5\u4e91\u5341\u516d\u58f0|Yanyun Offline Redemption Fixture'){throw 'Open the redemption window first'}
+  $isFixture = $title.ToString() -match 'Yanyun Offline Redemption Fixture'
+  if($p.fixture){
+   if(-not $isFixture){throw 'Offline test requires the supplied fixture window'}
+  } elseif($isFixture -or $title.ToString() -notmatch 'Where\s*Winds\s*Meet|\u71d5\u4e91\u5341\u516d\u58f0'){
+   throw 'Open the game redemption window first'
+  }
   [uint32]$processId=0
   [void][Desktop]::GetWindowThreadProcessId($w,[ref]$processId)
   $rect=New-Object Desktop+RECT
@@ -111,6 +117,7 @@ public static class Desktop {
   exit 0
  }
  if($p.action -ne 'redeem' -or $p.code -cnotmatch '^[A-Za-z0-9_-]{4,64}$'){throw 'Invalid request'}
+ if($p.fixture -and $p.code -cnotin @('TESTSUCCESS','TESTALREADY','TESTEXPIRED','TESTUNKNOWN')){throw 'Offline test accepts only fixture codes'}
  $cal=$p.calibration;$reference=$cal.inputStart
  if($p.first){Start-Sleep -Seconds 5}
  $w=Guard $reference

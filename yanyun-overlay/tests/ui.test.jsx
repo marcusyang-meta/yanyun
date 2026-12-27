@@ -37,3 +37,22 @@ fireEvent.click(screen.getByRole('button',{name:'复制兑换码',exact:true}));
 const state=JSON.parse(localStorage.getItem(KEY));expect(state.copied).toBe(null);expect(state.outcomes).toEqual({});
 });
 });
+
+describe('isolated offline mode',()=>{
+it('uses only fixture codes, keeps real state untouched and disables import/sync',async()=>{
+ localStorage.setItem(KEY,JSON.stringify({version:1,feed:[{code:'RealFeed',source:'community'}],manual:[{code:'RealManual',source:'manual'}],outcomes:{RealFeed:'already'}}));
+ render(<App/>);
+ await waitFor(()=>expect(screen.getByText('RealManual',{selector:'strong'})).toBeTruthy());
+ fireEvent.click(screen.getByRole('button',{name:'离线测试',exact:true}));
+ await waitFor(()=>expect(screen.getByText('TESTSUCCESS',{selector:'.code'})).toBeTruthy());
+ expect(screen.queryByText('RealManual',{selector:'strong'})).toBeNull();
+ expect(screen.getByRole('button',{name:'＋ 导入'}).disabled).toBe(true);
+ expect(screen.getByRole('button',{name:'⟳ 更新码表'}).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'已领取 ✓'}));
+ await waitFor(()=>expect(screen.getByText('TESTALREADY',{selector:'.code'})).toBeTruthy());
+ expect(JSON.parse(localStorage.getItem(KEY)).outcomes).toEqual({RealFeed:'already'});
+ fireEvent.click(screen.getByRole('button',{name:'退出离线测试',exact:true}));
+ await waitFor(()=>expect(screen.getByText('RealManual',{selector:'strong'})).toBeTruthy());
+ expect(screen.queryByText('TESTALREADY',{selector:'.code'})).toBeNull();
+});
+});
