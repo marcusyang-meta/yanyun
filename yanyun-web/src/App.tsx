@@ -43,9 +43,9 @@ import { avatarToneClass } from './astryx/avatarTone';
 import { HubPage, LoginGate, loginHref } from './astryx/HubPage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
-import {
-  CombatReportPlaceholder, GuildAdminPlaceholder, GuildPlaceholder,
-} from './astryx/PlaceholderPages';
+import { GuildAdminPlaceholder } from './astryx/PlaceholderPages';
+import { GuildPage } from './astryx/guild/GuildPage';
+import { CombatReportPage } from './astryx/guild/CombatReport';
 import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
 
 // Error boundary: resets per pathname so navigating away self-heals.
@@ -199,13 +199,13 @@ function Shell() {
   const user = viewer.user;
   const loginGate = <LoginGate viewer={viewer} returnTo={location.pathname + location.search} />;
   const guildRoute = (slug: string, carId?: string) => (
-    user ? <GuildPlaceholder viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <GuildPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
   const adminRoute = (slug: string) => (
     user ? <GuildAdminPlaceholder viewer={viewer} slug={slug} /> : loginGate
   );
   const reportRoute = (slug: string, carId: string) => (
-    user ? <CombatReportPlaceholder viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <CombatReportPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
 
   const routes = (
