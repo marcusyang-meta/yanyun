@@ -84,6 +84,7 @@ export abstract class PickerFbtUtils {
   static emptyBody(fbs: FbsAPI) { return fbs("百业按 Discord 服务器划分：你所在的服务器若已绑定百业，它会出现在这里。若还没有，你可以把自己管理的服务器绑成一个新百业。", "Empty-state body for the guild picker, used to explain that guilds are scoped to Discord servers, that bound guilds of the user's servers appear here, and that the user can bind a server they manage as a new guild."); }
   static createGuild(fbs: FbsAPI) { return fbs("创建百业", "Button label for the guild picker, used to start creating a new guild."); }
   static createGuildMore(fbs: FbsAPI) { return fbs("+ 创建新百业", "Button label for the guild picker, used to create another guild when the user already has guilds listed."); }
+  static joinOtherGuild(fbs: FbsAPI) { return fbs("加入其他百业", "Menu item label in the guild switcher dropdown, used to open the recruit directory and apply to join another guild."); }
 }
 
 export abstract class CreateFbtUtils {

@@ -319,6 +319,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "+ Crear un gremio nuevo",
       "fr": "+ Créer une nouvelle guilde",
       "zh-TW": "+ 建立新百業"
+    },
+    "joinOtherGuild": {
+      "zh-CN": "加入其他百业",
+      "en": "Join another guild",
+      "es": "Unirse a otro gremio",
+      "fr": "Rejoindre une autre guilde",
+      "zh-TW": "加入其他百業"
     }
   },
   "create": {
@@ -779,11 +786,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "週六"
     },
     "join": {
-      "zh-CN": "报名",
-      "en": "Sign up",
-      "es": "Apuntarse",
-      "fr": "S'inscrire",
-      "zh-TW": "報名"
+      "zh-CN": "快坐",
+      "en": "Grab a seat",
+      "es": "Tomar sitio",
+      "fr": "Prendre place",
+      "zh-TW": "快坐"
     },
     "seated": {
       "zh-CN": "已报名",

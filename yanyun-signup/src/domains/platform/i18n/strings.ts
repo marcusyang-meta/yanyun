@@ -174,6 +174,9 @@ export abstract class PickerFbtUtils {
 	static createGuildMore(fbs: FbsRuntime) {
 		return fbs._("+ 创建新百业", null, { hk: "44eIuq" });
 	}
+	static joinOtherGuild(fbs: FbsRuntime) {
+		return fbs._("加入其他百业", null, { hk: "jLCSM" });
+	}
 }
 export abstract class CreateFbtUtils {
 	static backLink(fbs: FbsRuntime) {
@@ -400,7 +403,7 @@ export abstract class GroupingListFbtUtils {
 		return fbs._("周六", null, { hk: "1H4PGz" });
 	}
 	static join(fbs: FbsRuntime) {
-		return fbs._("报名", null, { hk: "4ihzMD" });
+		return fbs._("快坐", null, { hk: "3bIxH5" });
 	}
 	static seated(fbs: FbsRuntime) {
 		return fbs._("已报名", null, { hk: "33QYEF" });
@@ -5635,6 +5638,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"picker_emptyBody": PickerFbtUtils.emptyBody,
 	"picker_createGuild": PickerFbtUtils.createGuild,
 	"picker_createGuildMore": PickerFbtUtils.createGuildMore,
+	"picker_joinOtherGuild": PickerFbtUtils.joinOtherGuild,
 	"create_backLink": CreateFbtUtils.backLink,
 	"create_title": CreateFbtUtils.title,
 	"create_subtitle": CreateFbtUtils.subtitle,

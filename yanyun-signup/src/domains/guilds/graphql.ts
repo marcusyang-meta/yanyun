@@ -234,6 +234,18 @@ export class GuildShell extends ShellBase {
       return state === 'absent' ? null : this.t('guildHome_tabAllies');
     });
   }
+  // Insights nav label: the home page shows the insights tab only
+  // when the season board composes its full variant (tier 1 open);
+  // locked/absent surfaces get no tab. The shell sidebar composes
+  // guild nav from viewer.guilds, so it needs that same verdict as
+  // a label without resolving the board data itself.
+  genHomeTabInsightsLabel(){
+    return this.memo('homeTabInsightsLabel', async () => {
+      const { tierSurfaceState } = await import('../platform/billing-service.ts');
+      const state = await tierSurfaceState(this.db, this.guildId || this.genSlug(), 1, loadersOf(this.ctx));
+      return state === 'open' ? this.t('guildAdmin_insightsRaceTitle') : null;
+    });
+  }
   /* White-label chrome composition (Premium tier 1): the server
    * sends this guild's effective chrome copy, so clients render it
    * verbatim with zero branding logic of their own. Branding on
@@ -293,6 +305,7 @@ export const GUILD_TEXT_RESOLVERS = defineTextGens(GuildShell, GUILD_HOME_TEXT_S
 export const GUILD_ADMIN_LINK_RESOLVERS = {
   homeAdminLabel: (p: GuildShell) => p.genHomeAdminLabel(),
   homeTabAlliesLabel: (p: GuildShell) => p.genHomeTabAlliesLabel(),
+  homeTabInsightsLabel: (p: GuildShell) => p.genHomeTabInsightsLabel(),
 };
 
 // Content fields of the Guild type (the only guild face).

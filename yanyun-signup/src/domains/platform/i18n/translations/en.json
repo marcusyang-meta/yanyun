@@ -6601,6 +6601,18 @@
       ],
       "types": []
     },
+    "p/uOmbUSI1XjyiLFMFOHLQ==": {
+      "description": "Menu item label in the guild switcher dropdown, used to open the recruit directory and apply to join another guild.",
+      "id": "identity/picker_joinOtherGuild",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Join another guild",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "KiZ2COSj01jqZ45JbxXG0A==": {
       "description": "Section heading for the terms of service page, used as the title of section 2 of the terms.",
       "id": "platform/termsBody_s2h",
@@ -21575,13 +21587,13 @@
       ],
       "types": []
     },
-    "MqXjdhFNUlF2BQJT4uInKQ==": {
-      "description": "Button label on a squad list card, used to sign up for that squad without opening its detail page.",
+    "U4bG8/fVP0+Awg9gki97Kw==": {
+      "description": "Button label for the one-click seat action on squad cards and the squad detail page, used to take a seat immediately with the viewer's usual sect.",
       "id": "groupings/groupingList_join",
       "tokens": [],
       "translations": [
         {
-          "translation": "Sign up",
+          "translation": "Grab a seat",
           "variations": {}
         }
       ],

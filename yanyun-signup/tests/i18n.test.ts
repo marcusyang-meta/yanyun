@@ -223,4 +223,16 @@ for (const loc of SUPPORTED_LOCALES) {
   check(`en 键覆盖 100% (源串 hk ${hkSet.size} 条)`, hkSet.size > 0 && missingHk.length === 0, missingHk.slice(0, 10).join(','));
   });
 
+  it('(h) one-click seat copy: join is 快坐, cancel/proxy unchanged', () => {
+    // The primary one-click button renamed 报名 -> 快坐 (shell audit
+    // 2026-12-27); the cancel and proxy labels keep their wording.
+    eq('groupingList.join zh-CN', CATALOG.groupingList.join['zh-CN'], '快坐');
+    eq('groupingList.join zh-TW', CATALOG.groupingList.join['zh-TW'], '快坐');
+    eq('groupingList.join en', CATALOG.groupingList.join.en, 'Grab a seat');
+    eq('seat.leaveConfirmTitle zh-CN', CATALOG.seat.leaveConfirmTitle['zh-CN'], '取消报名');
+    eq('seat.proxyTab zh-CN', CATALOG.seat.proxyTab['zh-CN'], '代报名');
+    eq('picker.joinOtherGuild zh-CN', CATALOG.picker.joinOtherGuild['zh-CN'], '加入其他百业');
+    eq('picker.joinOtherGuild en', CATALOG.picker.joinOtherGuild.en, 'Join another guild');
+  });
+
 });

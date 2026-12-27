@@ -6253,6 +6253,18 @@
       ],
       "types": []
     },
+    "p/uOmbUSI1XjyiLFMFOHLQ==": {
+      "description": "Menu item label in the guild switcher dropdown, used to open the recruit directory and apply to join another guild.",
+      "id": "identity/picker_joinOtherGuild",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unirse a otro gremio",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "oLbWQ9fDtfNO3pFKIhnyuw==": {
       "description": "Option label for the language selector, used for the choice that follows the browser language automatically.",
       "id": "identity/settings_autoLabel",
@@ -9145,13 +9157,13 @@
       ],
       "types": []
     },
-    "MqXjdhFNUlF2BQJT4uInKQ==": {
-      "description": "Button label on a squad list card, used to sign up for that squad without opening its detail page.",
+    "U4bG8/fVP0+Awg9gki97Kw==": {
+      "description": "Button label for the one-click seat action on squad cards and the squad detail page, used to take a seat immediately with the viewer's usual sect.",
       "id": "groupings/groupingList_join",
       "tokens": [],
       "translations": [
         {
-          "translation": "Apuntarse",
+          "translation": "Tomar sitio",
           "variations": {}
         }
       ],
