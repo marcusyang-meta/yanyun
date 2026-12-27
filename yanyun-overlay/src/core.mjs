@@ -5,6 +5,8 @@ export const validCode = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{4,64}$/
 export const seed = [{code:'wwmUTD10', source:'Uptodown 合作活动', deadline:'2026-12-31', note:'限量；是否可兑换以游戏为准', kind:'official'}];
 export const outcomes = ['redeemed','already','expired','skip'];
 export const blankState = () => ({version:1, feed:[], manual:[], outcomes:{}, cursor:null, copied:null, syncedAt:null});
+export const fixtureCodes = Object.freeze(['TESTSUCCESS','TESTALREADY','TESTEXPIRED','TESTUNKNOWN']);
+export const blankFixtureState = () => ({...blankState(), fixture:true});
 export function normalizeState(input) {
   if (!input || input.version !== 1) return blankState();
   const cleanRows = (rows) => Array.isArray(rows) ? rows.filter(x=>x && validCode(x.code)).slice(0,2000).map(x=>({code:x.code,source:typeof x.source==='string'?x.source.slice(0,100):'手动导入',kind:x.kind==='community'?'community':'manual'})) : [];
@@ -35,6 +37,7 @@ export function importText(text) {
   return unique.slice(0,1000).map(code=>({code,source:'手动导入',kind:'manual'}));
 }
 export function allCodes(state, date = new Date()) {
+  if(state.fixture===true)return fixtureCodes.map(code=>({code,source:'离线测试',kind:'fixture',status:state.outcomes[code]||'pending',copied:state.copied===code}));
   const records = new Map();
   // Prefer source spelling and known issuer eligibility over the community spelling.
   for (const row of seed) {

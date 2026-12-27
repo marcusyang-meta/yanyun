@@ -39,3 +39,19 @@ test('native input/focus failure and invalid calibration never proceed',async()=
  assert.equal(r.status,'uncertain');assert.deepEqual(calls,['CodeA']);
  await assert.rejects(runBatch({codes:['CodeA'],calibration:{},adapter:()=>assert.fail('uncalibrated input'),onResult:()=>{}}));
 });
+
+import {blankFixtureState,fixtureCodes,queue,markOutcome,normalizeState} from '../src/core.mjs';
+test('offline fixture queue is isolated from real candidate seed, cached feed and local history',async()=>{
+ const live=normalizeState({version:1,feed:[{code:'REALFEED'}],manual:[{code:'REALMANUAL'}],outcomes:{REALFEED:'already'},fixture:true});
+ assert.equal(live.fixture,undefined);
+ assert.ok(queue(live,new Date('2026-12-27')).some(x=>x.code==='wwmUTD10'));
+ let fixture={...blankFixtureState(),feed:live.feed,manual:live.manual};
+ assert.deepEqual(queue(fixture).map(x=>x.code),fixtureCodes);
+ const called=[];
+ const replies={TESTSUCCESS:'Redeemed successfully',TESTALREADY:'Already redeemed',TESTEXPIRED:'Code has expired',TESTUNKNOWN:'Verification required'};
+ const r=await runBatch({codes:queue(fixture).map(x=>x.code),calibration:cal,adapter:async c=>{called.push(c);return response(replies[c])},onResult:(c,o)=>{fixture=markOutcome(fixture,c,o)}});
+ assert.deepEqual(called,fixtureCodes);
+ assert.equal(r.status,'uncertain');assert.equal(r.count,3);
+ assert.deepEqual(queue(fixture).map(x=>x.code),['TESTUNKNOWN']);
+ assert.deepEqual(live.outcomes,{REALFEED:'already'});
+});
