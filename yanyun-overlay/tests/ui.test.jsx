@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {App} from '../src/main.jsx';
+const KEY='yanyun-codes-v1';
+const writeText=vi.fn(async()=>{});
+beforeEach(()=>{cleanup();localStorage.clear();writeText.mockClear();Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})});
+describe('desktop preview',()=>{
+it('imports, copies, records result then copies next; outcome survives reload',async()=>{
+  const first=render(<App/>);
+  fireEvent.click(screen.getByRole('button',{name:'＋ 导入'}));
+  fireEvent.change(screen.getByPlaceholderText('一行一个兑换码'),{target:{value:'SampleCode123\nOtherCode456\nSampleCode123'}});
+  fireEvent.click(screen.getByRole('button',{name:'导入候选码'}));
+  const initial=first.container.querySelector('.code').textContent;
+  fireEvent.click(screen.getByRole('button',{name:'复制兑换码',exact:true}));
+  await waitFor(()=>expect(writeText).toHaveBeenCalledWith(initial));
+  await waitFor(()=>expect(screen.getByText(/已复制，请在游戏中粘贴/)).toBeTruthy());
+  fireEvent.click(screen.getByRole('button',{name:'已领取 ✓'}));
+  await waitFor(()=>expect(first.container.querySelector('.code').textContent).not.toEqual(initial));
+  const next=first.container.querySelector('.code').textContent;
+  await waitFor(()=>expect(writeText).toHaveBeenLastCalledWith(next));
+  expect(JSON.parse(localStorage.getItem(KEY)).outcomes[initial]).toBe('redeemed');
+  first.unmount();render(<App/>);
+  expect(screen.getByText(next,{selector:'.code'})).toBeTruthy();
+  fireEvent.change(screen.getByRole('combobox',{name:'状态筛选'}),{target:{value:'redeemed'}});
+  expect(screen.getByText(initial,{selector:'strong'})).toBeTruthy();
+});
+it('switches to compact mode and returns',async()=>{
+const result=render(<App/>);fireEvent.click(screen.getByRole('button',{name:'浮窗模式 ↗'}));await waitFor(()=>expect(result.container.querySelector('.compact')).toBeTruthy());
+fireEvent.click(screen.getByRole('button',{name:'展开'}));await waitFor(()=>expect(result.container.querySelector('.shell')).toBeTruthy());
+});
+it('failed clipboard write never marks copied or redeemed',async()=>{
+writeText.mockRejectedValueOnce(new Error('test failure'));render(<App/>);
+fireEvent.click(screen.getByRole('button',{name:'＋ 导入'}));fireEvent.change(screen.getByPlaceholderText('一行一个兑换码'),{target:{value:'SampleCode123'}});fireEvent.click(screen.getByRole('button',{name:'导入候选码'}));
+fireEvent.click(screen.getByRole('button',{name:'复制兑换码',exact:true}));await waitFor(()=>expect(screen.getByText(/复制失败/)).toBeTruthy());
+const state=JSON.parse(localStorage.getItem(KEY));expect(state.copied).toBe(null);expect(state.outcomes).toEqual({});
+});
+});
