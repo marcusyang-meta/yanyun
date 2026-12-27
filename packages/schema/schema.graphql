@@ -561,6 +561,33 @@ type GroupingRecurrenceControl {
   toastFailedTemplate: String!
 }
 
+# Auto-signup control for a weekly series car: present only when
+# the car belongs to an active weekly series and the viewer may
+# write in the guild; null otherwise (non-series car, stopped
+# series, read-only viewer) and no toggle renders anywhere. The
+# same object seeds the join dialog's toggle and the detail
+# page's standalone toggle. enabled is the viewer's own opt-in
+# state for this series, not a permission verdict — presence of
+# the object is the verdict. setGroupingAutoSignup and the join
+# input's autoSignupNext re-verify server-side.
+type GroupingAutoSignupControl {
+  enabled: Boolean!
+  label: String!
+  hint: String!
+  toastEnabled: String!
+  toastDisabled: String!
+  toastFailedTemplate: String!
+}
+
+input SetGroupingAutoSignupInput {
+  # Any car of the series: the server resolves its weekly series.
+  groupingId: ID!
+  # true opts in (requires the viewer to hold a seat in this car;
+  # the seat identity is snapshotted), false opts out (always
+  # allowed, even after leaving the seat or the series stopping).
+  enabled: Boolean!
+}
+
 # 详情页「催报名」动作对象 (免费功能): 仅当观看者可管理本车时存在
 # (车头本人, 或本百业管理员), 否则为 null, 客户端不渲染入口。
 # text 是服务端整段生成好的催报名文案: 本百业名册中尚未报名本车
@@ -756,6 +783,10 @@ type GroupingDetailPage {
   # 停止每周固定控制对象: 仅当观看者可管理本车且本车属于进行中的
   # 每周系列时存在, 否则为 null; mutation 处独立复验。
   recurrence: GroupingRecurrenceControl
+  # Auto-signup toggle object: present only for an active weekly
+  # series car and a viewer who may write; null otherwise. Seeds
+  # both the join dialog toggle and the detail toggle.
+  autoSignup: GroupingAutoSignupControl
   # 催报名动作对象: 仅当观看者可管理本车时存在 (车头 / 本百业管理员),
   # 否则 null; 文案由服务端按名册减去本车已报名 (以座位上的身份戳
   # 判定, 与 P8 定向催报名的 'all' 段同一口径) 整段生成, 客户端只复制。
@@ -2354,6 +2385,7 @@ type Mutation {
   createGrouping(input: CreateGroupingInput!): GroupingPayload!
   cloneGrouping(input: CloneGroupingInput!): CloneGroupingPayload!  # 再来一车: 复制配置与座位名单为新车; 仅原车车头或本百业管理员, 服务端复验
   stopGroupingRecurrence(input: StopGroupingRecurrenceInput!): GroupingPayload!  # 停止每周固定: 只停未来生成, 已生成的车不受影响; 仅该车可管理者, 服务端复验
+  setGroupingAutoSignup(input: SetGroupingAutoSignupInput!): GroupingPayload!  # 下周自动报名开关: 本人对每周系列的 opt-in; 开启须在本车落座, 关闭恒可, 服务端复验
   updateGrouping(id: ID!, input: UpdateGroupingInput!): GroupingPayload!
   disbandGrouping(id: ID!): DeletePayload!  # 解散车队：仅车头或本百业管理员可为，服务端复验
   completeGrouping(id: ID!): GroupingPayload!  # 完成车队：仅车头或本百业管理员可为，服务端复验；完成车不进列表、不发提醒
@@ -2425,7 +2457,8 @@ input CreateGroupingInput {
   customFields: [CustomFieldInput!]
   # 每周固定时间: true 时本车成为一个每周系列的第一期 — 服务端把
   # 本车配置快照为一条周期规则, 之后每周同一时间 (以本车出发时刻
-  # 的时区墙钟为准) 自动生成下一期 (空座位重新报名); 缺省/ false
+  # 的时区墙钟为准) 自动生成下一期 (报名时勾选了下周自动报名的
+  # 成员会被自动落座, 其余空座位重新报名); 缺省/ false
   # 为普通单次车。系列可在任一期车的详情页由可管理者停止。
   weeklyRecurring: Boolean
 }
@@ -2465,6 +2498,12 @@ input JoinGroupingInput {
   # alreadyBookedThisWeek 拒绝; 客户端经用户二次确认后置 true 重发。
   # 代报名不吃此检查。
   confirmWeekDuplicate: Boolean
+  # Auto-signup opt-in for weekly series cars, self signup only:
+  # true records/refreshes the opt-in from this seat's identity,
+  # false deletes it, absent leaves it unchanged. Ignored for
+  # proxy signups (consent belongs to the seated member) and for
+  # cars outside an active weekly series.
+  autoSignupNext: Boolean
   # 自定义报名表答案 (按本车 customFields 的 fieldId 作答; 必填与
   # 单选合法性由服务端按字段定义复验)
   answers: [SignupAnswerInput!]

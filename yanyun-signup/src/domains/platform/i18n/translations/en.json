@@ -13539,18 +13539,6 @@
       ],
       "types": []
     },
-    "tZ8sHuvdR+rpLgF3JouoiA==": {
-      "description": "Error message for seat operations, used when a member acts on a squad they have not signed up for, such as toggling the ready state.",
-      "id": "platform/errors_notSeated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You have not taken a seat in this squad yet",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "/ltGJo+OcImJrKOXHl+xQA==": {
       "description": "Error message for reminder settings, used when submitted reminder lead times fall outside the allowed set.",
       "id": "platform/errors_reminderOffsetsInvalid",
@@ -21438,6 +21426,78 @@
       "translations": [
         {
           "translation": "Sign you up and withdraw you — it can only touch your own seats, cannot sign up other members, and cannot manage groupings",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tsKcF8/qmFIIbdoNri2Kdw==": {
+      "description": "Toggle label for auto-signup on a weekly recurring squad, used in the join dialog and on the squad detail page to opt into being seated automatically in next week's instance.",
+      "id": "groupings/groupingDetail_autoSignupLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Also sign me up next week",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RinXVI6n7ZKLoUDs5rkV5Q==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+      "id": "groupings/groupingDetail_autoSignupHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ijJp4hBoBR8zYslB/WK6BA==": {
+      "description": "Toast message for the squad detail page, used after auto-signup for the weekly series is switched on.",
+      "id": "groupings/groupingDetail_autoSignupToastEnabled",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Auto-signup for next week is on",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/rVWUcYOvYds2f1uYg09cw==": {
+      "description": "Toast message for the squad detail page, used after auto-signup for the weekly series is switched off.",
+      "id": "groupings/groupingDetail_autoSignupToastDisabled",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Auto-signup for next week is off",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uDEuKSB6jbiQ8fnV7838Gw==": {
+      "description": "Toast message for the squad detail page, used when toggling auto-signup for the weekly series fails, where {error} is the failure reason.",
+      "id": "groupings/groupingDetail_autoSignupToastFailed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed: {error}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "eO8J+0V+3H6D5rsVyxNxXQ==": {
+      "description": "Error message for seat operations, used when a member acts on a squad they have not signed up for, such as enabling auto-signup for its weekly series.",
+      "id": "platform/errors_notSeated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "You have not taken a seat in this squad yet",
           "variations": {}
         }
       ],

@@ -37,6 +37,7 @@ export const PUBLIC_ID_TYPE_CODES = {
   groupingRecap: 16,
   combatEncounter: 17,
   groupingRecurrence: 18,
+  groupingRecurrenceAutoSignup: 19,
   announcement: 20,
   gearItem: 30,
   gearBuild: 31,

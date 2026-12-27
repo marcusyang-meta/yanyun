@@ -2,7 +2,8 @@
 // the weekly switch becomes a series — a rule snapshots its
 // configuration, and completing or disbanding an instance
 // materializes exactly one future instance (rolling one-ahead),
-// always with empty seats. There is no scheduled sweep: the
+// with empty seats unless members opted into auto-signup
+// (autosignup.test.ts). There is no scheduled sweep: the
 // lifecycle trigger is the only one.
 //
 // Real Miniflare D1 bootstrapped from the migration chain (the
@@ -17,7 +18,8 @@
 //     does).
 //  2) Materialization: config snapshot copied (title / type /
 //     dungeon / capacity / custom-field definitions), seats NOT
-//     inherited, instance linked to its rule, one guild-audit row
+//     inherited (no opt-ins here), instance linked to its rule,
+//     one guild-audit row
 //     (event.recurrence) per generated instance, chain pointer
 //     advanced.
 //  3) Idempotency: a second run at the same instant creates

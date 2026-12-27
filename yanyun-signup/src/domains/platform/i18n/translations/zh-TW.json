@@ -12900,6 +12900,78 @@
         }
       ],
       "types": []
+    },
+    "tsKcF8/qmFIIbdoNri2Kdw==": {
+      "description": "Toggle label for auto-signup on a weekly recurring squad, used in the join dialog and on the squad detail page to opt into being seated automatically in next week's instance.",
+      "id": "groupings/groupingDetail_autoSignupLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "下週也自動報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RinXVI6n7ZKLoUDs5rkV5Q==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+      "id": "groupings/groupingDetail_autoSignupHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過，不會重複報名。離開本車不會自動關閉。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ijJp4hBoBR8zYslB/WK6BA==": {
+      "description": "Toast message for the squad detail page, used after auto-signup for the weekly series is switched on.",
+      "id": "groupings/groupingDetail_autoSignupToastEnabled",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "已開啟下週自動報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/rVWUcYOvYds2f1uYg09cw==": {
+      "description": "Toast message for the squad detail page, used after auto-signup for the weekly series is switched off.",
+      "id": "groupings/groupingDetail_autoSignupToastDisabled",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "已關閉下週自動報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uDEuKSB6jbiQ8fnV7838Gw==": {
+      "description": "Toast message for the squad detail page, used when toggling auto-signup for the weekly series fails, where {error} is the failure reason.",
+      "id": "groupings/groupingDetail_autoSignupToastFailed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "操作失敗：{error}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "eO8J+0V+3H6D5rsVyxNxXQ==": {
+      "description": "Error message for seat operations, used when a member acts on a squad they have not signed up for, such as enabling auto-signup for its weekly series.",
+      "id": "platform/errors_notSeated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "你還沒有落座這輛車",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

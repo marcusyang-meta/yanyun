@@ -485,6 +485,20 @@ type GroupingRecurrenceControl {
   toastFailedTemplate: String!
 }
 
+type GroupingAutoSignupControl {
+  enabled: Boolean!
+  label: String!
+  hint: String!
+  toastEnabled: String!
+  toastDisabled: String!
+  toastFailedTemplate: String!
+}
+
+input SetGroupingAutoSignupInput {
+  groupingId: ID!
+  enabled: Boolean!
+}
+
 type GroupingNudgeCopy {
   buttonLabel: String!
   dialogTitle: String!
@@ -615,6 +629,7 @@ type GroupingDetailPage {
   templateSave: GroupingTemplateSave
   cloneAction: GroupingCloneAction
   recurrence: GroupingRecurrenceControl
+  autoSignup: GroupingAutoSignupControl
   nudgeCopy: GroupingNudgeCopy
   rosterAnswers: [RosterAnswer!]
   rosterAnswersTitle: String!
@@ -1946,6 +1961,7 @@ type Mutation {
   createGrouping(input: CreateGroupingInput!): GroupingPayload!
   cloneGrouping(input: CloneGroupingInput!): CloneGroupingPayload!
   stopGroupingRecurrence(input: StopGroupingRecurrenceInput!): GroupingPayload!
+  setGroupingAutoSignup(input: SetGroupingAutoSignupInput!): GroupingPayload!
   updateGrouping(id: ID!, input: UpdateGroupingInput!): GroupingPayload!
   disbandGrouping(id: ID!): DeletePayload!
   completeGrouping(id: ID!): GroupingPayload!
@@ -2142,6 +2158,7 @@ input JoinGroupingInput {
   seatIndex: Int!
   forDiscordId: ID
   confirmWeekDuplicate: Boolean
+  autoSignupNext: Boolean
   answers: [SignupAnswerInput!]
 }
 

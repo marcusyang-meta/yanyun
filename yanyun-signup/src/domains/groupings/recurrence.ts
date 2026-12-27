@@ -12,8 +12,10 @@
  * definitions), the weekday and home timezone of the first
  * instance, and a chain pointer (last_starts_at_utc). Instances are
  * ordinary events rows linked back by events.recurrence_id and
- * always start with EMPTY seats — re-signing up every week is the
- * point of the series.
+ * start with empty seats — except members who opted into
+ * auto-signup for the series (migration 0047, auto-signup.ts),
+ * who are seated into the new instance under the capacity guard
+ * and the same-week duplicate rule.
  *
  * Materialization is rolling one-ahead: a run guarantees exactly
  * one future instance exists per active rule. The next start is
@@ -39,6 +41,7 @@ import {
   updateEventFields,
 } from './events.ts';
 import { replaceCustomFields, type CustomFieldDef } from './customfields.ts';
+import { autoSeatOptIns } from './auto-signup.ts';
 
 const { groupingRecurrences } = schema;
 const col = (name: string) => sql.identifier(name);
@@ -222,11 +225,13 @@ export async function stopRecurrenceRule(d1: D1Database, ruleId: number, atSec: 
 /* ---------------- materialization ---------------- */
 
 /** Guarantee the rule's one future instance. Returns the created
- * event's ID, or null when the invariant already held (a future
- * instance exists) or the week's slot was already filled. */
+ * event's ID (null when the invariant already held — a future
+ * instance exists — or the week's slot was already filled) plus
+ * how many auto-signup opt-ins were seated into it / skipped
+ * (capacity overflow, same-week duplicate, already seated). */
 export async function materializeRecurrenceRule(
   d1: D1Database, rule: RecurrenceRuleRow, nowSec: number,
-): Promise<{ createdEventId: number | null }> {
+): Promise<{ createdEventId: number | null; autoSeatedCount: number; autoSkippedCount: number }> {
   const instances = await listEventsByRecurrence(d1, rule.id);
   let latestExisting = 0;
   for (const ev of instances) {
@@ -238,7 +243,7 @@ export async function materializeRecurrenceRule(
     if (rule.last_starts_at_utc !== latestExisting) {
       await advanceRecurrenceRule(d1, rule.id, latestExisting, nowSec);
     }
-    return { createdEventId: null };
+    return { createdEventId: null, autoSeatedCount: 0, autoSkippedCount: 0 };
   }
   // Walk whole weeks forward from the later of the pointer and the
   // latest surviving instance until the start is in the future.
@@ -252,6 +257,8 @@ export async function materializeRecurrenceRule(
     next = nextWeeklyStartUtc(cursor, rule.tz);
   }
   let createdEventId: number | null = null;
+  let autoSeatedCount = 0;
+  let autoSkippedCount = 0;
   const alreadyThere = instances.some((ev) => Number(ev.starts_at_utc) === next);
   if (!alreadyThere) {
     const r = await insertEvent(d1, {
@@ -269,6 +276,16 @@ export async function materializeRecurrenceRule(
     if (defs.length) {
       await replaceCustomFields(d1, 'event', createdEventId, defs);
     }
+    // Auto-signup: seat the series' opted-in members into the new
+    // instance (opt-in order; capacity overflow and same-week
+    // duplicates are skipped, never double-booked — see
+    // auto-signup.ts). Runs before the audit row so the instance
+    // is complete when it is announced.
+    const auto = await autoSeatOptIns(d1, {
+      recurrenceId: rule.id, eventId: createdEventId, startsAtUtc: next,
+    });
+    autoSeatedCount = auto.seatedCount;
+    autoSkippedCount = auto.skippedCount;
     // The series' audit trail: one row per materialized instance,
     // recorded in the name of the member who set the series up.
     const actor = rule.creator_user_id
@@ -284,7 +301,7 @@ export async function materializeRecurrenceRule(
   if (Number(rule.last_starts_at_utc) !== next) {
     await advanceRecurrenceRule(d1, rule.id, next, nowSec);
   }
-  return { createdEventId };
+  return { createdEventId, autoSeatedCount, autoSkippedCount };
 }
 
 /** The only materialization trigger: run the shared
@@ -301,8 +318,8 @@ export async function materializeRecurrenceForEvent(
   d1: D1Database,
   ev: { recurrence_id?: number | null },
   nowSec: number = Math.floor(Date.now() / 1000),
-): Promise<{ createdEventId: number | null }> {
+): Promise<{ createdEventId: number | null; autoSeatedCount: number; autoSkippedCount: number }> {
   const rule = await getActiveRecurrenceForEvent(d1, ev);
-  if (!rule) return { createdEventId: null };
+  if (!rule) return { createdEventId: null, autoSeatedCount: 0, autoSkippedCount: 0 };
   return materializeRecurrenceRule(d1, rule, nowSec);
 }
