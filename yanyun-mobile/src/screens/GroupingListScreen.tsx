@@ -80,6 +80,16 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
     // Card join/leave are composed in ListBlocks (page copy lives
     // there); these placeholders are overridden before rendering.
     join: () => {},
+    // Proxy signup from the card: land on the detail page with
+    // the join dialog already in proxy mode — no self seat needed.
+    proxyJoin: (a) => router.push({
+      pathname: '/guild/[slug]/grouping/[id]',
+      params: {
+        slug, id: a.groupingId, name: '', nick,
+        version: gameVersion ?? '', guildName: name,
+        proxySeat: String(a.seatIndex),
+      },
+    }),
     leave: () => {},
     disband: () => {},
     edit: () => {},
@@ -437,6 +447,7 @@ function ListBlocks({
       sealText: page?.sealText ?? undefined,
       statusOpenLabel: page?.statusOpenLabel ?? undefined,
       joinLabel: page?.joinLabel ?? undefined,
+      proxyLabel: page?.seatProxyTabLabel ?? undefined,
       leaveLabel: page?.leaveLabel ?? undefined,
       fullLabel: page?.fullLabel ?? undefined,
     },

@@ -667,6 +667,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
         viewerSeated
         joinAction { seatIndex defaultWeapon autoSignup { enabled label } }
         leaveAction { uid nickname }
+        proxyAction { seatIndex }
       }
     }
   }`;
@@ -695,6 +696,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     eq('viewer not seated', g.viewerSeated, false);
     eq('join seat index', g.joinAction?.seatIndex, 2);
     eq('unseated: no leave action', g.leaveAction, null);
+    eq('unseated: proxy action present without self seat', g.proxyAction?.seatIndex, 2);
     eq('non-series car has no auto-signup control', g.joinAction?.autoSignup, null);
   });
 
@@ -705,6 +707,7 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     eq('viewer seated', g.viewerSeated, true);
     eq('no join action', g.joinAction, null);
     eq('leave action uid is own seat', g.leaveAction?.nickname, '队员4');
+    eq('seated: proxy action still present', g.proxyAction?.seatIndex, 1);
   });
 
   it('full and closed cars compose no joinAction', async () => {
@@ -712,9 +715,11 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     setCar(full, { max_slots: 1 });
     seedSeat(full, 'U2', 'U2', '队员2');
     eq('full: no join action', (await cardFor(full))?.joinAction, null);
+    eq('full: no proxy action', (await cardFor(full))?.proxyAction, null);
     const closed = seedCar();
     setCar(closed, { status: 'closed' });
     eq('closed: no join action', (await cardFor(closed))?.joinAction, null);
+    eq('closed: no proxy action', (await cardFor(closed))?.proxyAction, null);
     const completed = seedCar();
     setCar(completed, { status: 'completed' });
     eq('completed: no join action', (await cardFor(completed))?.joinAction, null);
@@ -749,5 +754,6 @@ describe('list card seatedMembers / viewerSeated / joinAction', () => {
     const car = seedCar();
     const g = await cardFor(car, null);
     check('no join action for anonymous', !g || g.joinAction === null, JSON.stringify(g));
+    check('no proxy action for anonymous', !g || g.proxyAction === null, JSON.stringify(g));
   });
 });

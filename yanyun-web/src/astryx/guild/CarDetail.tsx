@@ -148,6 +148,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   const [busy, setBusy] = useState(false);
   const [overflowDialog, setOverflowDialog] = useState<string | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [proxyOpen, setProxyOpen] = useState(false);
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
 
@@ -273,6 +274,14 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
             onClick={() => setLeaveConfirm(true)}
           />
         ) : null}
+        {g.proxyAction ? (
+          <Button
+            label={page.seatProxyTabLabel}
+            variant="secondary"
+            size="md"
+            onClick={() => setProxyOpen(true)}
+          />
+        ) : null}
         <Button
           label={page.detailShareLabel}
           variant="secondary"
@@ -360,6 +369,21 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
           onJoined={() => { setJoinOpen(false); refetch(); }}
         />
       ) : null}
+      {proxyOpen && g.proxyAction ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={g.id}
+          seatIndex={g.proxyAction.seatIndex}
+          selfName={defaultNickname}
+          customFields={g.customFields ?? []}
+          page={page}
+          initialMode="proxy"
+          unknown={unknown}
+          show={show}
+          onClose={() => setProxyOpen(false)}
+          onJoined={() => { setProxyOpen(false); refetch(); }}
+        />
+      ) : null}
       {leaveConfirm && g.leaveAction ? (
         <ConfirmDialog
           isOpen
@@ -397,6 +421,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         show={show}
         refetch={refetch}
         joinAction={g.joinAction ?? null}
+        proxyAction={g.proxyAction ?? null}
         oneClick={oneClick}
       />
 
@@ -999,7 +1024,7 @@ function AutoSignupControl({ page, g, unknown, show, refetch }: {
 
 /* ---------- Seat grid + join ---------- */
 
-function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch, joinAction, oneClick }: {
+function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch, joinAction, proxyAction, oneClick }: {
   slug: string;
   groupingId: string;
   seats: Rec[];
@@ -1012,9 +1037,11 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
   show: Show;
   refetch: () => void;
   joinAction?: Rec | null;
+  proxyAction?: Rec | null;
   oneClick?: ReturnType<typeof useOneClickJoin>;
 }) {
   const [joinIdx, setJoinIdx] = useState<number | null>(null);
+  const [proxyIdx, setProxyIdx] = useState<number | null>(null);
   const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -1141,6 +1168,17 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
                     {fill(page.seatEmptyInviteTemplate ?? page.seatEmptyJoinLabel ?? '', { n: emptyCount })}
                   </Text>
                 )}
+                endContent={proxyAction ? (
+                  <Button
+                    label={page.seatProxyTabLabel}
+                    variant="secondary"
+                    size="sm"
+                    onClick={(ev: { stopPropagation: () => void }) => {
+                      ev.stopPropagation();
+                      setProxyIdx(proxyAction.seatIndex);
+                    }}
+                  />
+                ) : undefined}
               />
             ) : null}
           </List>
@@ -1159,6 +1197,22 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
           show={show}
           onClose={() => setJoinIdx(null)}
           onJoined={() => { setJoinIdx(null); refetch(); }}
+        />
+      ) : null}
+
+      {proxyIdx !== null ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={groupingId}
+          seatIndex={proxyIdx}
+          selfName={defaultNickname}
+          customFields={customFields}
+          page={page}
+          initialMode="proxy"
+          unknown={unknown}
+          show={show}
+          onClose={() => setProxyIdx(null)}
+          onJoined={() => { setProxyIdx(null); refetch(); }}
         />
       ) : null}
 
@@ -1185,7 +1239,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
 // confirm, same auto-signup opt-in. The detail page passes its
 // page object (copy + autoSignup control); the list passes the
 // list page copy plus the car's joinAction.autoSignup override.
-export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, autoSignup: autoSignupOverride, unknown, show, onClose, onJoined }: {
+export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, autoSignup: autoSignupOverride, initialMode, unknown, show, onClose, onJoined }: {
   slug: string;
   groupingId: string;
   seatIndex: number;
@@ -1193,6 +1247,7 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
   customFields: Rec[];
   page: Rec;
   autoSignup?: Rec | null;
+  initialMode?: 'self' | 'proxy';
   unknown: string;
   show: Show;
   onClose: () => void;
@@ -1203,7 +1258,7 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
   const roster: Rec[] = rosterQuery.data?.viewer?.guild?.memberRoster ?? [];
   const sectOptions: Rec[] = sectQuery.data?.dexPage?.sectOptions ?? [];
 
-  const [mode, setMode] = useState<'self' | 'proxy'>('self');
+  const [mode, setMode] = useState<'self' | 'proxy'>(initialMode ?? 'self');
   const [selected, setSelected] = useState<Rec | null>(null);
   const [search, setSearch] = useState('');
   const [sect, setSect] = useState('');

@@ -52,6 +52,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const [weekOffset, setWeekOffset] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [joiningCar, setJoiningCar] = useState<Rec | null>(null);
+  const [proxyCar, setProxyCar] = useState<Rec | null>(null);
   const [leavingCar, setLeavingCar] = useState<Rec | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const { notice, show } = useNotice();
@@ -253,8 +254,9 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                       </span>
                     </span>
                   </button>
-                  {e.joinAction ? (
-                    <span className="car-card-action">
+                  {e.joinAction || e.leaveAction || e.proxyAction ? (
+                    <span className="car-card-action car-card-actions">
+                      {e.joinAction ? (
                       <Button
                         label={page.joinLabel}
                         variant="primary"
@@ -270,15 +272,22 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                           if (!handled) setJoiningCar(e);
                         }}
                       />
-                    </span>
-                  ) : e.leaveAction ? (
-                    <span className="car-card-action">
+                      ) : e.leaveAction ? (
                       <Button
                         label={page.leaveLabel}
                         variant="secondary"
                         size="md"
                         onClick={() => setLeavingCar(e)}
                       />
+                      ) : null}
+                      {e.proxyAction ? (
+                        <Button
+                          label={page.seatProxyTabLabel}
+                          variant="secondary"
+                          size="md"
+                          onClick={() => setProxyCar(e)}
+                        />
+                      ) : null}
                     </span>
                   ) : full ? (
                     <span className="car-card-action">
@@ -342,6 +351,22 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           show={show}
           onClose={() => setJoiningCar(null)}
           onJoined={() => { setJoiningCar(null); refetch(); }}
+        />
+      ) : null}
+
+      {proxyCar ? (
+        <JoinDialog
+          slug={slug}
+          groupingId={proxyCar.id}
+          seatIndex={proxyCar.proxyAction.seatIndex}
+          selfName={defaultNickname}
+          customFields={proxyCar.customFields ?? []}
+          page={page}
+          initialMode="proxy"
+          unknown={unknown}
+          show={show}
+          onClose={() => setProxyCar(null)}
+          onJoined={() => { setProxyCar(null); refetch(); }}
         />
       ) : null}
 

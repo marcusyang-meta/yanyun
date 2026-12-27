@@ -41,7 +41,7 @@ import type { documentsGuildRosterQuery } from '../__generated__/documentsGuildR
 // LeaveAction; empty seats carry JoinAction only when writable and the
 // grouping is open. The client only dispatches Action objects by type to
 // known handlers (confirm copy also comes from the action object).
-type Props = { slug: string; id: string; nick: string; guildName?: string; gameVersion?: string };
+type Props = { slug: string; id: string; nick: string; guildName?: string; gameVersion?: string; proxySeat?: number };
 
 function fill(template: string, params: Record<string, string | number>): string {
   let out = template;
@@ -49,7 +49,7 @@ function fill(template: string, params: Record<string, string | number>): string
   return out;
 }
 
-export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVersion }: Props) {
+export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVersion, proxySeat }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const env = useRelayEnvironment();
@@ -67,7 +67,8 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
   const [editId, setEditId] = useState<string | null>(null);
 
   // Signup dialog (mirrors the Web SeatGrid seat modal; opened by JoinAction, seatIndex comes from the action object)
-  const [joinSeat, setJoinSeat] = useState<number | null>(null);
+  const [joinSeat, setJoinSeat] = useState<number | null>(proxySeat ?? null);
+  const [joinMode, setJoinMode] = useState<'self' | 'proxy'>(proxySeat != null ? 'proxy' : 'self');
 
   // Failure hints use the detail shell's toast template (same field as the
   // Web toast): the template sentence is the message, {error} is filled
@@ -131,6 +132,7 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
   const handlers: ActionHandlers = {
     navigate: () => {},
     join: (a) => { void doOneClickJoin(a); },
+    proxyJoin: (a) => { setJoinMode('proxy'); setJoinSeat(a.seatIndex); },
     leave: (a) => {
       void (async () => {
         try {
@@ -204,6 +206,7 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
             slug={slug}
             id={id}
             seat={joinSeat}
+            initialMode={joinMode}
             defaultNickname={nick || user?.name || ''}
             onClose={() => setJoinSeat(null)}
             onDone={() => { setJoinSeat(null); refresh(); }}
@@ -821,11 +824,12 @@ type RosterMember = {
 };
 
 function JoinModal({
-  slug, id, seat, defaultNickname, onClose, onDone,
+  slug, id, seat, initialMode, defaultNickname, onClose, onDone,
 }: {
   slug: string;
   id: string;
   seat: number;
+  initialMode?: 'self' | 'proxy';
   defaultNickname: string;
   onClose: () => void;
   onDone: () => void;
@@ -842,7 +846,7 @@ function JoinModal({
     { fetchPolicy: 'store-or-network' },
   );
   const roster: RosterMember[] = ((rosterData as any)?.viewer?.guild?.memberRoster ?? []) as RosterMember[];
-  const [mode, setMode] = useState<'self' | 'proxy'>('self');
+  const [mode, setMode] = useState<'self' | 'proxy'>(initialMode ?? 'self');
   const [selected, setSelected] = useState<RosterMember | null>(null);
   const [search, setSearch] = useState('');
   const [sect, setSect] = useState('');

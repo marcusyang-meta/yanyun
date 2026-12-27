@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<43dada6397710fa573158de456e3e29a>>
+ * @generated SignedSource<<d95fea84bf8f6204d97b3b2b74f896bd>>
  * @lightSyntaxTransform
  */
 
@@ -22,41 +22,48 @@ v1 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "confirmTitle",
+  "name": "seatIndex",
   "storageKey": null
 },
 v2 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "confirmMessage",
+  "name": "confirmTitle",
   "storageKey": null
 },
 v3 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "okLabel",
+  "name": "confirmMessage",
   "storageKey": null
 },
 v4 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
+  "name": "okLabel",
+  "storageKey": null
+},
+v5 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
   "name": "cancelLabel",
   "storageKey": null
 },
-v5 = [
+v6 = [
   (v0/*:: as any*/),
-  (v1/*:: as any*/),
   (v2/*:: as any*/),
   (v3/*:: as any*/),
-  (v4/*:: as any*/)
-],
-v6 = [
-  (v0/*:: as any*/)
+  (v4/*:: as any*/),
+  (v5/*:: as any*/)
 ],
 v7 = [
+  (v0/*:: as any*/)
+],
+v8 = [
   {
     "alias": null,
     "args": null,
@@ -101,13 +108,7 @@ v7 = [
     "kind": "InlineFragment",
     "selections": [
       (v0/*:: as any*/),
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "seatIndex",
-        "storageKey": null
-      },
+      (v1/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -123,6 +124,15 @@ v7 = [
     "kind": "InlineFragment",
     "selections": [
       (v0/*:: as any*/),
+      (v1/*:: as any*/)
+    ],
+    "type": "ProxyJoinAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      (v0/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -130,35 +140,35 @@ v7 = [
         "name": "uid",
         "storageKey": null
       },
-      (v1/*:: as any*/),
       (v2/*:: as any*/),
       (v3/*:: as any*/),
-      (v4/*:: as any*/)
+      (v4/*:: as any*/),
+      (v5/*:: as any*/)
     ],
     "type": "LeaveAction",
     "abstractKey": null
   },
   {
     "kind": "InlineFragment",
-    "selections": (v5/*:: as any*/),
+    "selections": (v6/*:: as any*/),
     "type": "DisbandAction",
     "abstractKey": null
   },
   {
     "kind": "InlineFragment",
-    "selections": (v6/*:: as any*/),
+    "selections": (v7/*:: as any*/),
     "type": "EditAction",
     "abstractKey": null
   },
   {
     "kind": "InlineFragment",
-    "selections": (v5/*:: as any*/),
+    "selections": (v6/*:: as any*/),
     "type": "CompleteAction",
     "abstractKey": null
   },
   {
     "kind": "InlineFragment",
-    "selections": (v6/*:: as any*/),
+    "selections": (v7/*:: as any*/),
     "type": "UncompleteAction",
     "abstractKey": null
   }
@@ -232,7 +242,7 @@ return {
       "kind": "LinkedField",
       "name": "action",
       "plural": false,
-      "selections": (v7/*:: as any*/),
+      "selections": (v8/*:: as any*/),
       "storageKey": null
     },
     {
@@ -242,7 +252,7 @@ return {
       "kind": "LinkedField",
       "name": "joinAction",
       "plural": false,
-      "selections": (v7/*:: as any*/),
+      "selections": (v8/*:: as any*/),
       "storageKey": null
     },
     {
@@ -252,13 +262,23 @@ return {
       "kind": "LinkedField",
       "name": "leaveAction",
       "plural": false,
-      "selections": (v7/*:: as any*/),
+      "selections": (v8/*:: as any*/),
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "proxyAction",
+      "plural": false,
+      "selections": (v8/*:: as any*/),
       "storageKey": null
     }
   ]
 };
 })();
 
-(node as any).hash = "516b3a87d61fc02a565142989d8f7f4f";
+(node as any).hash = "53aae874e562e92de2cb0d094b6f07d6";
 
 export default node;

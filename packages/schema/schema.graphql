@@ -218,6 +218,8 @@ type GroupingCardBlock implements Block {
   # show the muted full label from page copy instead).
   joinAction: Action
   leaveAction: Action
+  # Proxy signup entry, independent of the viewer's own seat.
+  proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
   children: [Block!]!
@@ -290,6 +292,12 @@ type JoinAction implements Action {
   # One-click signup default sect: viewer's most recently used
   # sect from signup history; null falls back to the join dialog.
   defaultWeapon: String
+}
+
+type ProxyJoinAction implements Action {
+  actionType: String!
+  groupingId: ID!
+  seatIndex: Int!
 }
 
 type LeaveAction implements Action {
@@ -769,6 +777,15 @@ type Grouping {
   # viewer holds a seat in an open car; null otherwise.
   # leaveGrouping re-verifies server-side.
   leaveAction: GroupingLeaveAction
+  # Proxy signup entry: composed whenever the viewer may sign
+  # someone else up (car open, seat free, guild write access),
+  # regardless of whether the viewer holds a seat. Independent
+  # of joinAction so proxy signup never requires self signup.
+  proxyAction: GroupingProxyAction
+}
+
+type GroupingProxyAction {
+  seatIndex: Int!
 }
 
 type SeatedMember {
@@ -783,6 +800,8 @@ type GroupingLeaveAction {
 type GroupingJoinAction {
   # First empty seat index, where the inline sign-up lands.
   seatIndex: Int!
+  # Viewer's most recently used sect for one-click signup.
+  defaultWeapon: String
   # Weekly-series auto-signup opt-in control seeding the join
   # dialog toggle; null for non-series cars.
   autoSignup: GroupingAutoSignupControl
@@ -927,6 +946,7 @@ type GroupingDetailPage {
   detailNotFoundText: String!
   detailBackToListLabel: String!
   detailShareLabel: String!
+  detailJoinLabel: String!
   detailShareImageLabel: String!
   detailShareImageSaved: String!
   detailShareImageCopied: String!

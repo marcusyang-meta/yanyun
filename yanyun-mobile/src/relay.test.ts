@@ -55,6 +55,7 @@ const RACE_BLOCKS_PAYLOAD = {
           maxSlots: 20,
           joinAction: null,
           leaveAction: null,
+          proxyAction: null,
           action: {
             __typename: 'NavigateAction',
             __isAction: 'NavigateAction',
@@ -80,6 +81,7 @@ const RACE_BLOCKS_PAYLOAD = {
           maxSlots: 5,
           joinAction: null,
           leaveAction: null,
+          proxyAction: null,
           action: {
             __typename: 'NavigateAction',
             __isAction: 'NavigateAction',
@@ -151,11 +153,11 @@ describe('relayEnvironment store wiring', () => {
   // fails here (and the mobile-check drift gate fails the PR).
   it('operation texts carry the card join/leave selections', () => {
     const blocksText = getRequest(GroupingListBlocksQuery).params.text ?? '';
-    for (const field of ['joinAction', 'leaveAction', 'occupiedCount', 'maxSlots', 'defaultWeapon']) {
+    for (const field of ['joinAction', 'leaveAction', 'proxyAction', 'occupiedCount', 'maxSlots', 'defaultWeapon']) {
       expect(blocksText).toContain(field);
     }
     const listText = getRequest(ListPageTextQuery).params.text ?? '';
-    for (const field of ['joinLabel', 'leaveLabel', 'fullLabel', 'seatWeekDuplicateTitle']) {
+    for (const field of ['joinLabel', 'seatProxyTabLabel', 'leaveLabel', 'fullLabel', 'seatWeekDuplicateTitle']) {
       expect(listText).toContain(field);
     }
   });

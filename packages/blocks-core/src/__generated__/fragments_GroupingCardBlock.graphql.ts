@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c81ee88ff857ab70a4bebda827d62837>>
+ * @generated SignedSource<<994bf1ced290b1efeff2e34238bbd6e4>>
  * @lightSyntaxTransform
  */
 
@@ -26,6 +26,9 @@ export type fragments_GroupingCardBlock$data = {
   readonly maxSlots: number;
   readonly occupiedCount: number;
   readonly peopleText: string;
+  readonly proxyAction: {
+    readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
+  } | null | undefined;
   readonly statusText: string;
   readonly timeText: string;
   readonly " $fragmentType": "fragments_GroupingCardBlock";
@@ -141,6 +144,16 @@ return {
       "plural": false,
       "selections": (v0/*:: as any*/),
       "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": null,
+      "kind": "LinkedField",
+      "name": "proxyAction",
+      "plural": false,
+      "selections": (v0/*:: as any*/),
+      "storageKey": null
     }
   ],
   "type": "GroupingCardBlock",
@@ -148,6 +161,6 @@ return {
 };
 })();
 
-(node as any).hash = "516b3a87d61fc02a565142989d8f7f4f";
+(node as any).hash = "53aae874e562e92de2cb0d094b6f07d6";
 
 export default node;

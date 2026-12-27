@@ -513,6 +513,7 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
    cancel secondary, full/closed muted label): same width and
    height so buttons never change size between cards. */
 .car-card-action { flex: none; display: flex; align-items: center; width: 108px; }
+.car-card-actions { flex-direction: column; gap: 8px; align-items: stretch; }
 .car-card-action > * {
   width: 100%;
   min-height: 36px;

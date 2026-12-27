@@ -143,6 +143,12 @@ export class GroupingCardBlockShell extends BlockShell {
       groupingId: String(this.g.ev.id), seatIndex: a.seatIndex, defaultWeapon: a.defaultWeapon,
     }) : null;
   }
+  async genProxyAction(){
+    const a = await this.g.genProxyAction();
+    return a ? new ProxyJoinActionShell(this.ctx, {
+      groupingId: String(this.g.ev.id), seatIndex: a.seatIndex,
+    }) : null;
+  }
   async genLeaveAction(){
     const a = await this.g.genLeaveAction();
     return a ? new LeaveActionShell(this.ctx, {
@@ -235,6 +241,11 @@ export class JoinActionShell extends ActionShell {
   genGroupingId(){ return this.data.groupingId; }
   genSeatIndex(){ return this.data.seatIndex; }
   genDefaultWeapon(){ return this.data.defaultWeapon ?? null; }
+}
+export class ProxyJoinActionShell extends ActionShell {
+  constructor(ctx: Context, data: any){ super(ctx, 'ProxyJoinAction', data); }
+  genGroupingId(){ return this.data.groupingId; }
+  genSeatIndex(){ return this.data.seatIndex; }
 }
 export class LeaveActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'LeaveAction', data); }
@@ -374,6 +385,7 @@ export const platformResolvers = {
     dungeonName: (p: any) => p.genDungeonName(), peopleText: (p: any) => p.genPeopleText(),
     statusText: (p: any) => p.genStatusText(), action: (p: any) => p.genAction(),
     joinAction: (p: GroupingCardBlockShell) => p.genJoinAction(), leaveAction: (p: GroupingCardBlockShell) => p.genLeaveAction(),
+    proxyAction: (p: GroupingCardBlockShell) => p.genProxyAction(),
     occupiedCount: (p: GroupingCardBlockShell) => p.genOccupiedCount(), maxSlots: (p: GroupingCardBlockShell) => p.genMaxSlots(),
     children: (p: any) => p.genChildren(),
   },
@@ -400,6 +412,10 @@ export const platformResolvers = {
   JoinAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
     seatIndex: (p: any) => p.genSeatIndex(), defaultWeapon: (p: JoinActionShell) => p.genDefaultWeapon(),
+  },
+  ProxyJoinAction: {
+    actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
+    seatIndex: (p: any) => p.genSeatIndex(),
   },
   LeaveAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),

@@ -35,6 +35,10 @@ export const BlockActionFragment = graphql`
       seatIndex
       defaultWeapon
     }
+    ... on ProxyJoinAction {
+      groupingId
+      seatIndex
+    }
     ... on LeaveAction {
       groupingId
       uid
@@ -127,6 +131,9 @@ export const GroupingCardBlockFragment = graphql`
       ...fragments_BlockAction
     }
     leaveAction {
+      ...fragments_BlockAction
+    }
+    proxyAction {
       ...fragments_BlockAction
     }
   }

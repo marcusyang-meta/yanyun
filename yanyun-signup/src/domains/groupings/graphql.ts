@@ -98,7 +98,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell } from '../platform/index.ts';
+import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell } from '../platform/index.ts';
 import { DungeonShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
@@ -338,6 +338,26 @@ export class GroupingShell extends ShellBase {
         defaultWeapon,
         autoSignup: await composeAutoSignupControl(this, this.ev),
       };
+    });
+  }
+  // Proxy-signup action: independent of the viewer's own seat.
+  // One-click self signup intercepts every join entry, so without
+  // a separate proxy entry the join dialog (and its proxy tab) was
+  // only reachable after signing yourself up. Composed whenever
+  // the car is open, a seat is free, and the viewer may write;
+  // joinGrouping re-verifies server-side.
+  genProxyAction(){
+    return this.memo('proxyAction', async () => {
+      if (!this.ctx.user) return null;
+      if ((this.ev.status || 'open') !== 'open') return null;
+      const rows = await this.genSeatRows();
+      if (rows.length >= (this.ev.max_slots || 0)) return null;
+      const access = await this.ctxMemo(`guildAccess:${this.ev.tenant}`, async () => {
+        const tRow = await getTenantRowById(this.db, this.ev.tenant).catch(() => null);
+        return getGuildAccess(this.db, this.ctx.user, tRow ? tRow.slug : '', this.ctx.request, undefined, loadersOf(this.ctx));
+      });
+      if (!access.canWrite) return null;
+      return { seatIndex: rows.length };
     });
   }
   // Cancel-signup action for list cards: composed only when the
@@ -1168,6 +1188,19 @@ export class GroupingDetailPageShell extends ShellBase {
           new SeatGridBlockShell(this.ctx, { entries }),
         ],
       }));
+      // Proxy signup entry, independent of the viewer's own seat:
+      // one-click self signup intercepts the invite row, so proxy
+      // needs its own button or it is only reachable after
+      // signing yourself up.
+      if (access.canWrite && ev.status === 'open' && rows.length < (ev.max_slots || 0)) {
+        blocks.push(new SpacerBlockShell(this.ctx, { size: 10 }));
+        blocks.push(new ActionButtonBlockShell(this.ctx, {
+          labelRef: ['seat_proxyTab'], style: 'ghost',
+          action: new ProxyJoinActionShell(this.ctx, {
+            groupingId: String(ev.id), seatIndex: rows.length,
+          }),
+        }));
+      }
       const manage = await this.genManageVerdict();
       // Premium T2 scheduling advice (P3/P4/P5 summary lines for
       // mobile): managers only, composed by tierSurfaceState —
@@ -2482,6 +2515,7 @@ export const groupingsResolvers = {
     viewerSeated: (p: GroupingShell) => p.genViewerSeated(),
     joinAction: (p: GroupingShell) => p.genJoinAction(),
     leaveAction: (p: GroupingShell) => p.genLeaveAction(),
+    proxyAction: (p: GroupingShell) => p.genProxyAction(),
     dungeon: (p: any) => p.genDungeon(),
     seats: (p: any) => p.genSeats(),
     occupiedCount: (p: any) => p.genOccupiedCount(),
@@ -2495,6 +2529,9 @@ export const groupingsResolvers = {
     seatIndex: (p: any) => p.seatIndex,
     defaultWeapon: (p: { defaultWeapon?: string | null }) => p.defaultWeapon ?? null,
     autoSignup: (p: any) => p.autoSignup,
+  },
+  GroupingProxyAction: {
+    seatIndex: (p: { seatIndex: number }) => p.seatIndex,
   },
   GroupingLeaveAction: {
     uid: (p: { uid: string }) => p.uid,
