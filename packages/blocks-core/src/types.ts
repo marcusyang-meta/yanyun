@@ -24,6 +24,7 @@ export interface LeafPageText {
   // Card inline signup/cancel + collapsed empty-seat invite
   // (mobile sync of the web card/detail, 2026-12-27).
   joinLabel?: string;
+  proxyLabel?: string;
   leaveLabel?: string;
   fullLabel?: string;
   seatEmptyInviteTemplate?: string;
@@ -34,6 +35,7 @@ export interface ActionHandlers {
   pageText?: LeafPageText;
   navigate: (a: { slug: string; groupingId: string; name: string; nick: string }) => void;
   join: (a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null }) => void;
+  proxyJoin: (a: { groupingId: string; seatIndex: number }) => void;
   leave: (a: { groupingId: string; uid: string }) => void;
   disband: (a: { groupingId: string }) => void;
   edit: (a: { groupingId: string }) => void;

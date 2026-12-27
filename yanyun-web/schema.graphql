@@ -198,6 +198,7 @@ type GroupingCardBlock implements Block {
   action: Action
   joinAction: Action
   leaveAction: Action
+  proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
   children: [Block!]!
@@ -264,6 +265,12 @@ type JoinAction implements Action {
   groupingId: ID!
   seatIndex: Int!
   defaultWeapon: String
+}
+
+type ProxyJoinAction implements Action {
+  actionType: String!
+  groupingId: ID!
+  seatIndex: Int!
 }
 
 type LeaveAction implements Action {
@@ -632,6 +639,11 @@ type Grouping {
   viewerSeated: Boolean!
   joinAction: GroupingJoinAction
   leaveAction: GroupingLeaveAction
+  proxyAction: GroupingProxyAction
+}
+
+type GroupingProxyAction {
+  seatIndex: Int!
 }
 
 type SeatedMember {
@@ -645,6 +657,7 @@ type GroupingLeaveAction {
 
 type GroupingJoinAction {
   seatIndex: Int!
+  defaultWeapon: String
   autoSignup: GroupingAutoSignupControl
 }
 
@@ -707,6 +720,7 @@ type GroupingDetailPage {
   detailNotFoundText: String!
   detailBackToListLabel: String!
   detailShareLabel: String!
+  detailJoinLabel: String!
   detailShareImageLabel: String!
   detailShareImageSaved: String!
   detailShareImageCopied: String!

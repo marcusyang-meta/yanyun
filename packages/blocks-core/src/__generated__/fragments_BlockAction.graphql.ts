@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<efa8d2f73a2562252050dc095bcc57e6>>
+ * @generated SignedSource<<bb9d1b7ece7f9afcf75b1e6bac9f2eae>>
  * @lightSyntaxTransform
  */
 
@@ -52,6 +52,11 @@ export type fragments_BlockAction$data = {
   readonly slug: string;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
+  readonly __typename: "ProxyJoinAction";
+  readonly groupingId: string;
+  readonly seatIndex: number;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
   readonly __typename: "UncompleteAction";
   readonly groupingId: string;
   readonly " $fragmentType": "fragments_BlockAction";
@@ -78,38 +83,45 @@ v1 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "confirmTitle",
+  "name": "seatIndex",
   "storageKey": null
 },
 v2 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "confirmMessage",
+  "name": "confirmTitle",
   "storageKey": null
 },
 v3 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "okLabel",
+  "name": "confirmMessage",
   "storageKey": null
 },
 v4 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
+  "name": "okLabel",
+  "storageKey": null
+},
+v5 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
   "name": "cancelLabel",
   "storageKey": null
 },
-v5 = [
+v6 = [
   (v0/*:: as any*/),
-  (v1/*:: as any*/),
   (v2/*:: as any*/),
   (v3/*:: as any*/),
-  (v4/*:: as any*/)
+  (v4/*:: as any*/),
+  (v5/*:: as any*/)
 ],
-v6 = [
+v7 = [
   (v0/*:: as any*/)
 ];
 return {
@@ -158,13 +170,7 @@ return {
       "kind": "InlineFragment",
       "selections": [
         (v0/*:: as any*/),
-        {
-          "alias": null,
-          "args": null,
-          "kind": "ScalarField",
-          "name": "seatIndex",
-          "storageKey": null
-        },
+        (v1/*:: as any*/),
         {
           "alias": null,
           "args": null,
@@ -180,6 +186,15 @@ return {
       "kind": "InlineFragment",
       "selections": [
         (v0/*:: as any*/),
+        (v1/*:: as any*/)
+      ],
+      "type": "ProxyJoinAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        (v0/*:: as any*/),
         {
           "alias": null,
           "args": null,
@@ -187,35 +202,35 @@ return {
           "name": "uid",
           "storageKey": null
         },
-        (v1/*:: as any*/),
         (v2/*:: as any*/),
         (v3/*:: as any*/),
-        (v4/*:: as any*/)
+        (v4/*:: as any*/),
+        (v5/*:: as any*/)
       ],
       "type": "LeaveAction",
       "abstractKey": null
     },
     {
       "kind": "InlineFragment",
-      "selections": (v5/*:: as any*/),
+      "selections": (v6/*:: as any*/),
       "type": "DisbandAction",
       "abstractKey": null
     },
     {
       "kind": "InlineFragment",
-      "selections": (v6/*:: as any*/),
+      "selections": (v7/*:: as any*/),
       "type": "EditAction",
       "abstractKey": null
     },
     {
       "kind": "InlineFragment",
-      "selections": (v5/*:: as any*/),
+      "selections": (v6/*:: as any*/),
       "type": "CompleteAction",
       "abstractKey": null
     },
     {
       "kind": "InlineFragment",
-      "selections": (v6/*:: as any*/),
+      "selections": (v7/*:: as any*/),
       "type": "UncompleteAction",
       "abstractKey": null
     }
@@ -225,6 +240,6 @@ return {
 };
 })();
 
-(node as any).hash = "53e5ea76aa4933d9bd82ff9721093348";
+(node as any).hash = "d2237167313d2d8dfb3e82486038789c";
 
 export default node;

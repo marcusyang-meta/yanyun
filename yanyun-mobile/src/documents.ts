@@ -308,6 +308,7 @@ export const ListPageTextQuery = graphql`
       sealText
       statusOpenLabel
       joinLabel
+      seatProxyTabLabel
       leaveLabel
       fullLabel
       seatWeekDuplicateTitle

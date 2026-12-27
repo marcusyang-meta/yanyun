@@ -38,7 +38,9 @@ export default function GroupingCardBlockView(props: {
           <View style={[blockStyles.statusPill, blockStyles.statusClosed]}>
             <Text style={[blockStyles.statusText, blockStyles.statusClosedText]}>{data.statusText}</Text>
           </View>
-        ) : data.leaveAction ? (
+        ) : data.leaveAction || data.joinAction || data.proxyAction ? (
+          <View style={blockStyles.cardActions}>
+            {data.leaveAction ? (
           // Seated: cancel is the action (secondary), same fixed
           // size as join. Presence of the action object is the
           // server verdict; leave confirm copy rides the object.
@@ -59,6 +61,17 @@ export default function GroupingCardBlockView(props: {
             <GoldFill />
             <Text style={blockStyles.cardActionPrimaryText}>{handlers.pageText?.joinLabel ?? ''}</Text>
           </ActionPressable>
+            ) : null}
+            {data.proxyAction ? (
+              <ActionPressable
+                actionRef={data.proxyAction}
+                handlers={handlers}
+                style={[blockStyles.cardAction, blockStyles.cardActionSecondary]}
+              >
+                <Text style={blockStyles.cardActionSecondaryText}>{handlers.pageText?.proxyLabel ?? ''}</Text>
+              </ActionPressable>
+            ) : null}
+          </View>
         ) : data.occupiedCount >= data.maxSlots && data.maxSlots > 0 ? (
           <View style={[blockStyles.cardAction, blockStyles.cardActionMuted]}>
             <Text style={blockStyles.cardActionMutedText}>{handlers.pageText?.fullLabel ?? ''}</Text>

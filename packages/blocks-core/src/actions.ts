@@ -36,6 +36,12 @@ export function dispatchAction(
         defaultWeapon: action.defaultWeapon ?? null,
       });
       break;
+    case 'ProxyJoinAction':
+      handlers.proxyJoin({
+        groupingId: action.groupingId ?? '',
+        seatIndex: action.seatIndex ?? 0,
+      });
+      break;
     case 'LeaveAction':
       confirm({
         title: action.confirmTitle ?? '',
