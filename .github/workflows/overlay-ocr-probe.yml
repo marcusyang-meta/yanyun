@@ -1,0 +1,74 @@
+name: overlay-ocr-probe
+# Diagnostic only: synthetic static text on an isolated hosted Windows runner.
+# No screenshots, desktop input, game/client, user files, or external network.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/overlay-ocr-probe.yml'
+permissions: {}
+jobs:
+  static-ocr:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe Windows PowerShell OCR on synthetic bitmap
+        shell: powershell -NoProfile -NonInteractive -STA -File {0}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'API_TYPE_LOAD'
+          $img = $gfx = $font = $mem = $stream = $writer = $bitmap = $null
+          try {
+            Write-Host ("PowerShell version: " + $PSVersionTable.PSVersion)
+            Write-Host ("Apartment state: " + [Threading.Thread]::CurrentThread.GetApartmentState())
+            Add-Type -AssemblyName System.Drawing,System.Windows.Forms,System.Runtime.WindowsRuntime
+            [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            [Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            [Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime] > $null
+            [Windows.Storage.Streams.DataWriter,Windows.Storage.Streams,ContentType=WindowsRuntime] > $null
+            [Windows.Graphics.Imaging.SoftwareBitmap,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            [Windows.Graphics.Imaging.BitmapPixelFormat,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            [Windows.Graphics.Imaging.BitmapAlphaMode,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            [Windows.Media.Ocr.OcrResult,Windows.Foundation,ContentType=WindowsRuntime] > $null
+            Write-Host 'OCR_PROBE: API_TYPE_LOAD PASS'
+            $stage = 'ENGINE_ACTIVATION'
+            $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+            if ($null -eq $engine) { $stage = 'RECOGNIZER_MISSING'; throw 'No recognizer for user profile languages' }
+            Write-Host ("OCR_PROBE: ENGINE_ACTIVATION PASS; language=" + $engine.RecognizerLanguage.LanguageTag)
+            $stage = 'ASYNC_BRIDGE'
+            $asTask=[System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'} | Select-Object -First 1
+            if($null -eq $asTask){throw 'Windows OCR async bridge unavailable'}
+            function Await($operation,$type) {
+              $task=$asTask.MakeGenericMethod($type).Invoke($null,@($operation))
+              if(-not $task.Wait(5000)){throw 'OCR timed out'}
+              return $task.Result
+            }
+            $stage = 'STATIC_BITMAP'
+            $img = New-Object System.Drawing.Bitmap(800,120)
+            $gfx = [Drawing.Graphics]::FromImage($img)
+            $gfx.Clear([Drawing.Color]::White)
+            $font = New-Object Drawing.Font('Arial',36,[Drawing.FontStyle]::Regular)
+            $gfx.DrawString('TESTSUCCESS',$font,[Drawing.Brushes]::Black,[single]20,[single]20)
+            $gfx.Dispose(); $gfx = $null
+            $mem = New-Object IO.MemoryStream
+            $stream = [Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
+            $writer = [Windows.Storage.Streams.DataWriter]::new($stream)
+            $img.Save($mem,[Drawing.Imaging.ImageFormat]::Bmp)
+            $writer.WriteBytes($mem.ToArray())
+            [void](Await ($writer.StoreAsync()) ([uint32]))
+            [void]$writer.DetachStream();$stream.Seek(0)
+            $decoder=Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+            $bitmap=Await ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8,[Windows.Graphics.Imaging.BitmapAlphaMode]::Ignore)) ([Windows.Graphics.Imaging.SoftwareBitmap])
+            $stage = 'RECOGNITION'
+            $result=Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+            if (($result.Text.Trim() -replace '\s','') -cne 'TESTSUCCESS') { throw ("Unexpected synthetic recognition: " + $result.Text) }
+            Write-Host 'OCR_PROBE: RECOGNITION PASS (TESTSUCCESS)'
+          } catch {
+            Write-Host ("OCR_PROBE: " + $stage + " FAILED: " + $_.Exception.Message)
+            throw
+          } finally {
+            foreach ($resource in @($bitmap,$writer,$stream,$mem,$gfx,$font,$img)) {
+              if ($null -ne $resource) { $resource.Dispose() }
+            }
+          }
