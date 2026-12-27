@@ -1100,8 +1100,6 @@ function InsightsPanel({ admin, run }: {
           <Text style={[s.statName, { flex: 1 }]} numberOfLines={1}>{e.displayName}</Text>
           <Text style={s.muted}>{a.adminInsightsSignupsLabel} {e.signupCount}</Text>
           <Text style={s.muted}>{a.adminInsightsAttendedLabel} {e.attendedCount}</Text>
-          <Text style={[s.muted, e.noShowCount > 0 && { color: '#e08a7a' }]}>{a.adminInsightsNoShowLabel} {e.noShowCount}</Text>
-          <Text style={s.statCount}>{e.settledCount ? `${Math.round(e.attendanceRate * 100)}%` : '—'}</Text>
         </View>
       ))}
 

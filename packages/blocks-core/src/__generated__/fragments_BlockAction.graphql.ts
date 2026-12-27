@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d2738213276e1b27b63c42b0b7431661>>
+ * @generated SignedSource<<ae15cce2c6f5e316e065619451f227af>>
  * @lightSyntaxTransform
  */
 
@@ -49,11 +49,6 @@ export type fragments_BlockAction$data = {
   readonly name: string;
   readonly nick: string;
   readonly slug: string;
-  readonly " $fragmentType": "fragments_BlockAction";
-} | {
-  readonly __typename: "SetReadyAction";
-  readonly groupingId: string;
-  readonly ready: boolean;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
   readonly __typename: "UncompleteAction";
@@ -215,21 +210,6 @@ return {
       "selections": (v6/*:: as any*/),
       "type": "UncompleteAction",
       "abstractKey": null
-    },
-    {
-      "kind": "InlineFragment",
-      "selections": [
-        (v0/*:: as any*/),
-        {
-          "alias": null,
-          "args": null,
-          "kind": "ScalarField",
-          "name": "ready",
-          "storageKey": null
-        }
-      ],
-      "type": "SetReadyAction",
-      "abstractKey": null
     }
   ],
   "type": "Action",
@@ -237,6 +217,6 @@ return {
 };
 })();
 
-(node as any).hash = "20c7a0bfef63e1019dbc97d8fd25ea02";
+(node as any).hash = "7f5d60b95d827f11a03a71288fe36c0b";
 
 export default node;

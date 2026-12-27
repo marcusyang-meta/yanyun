@@ -92,7 +92,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
     edit: () => {},
     complete: () => {},
     uncomplete: () => {},
-    setReady: () => {},
   };
 
   // Section pill labels: the shell labels for this guild in the session

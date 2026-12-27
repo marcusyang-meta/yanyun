@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<9ae8d6420558eebdd2d173f27a1b501f>>
+ * @generated SignedSource<<33f842e564c8ed949ea323f8e2c33438>>
  * @lightSyntaxTransform
  */
 
@@ -34,7 +34,6 @@ export type documentsJoinGroupingMutation$data = {
       readonly mine: boolean;
       readonly nickname: string | null | undefined;
       readonly occupied: boolean;
-      readonly ready: boolean;
       readonly role: string | null | undefined;
       readonly uid: string | null | undefined;
       readonly weapon: string | null | undefined;
@@ -144,13 +143,6 @@ v1 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "ready",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
             "name": "mine",
             "storageKey": null
           }
@@ -179,16 +171,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "1aef9f1a593262189623bc08096263e1",
+    "cacheID": "cfc45e0456fb7301fb388c8af7d05b0c",
     "id": null,
     "metadata": {},
     "name": "documentsJoinGroupingMutation",
     "operationKind": "mutation",
-    "text": "mutation documentsJoinGroupingMutation(\n  $input: JoinGroupingInput!\n) {\n  joinGrouping(input: $input) {\n    ok\n    error\n    errorCode\n    seats {\n      index\n      nickname\n      weapon\n      role\n      uid\n      occupied\n      ready\n      mine\n    }\n  }\n}\n"
+    "text": "mutation documentsJoinGroupingMutation(\n  $input: JoinGroupingInput!\n) {\n  joinGrouping(input: $input) {\n    ok\n    error\n    errorCode\n    seats {\n      index\n      nickname\n      weapon\n      role\n      uid\n      occupied\n      mine\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "777c907f26a4db65236f1ded17e40b47";
+(node as any).hash = "956c9c22d47af27dba7caffbd3edf66a";
 
 export default node;

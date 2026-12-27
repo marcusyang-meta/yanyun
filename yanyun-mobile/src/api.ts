@@ -14,7 +14,6 @@ import {
   MergeGroupingMutation,
   JoinGroupingMutation,
   LeaveGroupingMutation,
-  SetSeatReadyMutation,
   RegisterPushTokenMutation,
   SubmitFeedbackMutation,
   ReopenGroupingMutation,
@@ -67,7 +66,6 @@ import {
 import type { documentsViewerQuery } from './__generated__/documentsViewerQuery.graphql';
 import type { documentsJoinGroupingMutation } from './__generated__/documentsJoinGroupingMutation.graphql';
 import type { documentsLeaveGroupingMutation } from './__generated__/documentsLeaveGroupingMutation.graphql';
-import type { documentsSetSeatReadyMutation } from './__generated__/documentsSetSeatReadyMutation.graphql';
 import type { documentsDisbandGroupingMutation } from './__generated__/documentsDisbandGroupingMutation.graphql';
 import type { documentsMergeGroupingMutation } from './__generated__/documentsMergeGroupingMutation.graphql';
 import type { documentsCompleteGroupingMutation } from './__generated__/documentsCompleteGroupingMutation.graphql';
@@ -161,7 +159,6 @@ export type Seat = {
   role?: string | null;
   uid?: string | null;
   occupied: boolean;
-  ready?: boolean;
   mine?: boolean;
 };
 export type SeatPayload = { ok: boolean; error?: string | null; errorCode?: string | null; seats?: Seat[] | null };
@@ -323,13 +320,6 @@ export async function leaveGrouping(groupingId: string, uid: string): Promise<Se
     input: { groupingId, uid },
   });
   return r.leaveGrouping as SeatPayload;
-}
-
-export async function setSeatReady(groupingId: string, ready: boolean): Promise<SeatPayload> {
-  const r = await commit<documentsSetSeatReadyMutation>(SetSeatReadyMutation, {
-    input: { groupingId, ready },
-  });
-  return r.setSeatReady as SeatPayload;
 }
 
 export async function disbandGrouping(id: string): Promise<{ ok: boolean; error?: string | null }> {

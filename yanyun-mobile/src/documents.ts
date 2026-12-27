@@ -208,7 +208,6 @@ export const JoinGroupingMutation = graphql`
         role
         uid
         occupied
-        ready
         mine
       }
     }
@@ -227,26 +226,6 @@ export const LeaveGroupingMutation = graphql`
         role
         uid
         occupied
-        ready
-        mine
-      }
-    }
-  }
-`;
-
-export const SetSeatReadyMutation = graphql`
-  mutation documentsSetSeatReadyMutation($input: SetSeatReadyInput!) {
-    setSeatReady(input: $input) {
-      ok
-      error
-      seats {
-        index
-        nickname
-        weapon
-        role
-        uid
-        occupied
-        ready
         mine
       }
     }
@@ -478,10 +457,6 @@ export const DetailPageTextQuery = graphql`
       seatEmptyJoinLabel
       seatEmptyLabel
       seatLeaderLabel
-      seatReadyLabel
-      seatReadyActionLabel
-      seatUnreadyActionLabel
-      seatToastReadyFailedTemplate
       detailShareLabel
       shareUrl
       shareImageUrl
@@ -2383,8 +2358,6 @@ export const GuildAdminQuery = graphql`
           adminInsightsReliabilityHint
           adminInsightsSignupsLabel
           adminInsightsAttendedLabel
-          adminInsightsNoShowLabel
-          adminInsightsRateLabel
           adminInsightsReliabilityEmptyText
           adminInsightsHeatmapTitle
           adminInsightsHeatmapHint
@@ -2406,7 +2379,7 @@ export const GuildAdminQuery = graphql`
           reliability {
             __typename
             ... on GuildAdminReliability {
-              entries { discordId displayName signupCount attendedCount noShowCount settledCount attendanceRate }
+              entries { discordId displayName signupCount attendedCount }
             }
             ... on GuildInsightsLocked { premiumTitle premiumBody }
           }
