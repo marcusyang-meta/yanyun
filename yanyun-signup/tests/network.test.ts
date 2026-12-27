@@ -289,7 +289,7 @@ function makeDb(fx = {}) {
       return first(tables.signups.find((x) => x.event_id === Number(b[0]) && x.discord_id === String(b[1])));
     }
     if (/FROM events e WHERE e\.tenant = \?/i.test(sql)) {
-      const rows = tables.events.filter((e) => e.tenant === b[0] && e.status !== 'draft' && e.status !== 'completed')
+      const rows = tables.events.filter((e) => e.tenant === b[0] && e.status !== 'draft' && e.status !== 'completed' && e.status !== 'closed')
         .map((e) => ({ ...e, signup_count: tables.signups.filter((x) => x.event_id === e.id).length }));
       return all(rows);
     }

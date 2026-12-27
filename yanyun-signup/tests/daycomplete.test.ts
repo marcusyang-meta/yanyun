@@ -82,7 +82,7 @@ const tables = {
     ev(209, { title: '官方车', origin: 'official', starts_at_utc: now + 600 }),
     // Group B (talent): per-day grouping — two same-day cars (SQL order puts open first; within the group they must be re-sorted by time).
     ev(202, { type: 'talent', title: '同日晚场', starts_at_utc: D1 + 7200 }),
-    ev(203, { type: 'talent', title: '同日早场', status: 'closed', starts_at_utc: D1 + 3600 }),
+    ev(203, { type: 'talent', title: '同日早场', status: 'open', starts_at_utc: D1 + 3600 }),
     ev(204, { type: 'talent', title: '周五车', starts_at_utc: ws + 4 * 86400 + 3600 }),
     ev(205, { type: 'talent', title: '周末尾车', starts_at_utc: we - 3600 }),
     ev(206, { type: 'talent', title: '下周车', starts_at_utc: we + 3600 }),
@@ -109,6 +109,7 @@ function listOrder(rows) {
     || (b.id - a.id));
 }
 function statusExcluded(sql, status) {
+  if (/NOT IN \('draft', 'completed', 'closed'\)/.test(sql)) return status === 'draft' || status === 'completed' || status === 'closed';
   if (/NOT IN \('draft', 'completed'\)/.test(sql)) return status === 'draft' || status === 'completed';
   if (/status != 'draft'/.test(sql)) return status === 'draft';
   return false;
@@ -383,7 +384,7 @@ describe('daycomplete', () => {
       month: p1.month, day: p1.day, weekday: translate('groupingList_weekday' + p1.weekday, 'zh-CN'),
     });
     eq('组头[0] 整句 = 目录模板拼装 (D1 日)', seq[0], 'H:' + h1);
-    eq('组内按时刻升序: 早场闭车 203 在晚场 202 前 (逆 SQL 的 open 优先序)', seq[1] + ',' + seq[2], 'C:203,C:202');
+    eq('组内按时刻升序: 早场 203 在晚场 202 前', seq[1] + ',' + seq[2], 'C:203,C:202');
     const i204 = seq.indexOf('C:204'), i205 = seq.indexOf('C:205');
     check('跨日升序: 周五车 204 在周末尾车 205 前', i204 > 0 && i205 > i204, JSON.stringify(seq));
     check('周末尾车 205 在本周内 (跨周边界内侧)', i205 > 0);
@@ -443,7 +444,7 @@ describe('daycomplete', () => {
     // Disappears from lists (GraphQL groupings + Block tree).
     const la = await gql(listQ, { variables: { slug: SLUG, tab: 'ACTIVITY' } });
     check('GraphQL 列表不再含 201', !(la.data?.groupingListPage?.groupings || []).some((g) => g.id === '201'));
-    check('GraphQL 列表仍含 207/208', ['207', '208'].every((id) => (la.data?.groupingListPage?.groupings || []).some((g) => g.id === id)));
+    check('GraphQL 列表仍含 207,已关闭 208 不展示', (la.data?.groupingListPage?.groupings || []).some((g) => g.id === '207') && !(la.data?.groupingListPage?.groupings || []).some((g) => g.id === '208'));
     const bkA = await gql(listBlocksQ, { variables: { slug: SLUG, tab: 'ACTIVITY', wo: 0, bv: 4 } });
     check('Block 树不再含卡片 201', !seqOf(bkA.data?.groupingListPage?.blocks).includes('C:201'));
 
