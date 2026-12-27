@@ -13,6 +13,10 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Grid } from '@astryxdesign/core/Grid';
 import { List, ListItem } from '@astryxdesign/core/List';
+import { MoreMenu } from '@astryxdesign/core/MoreMenu';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Section } from '@astryxdesign/core/Section';
+import { Token } from '@astryxdesign/core/Token';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -20,10 +24,10 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
-import { fill, fmtDate } from '../../lib/format';
+import { fill } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import {
-  BackButton, ErrorBanner, LoadingRows, SectionTitle, StatTiles, StatusLine, Tags,
+  BackButton, ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
 import { CarForm } from './CarForm';
 import {
@@ -135,32 +139,24 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
 
       <VStack gap={2}>
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Tags items={[typeShort[g.type] ?? g.type].filter(Boolean)} />
           <Heading level={2}>{g.title}</Heading>
+          <Tags items={[typeShort[g.type] ?? g.type].filter(Boolean)} />
         </HStack>
         {g.startTimeText ? (
-          <Text weight="bold" hasTabularNumbers>{g.startTimeText}</Text>
+          <Text weight="semibold" color="accent" hasTabularNumbers>{g.startTimeText}</Text>
         ) : null}
-        <Text color="secondary" hasTabularNumbers>
-          {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
-          {g.dungeon?.name ? ` · ${g.dungeon.name}` : ''}
-        </Text>
-        <StatusLine
-          variant={g.status === 'open' ? 'success' : 'neutral'}
-          label={statusLabel}
-          meta={completed ? page.detailCompletedHint : page.detailOpenHint}
-        />
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <StatusLine
+            variant={g.status === 'open' ? 'success' : 'neutral'}
+            label={statusLabel}
+            meta={completed ? page.detailCompletedHint : page.detailOpenHint}
+          />
+          <Text color="secondary" hasTabularNumbers>
+            {fill(page.detailPeopleTemplate ?? '', { occupied: g.occupiedCount, max: g.maxSlots })}
+            {g.dungeon?.name ? ` · ${g.dungeon.name}` : ''}
+          </Text>
+        </HStack>
       </VStack>
-
-      <StatTiles items={[
-        {
-          label: page.detailPeopleTemplate
-            ? fill(page.detailPeopleTemplate, { occupied: g.occupiedCount, max: g.maxSlots })
-            : '',
-          value: `${g.occupiedCount} / ${g.maxSlots}`,
-        },
-        { label: statusLabel, value: g.startTimeText ?? fmtDate(g.startsAt) },
-      ]} />
 
       <HStack gap={2} wrap="wrap">
         <Button
@@ -878,13 +874,28 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
     }
   };
 
+  const isCompact = useCompact();
+  const occupiedCount = cells.filter((c) => c.occupied).length;
   return (
     <VStack gap={3}>
-      <Grid columns={{ minWidth: 220, max: 3 }} gap={3}>
-        {cells.map((seat) => (
-          <Card key={seat.index} padding={4} elevation="low">
-            {seat.occupied ? (
-              <VStack gap={2}>
+      <Section variant="section" padding={isCompact ? 3 : 4}>
+        <VStack gap={2}>
+          <HStack gap={3} vAlign="center">
+            <StackItem size="fill">
+              <Text weight="semibold" hasTabularNumbers textWrap="nowrap">
+                {fill(page.detailPeopleTemplate ?? '', { occupied: occupiedCount, max: maxSlots })}
+              </Text>
+            </StackItem>
+            <ProgressBar
+              label={fill(page.detailPeopleTemplate ?? '', { occupied: occupiedCount, max: maxSlots })}
+              isLabelHidden
+              value={occupiedCount}
+              max={Math.max(1, maxSlots)}
+            />
+          </HStack>
+          <Grid columns={{ minWidth: 280, max: 2 }} gap={2}>
+            {cells.map((seat) => (seat.occupied ? (
+              <Card key={seat.index} padding={3} elevation="low" variant={seat.mine ? 'muted' : 'default'}>
                 <HStack gap={2} vAlign="center">
                   <Avatar
                     name={seat.nickname ?? ''}
@@ -893,38 +904,50 @@ function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNick
                     tooltip={false}
                     className={avatarToneClass(seat.uid ?? seat.nickname ?? '')}
                   />
-                  <VStack gap={0}>
-                    <Text weight="semibold" maxLines={1}>{seat.nickname}</Text>
-                    <Text type="supporting" color="secondary" maxLines={1}>
-                      {seat.weapon}{seat.role ? ` · ${seat.role}` : ''}
-                    </Text>
-                  </VStack>
-                </HStack>
-                <HStack gap={2} wrap="wrap">
-                  <Button
+                  <StackItem size="fill">
+                    <VStack gap={0}>
+                      <HStack gap={2} vAlign="center">
+                        <Text weight="semibold" color={seat.mine ? 'accent' : 'primary'} maxLines={1}>
+                          {seat.nickname}
+                        </Text>
+                        {seat.weapon ? <Token label={seat.weapon} size="md" /> : null}
+                      </HStack>
+                      {seat.role ? (
+                        <Text type="supporting" color="secondary" maxLines={1}>{seat.role}</Text>
+                      ) : null}
+                    </VStack>
+                  </StackItem>
+                  <MoreMenu
                     label={page.seatLeaveConfirmTitle}
-                    variant="ghost"
                     size="sm"
-                    isDisabled={busy}
-                    onClick={() => setLeaveSeat(seat)}
+                    items={[{
+                      id: 'leave',
+                      label: page.seatLeaveConfirmTitle,
+                      variant: 'destructive',
+                      isDisabled: busy,
+                      onClick: () => setLeaveSeat(seat),
+                    }]}
                   />
                 </HStack>
-              </VStack>
+              </Card>
             ) : (
-              <VStack gap={2}>
-                <Text color="secondary" weight="semibold">{page.seatEmptyLabel}</Text>
-                <Button
-                  label={page.seatEmptyJoinLabel}
-                  variant="secondary"
-                  size="md"
-                  width="100%"
-                  onClick={() => setJoinIdx(seat.index)}
-                />
-              </VStack>
-            )}
-          </Card>
-        ))}
-      </Grid>
+              <Card key={seat.index} padding={3} elevation="low" variant="muted">
+                <HStack gap={2} vAlign="center">
+                  <StackItem size="fill">
+                    <Text color="secondary" weight="semibold">{page.seatEmptyLabel}</Text>
+                  </StackItem>
+                  <Button
+                    label={page.seatEmptyJoinLabel}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setJoinIdx(seat.index)}
+                  />
+                </HStack>
+              </Card>
+            )))}
+          </Grid>
+        </VStack>
+      </Section>
 
       {joinIdx !== null ? (
         <JoinDialog
