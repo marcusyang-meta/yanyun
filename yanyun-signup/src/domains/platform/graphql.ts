@@ -414,8 +414,9 @@ export const platformResolvers = {
     seatIndex: (p: any) => p.genSeatIndex(), defaultWeapon: (p: JoinActionShell) => p.genDefaultWeapon(),
   },
   ProxyJoinAction: {
-    actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
-    seatIndex: (p: any) => p.genSeatIndex(),
+    actionType: (p: ProxyJoinActionShell) => p.genActionType(),
+    groupingId: (p: ProxyJoinActionShell) => p.genGroupingId(),
+    seatIndex: (p: ProxyJoinActionShell) => p.genSeatIndex(),
   },
   LeaveAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
