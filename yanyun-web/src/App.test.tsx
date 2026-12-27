@@ -330,13 +330,15 @@ describe('Astryx shell', () => {
     expect(text).toContain('NewCarLabel');
   });
 
-  it('mobile tab bar carries a settings entry that opens the settings dialog', async () => {
+  it('mobile tab bar carries the personal entry that opens the settings dialog', async () => {
     setMobileViewport(true);
     await renderAt('/', USER);
-    const tab = container.querySelector('[data-tab-value="settings"]');
+    const tab = container.querySelector('[data-tab-value="profile"]');
     expect(tab).not.toBeNull();
-    // Backend copy, same label as the sidebar footer button.
-    expect(tab?.textContent).toContain('SettingsLabel');
+    // Yourself in the tab bar: Discord name shown, backend
+    // settings label as the accessible name.
+    expect(tab?.textContent).toContain('Member Name');
+    expect(tab?.getAttribute('aria-label')).toContain('SettingsLabel');
     const settingsQueries = () => (lastFetch?.mock.calls ?? [])
       .filter(([, init]) => (init as { body: string }).body.includes('SettingsDialogQuery'));
     expect(settingsQueries()).toHaveLength(0);
@@ -353,33 +355,40 @@ describe('Astryx shell', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('mobile settings entry is signed-in only; desktop keeps the sidebar entry', async () => {
+  it('mobile personal entry is signed-in only; desktop keeps the footer row', async () => {
     setMobileViewport(true);
     await renderAt('/', null);
-    expect(container.querySelector('[data-tab-value="settings"]')).toBeNull();
+    expect(container.querySelector('[data-tab-value="profile"]')).toBeNull();
     await act(async () => { root.unmount(); });
     container.remove();
 
     setMobileViewport(false);
-    const text = await renderAt('/', USER);
-    expect(container.querySelector('[data-tab-value="settings"]')).toBeNull();
-    expect(text).toContain('SettingsLabel');
+    await renderAt('/', USER);
+    expect(container.querySelector('[data-tab-value="profile"]')).toBeNull();
+    // Bottom-left personal row: avatar + Discord name, no gear
+    // label as visible text.
+    const profile = container.querySelector('.sidebar-profile');
+    expect(profile?.textContent).toContain('Member Name');
+    expect(profile?.getAttribute('aria-label')).toBe('SettingsLabel');
   });
 
-  it('guild switcher names the selected guild with the Discord name under it', async () => {
+  it('guild switcher names only the selected guild; Discord name is bottom-left', async () => {
     await renderAt('/alpha', USER);
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger).not.toBeNull();
     expect(trigger?.textContent).toContain('Alpha Guild');
-    expect(trigger?.textContent).toContain('Member Name');
+    expect(trigger?.textContent).not.toContain('Member Name');
     expect(trigger?.getAttribute('aria-haspopup')).toBeTruthy();
+    expect(container.querySelector('.sidebar-profile')?.textContent)
+      .toContain('Member Name');
   });
 
-  it('guild switcher on the hub names the collection, dropdown lists guilds and create page', async () => {
+  it('guild switcher on the hub names the site, dropdown is guilds plus create only', async () => {
     await renderAt('/', USER);
     const trigger = container.querySelector('.guild-switcher');
-    expect(trigger?.textContent).toContain('MyGuildsLabel');
-    expect(trigger?.textContent).toContain('Member Name');
+    expect(trigger?.textContent).toContain('SiteTitle');
+    expect(trigger?.textContent).not.toContain('MyGuildsLabel');
+    expect(trigger?.textContent).not.toContain('Member Name');
     await act(async () => {
       trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -389,7 +398,9 @@ describe('Astryx shell', () => {
     const menu = document.querySelector('[role="menu"]');
     expect(menu?.textContent).toContain('Alpha Guild');
     expect(menu?.textContent).toContain('CreateGuildLabel');
-    expect(document.querySelector('.guild-switcher-identity')?.textContent).toContain('Member Name');
+    // No hub row, no identity row: guilds + create only.
+    expect(menu?.textContent).not.toContain('MyGuildsLabel');
+    expect(menu?.textContent).not.toContain('Member Name');
   });
 
   it('currentGuildSlug resolves guild routes and rejects platform routes', () => {
