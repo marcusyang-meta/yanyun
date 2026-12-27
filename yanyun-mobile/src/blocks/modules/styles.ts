@@ -42,7 +42,7 @@ export const blockStyles = StyleSheet.create({
   statusText: { fontFamily: fonts.serif, fontSize: 12 },
   cardChev: { color: theme.gold, fontSize: 18 },
   // Card inline action (web card sync): one fixed size for every
-  // state — only 快坐 (backend joinLabel) is primary, cancel is
+  // state — only 报名 (backend joinLabel) is primary, cancel is
   // secondary, full is a muted non-interactive label in the box.
   cardActions: { flexDirection: 'column', gap: 8 },
   cardAction: {
