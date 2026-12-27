@@ -1,7 +1,7 @@
 // Car detail: GroupingDetailQuery surface — seat grid with
 // join/leave/proxy signup (incl. the same-week duplicate
 // confirm flow), manage actions (edit/disband/complete/reopen),
-// clone/merge/nudge/recurrence-stop/template-save, ally sharing,
+// clone/merge/nudge/recurrence-stop/auto-signup/template-save, ally sharing,
 // scheduling advice, recap + combat-report sections, roster answers,
 // share link/image. Presence of server-composed action objects is
 // the permission verdict; the client holds no permission logic.
@@ -233,6 +233,17 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         <AllySharingControl
           key={`${page.allySharing.allyVisible}-${page.allySharing.visitorSlots}`}
           slug={slug}
+          page={page}
+          g={g}
+          unknown={unknown}
+          show={show}
+          refetch={refetch}
+        />
+      ) : null}
+
+      {page.autoSignup ? (
+        <AutoSignupControl
+          key={String(page.autoSignup.enabled)}
           page={page}
           g={g}
           unknown={unknown}
@@ -781,6 +792,50 @@ function AllySharingControl({ slug, page, g, unknown, show, refetch }: {
   );
 }
 
+/* ---------- Auto-signup toggle (weekly series) ---------- */
+
+// Standalone opt-in/opt-out for the series: rendered only when
+// the server composed the control object (active series + writer).
+// Enabling requires a seat in this car (the server refuses with
+// notSeated otherwise and the toast explains); disabling always
+// works. The join dialog carries the same toggle at signup time.
+function AutoSignupControl({ page, g, unknown, show, refetch }: {
+  page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
+}) {
+  const ctl = page.autoSignup;
+  const [enabled, setEnabled] = useState<boolean>(!!ctl.enabled);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card padding={4} elevation="low">
+      <VStack gap={1}>
+        <Switch
+          label={ctl.label}
+          value={enabled}
+          onChange={(next) => {
+            if (busy) return;
+            setEnabled(next);
+            setBusy(true);
+            void runMutation('GroupingDetailAutoSignupMutation', {
+              input: { groupingId: g.id, enabled: next },
+            }, 'setGroupingAutoSignup')
+              .then((res) => {
+                if (res.ok) {
+                  show('success', next ? ctl.toastEnabled : ctl.toastDisabled);
+                  refetch();
+                } else {
+                  setEnabled(!next);
+                  show('error', failureText(ctl.toastFailedTemplate, res.error, unknown));
+                }
+              })
+              .finally(() => setBusy(false));
+          }}
+        />
+        {ctl.hint ? <Text type="supporting" color="secondary">{ctl.hint}</Text> : null}
+      </VStack>
+    </Card>
+  );
+}
+
 /* ---------- Seat grid + join ---------- */
 
 function SeatGrid({ slug, groupingId, seats, maxSlots, customFields, defaultNickname, page, unknown, show, refetch }: {
@@ -928,6 +983,11 @@ function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page,
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [joining, setJoining] = useState(false);
   const [weekConfirm, setWeekConfirm] = useState<string | null>(null);
+  // Auto-signup opt-in (weekly series only): the control object is
+  // present only for active series cars; its enabled state seeds
+  // the toggle. Proxy signups never send it.
+  const autoSignup = page.autoSignup ?? null;
+  const [autoSignupNext, setAutoSignupNext] = useState<boolean>(!!autoSignup?.enabled);
 
   const q = search.trim().toLowerCase();
   const filtered = q
@@ -949,6 +1009,7 @@ function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page,
       : {
         groupingId, nickname: selfName, weapon: sect, seatIndex, answers: answerInputs,
         ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
+        ...(autoSignup ? { autoSignupNext } : {}),
       };
     setJoining(true);
     try {
@@ -1085,6 +1146,19 @@ function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page,
             options={sectOptions.map((s) => ({ value: s.name, label: s.name }))}
             onChange={setSect}
           />
+
+          {mode === 'self' && autoSignup ? (
+            <VStack gap={1}>
+              <Switch
+                label={autoSignup.label}
+                value={autoSignupNext}
+                onChange={setAutoSignupNext}
+              />
+              {autoSignup.hint ? (
+                <Text type="supporting" color="secondary">{autoSignup.hint}</Text>
+              ) : null}
+            </VStack>
+          ) : null}
         </VStack>
       </FormDialog>
 

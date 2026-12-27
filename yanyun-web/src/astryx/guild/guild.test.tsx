@@ -131,6 +131,11 @@ function detailPayload() {
       templateSave: null,
       cloneAction: null,
       recurrence: null,
+      autoSignup: {
+        enabled: false, label: 'AutoSignupLabel', hint: 'AutoSignupHint',
+        toastEnabled: 'AutoSignupOnToast', toastDisabled: 'AutoSignupOffToast',
+        toastFailedTemplate: 'AutoSignupFailed {error}',
+      },
       nudgeCopy: null,
       merge: null,
       manageActions: null,
@@ -191,6 +196,9 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
       }
       if (q.includes('query BossDexQuery')) {
         return { data: { dexPage: { dexEmptyText: 'DexEmptyText', categories: [] } } };
+      }
+      if (q.includes('mutation GroupingDetailAutoSignupMutation')) {
+        return { data: { setGroupingAutoSignup: { ok: true, error: null, grouping: { id: '9' } } } };
       }
       if (q.includes('mutation SeatGridJoinMutation')) {
         const payload = opts.joinResults[Math.min(joinIndex, opts.joinResults.length - 1)];
@@ -370,6 +378,8 @@ describe('Astryx guild/car surfaces', () => {
     // Occupied seat shows its member; no ready state anywhere.
     expect(container.textContent).toContain('DetailStartTimeSentinel');
     expect(container.textContent).toContain('Leader');
+    // Weekly-series car: the auto-signup toggle renders on detail.
+    expect(container.textContent).toContain('AutoSignupLabel');
     // Exactly one empty seat in the fixture, so exactly one empty label.
     expect((container.textContent ?? '').split('EmptySeatLabel')).toHaveLength(2);
     const detailCallsBefore = calls.filter((c) => c.query.includes('GroupingDetailQuery')).length;
@@ -379,6 +389,7 @@ describe('Astryx guild/car surfaces', () => {
     expect(joinCalls[0].variables).toEqual({
       input: {
         groupingId: '9', nickname: 'Nick', weapon: 'SectAlpha', seatIndex: 1, answers: [],
+        autoSignupNext: false,
       },
     });
     expect(container.textContent).toContain('JoinedToast');
@@ -406,10 +417,25 @@ describe('Astryx guild/car surfaces', () => {
     expect(joinCalls[1].variables).toEqual({
       input: {
         groupingId: '9', nickname: 'Nick', weapon: 'SectAlpha', seatIndex: 1,
-        answers: [], confirmWeekDuplicate: true,
+        answers: [], confirmWeekDuplicate: true, autoSignupNext: false,
       },
     });
     expect(container.textContent).toContain('JoinedToast');
+  });
+
+  it('detail auto-signup toggle sends the standalone mutation', async () => {
+    const calls = installFetch({
+      guild: guildPayload(),
+      joinResults: [],
+    });
+    await renderGuild('/alpha/car/9', '9');
+    const toggle = container.querySelector('[role="switch"]') as HTMLElement | null;
+    expect(toggle).not.toBeNull();
+    await click(toggle as HTMLElement);
+    const autoCalls = calls.filter((c) => c.query.includes('GroupingDetailAutoSignupMutation'));
+    expect(autoCalls).toHaveLength(1);
+    expect(autoCalls[0].variables).toEqual({ input: { groupingId: '9', enabled: true } });
+    expect(container.textContent).toContain('AutoSignupOnToast');
   });
 
   it('cancelling the duplicate confirm writes nothing more', async () => {
