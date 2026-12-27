@@ -7,6 +7,7 @@ export { SeatHub, GuildHub } from './domains/groupings/index.ts';
 import { buildContext } from './domains/platform/context.ts';
 import { loadersOf } from './domains/platform/loaders.ts';
 import { withD1Session, D1_BOOKMARK_HEADER } from './domains/platform/d1-session.ts';
+import { anonymousCacheKey, defaultEdgeCache, serveAnonymousCached, EDGE_CACHE_HEADER } from './domains/platform/edge-cache.ts';
 import type { Env } from './domains/platform/context.ts';
 import { Hono } from 'hono';
 import { yoga } from './graphql.ts';
@@ -71,97 +72,135 @@ app.route('/', agentDiscoveryRoutes);
 app.route('/', combatReportRoutes); // combat report imports POST /api/groupings/:id/combat-reports (session + tier gate)
 
 app.all('/graphql', async (c: any) => {
-  // Per-request D1 session (read replication): every query this
-  // request issues -- session check, resolvers, mutations -- runs in
-  // one sequentially-consistent session anchored at the client's
-  // x-d1-bookmark, so reads can land on a nearby replica without
-  // losing read-your-writes. Background writes below (tz capture,
-  // backfills, error log) deliberately keep the raw primary binding.
-  const d1 = withD1Session(c.env, c.req.raw);
-  // Sessions with incomplete Discord authorization are voided here
-  // (user=null + cookie cleared), same path as having no cookie.
-  const checked = await getSessionUserChecked(c.req.raw, d1.env)
-    .catch(() => ({ user: null, clearCookie: false, localePref: null }));
-  // Locale: the frontend sends x-locale (mirroring account preference or
-  // browser language); the backend negotiates it to a supported locale
-  // (zh-TW/en/es/fr, else zh-CN source). A signed-in user's stored
-  // account preference (users.locale_pref) beats the header — server
-  // wins. The preference rides the session check's parallel read wave
-  // (raw stored value; validated here exactly as getUserLocalePref did).
-  const browserLocale = negotiateLocale(c.req.header('x-locale'));
-  const pref = checked.user ? validateLocalePref(checked.localePref) : null;
-  // Member timezone capture (migration 0040): persist the signed-in
-  // member's current zone from this request's x-tz — change-only, in
-  // the background, never blocking or failing the request. This is
-  // what lets the car home-zone resolution use the guild's own
-  // people's zones (groupings/car-tz.ts rings 2-3); junk header
-  // values are rejected by the same validation as the car capture.
-  if (checked.user) {
-    const reqTz = capturedTzOrNull(c.req.header('x-tz'));
-    if (reqTz) {
-      try {
-        c.executionCtx.waitUntil(
-          recordUserLastTzIfChanged(c.env.DB, checked.user.userId, reqTz).catch(() => {}),
-        );
-      } catch { /* silent when there is no executionCtx */ }
-    }
-  }
-  // Assembly edge: build the three-layer context once — RequestContext
-  // (framework) wraps env/request/executionCtx, ViewerContext carries
-  // identity only; resolvers and shells receive the Context layer.
-  const gqlCtx = buildContext(
-    { env: d1.env, request: c.req.raw, executionCtx: c.executionCtx },
-    {
-      user: checked.user,
-      locale: pref || browserLocale,
-      browserLocale,
-      // Client timezone (IANA): time copy in the mobile block tree is
-      // rendered in the viewer's timezone; grouping create/time-edit
-      // also captures it as the car's home timezone (car-tz.ts).
-      // Both clients send it (mobile relay + web relay).
-      tz: c.req.header('x-tz') || null,
-    },
-  );
-  // Seed the locale-preference request memo with the raw value the
-  // session check already read, so loadMyLocalePref inside GraphQL
-  // does not re-read the same users row.
-  if (checked.user) {
-    gqlCtx._memo.set('myLocalePref', Promise.resolve(checked.localePref ?? null));
-  }
-  // Materialize the per-request loader registry on the parent
-  // Context: batched operations inherit it through their
-  // Object.create child context instead of forking per operation.
-  loadersOf(gqlCtx);
-  const res = await yoga.fetch(c.req.raw, gqlCtx);
-  // One-off lazy backfill (legacy cars without a creator get seat 1
-  // registered): guarded inside by a production-host gate + settings
-  // flag, never fires on preview/localhost; runs via waitUntil and
-  // fails silently without affecting this request.
-  try { c.executionCtx.waitUntil(maybeRunCreatorBackfill(c.env, c.req.raw)); } catch { /* silent when there is no executionCtx */ }
-  // One-off manual ownership fix (cars 39/40, specified by the user
-  // 2026-10-25): same production-host gate + settings flag as above,
-  // never fires on preview.
-  try { c.executionCtx.waitUntil(maybeRunCreatorManualFix(c.env, c.req.raw)); } catch { /* silent when there is no executionCtx */ }
-  // GraphQL-layer 5xx sink: single-field uncaught errors are logged by
-  // the yoga plugin in graphql.ts; this catches whole-request failures.
-  if (res.status >= 500) {
-    try { c.executionCtx.waitUntil(logError(c.env.DB, { source: 'graphql', name: 'HttpError', message: `GraphQL 请求返回 ${res.status}` })); }
-    catch { /* silent when there is no executionCtx */ }
-  }
-  // Return the session bookmark so the client can anchor its next
-  // request at-or-after everything this one observed/wrote.
-  const bookmark = d1.bookmark();
-  if (checked.clearCookie || bookmark) {
-    const headers = new Headers(res.headers);
-    if (bookmark) headers.set(D1_BOOKMARK_HEADER, bookmark);
-    if (checked.clearCookie) {
-      for (const cookie of sessionCookieHeaders('', 0, new URL(c.req.url).hostname)) {
-        headers.append('set-cookie', cookie);
+  // Anonymous hub/dex edge cache: capture the body up front so the
+  // cacheability check can inspect the operation and a stale-while-
+  // revalidate refresh can re-run the pipeline with a fresh context.
+  // Everything else (signed-in, batched, mutations, bookmark-anchored)
+  // bypasses and is marked x-cache: BYPASS for live verification.
+  const bodyText = c.req.raw.method === 'POST'
+    ? await c.req.raw.clone().text().catch(() => null)
+    : null;
+  const cacheKey = bodyText === null
+    ? null
+    : await anonymousCacheKey(c.req.raw, bodyText).catch(() => null);
+  const produce = async (): Promise<Response> => {
+    // Per-request D1 session (read replication): every query this
+    // request issues -- session check, resolvers, mutations -- runs in
+    // one sequentially-consistent session anchored at the client's
+    // x-d1-bookmark, so reads can land on a nearby replica without
+    // losing read-your-writes. Background writes below (tz capture,
+    // backfills, error log) deliberately keep the raw primary binding.
+    const d1 = withD1Session(c.env, c.req.raw);
+    // Sessions with incomplete Discord authorization are voided here
+    // (user=null + cookie cleared), same path as having no cookie.
+    const checked = await getSessionUserChecked(c.req.raw, d1.env)
+      .catch(() => ({ user: null, clearCookie: false, localePref: null }));
+    // Locale: the frontend sends x-locale (mirroring account preference or
+    // browser language); the backend negotiates it to a supported locale
+    // (zh-TW/en/es/fr, else zh-CN source). A signed-in user's stored
+    // account preference (users.locale_pref) beats the header — server
+    // wins. The preference rides the session check's parallel read wave
+    // (raw stored value; validated here exactly as getUserLocalePref did).
+    const browserLocale = negotiateLocale(c.req.header('x-locale'));
+    const pref = checked.user ? validateLocalePref(checked.localePref) : null;
+    // Member timezone capture (migration 0040): persist the signed-in
+    // member's current zone from this request's x-tz — change-only, in
+    // the background, never blocking or failing the request. This is
+    // what lets the car home-zone resolution use the guild's own
+    // people's zones (groupings/car-tz.ts rings 2-3); junk header
+    // values are rejected by the same validation as the car capture.
+    if (checked.user) {
+      const reqTz = capturedTzOrNull(c.req.header('x-tz'));
+      if (reqTz) {
+        try {
+          c.executionCtx.waitUntil(
+            recordUserLastTzIfChanged(c.env.DB, checked.user.userId, reqTz).catch(() => {}),
+          );
+        } catch { /* silent when there is no executionCtx */ }
       }
     }
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    // Fresh request per produce() call: the captured body can be
+    // replayed for a stale-while-revalidate refresh, and Yoga must
+    // receive the exact request object the Context carries (it
+    // assigns context.request when they differ, and Context.request
+    // is getter-only).
+    const yogaRequest = bodyText === null ? c.req.raw : new Request(c.req.raw.url, {
+      method: c.req.raw.method,
+      headers: c.req.raw.headers,
+      body: bodyText,
+    });
+    // Assembly edge: build the three-layer context once — RequestContext
+    // (framework) wraps env/request/executionCtx, ViewerContext carries
+    // identity only; resolvers and shells receive the Context layer.
+    const gqlCtx = buildContext(
+      { env: d1.env, request: yogaRequest, executionCtx: c.executionCtx },
+      {
+        user: checked.user,
+        locale: pref || browserLocale,
+        browserLocale,
+        // Client timezone (IANA): time copy in the mobile block tree is
+        // rendered in the viewer's timezone; grouping create/time-edit
+        // also captures it as the car's home timezone (car-tz.ts).
+        // Both clients send it (mobile relay + web relay).
+        tz: c.req.header('x-tz') || null,
+      },
+    );
+    // Seed the locale-preference request memo with the raw value the
+    // session check already read, so loadMyLocalePref inside GraphQL
+    // does not re-read the same users row.
+    if (checked.user) {
+      gqlCtx._memo.set('myLocalePref', Promise.resolve(checked.localePref ?? null));
+    }
+    // Materialize the per-request loader registry on the parent
+    // Context: batched operations inherit it through their
+    // Object.create child context instead of forking per operation.
+    loadersOf(gqlCtx);
+    const res = await yoga.fetch(yogaRequest, gqlCtx);
+    // One-off lazy backfill (legacy cars without a creator get seat 1
+    // registered): guarded inside by a production-host gate + settings
+    // flag, never fires on preview/localhost; runs via waitUntil and
+    // fails silently without affecting this request.
+    try { c.executionCtx.waitUntil(maybeRunCreatorBackfill(c.env, c.req.raw)); } catch { /* silent when there is no executionCtx */ }
+    // One-off manual ownership fix (cars 39/40, specified by the user
+    // 2026-10-25): same production-host gate + settings flag as above,
+    // never fires on preview.
+    try { c.executionCtx.waitUntil(maybeRunCreatorManualFix(c.env, c.req.raw)); } catch { /* silent when there is no executionCtx */ }
+    // GraphQL-layer 5xx sink: single-field uncaught errors are logged by
+    // the yoga plugin in graphql.ts; this catches whole-request failures.
+    if (res.status >= 500) {
+      try { c.executionCtx.waitUntil(logError(c.env.DB, { source: 'graphql', name: 'HttpError', message: `GraphQL 请求返回 ${res.status}` })); }
+      catch { /* silent when there is no executionCtx */ }
+    }
+    // Return the session bookmark so the client can anchor its next
+    // request at-or-after everything this one observed/wrote.
+    const bookmark = d1.bookmark();
+    if (checked.clearCookie || bookmark) {
+      const headers = new Headers(res.headers);
+      if (bookmark) headers.set(D1_BOOKMARK_HEADER, bookmark);
+      if (checked.clearCookie) {
+        for (const cookie of sessionCookieHeaders('', 0, new URL(c.req.url).hostname)) {
+          headers.append('set-cookie', cookie);
+        }
+      }
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
+    return res;
+  };
+  if (cacheKey) {
+    const cache = defaultEdgeCache();
+    if (cache) {
+      let waitUntil: ((promise: Promise<unknown>) => void) | undefined;
+      try {
+        const executionCtx = c.executionCtx;
+        waitUntil = (promise) => executionCtx.waitUntil(promise);
+      } catch { /* no executionCtx: refresh runs fire-and-forget */ }
+      return serveAnonymousCached({ cache, keyUrl: cacheKey, produce, waitUntil });
+    }
   }
-  return res;
+  const res = await produce();
+  const headers = new Headers(res.headers);
+  headers.set(EDGE_CACHE_HEADER, 'BYPASS');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 });
 
 // Unmatched /api/* -> 404.
