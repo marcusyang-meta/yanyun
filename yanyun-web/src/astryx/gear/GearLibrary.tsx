@@ -2,9 +2,11 @@
 // account): shared by the gear bench (bench mode, equip/simulate
 // wiring) and the settings dialog (profile mode, management +
 // loading lands in the saved work state). Paste import, manual
-// entry, single-image OCR review and batch OCR queue reuse the
-// production logic in gear/legacy/{gearStore,GearOcr}.ts;
-// every string is backend copy from GearLibraryQuery.
+// entry and single-image OCR review live here; the batch OCR
+// queue is GearOcrBatch (kept mounted so document-level image
+// paste routes into it). Both reuse the production logic in
+// gear/legacy/{gearStore,GearOcr}.ts; every string is backend
+// copy from GearLibraryQuery.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -27,8 +29,9 @@ import {
   type GearItem, type GearWorkState, type SavedBuild,
 } from './legacy/gearStore';
 import {
-  defaultOcrEngine, gearContentKey, type OcrMaps, type OcrParsed,
+  defaultOcrEngine, type OcrEngine, type OcrMaps, type OcrParsed,
 } from './legacy/GearOcr';
+import { GearOcrBatch } from './GearOcrBatch';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import {
   ConfirmDialog, MultilineText, NoticeBanner, SelectField, copyText,
@@ -76,24 +79,12 @@ type ImportItem = {
   schools: string[];
 };
 
-interface BatchRow {
-  id: number;
-  fileName: string;
-  status: 'queued' | 'running' | 'ready' | 'failed' | 'imported';
-  slot: string;
-  name: string;
-  rows: Array<{ key: string; val: string; conf?: number }>;
-  dyName: string;
-  dyVal: string;
-  schools: string[];
-  unknowns: string[];
-  include: boolean;
-  dupOverride: boolean;
-}
-
 export function GearLibrary(props: {
   mode: 'bench' | 'profile';
   unknownErrorText: string;
+  // Engine injection seam for the batch OCR queue (tests supply a
+  // fake recognizer; production uses the tesseract engine).
+  ocrEngine?: OcrEngine;
   loadout?: Record<string, number>;
   sim?: Record<string, string>;
   evalById?: ReadonlyMap<number, GearEvalLite>;
@@ -405,7 +396,6 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
     rules: t.gearVocabRules,
   }), [t]);
   const ocrFileRef = useRef<HTMLInputElement>(null);
-  const batchFileRef = useRef<HTMLInputElement>(null);
   const [ocrBusy, setOcrBusy] = useState<'prep' | 'run' | 'second' | ''>('');
   const [ocrPreferredSlot, setOcrPreferredSlot] = useState('');
   const [review, setReview] = useState<{
@@ -414,9 +404,6 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
     dyName: string; dyVal: string; schools: string[];
     unknowns: string[]; equip: boolean;
   } | null>(null);
-  const [batchRows, setBatchRows] = useState<BatchRow[]>([]);
-  const batchSeq = useRef(0);
-  const [batchImporting, setBatchImporting] = useState(false);
 
   const parsedToReview = (parsed: OcrParsed) => {
     let slot = parsed.slot || ocrPreferredSlot;
@@ -453,53 +440,16 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
     }
   };
 
-  const enqueueBatch = (files: Array<File | Blob>) => {
-    const images = files.filter((f) => !('type' in f) || f.type.startsWith('image/'));
-    if (!images.length) return;
-    setAddMode('ocr');
-    const newRows: BatchRow[] = images.map((f) => ({
-      id: ++batchSeq.current,
-      fileName: 'name' in f ? f.name : '',
-      status: 'queued', slot: '', name: '', rows: [],
-      dyName: '', dyVal: '', schools: [], unknowns: [],
-      include: true, dupOverride: false,
-    }));
-    setBatchRows((prev) => [...prev, ...newRows]);
-    // Sequential queue: one OCR worker at a time, like production.
-    void (async () => {
-      for (let i = 0; i < images.length; i++) {
-        const rowId = newRows[i].id;
-        setBatchRows((prev) => prev.map((r) => (
-          r.id === rowId ? { ...r, status: 'running' } : r
-        )));
-        try {
-          const { parsed } = await defaultOcrEngine.process(images[i], ocrMaps);
-          let slot = parsed.slot;
-          if (rules.weaponPositions.includes(slot)) slot = rules.weaponSlot;
-          if (!slot) slot = rules.weaponSlot;
-          setBatchRows((prev) => prev.map((r) => (r.id === rowId ? {
-            ...r,
-            status: 'ready',
-            slot,
-            name: parsed.name || '',
-            rows: parsed.lines.map((l) => ({ key: l.key, val: String(l.val), conf: l.conf })),
-            dyName: parsed.dingyin ? parsed.dingyin.name : '',
-            dyVal: parsed.dingyin ? String(parsed.dingyin.val) : '',
-            schools: [...(parsed.schools || [])],
-            unknowns: parsed.unknowns || [],
-          } : r)));
-        } catch {
-          setBatchRows((prev) => prev.map((r) => (
-            r.id === rowId ? { ...r, status: 'failed' } : r
-          )));
-        }
-      }
-    })();
+  // Enqueue port registered by the batch-recognition child:
+  // document-level pasted images route into its queue (opening OCR
+  // mode so the queue is visible), falling back to single-image
+  // recognition while the batch component is unmounted.
+  const batchEnqueueRef = useRef<((files: Array<File | Blob>) => void) | null>(null);
+  const registerBatchEnqueue = (fn: ((files: Array<File | Blob>) => void) | null) => {
+    batchEnqueueRef.current = fn;
   };
-
-  // Document-level pasted images route to the batch queue.
-  const enqueueRef = useRef(enqueueBatch);
-  useEffect(() => { enqueueRef.current = enqueueBatch; });
+  const startOcrRef = useRef(startOcr);
+  useEffect(() => { startOcrRef.current = startOcr; });
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -508,7 +458,9 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
       const f = item?.getAsFile();
       if (f) {
         e.preventDefault();
-        enqueueRef.current([f]);
+        setAddMode('ocr');
+        if (batchEnqueueRef.current) batchEnqueueRef.current([f]);
+        else void startOcrRef.current(f);
       }
     };
     document.addEventListener('paste', onPaste);
@@ -555,61 +507,6 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
     setOcrPreferredSlot('');
     syncLibrary();
     show('success', fill(t.gearOcrSavedTemplate ?? '', { slot: g.slot, n: g.lines.length }));
-  };
-
-  const libKeys = useMemo(() => new Set(items.map(
-    (g) => gearContentKey(g.slot, g.lines, g.dingyin, rules),
-  )), [items, rules]);
-  const batchRowKey = (r: BatchRow) => gearContentKey(
-    r.slot,
-    r.rows.filter((x) => x.key && x.val !== '').map((x) => ({ key: x.key, val: parseFloat(x.val) || 0 })),
-    r.dyName ? { name: r.dyName, val: parseFloat(r.dyVal) || 0 } : null,
-    rules,
-  );
-  const batchDupOf = (r: BatchRow, idx: number): 'lib' | 'row' | null => {
-    if (r.status !== 'ready') return null;
-    const k = batchRowKey(r);
-    if (libKeys.has(k)) return 'lib';
-    for (let j = 0; j < idx; j++) {
-      const o = batchRows[j];
-      if (o.status === 'ready' && batchRowKey(o) === k) return 'row';
-    }
-    return null;
-  };
-  const batchImportable = batchRows.filter((r, i) => {
-    if (r.status !== 'ready' || !r.include) return false;
-    const dup = batchDupOf(r, i);
-    if (dup && !r.dupOverride) return false;
-    return r.rows.some((x) => x.key && x.val !== '');
-  });
-  const importBatch = () => {
-    if (!batchImportable.length || batchImporting) return;
-    const picked = batchImportable;
-    const ids = new Set(picked.map((r) => r.id));
-    const readyCount = batchRows.filter((r) => r.status === 'ready').length;
-    const list: ImportItem[] = picked.map((r) => ({
-      slot: r.slot,
-      name: r.name.trim(),
-      lines: r.rows
-        .filter((x) => x.key && x.val !== '' && Number.isFinite(parseFloat(x.val)))
-        .map((x) => ({ key: x.key, val: parseFloat(x.val) })),
-      dingyin: r.dyName ? { name: r.dyName, val: parseFloat(r.dyVal) || 0 } : null,
-      schools: r.slot === rules.weaponSlot ? r.schools : [],
-    }));
-    setBatchImporting(true);
-    void importItems(list, (added) => {
-      setBatchImporting(false);
-      setBatchRows((prev) => prev.map((r) => (
-        ids.has(r.id) ? { ...r, status: 'imported' } : r
-      )));
-      show('success', fill(t.gearOcrBatchResultTemplate ?? '', {
-        n: added.length, m: readyCount - picked.length,
-      }));
-    }, {
-      source: 'ocr',
-      imageCount: batchRows.length,
-      onFailed: () => setBatchImporting(false),
-    });
   };
 
   /* ---- saved builds ---- */
@@ -940,31 +837,25 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
 
             {addMode === 'ocr' ? (
               <VStack gap={4}>
-                <Text color="secondary">{t.gearOcrDropText}</Text>
-                <HStack gap={2} wrap="wrap" vAlign="center">
-                  <Button
-                    label={t.gearOcrTitle}
-                    variant="primary"
-                    size="md"
-                    isDisabled={!!ocrBusy}
-                    isLoading={!!ocrBusy}
-                    onClick={() => ocrFileRef.current?.click()}
-                  />
-                  <Button
-                    label={t.gearOcrBatchTitle}
-                    variant="secondary"
-                    size="md"
-                    onClick={() => batchFileRef.current?.click()}
-                  />
-                  {ocrBusy ? (
-                    <Text color="secondary">
-                      {ocrBusy === 'prep' ? t.gearOcrPreparingText
-                        : ocrBusy === 'second' ? t.gearOcrSecondText : t.gearOcrRunningText}
-                    </Text>
-                  ) : null}
-                </HStack>
+                <div
+                  data-testid="ocr-single-drop"
+                  className="gear-ocr-drop"
+                  onClick={() => { if (!ocrBusy) ocrFileRef.current?.click(); }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) void startOcr(f);
+                  }}
+                >
+                  {ocrBusy === 'prep' ? t.gearOcrPreparingText
+                    : ocrBusy === 'run' ? t.gearOcrRunningText
+                      : ocrBusy === 'second' ? t.gearOcrSecondText
+                        : t.gearOcrDropText}
+                </div>
                 <input
                   ref={ocrFileRef}
+                  data-testid="ocr-single-file"
                   type="file"
                   accept="image/*"
                   style={{ display: 'none' }}
@@ -974,18 +865,6 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
                     if (f) void startOcr(f);
                   }}
                 />
-                <input
-                  ref={batchFileRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    enqueueBatch([...(e.target.files || [])]);
-                    e.target.value = '';
-                  }}
-                />
-                <Text color="secondary">{t.gearOcrBatchDropText}</Text>
 
                 {review ? (
                   <VStack gap={3}>
@@ -994,7 +873,10 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
                         label={t.gearOcrSlotLabel}
                         value={review.slot}
                         options={slotOptions}
-                        onChange={(slot) => setReview({ ...review, slot })}
+                        onChange={(slot) => setReview({
+                          ...review,
+                          ...dingyinSlotChange(t.gearDingyinGroups, review, slot),
+                        })}
                       />
                       <TextInput
                         label={t.gearOcrNameLabel}
@@ -1041,106 +923,32 @@ function GearLibraryInner(props: Parameters<typeof GearLibrary>[0] & {
                   </VStack>
                 ) : null}
 
-                {batchRows.length > 0 ? (
-                  <VStack gap={3}>
-                    <Heading level={3}>{t.gearOcrBatchTitle}</Heading>
-                    {batchRows.map((r, idx) => {
-                      const dup = batchDupOf(r, idx);
-                      const statusText = r.status === 'queued' ? t.gearOcrBatchQueuedText
-                        : r.status === 'running' ? t.gearOcrBatchRunningText
-                          : r.status === 'ready' ? t.gearOcrBatchReadyText
-                            : r.status === 'failed' ? t.gearOcrBatchFailedText
-                              : t.gearOcrBatchImportedText;
-                      return (
-                        <Card key={r.id} padding={4} elevation="low">
-                          <VStack gap={2}>
-                            <HStack gap={2} wrap="wrap" vAlign="center">
-                              <Text weight="semibold">{r.name || r.slot || r.fileName}</Text>
-                              <Tags items={[statusText, dup ? t.gearOcrBatchDupTag : ''].filter(Boolean)} />
-                              {dup ? (
-                                <Text color="secondary">
-                                  {dup === 'lib' ? t.gearOcrBatchDupLibText : t.gearOcrBatchDupRowText}
-                                </Text>
-                              ) : null}
-                              <StackItem size="fill" />
-                              {r.status === 'ready' ? (
-                                <CheckboxInput
-                                  label={t.gearOcrBatchIncludeLabel}
-                                  value={r.include && (!dup || r.dupOverride)}
-                                  onChange={(checked) => setBatchRows((prev) => prev.map((x) => (
-                                    x.id === r.id
-                                      ? { ...x, include: checked, dupOverride: checked && !!dup }
-                                      : x
-                                  )))}
-                                />
-                              ) : null}
-                              <Button
-                                label={t.gearOcrBatchRemoveLabel}
-                                variant="ghost"
-                                size="md"
-                                onClick={() => setBatchRows((prev) => prev.filter((x) => x.id !== r.id))}
-                              />
-                            </HStack>
-                            {r.status === 'ready' ? (
-                              <>
-                                <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
-                                  <SelectField
-                                    label={t.gearOcrSlotLabel}
-                                    value={r.slot}
-                                    options={slotOptions}
-                                    onChange={(slot) => setBatchRows((prev) => prev.map((x) => (
-                                      x.id === r.id ? { ...x, slot } : x
-                                    )))}
-                                  />
-                                  <TextInput
-                                    label={t.gearOcrNameLabel}
-                                    value={r.name}
-                                    width="100%"
-                                    onChange={(v) => setBatchRows((prev) => prev.map((x) => (
-                                      x.id === r.id ? { ...x, name: v } : x
-                                    )))}
-                                  />
-                                </Grid>
-                                {r.rows.length === 0 ? (
-                                  <Text color="secondary">{t.gearOcrBatchNoLinesText}</Text>
-                                ) : lineEditor(
-                                  r.rows,
-                                  (rows) => setBatchRows((prev) => prev.map((x) => (
-                                    x.id === r.id ? { ...x, rows } : x
-                                  ))),
-                                  { add: t.gearOcrAddRowLabel, del: t.gearDelRowLabel },
-                                )}
-                                {dingyinEditor(r.slot, r.dyName, r.dyVal, (dyName, dyVal) => {
-                                  setBatchRows((prev) => prev.map((x) => (
-                                    x.id === r.id ? { ...x, dyName, dyVal } : x
-                                  )));
-                                })}
-                                {r.unknowns.length > 0 ? (
-                                  <MultilineText text={r.unknowns.join('\n')} color="secondary" />
-                                ) : null}
-                              </>
-                            ) : null}
-                          </VStack>
-                        </Card>
-                      );
-                    })}
-                    <HStack gap={0} hAlign="start">
-                      <Button
-                        label={fill(t.gearOcrBatchImportTemplate ?? '', { n: batchImportable.length })}
-                        variant="primary"
-                        size="md"
-                        isDisabled={!batchImportable.length || batchImporting}
-                        isLoading={batchImporting}
-                        onClick={importBatch}
-                      />
-                    </HStack>
-                  </VStack>
-                ) : null}
               </VStack>
             ) : null}
           </VStack>
         </Card>
       ) : null}
+
+      {/* The batch recognizer stays mounted in every state: the
+          document-level Ctrl+V image paste routes into its queue
+          even while the add panel is closed (the paste handler
+          opens OCR mode so the queue is visible). */}
+      <div style={addMode === 'ocr' ? undefined : { display: 'none' }}>
+        <Card padding={5} elevation="low">
+          <GearOcrBatch
+            t={t}
+            maps={ocrMaps}
+            items={items}
+            loggedIn={props.loggedIn}
+            engine={props.ocrEngine}
+            registerEnqueue={registerBatchEnqueue}
+            onImport={(list, onDone, meta) => {
+              void importItems(list, (added) => onDone(added.length), meta);
+            }}
+            show={show}
+          />
+        </Card>
+      </div>
 
       <HStack gap={2} wrap="wrap" vAlign="center">
         <SelectField
