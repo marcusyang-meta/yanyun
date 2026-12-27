@@ -15,7 +15,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
-import { fmt1, requestGearTarget } from '../../guild/components/gearStore';
+import { fmt1, requestGearTarget } from './legacy/gearStore';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import { NoticeBanner, useNotice, type Rec } from '../guild/common';
 import type { Whites } from './GearBench';

@@ -10,7 +10,7 @@ export default defineConfig({
     // workspaces), dedupe forces every importer onto the single
     // hoisted instance.
     dedupe: ['react', 'react-dom'],
-    extensions: ['.react.tsx', '.tsx', '.ts', '.jsx', '.js', '.json'],
+    extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'],
   },
   build: { chunkSizeWarningLimit: 1200 },
   server: {

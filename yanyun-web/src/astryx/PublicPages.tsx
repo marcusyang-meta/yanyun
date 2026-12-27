@@ -14,7 +14,7 @@ import { Token } from '@astryxdesign/core/Token';
 import { useOperationQuery } from '../lib/graphql';
 import { fill, fmtDate } from '../lib/format';
 import { browserShareImageDeps, runShareImage, shareImageFileName } from '../lib/shareImage';
-import { fmt1, pct1, ratioPct1 } from '../guild/components/gearStore';
+import { fmt1, pct1, ratioPct1 } from './gear/legacy/gearStore';
 import type { Viewer } from '../lib/viewer';
 import { loginHref } from './HubPage';
 import { BackButton, ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from './shared';

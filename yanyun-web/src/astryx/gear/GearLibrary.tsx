@@ -3,7 +3,7 @@
 // wiring) and the settings dialog (profile mode, management +
 // loading lands in the saved work state). Paste import, manual
 // entry, single-image OCR review and batch OCR queue reuse the
-// production logic in guild/components/{gearStore,GearOcr}.ts;
+// production logic in gear/legacy/{gearStore,GearOcr}.ts;
 // every string is backend copy from GearLibraryQuery.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -25,10 +25,10 @@ import {
   loadWorkState, mergeAutoSelectIntoSavedWork, onOcrSlotRequest,
   parseImportFile, poolOf, ratioPct1, saveWorkState,
   type GearItem, type GearWorkState, type SavedBuild,
-} from '../../guild/components/gearStore';
+} from './legacy/gearStore';
 import {
   defaultOcrEngine, gearContentKey, type OcrMaps, type OcrParsed,
-} from '../../guild/components/GearOcr';
+} from './legacy/GearOcr';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import {
   ConfirmDialog, MultilineText, NoticeBanner, SelectField, copyText,

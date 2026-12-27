@@ -19,10 +19,10 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
-import { mergeSlotAffixRows } from '../../guild/components/gradSlotAffix';
+import { mergeSlotAffixRows } from './legacy/gradSlotAffix';
 import {
   gradGearItemsForSlot, gradRowsFromGearItem, type GradGearItemLike,
-} from '../../guild/components/gradGearFill';
+} from './legacy/gradGearFill';
 import { ErrorBanner, LoadingRows, StatTiles } from '../shared';
 import { NoticeBanner, SelectField, useNotice, type Rec } from '../guild/common';
 import { GearBench, type Whites } from './GearBench';
