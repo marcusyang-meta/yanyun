@@ -52,8 +52,6 @@ const ICONS: Record<GuildTabIcon, [string, string]> = {
   // [active (filled), inactive (outline)] Ionicons glyph names.
   team: ['people', 'people-outline'],
   dex: ['book', 'book-outline'],
-  announcements: ['megaphone', 'megaphone-outline'],
-  schedule: ['calendar', 'calendar-outline'],
   insights: ['trophy', 'trophy-outline'],
   profile: ['person', 'person-outline'],
 };

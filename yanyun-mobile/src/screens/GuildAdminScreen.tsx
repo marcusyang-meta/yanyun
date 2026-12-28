@@ -11,7 +11,6 @@ import { fonts, theme } from '../theme';
 import { Backdrop } from '../components/ui';
 import { LoadingView } from '../components/AsyncBoundary';
 import { GuildAdminQuery, SectOptionsQuery } from '../documents';
-import { AnnouncementsAdminPanel } from './AnnouncementsView';
 import {
   adminAddResult, adminCreateEvent, adminDeleteAvatar,
   adminDeleteEvent, adminDeleteResult, adminRemoveSignup,
@@ -95,7 +94,7 @@ function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; re
 function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
   admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; router: ReturnType<typeof useRouter>;
 }) {
-  const [tab, setTab] = useState<'profile' | 'discord' | 'events' | 'guides' | 'announcements' | 'stats' | 'insights' | 'tools' | 'season' | 'recruit'>('profile');
+  const [tab, setTab] = useState<'profile' | 'discord' | 'events' | 'guides' | 'stats' | 'insights' | 'tools' | 'season' | 'recruit'>('profile');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -112,7 +111,6 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
     { key: 'discord', label: admin.adminTabDiscordLabel },
     { key: 'events', label: admin.adminTabEventsLabel },
     { key: 'guides', label: admin.adminTabGuidesLabel },
-    { key: 'announcements', label: admin.adminTabAnnouncementsLabel },
     { key: 'stats', label: admin.adminTabStatsLabel },
     { key: 'insights', label: (admin as any).adminTabInsightsLabel },
     { key: 'tools', label: admin.adminTabToolsLabel },
@@ -154,7 +152,6 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
           <GuidesPanel admin={admin} run={run} />
         </Suspense>
       )}
-      {tab === 'announcements' && <AnnouncementsAdminPanel slug={admin.slug} />}
       {tab === 'stats' && <StatsPanel admin={admin} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
       {tab === 'insights' && <InsightsPanel admin={admin} run={run} />}
       {tab === 'tools' && <ToolsPanel admin={admin} run={run} />}
@@ -219,7 +216,6 @@ function ProfilePanel({ admin, run, flash }: {
 }) {
   const slug = admin.slug;
   const [name, setName] = useState(admin.name ?? '');
-  const [announcement, setAnnouncement] = useState(admin.announcement ?? '');
   const [slogan, setSlogan] = useState(admin.slogan ?? '');
   const [masterName, setMasterName] = useState(admin.masterName ?? '');
   const [logoUrl, setLogoUrl] = useState(admin.logoUrl ?? '');
@@ -260,13 +256,12 @@ function ProfilePanel({ admin, run, flash }: {
       <Text style={s.sectionTitle}>{admin.adminProfileTitle}</Text>
       <View style={s.card}>
         <Field label={admin.adminNameLabel}><TInput value={name} onChangeText={setName} /></Field>
-        <Field label={admin.adminAnnouncementLabel}><TInput value={announcement} onChangeText={setAnnouncement} multiline /></Field>
         <Field label={admin.adminSloganLabel}><TInput value={slogan} onChangeText={setSlogan} /></Field>
         <Field label={admin.adminMasterLabel}><TInput value={masterName} onChangeText={setMasterName} /></Field>
         <Field label={admin.adminLogoLabel}><TInput value={logoUrl} onChangeText={setLogoUrl} autoCapitalize="none" /></Field>
         <Field label={admin.adminBgLabel}><TInput value={bgImageUrl} onChangeText={setBgImageUrl} autoCapitalize="none" /></Field>
         <SaveBtn label={admin.adminSaveLabel} savedLabel={admin.adminSavedText}
-          onSave={() => { run(adminUpdateProfile(slug, { name, announcement, slogan, masterName, logoUrl, bgImageUrl })); flash(admin.adminSavedText); }} />
+          onSave={() => { run(adminUpdateProfile(slug, { name, slogan, masterName, logoUrl, bgImageUrl })); flash(admin.adminSavedText); }} />
       </View>
     </View>
   );

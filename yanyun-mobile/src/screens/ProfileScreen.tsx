@@ -11,7 +11,6 @@ import { fonts, resolveThemeVariant, theme, type ThemeVariant } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { ProfilePageQuery } from '../documents';
 import GearLibraryDialog from './GearLibraryDialog';
-import AvailabilityDialog from './AvailabilityDialog';
 import {
   cancelAccountDeletionRemote,
   exportMyDataRemote,
@@ -70,7 +69,6 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [gearOpen, setGearOpen] = useState(false);
-  const [availOpen, setAvailOpen] = useState(false);
   // Theme picker state (same override pattern as the locale picker):
   // a local pick applies immediately — including to the session theme,
   // so every chrome surface re-renders in the new variant at once —
@@ -401,14 +399,6 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
           <Text style={s.entryText}>{page.feedbackEntryLabel}</Text>
           <Text style={s.entryChevron}>›</Text>
         </Pressable>
-        {/* Availability editor entry: the editor is a dialog page of
-            this Profile host (AvailabilityDialog), the only place
-            availability is edited — the guild schedule tab no longer
-            carries it. */}
-        <Pressable style={[s.entryRow, { marginTop: 8 }]} onPress={() => setAvailOpen(true)}>
-          <Text style={s.entryText}>{page.availabilityTitle}</Text>
-          <Text style={s.entryChevron}>›</Text>
-        </Pressable>
       </View>
 
       {/* Calendar subscription: the member's personal iCal feed.
@@ -534,7 +524,6 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
       </View>
     </ScrollView>
     {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
-    {availOpen && <AvailabilityDialog onClose={() => setAvailOpen(false)} />}
     </>
   );
 }
