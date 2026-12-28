@@ -358,7 +358,7 @@ const OUTSIDER = { userId: UID.UX, discordId: 'UX', name: '路人', guilds: [] }
 
 const FUTURE = Math.floor(Date.now() / 1000) + 365 * 86400;
 const tenantRow = (slug, name) => ({
-  id: GID[slug], slug, guild_name: name, password_hash: 'x', announcement: '', slogan: '',
+  id: GID[slug], slug, guild_name: name, password_hash: 'x', slogan: '',
   master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00', recruit_open: 0,
 });
 const evRow = (id, tenant, title, creator) => ({

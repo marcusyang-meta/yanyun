@@ -555,10 +555,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Guides d’écoles",
       "zh-TW": "流派攻略"
     },
-    "tabAnnouncements": {
-      "zh-CN": "公告",
-      "en": "Announcements"
-    },
     "adminLink": {
       "zh-CN": "管理",
       "en": "Manage",
@@ -5142,38 +5138,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "今天提交的反馈已达上限，请明天再来",
       "en": "You have reached today's feedback limit; please come back tomorrow"
     },
-    "announcementTitleRequired": {
-      "zh-CN": "请填写公告标题",
-      "en": "Please enter an announcement title"
-    },
-    "announcementTitleTooLong": {
-      "zh-CN": "公告标题太长，请精简到 80 字以内",
-      "en": "The announcement title is too long; please trim it to 80 characters or fewer"
-    },
-    "announcementBodyTooLong": {
-      "zh-CN": "公告正文太长，请精简到 2000 字以内",
-      "en": "The announcement body is too long; please trim it to 2,000 characters or fewer"
-    },
-    "announcementNotFound": {
-      "zh-CN": "公告不存在",
-      "en": "Announcement not found"
-    },
-    "translationNotConfigured": {
-      "zh-CN": "多语翻译尚未配置",
-      "en": "Multilingual translation is not configured yet"
-    },
-    "translationTierLocked": {
-      "zh-CN": "多语公告需要更高的百业档位",
-      "en": "Multilingual announcements require a higher guild tier"
-    },
-    "announcementDailyLimit": {
-      "zh-CN": "今天的公告已达上限（每天 {limit} 条），明天再发",
-      "en": "Today's announcement limit is reached ({limit} per day); try again tomorrow"
-    },
-    "urgentCallDailyLimit": {
-      "zh-CN": "今天的紧急集合呼叫已达上限（每天 {limit} 次），明天再试",
-      "en": "Today's urgent call limit is reached ({limit} per day); try again tomorrow"
-    },
     "lotteryTitleRequired": {
       "zh-CN": "请填写抽奖标题",
       "en": "Please enter a lottery title",
@@ -5600,13 +5564,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Nombre del gremio",
       "fr": "Nom de la guilde",
       "zh-TW": "百業名稱"
-    },
-    "announcementLabel": {
-      "zh-CN": "公告",
-      "en": "Announcement",
-      "es": "Anuncio",
-      "fr": "Annonce",
-      "zh-TW": "公告"
     },
     "sloganLabel": {
       "zh-CN": "标语",
@@ -6639,10 +6596,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "已取消开通，未产生扣费。",
       "en": "Activation cancelled; no charge was made."
     },
-    "tabAnnouncements": {
-      "zh-CN": "公告广播",
-      "en": "Announcement Broadcast"
-    },
     "tabTools": {
       "zh-CN": "活动工具",
       "en": "Activity Tools",
@@ -7221,176 +7174,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "success": {
       "zh-CN": "已收到，感谢你的反馈。",
       "en": "Received — thank you for your feedback."
-    }
-  },
-  "announcements": {
-    "title": {
-      "zh-CN": "百业公告",
-      "en": "Guild Announcements"
-    },
-    "emptyText": {
-      "zh-CN": "暂无公告",
-      "en": "No announcements yet"
-    },
-    "urgentLabel": {
-      "zh-CN": "紧急集合",
-      "en": "Urgent Call"
-    },
-    "standardLabel": {
-      "zh-CN": "公告",
-      "en": "Announcement"
-    },
-    "unreadLabel": {
-      "zh-CN": "未读",
-      "en": "Unread"
-    },
-    "readLabel": {
-      "zh-CN": "已读",
-      "en": "Read"
-    },
-    "composeTitle": {
-      "zh-CN": "发布公告",
-      "en": "Post Announcement"
-    },
-    "kindLabel": {
-      "zh-CN": "类型",
-      "en": "Type"
-    },
-    "kindStandardLabel": {
-      "zh-CN": "普通公告",
-      "en": "Standard Announcement"
-    },
-    "kindUrgentLabel": {
-      "zh-CN": "紧急集合呼叫",
-      "en": "Urgent Call"
-    },
-    "titleLabel": {
-      "zh-CN": "标题",
-      "en": "Title"
-    },
-    "titlePlaceholder": {
-      "zh-CN": "公告标题",
-      "en": "Announcement title"
-    },
-    "bodyLabel": {
-      "zh-CN": "正文",
-      "en": "Body"
-    },
-    "bodyPlaceholder": {
-      "zh-CN": "公告正文",
-      "en": "Announcement body"
-    },
-    "postLabel": {
-      "zh-CN": "发布并推送",
-      "en": "Publish & Push"
-    },
-    "postingLabel": {
-      "zh-CN": "发布中…",
-      "en": "Publishing…"
-    },
-    "postedText": {
-      "zh-CN": "公告已发布",
-      "en": "Announcement published"
-    },
-    "deleteLabel": {
-      "zh-CN": "删除",
-      "en": "Delete"
-    },
-    "deleteConfirmTitle": {
-      "zh-CN": "删除这条公告？",
-      "en": "Delete this announcement?"
-    },
-    "deleteConfirmMessage": {
-      "zh-CN": "确定要删除公告「{title}」吗？已读记录会一并删除。",
-      "en": "Delete the announcement “{title}”? Its read records will be deleted with it."
-    },
-    "deletedText": {
-      "zh-CN": "公告已删除",
-      "en": "Announcement deleted"
-    },
-    "receiptsTitle": {
-      "zh-CN": "阅读情况",
-      "en": "Read Receipts"
-    },
-    "readCountTemplate": {
-      "zh-CN": "已读 {read} / {total}",
-      "en": "Read {read} / {total}"
-    },
-    "readListLabel": {
-      "zh-CN": "已读成员",
-      "en": "Read by"
-    },
-    "unreadListLabel": {
-      "zh-CN": "未读成员",
-      "en": "Not read by"
-    },
-    "authorTemplate": {
-      "zh-CN": "{name} 发布",
-      "en": "Posted by {name}"
-    },
-    "pushNote": {
-      "zh-CN": "发布后会向全体成员推送通知；没有开启推送的成员也能在这里看到。",
-      "en": "Publishing pushes a notification to all members; members without push enabled can still see it here."
-    },
-    "urgentNote": {
-      "zh-CN": "紧急集合呼叫请只用于临时集合等紧急情况，每天最多 2 次。",
-      "en": "Urgent calls are for emergencies such as last-minute gatherings only — at most 2 per day."
-    },
-    "dailyLimitTemplate": {
-      "zh-CN": "今日还可发布 {remaining} 条",
-      "en": "{remaining} more can be posted today"
-    },
-    "translatedSourceLabel": {
-      "zh-CN": "译文",
-      "en": "Translated"
-    },
-    "originalSourceLabel": {
-      "zh-CN": "原文",
-      "en": "Original"
-    },
-    "generateTranslationsLabel": {
-      "zh-CN": "生成多语版",
-      "en": "Generate Translations"
-    },
-    "generatingTranslationsLabel": {
-      "zh-CN": "生成中…",
-      "en": "Generating…"
-    },
-    "translationsGeneratedText": {
-      "zh-CN": "多语版已生成",
-      "en": "Translations generated"
-    },
-    "translationsPartialText": {
-      "zh-CN": "多语版部分生成失败，可重试",
-      "en": "Some translations failed to generate; you can retry"
-    },
-    "translationUnavailableText": {
-      "zh-CN": "多语翻译尚未配置，配置完成后可生成多语版公告。",
-      "en": "Multilingual translation is not configured yet. Once it is, you will be able to generate multilingual announcements."
-    },
-    "translationStatusNone": {
-      "zh-CN": "多语版：未生成",
-      "en": "Translations: not generated"
-    },
-    "translationStatusDoneTemplate": {
-      "zh-CN": "多语版：已生成 {done} / {total}",
-      "en": "Translations: {done} / {total} generated"
-    },
-    "translationStatusFailed": {
-      "zh-CN": "多语版：生成失败",
-      "en": "Translations: generation failed"
-    },
-    "translationLocaleDoneLabel": {
-      "zh-CN": "已生成",
-      "en": "Generated"
-    },
-    "translationLocaleFailedLabel": {
-      "zh-CN": "生成失败",
-      "en": "Failed"
-    },
-    "translationLocalePendingLabel": {
-      "zh-CN": "未生成",
-      "en": "Not generated"
     }
   },
   "schedule": {
@@ -8708,11 +8491,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Guide data",
       "zh-TW": "攻略資料"
     },
-    "capAnnounce": {
-      "zh-CN": "公告发布",
-      "en": "Announcements",
-      "zh-TW": "公告發布"
-    },
     "capStats": {
       "zh-CN": "数据查看",
       "en": "Statistics",
@@ -8846,16 +8624,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "修改攻略数据",
       "en": "Update guide data",
       "zh-TW": "修改攻略資料"
-    },
-    "actionAnnouncementPost": {
-      "zh-CN": "发布公告",
-      "en": "Post announcement",
-      "zh-TW": "發布公告"
-    },
-    "actionAnnouncementDelete": {
-      "zh-CN": "删除公告",
-      "en": "Delete announcement",
-      "zh-TW": "刪除公告"
     },
     "actionApplicationApprove": {
       "zh-CN": "通过入业申请",

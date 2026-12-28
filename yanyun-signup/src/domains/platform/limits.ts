@@ -51,8 +51,6 @@ export type LimitKey =
   | 'gearItemCapacity'    // stored gear items per user (gear library)
   | 'ocrBatchImages'      // screenshots in one batch-OCR import
   | 'ocrBatchesPerDay'    // batch-OCR imports per user per day
-  | 'announcementsPerDay' // guild announcements per guild per day (F9)
-  | 'urgentCallsPerDay'   // urgent rally calls per guild per day (F18)
   | 'aiRecapsPerDay'      // AI recap generations per guild per day (P18)
   | 'combatImportsPerDay'; // combat report imports per guild per day
 
@@ -71,19 +69,6 @@ export const FREE_LIMITS: Record<LimitKey, number> = {
   gearItemCapacity: 200,
   ocrBatchImages: 20,
   ocrBatchesPerDay: 10,
-  /* Announcement metering is per GUILD, not per user (the abuse unit
-   * is a guild's broadcast channel, whoever on its admin team posts).
-   * 5/day sits far above a real guild's announcement cadence (a
-   * busy guild posts a few per week) while capping a compromised or
-   * careless admin account at five whole-guild pushes a day. Urgent
-   * rally calls get their own stricter counter at 2/day: an emergency
-   * channel that fires daily is no longer an emergency channel, and
-   * urgent pushes must stay rare enough that members keep their
-   * notifications on. These are abuse ceilings, not plan tiers: the
-   * premium table deliberately carries the same values, so a paygate
-   * launch never moves a communication quota. */
-  announcementsPerDay: 5,
-  urgentCallsPerDay: 2,
   /* AI recap generations are metered per GUILD per day (see the
    * metering section below). The free-table value is never actually
    * reachable — generation is a T3-gated action — but the key must
@@ -107,15 +92,11 @@ export const FREE_LIMITS: Record<LimitKey, number> = {
 
 /* Per-tier tables (P25, values as decided in DESIGN §8; the numbers
  * move only when that decision changes). The metered axes scale with
- * tier; the communication quotas stay at the free values on every
- * tier — they are abuse ceilings, not plan tiers (see the free
- * table's note), and no tier buys more broadcasts. */
+ * tier; the cost ceilings stay at the free values on every tier. */
 export const TIER1_LIMITS: Record<LimitKey, number> = {
   gearItemCapacity: 1000,
   ocrBatchImages: 50,
   ocrBatchesPerDay: 30,
-  announcementsPerDay: 5,
-  urgentCallsPerDay: 2,
   // AI recap ceiling: a real cost ceiling (per-call provider cost),
   // identical in both tables — see the free table's note.
   aiRecapsPerDay: 10,
@@ -128,8 +109,7 @@ export const TIER2_LIMITS: Record<LimitKey, number> = {
   gearItemCapacity: 2000,
   ocrBatchImages: 100,
   ocrBatchesPerDay: 50,
-  announcementsPerDay: 5,
-  urgentCallsPerDay: 2,  // AI recap ceiling: a real cost ceiling (per-call provider cost),
+  // AI recap ceiling: a real cost ceiling (per-call provider cost),
   // identical in both tables — see the free table's note.
   aiRecapsPerDay: 10,
   // Combat import ceiling: an abuse ceiling, identical in every
@@ -141,8 +121,7 @@ export const TIER3_LIMITS: Record<LimitKey, number> = {
   gearItemCapacity: 5000,
   ocrBatchImages: 100,
   ocrBatchesPerDay: 100,
-  announcementsPerDay: 5,
-  urgentCallsPerDay: 2,  // AI recap ceiling: a real cost ceiling (per-call provider cost),
+  // AI recap ceiling: a real cost ceiling (per-call provider cost),
   // identical in both tables — see the free table's note.
   aiRecapsPerDay: 10,
   // Combat import ceiling: an abuse ceiling, identical in every
@@ -285,16 +264,10 @@ export async function recordOcrBatch(
   return incrementUsage(db, userId, METRIC_GEAR_OCR_BATCHES, usageDayKey(nowMs), 1, nowMs);
 }
 
-/* ---------- guild announcement metering (per guild per day) ------- */
-
-/** Metric keys for guild broadcasts in usage_counters. Standard and
- *  urgent posts are metered separately so urgent calls keep their own
- *  stricter budget even on a day the standard budget is untouched. */
-export const METRIC_GUILD_ANNOUNCEMENTS = 'guild_announcements';
-export const METRIC_GUILD_URGENT_CALLS = 'guild_urgent_calls';
+/* ---------- guild-scoped metering scope ----------------------- */
 
 /** Counter scope for guild-scoped metering: usage_counters keys rows
- *  by the typed ID of the owning entity — a guild's broadcasts meter
+ *  by the typed ID of the owning entity — a guild's metered usage
  *  under its guild ID (01xx…), a user's under their user ID (02xx…);
  *  the type codes keep the two namespaces collision-free in one
  *  INTEGER column. */
@@ -302,35 +275,11 @@ export function guildUsageScope(guildId: number): number {
   return guildId;
 }
 
-function announcementMetric(kind: string): string {
-  return kind === 'urgent' ? METRIC_GUILD_URGENT_CALLS : METRIC_GUILD_ANNOUNCEMENTS;
-}
-
-/** Broadcasts of one kind one guild has already consumed today. */
-export async function getAnnouncementsUsedToday(
-  db: D1Database,
-  guildId: number,
-  kind: string,
-  nowMs: number,
-): Promise<number> {
-  return getUsageCount(db, guildUsageScope(guildId), announcementMetric(kind), usageDayKey(nowMs));
-}
-
-/** Record one consumed broadcast of one kind for one guild (today). */
-export async function recordAnnouncementUse(
-  db: D1Database,
-  guildId: number,
-  kind: string,
-  nowMs: number,
-): Promise<number> {
-  return incrementUsage(db, guildUsageScope(guildId), announcementMetric(kind), usageDayKey(nowMs), 1, nowMs);
-}
-
 /* ---------- AI recap metering (per guild per day, P18) ------------ */
 
 /** Metric key for AI recap generations in usage_counters. Metered
- *  under the guild scope (guildUsageScope), like announcements:
- *  the cost unit is the guild's provider usage, whoever on its
+ *  under the guild scope (guildUsageScope): the cost unit is the
+ *  guild's provider usage, whoever on its
  *  admin team pressed generate. Every generation ATTEMPT that
  *  reaches the provider is metered (success or failure) — the
  *  provider call is the cost, not the stored result. */
@@ -357,7 +306,7 @@ export async function recordAiRecapUse(
 /* ---------- combat report import metering (per guild per day) --- */
 
 /** Metric key for combat report imports in usage_counters.
- *  Metered under the guild scope, like announcements and recaps:
+ *  Metered under the guild scope, like recaps:
  *  the cost unit is the guild's stored report documents, whoever
  *  on the team uploaded them. Every import ATTEMPT that passes
  *  validation is metered (success or processing failure) — the

@@ -209,9 +209,9 @@ describe('getSessionUserChecked', () => {
 /* ---------------- viewer guilds + hub: overlapped verdicts/counts ---------------- */
 describe('viewer guilds and hub batching', () => {
   const TENANTS = [
-    { id: 1030100001, slug: 'alpha', guild_name: '甲百业', slogan: '', announcement: '', recruit_open: 1 },
-    { id: 1030100002, slug: 'beta', guild_name: '乙百业', slogan: '', announcement: '', recruit_open: 1 },
-    { id: 1030100003, slug: 'gamma', guild_name: '丙百业', slogan: '', announcement: '', recruit_open: 1 },
+    { id: 1030100001, slug: 'alpha', guild_name: '甲百业', slogan: '', recruit_open: 1 },
+    { id: 1030100002, slug: 'beta', guild_name: '乙百业', slogan: '', recruit_open: 1 },
+    { id: 1030100003, slug: 'gamma', guild_name: '丙百业', slogan: '', recruit_open: 1 },
   ];
   const SETTINGS = new Map<string, string>([
     ['1030100001|discord_guild_id', 'G1'],

@@ -35,7 +35,6 @@ export interface TenantRow {
   slug: string;
   guild_name: string;
   password_hash: string;
-  announcement: string;
   created_at: string;
   discord_webhook: string | null;
   slogan: string | null;
@@ -94,15 +93,15 @@ export async function listTenantSlugs(d1: D1Database): Promise<{ slug: string }[
  * filters on it (open guilds only) while the other directory
  * consumers simply ignore the extra field. */
 export async function listTenantsDirectory(d1: D1Database): Promise<{
-  id: number; slug: string; guild_name: string; announcement: string;
+  id: number; slug: string; guild_name: string;
   slogan: string | null; created_at: string; recruit_open: number;
 }[]> {
   const db = createDb(d1);
   const rows = await db.all<{
-    id: number; slug: string; guild_name: string; announcement: string;
+    id: number; slug: string; guild_name: string;
     slogan: string | null; created_at: string; recruit_open: number;
   }>(
-    sql`SELECT ${col('id')}, ${col('slug')}, ${col('guild_name')}, ${col('announcement')}, ${col('slogan')}, ${col('created_at')}, ${col('recruit_open')}
+    sql`SELECT ${col('id')}, ${col('slug')}, ${col('guild_name')}, ${col('slogan')}, ${col('created_at')}, ${col('recruit_open')}
         FROM ${tenants} ORDER BY ${col('created_at')} ASC`,
   );
   return rows || [];
@@ -131,15 +130,15 @@ export async function listTenantNames(d1: D1Database): Promise<{
 
 /* Super-admin portal tenant list: combined read with per-tenant grouping counts (legacy query with t/e aliases, shape preserved). */
 export async function listTenantsHubAdmin(d1: D1Database): Promise<{
-  id: number; slug: string; guild_name: string; announcement: string;
+  id: number; slug: string; guild_name: string;
   created_at: string; event_count: number;
 }[]> {
   const db = createDb(d1);
   const rows = await db.all<{
-    id: number; slug: string; guild_name: string; announcement: string;
+    id: number; slug: string; guild_name: string;
     created_at: string; event_count: number;
   }>(
-    sql`SELECT t.id, t.slug, t.guild_name, t.announcement, t.created_at,
+    sql`SELECT t.id, t.slug, t.guild_name, t.created_at,
       (SELECT COUNT(*) FROM ${events} e WHERE e.tenant = t.id) AS event_count
      FROM ${tenants} t ORDER BY t.created_at ASC`,
   );
@@ -151,13 +150,13 @@ export async function listTenantsHubAdmin(d1: D1Database): Promise<{
  * layer, and returned; the slug stays a UNIQUE public handle. */
 export async function insertTenant(
   d1: D1Database,
-  row: { slug: string; guildName: string; passwordHash: string; announcement: string },
+  row: { slug: string; guildName: string; passwordHash: string },
 ): Promise<number> {
   const db = createDb(d1);
   const id = await mintPublicId(d1, 'guild');
   await db.run(
-    sql`INSERT INTO ${tenants} (${col('id')}, ${col('slug')}, ${col('guild_name')}, ${col('password_hash')}, ${col('announcement')})
-        VALUES (${id}, ${row.slug}, ${row.guildName}, ${row.passwordHash}, ${row.announcement})`,
+    sql`INSERT INTO ${tenants} (${col('id')}, ${col('slug')}, ${col('guild_name')}, ${col('password_hash')})
+        VALUES (${id}, ${row.slug}, ${row.guildName}, ${row.passwordHash})`,
   );
   return id;
 }
@@ -169,16 +168,16 @@ export async function updateTenantWebhook(d1: D1Database, slug: string, webhook:
   );
 }
 
-/* Guild profile update (admin profile endpoint; six fields overwritten as a group, matching the legacy UPDATE). */
+/* Guild profile update (admin profile endpoint; five fields overwritten as a group). */
 export async function updateTenantProfile(
   d1: D1Database,
   slug: string,
   p: {
-    guildName: string; announcement: string; slogan: string;
+    guildName: string; slogan: string;
     masterName: string; logoUrl: string; bgImageUrl: string;
   },
 ): Promise<void> {
-  // All six fields are written, matching the legacy UPDATE. The three
+  // All five fields are written as a group. The three
   // profile columns (master_name / logo_url / bg_image_url) were
   // phantom entity fields for a long time — named here before DDL
   // created them, so this UPDATE threw against production and guild
@@ -187,7 +186,7 @@ export async function updateTenantProfile(
   // columns, so the full write is safe again.
   const db = createDb(d1);
   await db.run(
-    sql`UPDATE ${tenants} SET ${col('guild_name')} = ${p.guildName}, ${col('announcement')} = ${p.announcement},
+    sql`UPDATE ${tenants} SET ${col('guild_name')} = ${p.guildName},
         ${col('slogan')} = ${p.slogan}, ${col('master_name')} = ${p.masterName},
         ${col('logo_url')} = ${p.logoUrl}, ${col('bg_image_url')} = ${p.bgImageUrl}
         WHERE ${col('slug')} = ${slug}`,

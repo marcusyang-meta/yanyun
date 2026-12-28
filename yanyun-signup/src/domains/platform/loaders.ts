@@ -39,7 +39,6 @@ import { listDiscordIdsByUserIds, listUserGuildsJsonByIds, listNicksByPairs } fr
 import { listGuildMembersByTenants, listGuildMembersByPairs, type GuildMemberRow } from '../identity/guildMembers.ts';
 import { listDungeonsByNames, listDungeonsByIds, type DungeonRow } from '../dex/dungeons.ts';
 import { listBuildShareLinksByPairs, type BuildShareLink } from '../gear/buildshare.ts';
-import { listAnnouncementReadsByPairs, type AnnouncementReadRow } from '../guilds/announcements.ts';
 
 export type BatchFn<K, V> = (keys: readonly K[]) => Promise<readonly (V | Error)[]>;
 
@@ -156,7 +155,7 @@ export class Loader<K, V> {
 
 /* Composite-key helpers: settings (tenant,key), officer grants and
  * guild members (tenant,viewer), custom fields (scope,ownerId),
- * share links (userId,buildId), announcement reads (tenant,id). The
+ * share links (userId,buildId). The
  * key is an opaque string; batch functions parse it back. */
 export const pairKey = (a: number | string, b: number | string): string => `${a}\u0000${b}`;
 export const splitPairKey = (key: string): [string, string] => {
@@ -203,8 +202,6 @@ export interface Loaders {
   dungeonById: Loader<number, DungeonRow | null>;
   /** Build share link by pairKey(userId, buildId); null when unshared. */
   buildShareLink: Loader<string, BuildShareLink | null>;
-  /** Announcement read receipts by pairKey(tenant, announcementId). */
-  announcementReads: Loader<string, AnnouncementReadRow[]>;
 }
 
 export function createLoaders(db: D1Database): Loaders {
@@ -343,21 +340,6 @@ export function createLoaders(db: D1Database): Loaders {
       const rows = await listBuildShareLinksByPairs(db, pairs);
       const map = new Map(rows.map((r) => [pairKey(Number(r.userId), Number(r.buildId)), r]));
       return keys.map((key) => map.get(key) ?? null);
-    }, { maxBatchSize: 45 }),
-    announcementReads: new Loader<string, AnnouncementReadRow[]>(async (keys) => {
-      const pairs = keys.map((key) => {
-        const [tenant, announcementId] = splitPairKey(key);
-        return { tenant: Number(tenant), announcementId: Number(announcementId) };
-      });
-      const rows = await listAnnouncementReadsByPairs(db, pairs);
-      const grouped = new Map<string, AnnouncementReadRow[]>();
-      for (const row of rows) {
-        const key = pairKey(Number(row.tenant), Number(row.announcement_id));
-        const list = grouped.get(key);
-        if (list) list.push(row);
-        else grouped.set(key, [row]);
-      }
-      return keys.map((key) => grouped.get(key) ?? []);
     }, { maxBatchSize: 45 }),
   };
 }

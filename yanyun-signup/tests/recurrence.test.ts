@@ -91,7 +91,7 @@ async function makeMember(discordId: string, username: string, nick: string) {
   return userId;
 }
 
-const GID = await guilds.insertTenant(db, { slug: 'rectest', guildName: '周期测试百业', passwordHash: 'x', announcement: '' });
+const GID = await guilds.insertTenant(db, { slug: 'rectest', guildName: '周期测试百业', passwordHash: 'x' });
 await guilds.setSettingValue(db, GID, 'discord_guild_id', DGID);
 
 const DISCORD_A = '700000000000000101'; // the series leader

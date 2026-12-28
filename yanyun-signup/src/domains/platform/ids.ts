@@ -38,7 +38,7 @@ export const PUBLIC_ID_TYPE_CODES = {
   combatEncounter: 17,
   groupingRecurrence: 18,
   groupingRecurrenceAutoSignup: 19,
-  announcement: 20,
+  announcement: 20, // retired 2026-12-28 with the feature; code stays reserved, never reused
   gearItem: 30,
   gearBuild: 31,
   gearStandard: 32,

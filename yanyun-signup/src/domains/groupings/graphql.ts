@@ -100,7 +100,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
+import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
 import { DungeonShell, DexPageShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
@@ -398,7 +398,7 @@ export function toGrouping(ctx: Context, ev: any) {
 /* Materialization options for one request: skip notifications
  * ride waitUntil so a slow Discord/Expo round-trip never delays
  * the mutation or read that triggered materialization (the
- * announcement-push precedent). */
+ * push precedent). */
 function materializeOpts(ctx: Context): MaterializeOptions {
   const opts: MaterializeOptions = { expoBase: ctx.env.EXPO_PUSH_BASE };
   if (ctx.executionCtx && typeof ctx.executionCtx.waitUntil === 'function') {
@@ -681,17 +681,12 @@ export class GroupingListPageShell extends ShellBase {
     const wo = weekOffset != null && Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
     return this.memo(`blocks:${v}:${wo}`, async () => {
       // The grouping list depends only on slug/tab, so it loads in
-      // the same wave as the access verdict; the tenant row rides
-      // the verdict when the guild exists (re-read only on the
-      // not-exists path, where the banner composition still wants
-      // it), and the viewer nick overlaps the list load.
+      // the same wave as the access verdict, and the viewer nick
+      // overlaps the list load.
       const shellsP = this.genGroupings();
       shellsP.catch(() => { /* surfaced at the await below */ });
       const access = await getGuildAccess(this.db, this.ctx.user, this.data.slug, this.ctx.request, undefined, loadersOf(this.ctx));
-      const [tRow, viewerNick, shells] = await Promise.all([
-        access.tenant
-          ? Promise.resolve(access.tenant)
-          : getTenantRow(this.db, access.slug).catch(() => null),
+      const [viewerNick, shells] = await Promise.all([
         (this.ctx.user && access.bound && access.discordGuildId)
           ? getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null)
           : Promise.resolve(null),
@@ -699,7 +694,6 @@ export class GroupingListPageShell extends ShellBase {
       ]);
       const [ws, we] = weekWindowUtc(wo);
       const blocks = [];
-      if (tRow && tRow.announcement) blocks.push(new BannerBlockShell(this.ctx, { text: tRow.announcement }));
       const inWeek = shells.filter((g: any) => {
         const ts = startsAtEpoch(g.ev);
         return ts != null && ts >= ws && ts < we;
@@ -731,7 +725,7 @@ export class GroupingListPageShell extends ShellBase {
           }));
           for (const { g } of group.items) {
             const nav = new NavigateActionShell(this.ctx, {
-              slug: access.slug, groupingId: g.genId(), name: tRow ? tRow.guild_name : access.slug,
+              slug: access.slug, groupingId: g.genId(), name: access.tenant ? access.tenant.guild_name : access.slug,
               nick: viewerNick || '',
             });
             blocks.push(new GroupingCardBlockShell(this.ctx, { g, occupied: occupiedByShell.get(g) ?? 0, action: nav }));
@@ -1465,7 +1459,6 @@ export class GroupingDetailPageShell extends ShellBase {
         entries.push(new SeatEntryShell(this.ctx, { row: rows[i] || null, index: i, ev, access, creatorDiscordId }));
       }
       const blocks = [];
-      if (tRow && tRow.announcement) blocks.push(new BannerBlockShell(this.ctx, { text: tRow.announcement }));
       blocks.push(new TextBlockShell(this.ctx, { text: ev.title, variant: 'title' }));
       blocks.push(new ChipRowBlockShell(this.ctx, { evType: ev.type, dungeonName: ev.dungeon || null, status: ev.status }));
       blocks.push(new TextBlockShell(this.ctx, {

@@ -178,14 +178,6 @@ export type PlatformStringKey =
   | 'errors_feedbackEmpty'
   | 'errors_feedbackTooLong'
   | 'errors_feedbackRateLimited'
-  | 'errors_announcementTitleRequired'
-  | 'errors_announcementTitleTooLong'
-  | 'errors_announcementBodyTooLong'
-  | 'errors_announcementNotFound'
-  | 'errors_translationNotConfigured'
-  | 'errors_translationTierLocked'
-  | 'errors_announcementDailyLimit'
-  | 'errors_urgentCallDailyLimit'
   | 'errors_lotteryTitleRequired'
   | 'errors_lotteryEntriesEmpty'
   | 'errors_lotteryNotFound'
@@ -516,14 +508,6 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_feedbackEmpty',
   'errors_feedbackTooLong',
   'errors_feedbackRateLimited',
-  'errors_announcementTitleRequired',
-  'errors_announcementTitleTooLong',
-  'errors_announcementBodyTooLong',
-  'errors_announcementNotFound',
-  'errors_translationNotConfigured',
-  'errors_translationTierLocked',
-  'errors_announcementDailyLimit',
-  'errors_urgentCallDailyLimit',
   'errors_lotteryTitleRequired',
   'errors_lotteryEntriesEmpty',
   'errors_lotteryNotFound',

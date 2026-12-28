@@ -78,7 +78,7 @@ const W = (off) => weekWindowUtc(off)[0] + 3600; // one hour into the product we
 function makeDb() {
   const state = {
     tenants: [
-      { id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', recruit_open: 0, created_at: '0' },
+      { id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', recruit_open: 0, created_at: '0' },
     ],
     settings: new Map([
       [`${GID}|discord_guild_id`, 'DG1'],

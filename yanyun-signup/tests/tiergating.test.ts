@@ -64,7 +64,7 @@ const db = await mf.getD1Database('DB');
 }
 
 const SLUG = 'tiergate';
-const GID = await insertTenant(db, { slug: SLUG, guildName: '档位门控百业', passwordHash: '', announcement: '' });
+const GID = await insertTenant(db, { slug: SLUG, guildName: '档位门控百业', passwordHash: '' });
 await setWhiteLabelSettings(db, SLUG, { hideBranding: true, ogAccent: 'jade', ogTitleSuffix: '专属后缀' });
 await setSettingValue(db, GID, 'subdomain_enabled', '1');
 await setSettingValue(db, GID, 'reminder_offsets', '60,30,10');
@@ -203,7 +203,7 @@ describe('P25 personal gear quota attribution', () => {
     // Two guilds bound to two Discord servers; the viewer is a
     // member of both (session snapshot server list).
     await setSettingValue(db, GID, 'discord_guild_id', 'server-a');
-    const gid2 = await insertTenant(db, { slug: 'tiergate2', guildName: '第二百业', passwordHash: '', announcement: '' });
+    const gid2 = await insertTenant(db, { slug: 'tiergate2', guildName: '第二百业', passwordHash: '' });
     await setSettingValue(db, gid2, 'discord_guild_id', 'server-b');
     const uid = await upsertUserOnLogin(db, {
       discordId: 'quota-user', username: 'quota user', avatar: '',

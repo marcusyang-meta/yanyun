@@ -7069,18 +7069,6 @@
       ],
       "types": []
     },
-    "Rzq/niX8Ug0b4VE1x82GlA==": {
-      "description": "Field label for the guild profile form, used for the guild announcement input.",
-      "id": "guilds/guildAdmin_announcementLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Annonce",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "rzCYJ8uO3wLuf1GfS9KeXA==": {
       "description": "Field label for the guild profile form, used for the guild slogan input.",
       "id": "guilds/guildAdmin_sloganLabel",

@@ -289,7 +289,6 @@ const PLATFORM_ADMIN_LOCKED_TEXT_RESOLVERS = defineTextGens(PlatformAdminShell, 
 export class PlatformAdminTenantShell extends ShellBase {
   genSlug() { return this.data.slug; }
   genGuildName() { return this.data.guild_name || ''; }
-  genAnnouncement() { return this.data.announcement || ''; }
   genCreatedAt() { return this.data.created_at || ''; }
   genEventCount() { return this.data.event_count || 0; }
 }
@@ -899,7 +898,7 @@ export const platformAdminTypes = {
   },
   PlatformAdminTenant: {
     slug: (p: any) => p.genSlug(), guildName: (p: any) => p.genGuildName(),
-    announcement: (p: any) => p.genAnnouncement(), createdAt: (p: any) => p.genCreatedAt(),
+    createdAt: (p: any) => p.genCreatedAt(),
     eventCount: (p: any) => p.genEventCount(),
   },
   PlatformAdminBilling: {

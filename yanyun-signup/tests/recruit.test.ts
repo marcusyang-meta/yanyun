@@ -328,7 +328,7 @@ const APPLICANT = { userId: UID.UN, discordId: 'UN', name: '新人甲', guilds: 
 const ADMIN_B = { userId: UID.UD, discordId: 'UD', name: '乙业管理员', guilds: [DGID_B] };
 
 const tenantRow = (slug, name, recruitOpen = 0) => ({
-  id: GID[slug], slug, guild_name: name, password_hash: 'x', announcement: '', slogan: '',
+  id: GID[slug], slug, guild_name: name, password_hash: 'x', slogan: '',
   master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00',
   recruit_open: recruitOpen,
 });

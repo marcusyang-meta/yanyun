@@ -267,8 +267,8 @@ const ADMIN_B = { userId: UID.UD, discordId: 'UD', name: '乙业管理员', guil
 const START_501 = Date.UTC(2026, 9, 30, 12, 0, 0) / 1000;
 const { db, tables } = makeDb({
   tenants: [
-    { id: GID.acttest, slug: 'acttest', guild_name: '活动测试百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
-    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.acttest, slug: 'acttest', guild_name: '活动测试百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
   ],
   settings: [
     [`${GID.acttest}|discord_guild_id`, DGID_A],

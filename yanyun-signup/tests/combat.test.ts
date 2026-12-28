@@ -71,9 +71,9 @@ const GOLD = JSON.parse(readFileSync(new URL('./fixtures/combat-sample-events.js
 function makeDb() {
   const state: any = {
     tenants: [
-      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
-      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
-      { id: GID.gamma, slug: 'gamma', guild_name: '丙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
+      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
+      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
+      { id: GID.gamma, slug: 'gamma', guild_name: '丙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
     ],
     settings: new Map([
       [`${GID.alpha}|discord_guild_id`, 'DG1'],

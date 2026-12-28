@@ -72,7 +72,7 @@ const db = createDb(src);
 
 await db.insert(S.tenants).values([
   { slug: 'alpha', guildName: '甲百业', passwordHash: 'hash-alpha', announcement: '公告', discordWebhook: 'https://discord.com/api/webhooks/111/aaa' },
-  { slug: 'beta', guildName: '乙百业', passwordHash: 'hash-beta', announcement: '' },
+  { slug: 'beta', guildName: '乙百业', passwordHash: 'hash-beta' },
 ]);
 await db.insert(S.settings).values([
   { tenant: '', key: 'game_version', value: '国际服 V2.3' },

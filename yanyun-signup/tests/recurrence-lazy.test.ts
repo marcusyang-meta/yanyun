@@ -64,7 +64,7 @@ const NOW = Math.floor(Date.now() / 1000);
 const WEEK = 7 * 86400;
 const WEBHOOK = 'https://discord.com/api/webhooks/123456/abcdef';
 
-const GID = await guilds.insertTenant(db, { slug: 'lazytest', guildName: '兜底测试百业', passwordHash: 'x', announcement: '' });
+const GID = await guilds.insertTenant(db, { slug: 'lazytest', guildName: '兜底测试百业', passwordHash: 'x' });
 await guilds.setSettingValue(db, GID, 'discord_guild_id', DGID);
 
 async function makeMember(discordId: string, username: string, nick: string) {
@@ -280,7 +280,7 @@ describe('lazy materialization on read', () => {
 
   it('the per-read cap bounds backlog work; the rest materialize on the next pass', async () => {
     // A separate guild so only these series are overdue in it.
-    const gid2 = await guilds.insertTenant(db, { slug: 'lazytest2', guildName: '积压百业', passwordHash: 'x', announcement: '' });
+    const gid2 = await guilds.insertTenant(db, { slug: 'lazytest2', guildName: '积压百业', passwordHash: 'x' });
     const ruleIds: number[] = [];
     for (let i = 0; i < groupings.LAZY_MATERIALIZE_LIMIT + 1; i++) {
       const r = await groupings.insertEvent(db, {

@@ -11,8 +11,8 @@
  * away. Preview first (count + names), then an explicit admin send.
  *
  * Frequency control (P8): the platform's broadcast discipline is
- * "daily caps judged from stored rows" (announcements do exactly
- * this with usage counters). Nudge sends ARE rows (ops_nudge_sends),
+ * "daily caps judged from stored rows". Nudge sends ARE rows
+ * (ops_nudge_sends),
  * and both caps below are judged from those rows:
  *   - at most NUDGE_DAILY_LIMIT sends per guild per UTC day;
  *   - at most one send per car per NUDGE_EVENT_COOLDOWN_SEC.

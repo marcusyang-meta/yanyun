@@ -292,9 +292,9 @@ function futureStartUtc(daysAhead, hour, minute) {
 
 const A = makeDb({
   tenants: [
-    { id: GID.tpltest, slug: 'tpltest', guild_name: '模板测试百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
-    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
-    { id: GID.freetest, slug: 'freetest', guild_name: '未绑定百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.tpltest, slug: 'tpltest', guild_name: '模板测试百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.freetest, slug: 'freetest', guild_name: '未绑定百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
   ],
   settings: [
     [`${GID.tpltest}|discord_guild_id`, DGID_A],

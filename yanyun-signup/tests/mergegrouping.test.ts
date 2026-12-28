@@ -102,8 +102,8 @@ const tables = {
   ],
 };
 const tenants = [
-  { id: GID, slug: SLUG, guild_name: '合并测试百业', slogan: '', announcement: '' },
-  { id: GID2, slug: SLUG2, guild_name: '邻业', slogan: '', announcement: '' },
+  { id: GID, slug: SLUG, guild_name: '合并测试百业', slogan: '' },
+  { id: GID2, slug: SLUG2, guild_name: '邻业', slogan: '' },
 ];
 const MEMBER_SERVERS = JSON.stringify([{ id: 'G1', name: 'G1', permissions: '0', owner: false }]);
 const ADMIN_SERVERS = JSON.stringify([{ id: 'G1', name: 'G1', permissions: '8', owner: false }]);
