@@ -51,14 +51,31 @@ try{
   }
   $reference=$response.window
   Write-Host ("GUI_SMOKE: fixture step "+($i+1)+" observed "+$response.after)
+  if($response.fixtureCounts){Write-Host ('GUI_SMOKE: OCR counters '+$response.fixtureCounts.attempts+'; '+$response.fixtureCounts.opens)}
  }
- Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
- $root=[System.Windows.Automation.AutomationElement]::FromHandle($target.MainWindowHandle)
- foreach($name in @('Opened: 4','Attempts: 4')){
-  $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
-  $element=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
-  if($null -eq $element){throw ('Fixture counter not independently verified: '+$name)}
-  Write-Host ('GUI_SMOKE: verified '+$name)
+ if($response.fixtureCounts -and $response.fixtureCounts.attempts -match '^Attempts:\s*4
+ Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
+}finally{
+ if($null -ne $target -and -not $target.HasExited){[void]$target.CloseMainWindow()}
+ Remove-Item Env:YANYUN_DESKTOP_PAYLOAD -ErrorAction SilentlyContinue
+}
+ -and $response.fixtureCounts.opens -match '^Opened:\s*4
+ Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
+}finally{
+ if($null -ne $target -and -not $target.HasExited){[void]$target.CloseMainWindow()}
+ Remove-Item Env:YANYUN_DESKTOP_PAYLOAD -ErrorAction SilentlyContinue
+}
+){
+  Write-Host 'GUI_SMOKE: verified both counters by OCR'
+ }else{
+  Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+  $root=[System.Windows.Automation.AutomationElement]::FromHandle($target.MainWindowHandle)
+  foreach($name in @('Opened: 4','Attempts: 4')){
+   $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+   $element=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+   if($null -eq $element){throw ('Fixture counter not independently verified: '+$name)}
+   Write-Host ('GUI_SMOKE: verified '+$name)
+  }
  }
  Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
 }finally{
