@@ -1,0 +1,525 @@
+# Pinned legacy operation: shipped in a shipped mobile OTA (Relay artifact text at bb3b56d0); clients that have not updated keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the announcements / schedule /
+# fill-market features were removed: this document no longer
+# validates and its clients are force-updated (UPDATE_REQUIRED),
+# never shimmed. See README.md in this directory.
+
+query documentsGuildAdminQuery(
+  $slug: String!
+) {
+  viewer {
+    commonUnknownErrorText
+    commonConfirmLabel
+    commonCancelLabel
+    guildAdmin(slug: $slug) {
+      __typename
+      ... on GuildAdminLocked {
+        slug
+        adminLockedTitle
+        adminLockedBody
+        adminBackLinkLabel
+      }
+      ... on GuildAdmin {
+        slug
+        avatarUrl
+        adminTitle
+        adminBackLinkLabel
+        adminProfileTitle
+        adminNameLabel
+        adminAnnouncementLabel
+        adminSloganLabel
+        adminMasterLabel: adminMasterNameLabel
+        adminLogoLabel: adminLogoUrlLabel
+        adminBgLabel: adminBgImageUrlLabel
+        adminSaveLabel
+        adminSavedText
+        adminAvatarLabel: adminAvatarTitle
+        adminUploadAvatarLabel: adminAvatarUploadLabel
+        adminReplaceAvatarLabel: adminAvatarReplaceLabel
+        adminDeleteAvatarLabel: adminAvatarDeleteLabel
+        adminAvatarNoneText
+        adminDiscordTitle
+        adminWebhookLabel
+        adminWebhookSetText
+        adminWebhookUnsetText
+        adminWebhookClearLabel
+        adminDiscordIdLabel: adminGuildIdLabel
+        adminReminderTitle
+        adminReminderOffsetsLabel
+        adminReminderOffsetTemplate
+        adminReminderCustomTextLabel
+        adminReminderCustomTextHint
+        adminVisibilityTitle
+        adminVisibilityLabel: adminDevOnlyLabel
+        adminWhiteLabelTitle
+        adminHideBrandingLabel
+        adminHideBrandingHint
+        adminOgAccentLabel
+        adminOgTitleSuffixLabel
+        adminOgTitleSuffixHint
+        adminCustomDomainTitle
+        adminCustomDomainHint
+        adminCustomDomainHostnameLabel
+        adminCustomDomainHostnamePlaceholder
+        adminCustomDomainBindLabel
+        adminCustomDomainRebindLabel
+        adminCustomDomainVerifyLabel
+        adminCustomDomainRemoveLabel
+        adminCustomDomainDnsTitle
+        adminCustomDomainCnameLabel
+        adminCustomDomainTxtLabel
+        adminCustomDomainRecordNameLabel
+        adminCustomDomainRecordValueLabel
+        adminPremiumTitle
+        adminAddLabel
+        adminEditLabel
+        adminDeleteLabel
+        adminEventsTitle
+        adminEventEmptyText
+        adminEventTitleLabel
+        adminEventTypeLabel
+        adminEventTimeLabel
+        adminEventDungeonLabel
+        adminEventSlotsLabel
+        adminEventMeetLabel
+        adminEventDescLabel
+        adminEventStatusLabel
+        adminStatusOpenText
+        adminStatusClosedText
+        adminStatusCompletedText
+        adminStatusDraftText
+        adminExportCsvLabel
+        adminSignupsTitle
+        adminSignupEmptyText
+        adminRemoveSignupLabel
+        adminResultsTitle
+        adminResultTeamLabel
+        adminResultMembersLabel
+        adminResultTimeLabel
+        adminResultProofLabel
+        adminResultNoteLabel
+        adminGuidesTitle
+        adminGuidesHint
+        adminGuideSchoolLabel
+        adminGuideBuildLabel
+        adminGuideAttrLabel
+        adminGuideRateLabel
+        adminGuideBisLabel
+        adminGuideRotationLabel
+        adminTypeActivityText
+        adminTypeTalentText
+        adminTypeRaceText
+        adminTypeTowerText
+        adminTypeExploreText
+        name
+        announcement
+        slogan
+        masterName
+        logoUrl
+        bgImageUrl
+        discordGuildId
+        reminderWebhookSet
+        reminderWebhookId
+        reminderOffsets
+        reminderCustomText
+        whiteLabelHideBranding
+        ogAccent
+        ogTitleSuffix
+        ogAccentOptions {
+          key
+          hex
+          label
+        }
+        devOnly
+        premium {
+          __typename
+          ... on GuildAdminPremiumActive {
+            premiumPlanLabel
+            premiumSourceText
+            premiumPeriodEndText
+            premiumPastDueText
+          }
+          ... on GuildAdminPremiumLocked {
+            premiumTitle
+            premiumBody
+            premiumPriceLabel
+            premiumComingSoonText
+            premiumCheckoutLabel
+            premiumTierPlans {
+              tier
+              name
+              subtitle
+              priceLabel
+            }
+          }
+        }
+        customDomain {
+          __typename
+          ... on GuildAdminCustomDomain {
+            status
+            hostname
+            statusText
+            guidanceText
+            dnsCnameName
+            dnsCnameValue
+            dnsTxtName
+            dnsTxtValue
+            boundAtText
+          }
+          ... on GuildAdminCustomDomainLocked {
+            premiumTitle
+            premiumBody
+          }
+        }
+        adminTabProfileLabel
+        adminTabDiscordLabel
+        adminTabEventsLabel
+        adminTabGuidesLabel
+        adminTabAnnouncementsLabel
+        events {
+          id
+          title
+          type
+          status
+          origin
+          startsAtUtc
+          startsAtText
+          dungeon
+          maxSlots
+          meetInfo
+          description
+          signupCount
+          signups {
+            id
+            nickname
+            uid
+            role
+            weapon
+            contact
+            teamName
+            members
+            note
+            createdAt
+          }
+          results {
+            id
+            teamName
+            members
+            timeMs
+            timeText
+            proofUrl
+            note
+          }
+          signupsCsv
+        }
+        schoolGuides {
+          schools {
+            school
+            builds {
+              build
+              attr
+              rate
+              bisJson
+            }
+            rotationJson
+          }
+        }
+        adminTabToolsLabel
+        adminLotteryTitle
+        adminLotteryHint
+        adminLotteryEmptyText
+        adminLotteryNameLabel
+        adminLotteryPrizeLabel
+        adminLotterySourceLabel
+        adminLotterySourceGroupingText
+        adminLotterySourceMembersText
+        adminLotteryGroupingLabel
+        adminLotteryWinnerCountLabel
+        adminLotteryUniformWeightLabel
+        adminLotteryWeightLabel
+        adminLotteryEntriesLabel
+        adminLotteryWinnersLabel
+        adminLotteryCreateLabel
+        adminLotteryDrawLabel
+        adminLotteryStatusOpenText
+        adminLotteryStatusDrawnText
+        lotteries {
+          id
+          title
+          prize
+          source
+          sourceEventId
+          sourceEventTitle
+          winnerCount
+          status
+          entryCountText
+          createdAtText
+          drawnAtText
+          entries {
+            discordId
+            displayName
+            weight
+          }
+          winners {
+            discordId
+            displayName
+            weight
+          }
+        }
+        lotteryRoster {
+          discordId
+          displayName
+        }
+        adminTabRecruitLabel
+        adminRecruitApplicationsTitle
+        adminRecruitApplicationsEmptyText
+        adminRecruitApproveLabel
+        adminRecruitRejectLabel
+        adminRecruitMentorPoolTitle
+        adminRecruitSetMentorLabel
+        adminRecruitUnsetMentorLabel
+        adminRecruitPairingsTitle
+        adminRecruitPairingsEmptyText
+        adminRecruitPairingCreateLabel
+        adminRecruitPairingEndLabel
+        adminRecruitMentorSelectLabel
+        adminRecruitMenteeSelectLabel
+        adminRecruitNewcomersTitle
+        adminRecruitNewcomersEmptyText
+        adminRecruitOpenLabel
+        adminRecruitOpenHint
+        recruitOpen
+        adminRecruitProfileLabel
+        adminRecruitMentorLabel
+        adminRecruitFirstRunLabel
+        recruitApplications {
+          id
+          applicantDiscordId
+          applicantName
+          message
+          status
+          statusLabel
+          createdAtText
+          reviewedByName
+          reviewedAtText
+        }
+        recruitPairings {
+          id
+          mentorDiscordId
+          mentorName
+          menteeDiscordId
+          menteeName
+          status
+          statusLabel
+          createdAtText
+          endedAtText
+        }
+        recruitRoster {
+          discordId
+          displayName
+          isMentor
+        }
+        newcomerProgress {
+          discordId
+          displayName
+          profileDone
+          mentorDone
+          firstRunDone
+          progressText
+        }
+        adminTabStatsLabel
+        adminStatsTitle
+        adminStatsCurrentWeekLabel
+        adminStatsCarsLabel
+        adminStatsCompletedLabel
+        adminStatsSeatsLabel
+        adminStatsFillRateLabel
+        adminStatsParticipantsLabel
+        adminStatsPerCapitaLabel
+        adminStatsMembersTitle
+        adminStatsLeadersTitle
+        adminStatsSeatCountLabel
+        adminStatsCarCountLabel
+        adminStatsEmptyText
+        adminStatsBoardEmptyText
+        stats {
+          __typename
+          ... on GuildAdminStats {
+            weeks {
+              weekLabel
+              isCurrent
+              carsActivity
+              carsTalent
+              carsRace
+              carsTower
+              carsExplore
+              carsTotal
+              completedCount
+              totalSeats
+              filledSeats
+              fillRate
+              participantCount
+              participationCount
+              perCapita
+            }
+            memberLeaders {
+              discordId
+              displayName
+              seatCount
+            }
+            leaderLeaders {
+              discordId
+              displayName
+              carCount
+            }
+          }
+        }
+        adminTabInsightsLabel
+        adminInsightsReliabilityTitle
+        adminInsightsReliabilityHint
+        adminInsightsSignupsLabel
+        adminInsightsAttendedLabel
+        adminInsightsReliabilityEmptyText
+        adminInsightsHeatmapTitle
+        adminInsightsHeatmapHint
+        adminInsightsHeatmapEmptyText
+        adminInsightsGearTitle
+        adminInsightsGearHint
+        adminInsightsGearEmptyText
+        adminInsightsGearLabelLabel
+        adminInsightsGearMinScoreLabel
+        adminInsightsGearAddLabel
+        adminInsightsGearScoreLabel
+        adminInsightsGearGapLabel
+        adminInsightsRaceTitle
+        adminInsightsRaceEmptyText
+        adminInsightsRaceTeamLabel
+        adminInsightsRaceRunsLabel
+        adminInsightsRaceWinsLabel
+        adminInsightsRaceBestLabel
+        reliability {
+          __typename
+          ... on GuildAdminReliability {
+            entries {
+              discordId
+              displayName
+              signupCount
+              attendedCount
+            }
+          }
+          ... on GuildInsightsLocked {
+            premiumTitle
+            premiumBody
+          }
+        }
+        participationHeatmap {
+          __typename
+          ... on GuildAdminParticipationHeatmap {
+            timezone
+            totalAttended
+            peakCount
+            totalText
+            weekdayLabels
+            cells {
+              weekday
+              weekdayLabel
+              hour
+              count
+            }
+          }
+          ... on GuildInsightsLocked {
+            premiumTitle
+            premiumBody
+          }
+        }
+        gearBoard {
+          __typename
+          ... on GuildAdminGearBoard {
+            standards {
+              id
+              label
+              minScore
+              metCount
+              unmetCount
+              noBuildCount
+              summaryText
+              members {
+                discordId
+                displayName
+                hasBuild
+                bestScore
+                met
+                gap
+                statusText
+              }
+            }
+          }
+          ... on GuildInsightsLocked {
+            premiumTitle
+            premiumBody
+          }
+        }
+        raceSeasonBoard {
+          __typename
+          ... on RaceSeasonBoard {
+            seasons {
+              season
+              seasonName
+              seasonLabel
+              entries {
+                teamName
+                members
+                runCount
+                winCount
+                bestTimeMs
+                bestTimeText
+              }
+            }
+          }
+          ... on GuildInsightsLocked {
+            premiumTitle
+            premiumBody
+          }
+        }
+        adminTabSeasonLabel
+        seasonChecklist {
+          seasonKey
+          versionLabel
+          seasonLabel
+          title
+          hint
+          progressTemplate
+          doneCount
+          totalCount
+          items {
+            key
+            title
+            detail
+            checked
+            checkedByName
+          }
+        }
+        roster {
+          rosterTitle
+          rosterHint
+          rosterUploadLabel
+          rosterOcrRunningText
+          rosterPreviewTitle
+          rosterConfirmLabel
+          rosterEmptyText
+          rosterDeleteLabel
+          rosterSourceOcrLabel
+          rosterMatchedMemberLabel
+          entries {
+            id
+            displayName
+            source
+            matchedName
+            createdAt
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Pinned legacy operation: shipped in the shipped web bundle (yanyun-web/src/operations.ts at bb3b56d0); stale tabs keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the announcements / schedule /
+# fill-market features were removed: this document no longer
+# validates and its clients are force-updated (UPDATE_REQUIRED),
+# never shimmed. See README.md in this directory.
+
+mutation GuildScheduleClosePollMutation($id: ID!) {
+    closeTimePoll(id: $id) {
+      ok
+      error
+      errorCode
+      poll { id status }
+    }
+  }

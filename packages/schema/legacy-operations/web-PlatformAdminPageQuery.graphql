@@ -1,0 +1,114 @@
+# Pinned legacy operation: shipped in the shipped web bundle (yanyun-web/src/operations.ts at bb3b56d0); stale tabs keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the announcements / schedule /
+# fill-market features were removed: this document no longer
+# validates and its clients are force-updated (UPDATE_REQUIRED),
+# never shimmed. See README.md in this directory.
+
+query PlatformAdminPageQuery {
+    viewer {
+      platformAdmin {
+        __typename
+        ... on PlatformAdminLocked {
+          lockedTitle
+          lockedBody
+        }
+        ... on PlatformAdmin {
+          title
+          subtitle
+          tenantsTitle
+          tenantsEmpty
+          billingTitle
+          paygateLabel
+          paygateOnText
+          paygateOffText
+          stripeLabel
+          stripeConfiguredText
+          stripeMissingText
+          saasLabel
+          saasConfiguredText
+          saasMissingText
+          plansTitle
+          billingTenantsTitle
+          errorsTitle
+          errorsEmpty
+          auditTitle
+          auditEmpty
+          feedbackTitle
+          feedbackEmpty
+          settingsTitle
+          gameVersionLabel
+          gameNoticeLabel
+          gameVersionCodeLabel
+          bossesTitle
+          bossesEmpty
+          dungeonsTitle
+          dungeonsEmpty
+          remindersTitle
+          remindersEmpty
+          heirloomsTitle
+          heirloomsEmpty
+          backupsTitle
+          backupsEmpty
+          backupsUnavailableText
+          rosterTitle
+          rosterNote
+          backfillsTitle
+          saveLabel
+          testLabel
+          runLabel
+          dryRunLabel
+          deleteTenantLabel
+          grantLabel
+          revokeLabel
+          subdomainLabel
+          customDomainLabel
+          enabledText
+          disabledText
+          webhookSetText
+          webhookUnsetText
+          runBackupLabel
+          downloadLabel
+          exportLabel
+          backfillReminderIdentityLabel
+          backfillCreatorsLabel
+          backfillKunpengDexLabel
+          migrateBossGuidesLabel
+          statusOpenText
+          statusResolvedText
+          lastStatusLabel
+          nextAlarmLabel
+          periodEndLabel
+          sourceLabel
+          tierLabel
+          planLabel
+          hasCardText
+          noCardText
+          trialUsedText
+          tenants { slug guildName announcement createdAt eventCount }
+          billing {
+            paygateEnabled
+            stripeConfigured
+            customDomainSaasConfigured
+            plans { tier plan name nameEn subtitle subtitleEn priceMonthlyCents }
+            tenants {
+              slug guildName plan source tier effectiveTier tierName tierNameEn tierSubtitle
+              currentPeriodEnd lapsed pastDue hasCard trialUsed stripeCustomerId stripeSubscriptionId
+              subdomainEnabled customDomainHostname customDomainStatus
+            }
+          }
+          errors { id at source name message tenant context }
+          errorCount24h
+          auditEntries(limit: 50) { total entries { id at actor action tenant summary } }
+          feedbackEntries(limit: 50) { total entries { id discordId userName category content status createdAt resolvedAt } }
+          settings { gameVersion gameNotice gameVersionCode }
+          bosses { id name talent source note sortOrder dungeon guide mechanicsJson talentsJson shoutsJson }
+          dungeons { id name size isCurrent version videoUrl videoTitle }
+          reminders { slug guildName webhookSet webhookMasked enabled lastAt lastStatus lastError lastEvent nextAlarmAt }
+          heirlooms { slug guildName webhookSet webhookMasked enabled lastAt lastStatus lastError lastEvent }
+          backups { available entries { key size uploaded } }
+          adminRoster
+        }
+      }
+    }
+  }
