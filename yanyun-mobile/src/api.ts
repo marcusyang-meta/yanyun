@@ -153,6 +153,8 @@ export type SiteText = {
   commonUnknownErrorText?: string | null;
   commonRenderErrorTemplate?: string | null;
   commonRenderErrorHint?: string | null;
+  commonUpdateRequiredActionLabel?: string | null;
+  commonUpdateRequiredUnavailableHint?: string | null;
 };
 export type Seat = {
   index: number;
@@ -270,6 +272,8 @@ export async function fetchViewer(): Promise<ViewerData> {
       commonUnknownErrorText: viewer?.commonUnknownErrorText,
       commonRenderErrorTemplate: viewer?.commonRenderErrorTemplate,
       commonRenderErrorHint: viewer?.commonRenderErrorHint,
+      commonUpdateRequiredActionLabel: viewer?.commonUpdateRequiredActionLabel,
+      commonUpdateRequiredUnavailableHint: viewer?.commonUpdateRequiredUnavailableHint,
     },
   };
 }
