@@ -65,7 +65,7 @@ public static class Desktop {
   catch{$img.Dispose();throw}
   finally{$gfx.Dispose()}
  }
- function Signature($w,$point) {
+ function Signature($w,$point,$requireTexture=$true) {
   $pos=Position $w $point
   if($point.x -lt 32 -or $point.y -lt 32 -or ($point.x+32) -ge $w.width -or ($point.y+32) -ge $w.height){throw 'Anchor too close to edge'}
   $img=Snapshot ($pos.X-32) ($pos.Y-32) 65 65
@@ -74,18 +74,35 @@ public static class Desktop {
    for($y=0;$y -lt 9;$y++){for($x=0;$x -lt 9;$x++){
     $c=$img.GetPixel($x*8,$y*8);$rgb.Add(($c.R -shl 16) -bor ($c.G -shl 8) -bor $c.B)
    }}
-   if(($rgb | Select-Object -Unique | Measure-Object).Count -lt 5){throw 'Featureless screen anchor; choose a stable visible title'}
+   if($requireTexture -and ($rgb | Select-Object -Unique | Measure-Object).Count -lt 5){throw 'Featureless screen anchor; choose a stable visible title'}
    return ,$rgb.ToArray()
   } finally {$img.Dispose()}
  }
- function GuardButton($w,$point) {
-  $sig=Signature $w $point
+ function AnchorMatches($w,$point) {
+  $sig=Signature $w $point $false
   if($point.signature.Count -ne 81){throw 'Missing visual calibration'}
   $sum=0
   for($i=0;$i -lt 81;$i++){
    foreach($shift in @(0,8,16)){ $sum += [Math]::Abs((($sig[$i] -shr $shift) -band 255)-(([int]$point.signature[$i] -shr $shift)-band 255)) }
   }
-  if(($sum/243) -gt 20){throw 'Redemption screen changed; stopped'}
+  return ($sum/243) -le 20
+ }
+ function GuardButton($w,$point) {
+  if(-not (AnchorMatches $w $point)){throw 'Redemption screen changed; stopped'}
+ }
+ # Re-open the dialog only from the separately calibrated entry screen.
+ # No guessed coordinates, no retries of the open click or confirm click.
+ function EnsureDialog($reference,$cal) {
+  $w=Guard $reference
+  if(AnchorMatches $w $cal.anchor){return}
+  if(-not (AnchorMatches $w $cal.baseAnchor)){throw 'Neither calibrated screen is visible; stopped'}
+  Click $reference $cal.open
+  for($i=0;$i -lt 15;$i++){
+   Start-Sleep -Milliseconds 200
+   $w=Guard $reference
+   if(AnchorMatches $w $cal.anchor){return}
+  }
+  throw 'Exchange dialog did not open; stopped'
  }
  function Click($reference,$point) {
   $w=Guard $reference;$pos=Position $w $point
@@ -105,14 +122,14 @@ public static class Desktop {
   } finally {[Desktop]::keybd_event(17,0,2,[UIntPtr]::Zero)}
  }
  if($p.action -eq 'capture'){
-  if($p.step -notin @('inputStart','inputEnd','submit','anchor','resultStart','resultEnd')){throw 'Invalid calibration step'}
+  if($p.step -notin @('open','baseAnchor','inputStart','inputEnd','submit','anchor','resultStart','resultEnd')){throw 'Invalid calibration step'}
   Start-Sleep -Seconds 5
   $w=WindowInfo
   $cursor=New-Object Desktop+POINT
   if(-not [Desktop]::GetCursorPos([ref]$cursor)){throw 'Cursor unavailable'}
   $w.x=$cursor.X-$w.left;$w.y=$cursor.Y-$w.top
   [void](Position $w $w)
-  if($p.step -eq 'anchor'){$w.signature=Signature $w $w}
+  if($p.step -in @('anchor','baseAnchor')){$w.signature=Signature $w $w}
   Reply $w
   exit 0
  }
@@ -121,7 +138,7 @@ public static class Desktop {
  $cal=$p.calibration;$reference=$cal.inputStart
  if($p.first){Start-Sleep -Seconds 5}
  $w=Guard $reference
- foreach($point in @($cal.inputEnd,$cal.submit,$cal.anchor,$cal.resultStart,$cal.resultEnd)){
+ foreach($point in @($cal.open,$cal.baseAnchor,$cal.inputEnd,$cal.submit,$cal.anchor,$cal.resultStart,$cal.resultEnd)){
   foreach($k in @('hwnd','pid','width','height')){if($point.$k -ne $reference.$k){throw 'Mixed calibration windows'}}
   [void](Position $w $point)
  }
@@ -170,12 +187,17 @@ public static class Desktop {
  }
  # An existing toast must disappear before a new code may be submitted.
  $before=Ocr $cal.resultStart $cal.resultEnd
- if($before -match 'captcha|verification|too many|try again|rate limit|network|failed|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7a0d\u540e|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'Existing restriction/error prompt; stopped'}
- $deadline=(Get-Date).AddSeconds(8)
- while($before -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528' -and (Get-Date) -lt $deadline){
-  Start-Sleep -Milliseconds 500;$before=Ocr $cal.resultStart $cal.resultEnd
+ function StopForRestriction($text) {
+ if($text -match 'captcha|verification|too many|try again|rate limit|network|failed|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7a0d\u540e|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'Existing restriction/error prompt; stopped'}
  }
- if($before -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528'){throw 'Previous result did not clear'}
+ StopForRestriction $before
+ $deadline=(Get-Date).AddSeconds(8)
+ while($before -and (Get-Date) -lt $deadline){
+  Start-Sleep -Milliseconds 500;$before=Ocr $cal.resultStart $cal.resultEnd;StopForRestriction $before
+ }
+ if($before){throw 'Previous result did not clear'}
+ EnsureDialog $reference $cal
+ if(Ocr $cal.resultStart $cal.resultEnd){throw 'Result area not empty after opening the exchange dialog; stopped'}
  $w=Guard $reference;GuardButton $w $cal.anchor
  Click $reference $inputCenter
  Chord $reference 65
