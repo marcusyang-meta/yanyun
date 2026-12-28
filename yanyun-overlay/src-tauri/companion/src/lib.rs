@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 pub mod timeline;
+pub mod vision;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -115,6 +116,8 @@ pub struct Status {
     pub recent_events: Vec<timeline::Event>,
     pub readings: Vec<timeline::Reading>,
     pub storage_error: Option<String>,
+    pub boss_name: Option<String>,
+    pub mechanic_prompt: Option<String>,
 }
 impl Default for Status {
     fn default() -> Self {
@@ -134,6 +137,8 @@ impl Default for Status {
             recent_events: vec![],
             readings: vec![],
             storage_error: None,
+            boss_name: None,
+            mechanic_prompt: None,
         }
     }
 }
