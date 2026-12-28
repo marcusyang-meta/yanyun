@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
     ptr::{null, null_mut},
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
         Arc, Mutex, OnceLock,
     },
     thread,
@@ -34,6 +34,7 @@ use windows_sys::Win32::{
 static STATE: OnceLock<Mutex<Status>> = OnceLock::new();
 static TASK: OnceLock<Mutex<Option<thread::JoinHandle<()>>>> = OnceLock::new();
 static VOICE_ENABLED: AtomicBool = AtomicBool::new(true);
+static VOICE_PACK: AtomicU8 = AtomicU8::new(0);
 static STOP: AtomicBool = AtomicBool::new(false);
 static PENDING_STOP: AtomicBool = AtomicBool::new(false);
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
@@ -205,6 +206,59 @@ pub fn status() -> Status {
 pub fn set_voice_enabled(enabled: bool) {
     VOICE_ENABLED.store(enabled, Ordering::Release);
     modify(|s| s.voice_enabled = enabled);
+    if !enabled {
+        stop_clip();
+    }
+}
+fn voice_pack() -> &'static str {
+    match VOICE_PACK.load(Ordering::Acquire) {
+        1 => "english",
+        2 => "xiaoyan",
+        _ => "energetic",
+    }
+}
+pub fn set_voice_pack(pack: &str) -> Result<(), String> {
+    let val = match pack {
+        "energetic" => 0,
+        "xiaoyan" => 2,
+        "english" => 1,
+        _ => return Err("Unknown voice pack".into()),
+    };
+    VOICE_PACK.store(val, Ordering::Release);
+    stop_clip();
+    modify(|s| {
+        s.voice_pack = pack.into();
+        s.voice_available = false;
+    });
+    Ok(())
+}
+// A static embedded WAV is kept alive for the entire async WinMM playback.
+fn play_clip(clip: voices::Clip, energetic: bool) -> bool {
+    use windows::Win32::Media::Audio::{PlaySoundA, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
+    unsafe {
+        PlaySoundA(
+            windows::core::PCSTR(clip.wav(energetic).as_ptr()),
+            None,
+            SND_ASYNC | SND_MEMORY | SND_NODEFAULT,
+        )
+        .as_bool()
+    }
+}
+fn stop_clip() {
+    use windows::Win32::Media::Audio::{PlaySoundA, SND_FLAGS};
+    unsafe {
+        let _ = PlaySoundA(windows::core::PCSTR::null(), None, SND_FLAGS(0));
+    }
+}
+pub fn preview_voice() -> Result<(), String> {
+    if play_clip(voices::Clip::Preview, voice_pack() != "xiaoyan") {
+        if voice_pack() != "english" {
+            modify(|s| s.voice_available = true);
+        }
+        Ok(())
+    } else {
+        Err("无法播放语音，请检查 Windows 默认输出设备和音量。".into())
+    }
 }
 fn refresh_assistant() {
     let view = {
@@ -283,6 +337,7 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     modify(|s| {
         *s = Status::default();
         s.voice_enabled = VOICE_ENABLED.load(Ordering::Acquire);
+        s.voice_pack = voice_pack().into();
         s.enabled = true;
         s.phase = "waiting".into()
     });
@@ -661,6 +716,7 @@ impl LocalVoice {
         false
     }
     fn cancel(&self) {
+        stop_clip();
         let _ = self.speak("");
     }
 }
@@ -1050,7 +1106,8 @@ fn supervise(fixture: bool) {
     // Initialize WinRT on this supervisor as well as the capture library’s internal worker.
     let _rt = WinRt::new();
     let voice = LocalVoice::new(fixture);
-    modify(|s| s.voice_available = voice.0.is_some());
+    modify(|s| s.voice_available = voice_pack() == "english" && voice.0.is_some());
+    let mut previous_pack = voice_pack();
     let mut last_speech_id = 0;
     let mut voice_active = false;
     let mut voice_boss: Option<String> = None;
@@ -1137,6 +1194,16 @@ fn supervise(fixture: bool) {
                 last_rect = Some(bounds);
             }
             // Suppress all stale speech on focus/phase change, boss switch and mute.
+            if previous_pack != voice_pack() {
+                if voice_active {
+                    voice.cancel();
+                    voice_active = false;
+                }
+                if let Some(speech) = s.assistant.speech.as_ref() {
+                    last_speech_id = last_speech_id.max(speech.id);
+                }
+                previous_pack = voice_pack();
+            }
             if voice_boss != s.assistant.boss {
                 if voice_active {
                     voice.cancel();
@@ -1159,7 +1226,13 @@ fn supervise(fixture: bool) {
                 }
             } else if let Some(speech) = s.assistant.speech.as_ref() {
                 if speech.id > last_speech_id {
-                    voice_active = voice.speak(&speech.text);
+                    voice_active = if fixture {
+                        false
+                    } else if voice_pack() != "english" {
+                        play_clip(speech.clip, voice_pack() == "energetic")
+                    } else {
+                        voice.speak(&speech.text)
+                    };
                     modify(|s| s.voice_available = voice_active);
                     last_speech_id = speech.id;
                 }
@@ -1518,7 +1591,10 @@ pub fn smoke() -> Result<(), String> {
             assistant_warning_seen = true;
             println!(
                 "DBM_GUI observed_warning cue=Illusion Donkey speech_queued={}",
-                s.assistant.speech.is_some()
+                s.assistant
+                    .speech
+                    .as_ref()
+                    .is_some_and(|x| x.clip == voices::Clip::Mechanic)
             );
         }
         let hud = unsafe { FindWindowW(wide(HUD_CLASS).as_ptr(), wide(HUD_TITLE).as_ptr()) };
@@ -1762,6 +1838,9 @@ pub fn smoke() -> Result<(), String> {
             speech.0.is_some(),
             queued
         );
+        let clip_accepted = play_clip(voices::Clip::Preview, voice_pack() != "xiaoyan");
+        stop_clip();
+        println!("DBM_GUI embedded_mandarin_clips={} preview_playback_accepted={} (speaker output not verified)", voices::Clip::ALL.len(), clip_accepted);
         println!(
             "COMPANION_GUI PASS stage={} hud={} focus_losses={} pause={} resumed={} persisted={}",
             stage, seen_hud, lost, pause_seen, resumed, persisted_ok

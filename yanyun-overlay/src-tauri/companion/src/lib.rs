@@ -4,6 +4,7 @@ pub mod assistant;
 mod replay_fixture;
 pub mod timeline;
 pub mod vision;
+pub mod voices;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -123,6 +124,7 @@ pub struct Status {
     pub mechanic_prompt: Option<String>,
     pub assistant: assistant::View,
     pub voice_enabled: bool,
+    pub voice_pack: String,
     pub voice_available: bool,
 }
 impl Default for Status {
@@ -147,6 +149,7 @@ impl Default for Status {
             mechanic_prompt: None,
             assistant: assistant::View::default(),
             voice_enabled: true,
+            voice_pack: "energetic".into(),
             voice_available: false,
         }
     }
@@ -203,9 +206,19 @@ pub fn regions(w: u32, h: u32) -> Vec<(u32, u32, u32, u32)> {
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
-pub use native::{history, session, set_voice_enabled, smoke, start, status, stop};
+pub use native::{
+    history, preview_voice, session, set_voice_enabled, set_voice_pack, smoke, start, status, stop,
+};
 #[cfg(not(windows))]
 pub fn set_voice_enabled(_enabled: bool) {}
+#[cfg(not(windows))]
+pub fn set_voice_pack(_pack: &str) -> Result<(), String> {
+    Err("Windows only".into())
+}
+#[cfg(not(windows))]
+pub fn preview_voice() -> Result<(), String> {
+    Err("Windows only".into())
+}
 #[cfg(not(windows))]
 pub fn start(_dir: std::path::PathBuf) -> Result<(), String> {
     Err("Windows only".into())
