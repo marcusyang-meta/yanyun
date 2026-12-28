@@ -2456,7 +2456,7 @@ export abstract class ErrorsFbtUtils {
 		return fbs._("你没有这项管理权限（需要百业管理员授予对应的军官能力）", null, { hk: "2tAr2Z" });
 	}
 	static governanceTierRequired(fbs: FbsRuntime) {
-		return fbs._("治理功能需要百业达到最高档位（T3）", null, { hk: "2mfxS" });
+		return fbs._("治理功能需要百业达到最高档位", null, { hk: "2kwwrF" });
 	}
 	static officerTargetNotFound(fbs: FbsRuntime) {
 		return fbs._("目标成员不在本百业名册中", null, { hk: "1p6Vlk" });
@@ -4512,7 +4512,7 @@ export abstract class AlliesFbtUtils {
 		return fbs._("盟友百业是盟主档功能", null, { hk: "2l5tBf" });
 	}
 	static tierLockedBody(fbs: FbsRuntime) {
-		return fbs._("结盟、查看盟友与共享活动需要百业开通盟主档（T3）。解除既有结盟不受档位限制。", null, { hk: "3vbBRQ" });
+		return fbs._("结盟、查看盟友与共享活动需要百业开通盟主档。解除既有结盟不受档位限制。", null, { hk: "3CppX" });
 	}
 	static activeTitle(fbs: FbsRuntime) {
 		return fbs._("已结盟百业", null, { hk: "srINm" });
@@ -4601,7 +4601,7 @@ export abstract class GovernanceFbtUtils {
 		return fbs._("治理功能未开通", null, { hk: "1xnuYX" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("细粒度权限、军官私密区与百业审计日志是最高档位（T3）的治理功能。本百业尚未达到该档位，治理数据不会下发。", null, { hk: "k5e1a" });
+		return fbs._("细粒度权限、军官私密区与百业审计日志是最高档位的治理功能。本百业尚未达到该档位，治理数据不会下发。", null, { hk: "26Umaq" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("治理与审计", null, { hk: "1hEl0W" });
@@ -5105,7 +5105,7 @@ export abstract class SchedulingAdviceFbtUtils {
 		return fbs._("智能调度建议", null, { hk: "19hHvf" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。", null, { hk: "r7x1a" });
+		return fbs._("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档权益，升级后即可使用。", null, { hk: "G8kWx" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("调度建议", null, { hk: "3sL0o1" });

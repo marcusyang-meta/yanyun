@@ -12227,13 +12227,13 @@
       ],
       "types": []
     },
-    "A/yyEZhfRCMQXVhJD8/MHg==": {
+    "9JPRVyqCVPrRnzmbxgDRlQ==": {
       "description": "Body text for the governance locked panel, used to explain that officer delegation, the officer private board and the guild audit log belong to the top tier and no governance data is served below it.",
       "id": "guilds/governance_lockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Fine-grained permissions, the officer private area and the guild audit log are top-tier (T3) governance features. This guild has not reached that tier, so no governance data is served.",
+          "translation": "Fine-grained permissions, the officer private area and the guild audit log are top-tier governance features. This guild has not reached that tier, so no governance data is served.",
           "variations": {}
         }
       ],
@@ -13095,13 +13095,13 @@
       ],
       "types": []
     },
-    "cbZTqCizXRVdwBdCp7mrEA==": {
+    "bFetPQNUQhmLphSmwpk1jQ==": {
       "description": "Error message for governance operations, used when a guild below tier 3 attempts to grant officer capabilities or use the officer board.",
       "id": "platform/errors_governanceTierRequired",
       "tokens": [],
       "translations": [
         {
-          "translation": "Governance features require the guild to be on the top tier (T3).",
+          "translation": "Governance features require the guild to be on the top tier.",
           "variations": {}
         }
       ],
@@ -13287,13 +13287,13 @@
       ],
       "types": []
     },
-    "YEsdjfMBqzBP+A5EnRTj+w==": {
+    "iQwAssGGbx81rbxxl6bE7Q==": {
       "description": "Body text for the allied guilds tier locked page, used to explain alliances, viewing allies and joining shared squads need the top tier, while dissolving an existing alliance stays unrestricted.",
       "id": "guilds/allies_tierLockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier (T3). Dissolving an existing alliance is not restricted by tier.",
+          "translation": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier. Dissolving an existing alliance is not restricted by tier.",
           "variations": {}
         }
       ],
@@ -18399,13 +18399,13 @@
       ],
       "types": []
     },
-    "aIajN8EUiuS7MFGhdtVVXQ==": {
+    "TWq6z+KY/jYTgJZiSOTJPA==": {
       "description": "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade.",
       "id": "groupings/schedulingAdvice_lockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier (T2) benefits — upgrade to use them.",
+          "translation": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier benefits — upgrade to use them.",
           "variations": {}
         }
       ],

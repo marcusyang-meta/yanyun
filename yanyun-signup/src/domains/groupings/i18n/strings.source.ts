@@ -310,7 +310,7 @@ export abstract class CarshareFbtUtils {
 
 export abstract class SchedulingAdviceFbtUtils {
   static lockedTitle(fbs: FbsAPI) { return fbs("智能调度建议", "Title text for the scheduling advice locked shell, used as the heading of the premium upgrade prompt shown instead of scheduling advice."); }
-  static lockedBody(fbs: FbsAPI) { return fbs("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。", "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade."); }
+  static lockedBody(fbs: FbsAPI) { return fbs("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档权益，升级后即可使用。", "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade."); }
   static title(fbs: FbsAPI) { return fbs("调度建议", "Title text for the scheduling advice panel, used as the section heading on squad and schedule surfaces."); }
   static hint(fbs: FbsAPI) { return fbs("建议仅供参考，最终人选由车头点选决定，系统不会自动落座或递补。", "Hint text for the scheduling advice panel, used to state that advice never seats or substitutes anyone automatically and the leader always decides."); }
   static draftTitle(fbs: FbsAPI) { return fbs("智能配队草案", "Title text for the team draft advice, used as the heading of the suggested seat assignment list."); }
