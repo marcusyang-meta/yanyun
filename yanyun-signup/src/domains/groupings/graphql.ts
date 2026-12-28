@@ -62,6 +62,8 @@ import { planCloneSeats, nextCloneDefaultStart } from './clone.ts';
 import {
   createRecurrenceRuleForEvent, getActiveRecurrenceForEvent, getRecurrenceRule,
   stopRecurrenceRule, materializeRecurrenceForEvent,
+  materializeOverdueRecurrencesForTenant, materializeRecurrenceIfOverdueForEvent,
+  type MaterializeOptions,
 } from './recurrence.ts';
 import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
@@ -393,28 +395,87 @@ export function toGrouping(ctx: Context, ev: any) {
   return new GroupingShell(ctx, ev);
 }
 
+/* Materialization options for one request: skip notifications
+ * ride waitUntil so a slow Discord/Expo round-trip never delays
+ * the mutation or read that triggered materialization (the
+ * announcement-push precedent). */
+function materializeOpts(ctx: Context): MaterializeOptions {
+  const opts: MaterializeOptions = { expoBase: ctx.env.EXPO_PUSH_BASE };
+  if (ctx.executionCtx && typeof ctx.executionCtx.waitUntil === 'function') {
+    opts.defer = (p) => ctx.executionCtx!.waitUntil(p);
+  }
+  return opts;
+}
+
 /* Instant recurrence materialization: completing or disbanding a
- * series instance runs the same per-rule materialization the daily
- * cron runs, so the next instance appears immediately instead of at
- * the next sweep (the cron remains the backstop for instances that
- * simply run their course, and for anything this pass misses). The
- * lifecycle action has already succeeded when this runs — a failure
- * here is logged and swallowed, never failed back into the
- * mutation. An instance created inside a request goes out on the
- * same realtime publish as a hand-created car, which the cron
- * (having no request context) cannot do. */
+ * series instance runs the per-rule materialization in-request,
+ * so the next instance appears immediately. There is no
+ * scheduled sweep; instances that simply run their course are
+ * caught by the lazy on-read backstop below. The lifecycle
+ * action has already succeeded when this runs — a failure here
+ * is logged and swallowed, never failed back into the mutation
+ * (the series stays overdue and the next read retries). An
+ * instance created inside a request goes out on the same
+ * realtime publish as a hand-created car. */
 async function materializeSeriesAfterLifecycle(
   ctx: Context, ev: { tenant?: number; recurrence_id?: number | null } | null,
 ): Promise<void> {
   if (!ev || !ev.recurrence_id) return;
   try {
-    const r = await materializeRecurrenceForEvent(ctx.env.DB, ev);
+    const r = await materializeRecurrenceForEvent(
+      ctx.env.DB, ev, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
     if (r.createdEventId) {
       const slug = (await getTenantRowById(ctx.env.DB, Number(ev.tenant)).catch(() => null))?.slug || '';
       publishGroupingEvent(ctx, slug, r.createdEventId, 'created');
     }
   } catch (e) {
     console.error('[recurrence] instant materialization after lifecycle change failed', e);
+  }
+}
+
+/* Lazy on-read backstop (list): before a guild's car list is
+ * read, materialize its overdue weekly series — the ones whose
+ * latest instance ran its course with no complete/disband
+ * trigger. Runs inside the read so the new instance is in the
+ * very list being answered; created instances also go out on
+ * the realtime publish for everyone already looking. A failure
+ * is logged and swallowed: the read answers with what exists
+ * and the next read retries. Gating is the caller's job, the
+ * same contract as the list loader itself — this only runs
+ * where the viewer may already view the guild. */
+async function lazyMaterializeSeriesForList(
+  ctx: Context, guildId: number, slug: string,
+): Promise<void> {
+  try {
+    const { createdEventIds } = await materializeOverdueRecurrencesForTenant(
+      ctx.env.DB, guildId, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
+    for (const id of createdEventIds) {
+      publishGroupingEvent(ctx, slug, id, 'created');
+    }
+  } catch (e) {
+    console.error('[recurrence] lazy materialization on list read failed', e);
+  }
+}
+
+/* Lazy on-read backstop (detail): opening a series car whose
+ * series is overdue materializes the next instance, so a
+ * member following a link to last week's car still surfaces
+ * next week's. Same failure contract as the list backstop. */
+async function lazyMaterializeSeriesForDetail(
+  ctx: Context, ev: { tenant?: number; recurrence_id?: number | null }, slug: string,
+): Promise<void> {
+  if (!ev.recurrence_id) return;
+  try {
+    const r = await materializeRecurrenceIfOverdueForEvent(
+      ctx.env.DB, ev, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
+    if (r.createdEventId) {
+      publishGroupingEvent(ctx, slug, r.createdEventId, 'created');
+    }
+  } catch (e) {
+    console.error('[recurrence] lazy materialization on detail read failed', e);
   }
 }
 
@@ -690,6 +751,13 @@ export class GroupingListPageShell extends ShellBase {
     return this.memo('groupings', async () => {
       // completed and closed, like draft, appear in no list: they open only via a direct detail link (marcus ruling 2026-12-27: closed cars are not shown).
       const gid = await this.resolveGuildId();
+      // Lazy backstop: overdue weekly series materialize before
+      // the list is read, so a series whose last instance was
+      // never completed/disbanded still shows its next instance
+      // in this very response (no scheduled sweep exists).
+      if (gid != null) {
+        await lazyMaterializeSeriesForList(this.ctx, gid, s(this.data.slug, 40));
+      }
       // The ALL tab is a view over every type, not a type of its own: it
       // reads the unfiltered tenant list. TAB_TO_TYPE deliberately has
       // no ALL entry, so create paths (which resolve a real type through
@@ -1432,6 +1500,11 @@ export const groupingsResolvers = {
       const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request, evTenant, loadersOf(ctx));
       if (!a.canView) throw new Error(errText(ctx, 'groupingNotFound'));
       touchGuildRoster(ctx, a);
+      // Lazy backstop: opening an overdue series car surfaces
+      // its next instance (list viewers get the realtime
+      // publish; this detail answer is the car that was asked
+      // for, unchanged).
+      await lazyMaterializeSeriesForDetail(ctx, ev, evSlug);
       return new GroupingDetailPageShell(ctx, ev);
     },
 
@@ -1575,7 +1648,8 @@ export const groupingsResolvers = {
       // configuration into a rule and link the car as the first
       // instance; the following weeks materialize from the rule —
       // immediately when an instance is completed or disbanded,
-      // and by the daily cron otherwise (see recurrence.ts).
+      // and lazily on the next list/detail read otherwise
+      // (see recurrence.ts; there is no scheduled sweep).
       if (input.weeklyRecurring) {
         await createRecurrenceRuleForEvent(db, {
           tenant: tenantRow.id, eventId, title, type, dungeon: dungeonName,

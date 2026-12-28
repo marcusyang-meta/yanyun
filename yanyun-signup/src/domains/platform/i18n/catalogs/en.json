@@ -180,7 +180,7 @@
   "zYpPc": "Weekly recurrence stopped",
   "3J42Q1": "Stop failed: {error}",
   "3Nr5tn": "Also sign me up next week",
-  "2Vfqgo": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
+  "1EQkE2": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped and you are notified — never double-booked. Leaving this squad does not switch it off.",
   "1TXTr0": "Auto-signup for next week is on",
   "2Fqvq9": "Auto-signup for next week is off",
   "35wj66": "Failed: {error}",

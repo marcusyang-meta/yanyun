@@ -4,7 +4,8 @@
 // materializes exactly one future instance (rolling one-ahead),
 // with empty seats unless members opted into auto-signup
 // (autosignup.test.ts). There is no scheduled sweep: the
-// lifecycle trigger is the only one.
+// lifecycle trigger plus the lazy on-read backstop
+// (recurrence-lazy.test.ts) are the triggers.
 //
 // Real Miniflare D1 bootstrapped from the migration chain (the
 // calendar.test.ts precedent): the rule table, the events link

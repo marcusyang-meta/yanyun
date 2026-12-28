@@ -12889,13 +12889,13 @@
       ],
       "types": []
     },
-    "RinXVI6n7ZKLoUDs5rkV5Q==": {
-      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+    "02Lx+Fc0xJYwGeps/YI/vw==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat and notifies the member without double-booking, and that leaving this squad does not switch it off.",
       "id": "groupings/groupingDetail_autoSignupHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過，不會重複報名。離開本車不會自動關閉。",
+          "translation": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過並通知你，不會重複報名。離開本車不會自動關閉。",
           "variations": {}
         }
       ],

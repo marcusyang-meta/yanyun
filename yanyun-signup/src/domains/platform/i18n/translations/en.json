@@ -21431,13 +21431,13 @@
       ],
       "types": []
     },
-    "RinXVI6n7ZKLoUDs5rkV5Q==": {
-      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+    "02Lx+Fc0xJYwGeps/YI/vw==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat and notifies the member without double-booking, and that leaving this squad does not switch it off.",
       "id": "groupings/groupingDetail_autoSignupHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
+          "translation": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped and you are notified — never double-booked. Leaving this squad does not switch it off.",
           "variations": {}
         }
       ],

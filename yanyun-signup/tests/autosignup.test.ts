@@ -152,7 +152,12 @@ async function seatsOf(eventId: number) {
 
 describe('auto-signup opt-in at join', () => {
   it('records the opt-in, shows it enabled, and auto-seats the next instance', async () => {
-    const start = T0;
+    // A future start: the detail reads below are lazy
+    // materialization triggers (recurrence-lazy.test.ts), so an
+    // overdue series would materialize its next instance before
+    // the opt-in exists. This scenario pins the opt-in ->
+    // auto-seat path, so the series must not be overdue yet.
+    const start = NOW + 2 * 86400;
     const { eventId, ruleId } = await seriesCar({ title: '自动报名车', startsAtUtc: start });
 
     const before = await gql(memberB, DETAIL, { slug: 'autotest', id: String(eventId) });

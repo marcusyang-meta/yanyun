@@ -585,7 +585,7 @@ export abstract class GroupingDetailFbtUtils {
 		return fbs._("下周也自动报名", null, { hk: "3Nr5tn" });
 	}
 	static autoSignupHint(fbs: FbsRuntime) {
-		return fbs._("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。", null, { hk: "2Vfqgo" });
+		return fbs._("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过并通知你，不会重复报名。离开本车不会自动关闭。", null, { hk: "1EQkE2" });
 	}
 	static autoSignupToastEnabled(fbs: FbsRuntime) {
 		return fbs._("已开启下周自动报名", null, { hk: "1TXTr0" });
