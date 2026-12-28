@@ -72,9 +72,9 @@ it('labels visual HP as estimated and records named HUD prompts',()=>{expect(eve
 import {RaidAssistantPanel} from '../src/companion.jsx';
 it('renders DBM observed warning, estimated timer, and suppresses stale display',()=>{
  const onToggleVoice=vi.fn();
- const status={enabled:true,voice_enabled:true,voice_available:true,assistant:{active:true,boss:'Wayfarer',observed_seconds:41,warning:{cue:'Dragon Rise',text:'看点名，利用伞规避伤害',estimated:false},timers:[{cue:'Hailbloom',remaining_seconds:5,remaining_permille:250,estimated:true}]}};
+ const status={enabled:true,voice_enabled:true,voice_available:true,assistant:{active:true,boss:'Wayfarer',group_pack:"10 人侠境 · Horizon's Chart",observed_seconds:41,warning:{cue:'Dragon Rise',text:'看点名，利用伞规避伤害',estimated:false},timers:[{cue:'Hailbloom',remaining_seconds:5,remaining_permille:250,estimated:true}]}};
  const ui=render(<RaidAssistantPanel native={true} status={status} fresh={true} onToggleVoice={onToggleVoice}/>);
- expect(screen.getByText('Wayfarer')).toBeTruthy();expect(screen.getByText('画面机制')).toBeTruthy();
+ expect(screen.getByText('Wayfarer')).toBeTruthy();expect(screen.getByText(/匹配团本模块：10 人侠境/)).toBeTruthy();expect(screen.getByText('画面机制')).toBeTruthy();
  expect(screen.getByText('≈ Hailbloom')).toBeTruthy();expect(screen.getByText('5s')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'语音开启 · 静音'}));expect(onToggleVoice).toHaveBeenCalledTimes(1);
  ui.rerender(<RaidAssistantPanel native={true} status={status} fresh={false} onToggleVoice={onToggleVoice}/>);

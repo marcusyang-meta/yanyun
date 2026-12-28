@@ -28,6 +28,7 @@ export function RaidAssistantPanel({native,status,fresh,onToggleVoice}) {
  return (
  <section className="raid-assistant"><div className="raid-head"><div><div className="eyebrow">BOSS ASSISTANT · 机制预警</div><h2>{raid?.boss||'自动识别 Boss'}</h2></div><button className="subtle" disabled={!native} onClick={onToggleVoice}>{status.voice_enabled===false?'语音关闭 · 开启':'语音开启 · 静音'}</button></div>
  <p>{raid?`已观察 ${raid.observed_seconds||0} 秒`:'开启后切回游戏，自动识别可见 Boss 名称和已配置的机制。'}</p>
+ {raid?.group_pack?<p className="note">匹配团本模块：{raid.group_pack}（并非已识别当前副本或难度）</p>:raid?.boss?<p className="note">该 Boss 暂未配置 5 / 10 人模块，不猜测机制。</p>:null}
  {raid?.warning&&<div className={'raid-warning '+(raid.warning.estimated?'estimated':'observed')} role="status"><span>{raid.warning.estimated?'估算预警':'画面机制'}</span><strong>{raid.warning.text}</strong><small>{raid.warning.cue}</small></div>}
  {raid?.timers?.length>0?<div className="raid-timers">{raid.timers.map(t=><div className="raid-timer" key={t.cue}><div className="raid-timer-fill" style={{width:Math.min(100,Math.max(0,(t.remaining_permille||0)/10))+'%'}}/><span>≈ {t.cue}</span><b>{t.remaining_seconds}s</b></div>)}</div>:<p className="note">同一机制至少出现三次且间隔稳定后，才生成估算倒计时。不确定时不编造技能时间。</p>}
  <small>{status.enabled&&status.voice_available===false?'系统语音当前不可用，仍显示视觉预警。':'语音使用本机 Windows 英文语音；不上传画面。'} 预警来自可见文字，可能漏读；≈ 计时属于估算。</small></section>

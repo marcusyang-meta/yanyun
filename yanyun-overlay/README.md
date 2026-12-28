@@ -1,6 +1,11 @@
-# Yanyun Overlay / Companion 0.4.0
+# Yanyun Overlay / Companion 0.4.1
 
 同一安装包现包含只读游戏 Companion 和原有兑换码助手。解压运行 `yanyun-code-overlay.exe`，首页点击「开启游戏 Companion」，设置窗最小化。在已获准使用外部屏幕辅助的游戏环境中，将燕云切到前台即可等待识别；无边框全屏推荐。独占全屏、捕获内容受保护时不能保证可用。切走游戏立即停止采集并隐藏 HUD，重新回到游戏自动重连；在设置界面点击停止可完全关闭。
+
+## 0.4.1 · 国际服 5 人剑试 / 10 人侠境优先
+- 机制模块按组队副本覆盖，重点包括 5 人 Rouge & Rite、Compass & Chime、Pincer Paws；10 人 Horizon's Chart、Liminal Ascension、Gilded Wolf；另含 Dream Jinming Pool 两种人数与旧剑试。新增 Halcyon、Bai Chuyu、Lodestar Swordmaster、Bell Toller、Cat Emperor、Inkpincer Scorpion、Murong Yuan 的部分特定提示。
+- 模块名称是已识别 Boss 对应的攻略类别，不等于已自动判断当前游戏副本或难度。不会将单人录像时间当作组队固定时间轴；所有估算仅由当前会话重复出现的提示学习。
+- 参考新增：[Halcyon](https://www.whereguildsmeet.org/bosses/halcyon)、[Bai Chuyu](https://www.whereguildsmeet.org/bosses/bai-chuyu)、[Lodestar Swordmaster](https://www.whereguildsmeet.org/bosses/lodestar-swordmaster)、[Bell Toller](https://www.whereguildsmeet.org/bosses/bell-toller)、[Cat Emperor](https://www.whereguildsmeet.org/bosses/cat-emperor)、[Inkpincer Scorpion](https://www.whereguildsmeet.org/bosses/inkpincer-scorpion)、[Murong Yuan](https://www.whereguildsmeet.org/bosses/murong-yuan)。这些是社区攻略参考，实际团本 OCR 与完整机制覆盖仍需验收。
 
 ## 0.4.0 · DBM 型机制助手
 - 已识别 Boss 后，仅对该 Boss 或通用机制的明确可见名称触发即时预警；原生 HUD 显示特殊警报、战斗观察计时和最多三条预计倒计时。一次明确匹配可预警，日志原有两次确认策略保持不变。
