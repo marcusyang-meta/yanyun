@@ -52,7 +52,7 @@
 //     [--skip-current]
 //     [--force-update-file <file>] [--worker-file <file>]
 //     [--strings-file <file>]
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -437,8 +437,13 @@ function main(argv) {
   }
 
   if (failures.length) {
-    console.error(`operation-compat: FAIL (${failures.length} problem(s) across ${checked} documents)`);
-    for (const f of failures) console.error(`  - ${f}`);
+    // One synchronous write: per-line console.error to a pipe is
+    // asynchronous, and process.exit truncates whatever is still
+    // buffered (the mentor/announcement deletions grew this list
+    // past the pipe buffer and CI lost the tail lines).
+    writeSync(2,
+      `operation-compat: FAIL (${failures.length} problem(s) across ${checked} documents)\n`
+      + failures.map((f) => `  - ${f}\n`).join(''));
     process.exit(1);
   }
   const notes = [];
