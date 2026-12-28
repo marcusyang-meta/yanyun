@@ -19,9 +19,9 @@ const schema = buildSchema(
 const rules = specifiedRules.filter((rule) => rule.name !== 'NoUnusedFragmentsRule');
 
 describe('documentFor', () => {
-  it('assembles all 165 operations into valid executable documents', () => {
+  it('assembles all 146 operations into valid executable documents', () => {
     const names = Object.keys(operations) as OperationName[];
-    expect(names).toHaveLength(165);
+    expect(names).toHaveLength(146);
     for (const name of names) {
       const document = documentFor(name);
       expect(document, name).not.toMatch(/@(arguments|module|argumentDefinitions|match)\b/);

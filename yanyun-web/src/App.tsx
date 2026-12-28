@@ -24,9 +24,9 @@ import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  ArrowsRightLeftIcon, ArrowRightOnRectangleIcon, BookOpenIcon,
-  CalendarDaysIcon, ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, LinkIcon, MegaphoneIcon, MoonIcon, SparklesIcon, SunIcon,
+  ArrowRightOnRectangleIcon, BookOpenIcon,
+  ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
+  ComputerDesktopIcon, LinkIcon, MoonIcon, SparklesIcon, SunIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
@@ -664,9 +664,6 @@ const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   team: UserGroupIcon,
   dex: BookOpenIcon,
   sect: SparklesIcon,
-  announcements: MegaphoneIcon,
-  schedule: CalendarDaysIcon,
-  market: ArrowsRightLeftIcon,
   allies: LinkIcon,
   insights: ChartBarIcon,
 };

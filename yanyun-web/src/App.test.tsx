@@ -14,8 +14,7 @@ import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 const NAV_LABELS = {
   homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
-  homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: 'AnnTab',
-  homeTabScheduleLabel: 'SchedTab', homeTabMarketLabel: 'MarketTab',
+  homeTabSectLabel: 'SectTab',
   homeTabAlliesLabel: null, homeTabInsightsLabel: null,
   homeAdminLabel: 'AdminLabel', homeRailProfileLabel: 'ProfileLabel',
 };
@@ -129,8 +128,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                 slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', avatarUrl: null,
                 gameVersion: 'V1', viewerNick: 'Nick', pageBackLabel: 'BackLabel',
                 homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
-                homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: null,
-                homeTabScheduleLabel: null, homeTabMarketLabel: null,
+                homeTabSectLabel: 'SectTab',
                 homeTabAlliesLabel: null, homeTabInsightsLabel: null,
                 homeAdminLabel: null,
                 raceSeasonBoard: { __typename: 'GuildInsightsLocked', premiumTitle: 'Locked' },
@@ -388,7 +386,7 @@ describe('Astryx shell', () => {
     // Section nav lives in the sidebar body, legal only in the
     // footer (shell audit 2026-12-27).
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
-    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AnnTab', 'SchedTab', 'MarketTab', 'AdminLabel']) {
+    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AdminLabel']) {
       expect(sidebar).toContain(label);
     }
     expect(sidebar).not.toContain('TermsLabel');
@@ -413,7 +411,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team', 'dex', 'sect', 'announcements', 'profile']);
+    expect(values).toEqual(['team', 'dex', 'sect', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });

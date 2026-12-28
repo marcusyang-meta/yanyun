@@ -24,10 +24,7 @@ import { ErrorBanner, LoadingRows, Page, useCompact } from '../shared';
 import { CarDetail } from './CarDetail';
 import { CarList } from './CarList';
 import { DexSection, SectSection } from './Guides';
-import {
-  AlliesSection, AnnouncementsSection, InsightsSection, MarketSection, ScheduleSection,
-  insightsNodeOf,
-} from './Sections';
+import { AlliesSection, InsightsSection, insightsNodeOf } from './Sections';
 import { guildBase, type Rec } from './common';
 
 
@@ -163,17 +160,6 @@ export function GuildPage({ viewer, slug, carId }: {
           <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
         ) : activeSection === 'sect' ? (
           <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
-        ) : activeSection === 'announcements' ? (
-          <AnnouncementsSection key={slug} slug={slug} unknownErrorText={viewer.commonUnknownErrorText} />
-        ) : activeSection === 'schedule' ? (
-          <ScheduleSection
-            key={slug}
-            slug={slug}
-            defaultNickname={defaultNickname}
-            unknownErrorText={viewer.commonUnknownErrorText}
-          />
-        ) : activeSection === 'market' ? (
-          <MarketSection key={slug} slug={slug} unknownErrorText={viewer.commonUnknownErrorText} />
         ) : activeSection === 'allies' ? (
           <AlliesSection key={slug} slug={slug} unknownErrorText={viewer.commonUnknownErrorText} />
         ) : insights ? (
