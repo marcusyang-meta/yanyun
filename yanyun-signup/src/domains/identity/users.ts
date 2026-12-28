@@ -24,7 +24,7 @@ export async function getUserIdByDiscordId(d1: D1Database, discordId: string): P
 
 /* The audit-actor face of a user row: the Discord identity the
  * guild audit log records (class-A Discord ID + display name).
- * Used by system-driven writes (the weekly-recurrence cron) that
+ * Used by system-driven writes (weekly-recurrence materialization) that
  * act in the name of the member who set the series up. */
 export async function getUserIdentityById(
   d1: D1Database, userId: number,

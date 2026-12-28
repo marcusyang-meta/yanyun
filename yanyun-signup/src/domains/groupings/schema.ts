@@ -71,8 +71,9 @@ export const events = sqliteTable('events', {
  * ally-sharing, plus the F7 custom-field definitions as a JSON
  * document — configuration data, never UI copy), the weekday and
  * home timezone of the first instance, and last_starts_at_utc, the
- * start of the chain's most recent instance. The daily cron keeps
- * exactly one future instance per active rule (rolling one-ahead);
+ * start of the chain's most recent instance. Materialization keeps
+ * exactly one future instance per active rule (rolling one-ahead,
+ * triggered by complete/disband or lazily on read — no sweep);
  * instances are ordinary events rows linked back via
  * events.recurrence_id. status
  * 'active' | 'stopped' — stopping ends future materialization only,
