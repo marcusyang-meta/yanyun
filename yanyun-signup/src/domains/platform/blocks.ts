@@ -26,6 +26,9 @@ export const ACTION_TYPE_SINCE: Record<string, number> = {
   // action buttons today; it is v4 vocabulary in fact, so register
   // it there (older v4 clients without the arm ignore it safely).
   ProxyJoinAction: 4,
+  // Compatibility shim only: declared so pre-removal mobile documents
+  // validate; the server never emits it (readyAction is always null).
+  SetReadyAction: 4,
   // v5: generic actions (mobile rewrite Phase 0).
   NavigateRouteAction: 5, OpenDialogAction: 5, CloseDialogAction: 5,
   ShareAction: 5, CopyTextAction: 5,

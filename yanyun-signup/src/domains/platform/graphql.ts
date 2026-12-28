@@ -175,6 +175,11 @@ export class SeatEntryShell extends ShellBase {
     return !!row && !!row.discord_id && !!creatorDiscordId
       && String(row.discord_id) === String(creatorDiscordId);
   }
+  // Compatibility shim for pre-removal mobile clients: their pinned
+  // documents still select ready/readyAction, so both fields resolve
+  // to inert values. No current client renders them.
+  genReady(){ return false; }
+  genReadyAction(){ return null; }
   genAction(){
     return this.memo('action', async () => {
       const { row, ev, access } = this.data;
@@ -348,6 +353,16 @@ export class UncompleteActionShell extends ActionShell {
   constructor(ctx: Context, data: any){ super(ctx, 'UncompleteAction', data); }
   genGroupingId(){ return this.data.groupingId; }
 }
+// Compatibility shim only: the type exists so pre-removal mobile
+// documents with an inline fragment on it still validate. The server
+// never emits this action (SeatEntry.readyAction is always null).
+export class SetReadyActionShell extends ActionShell {
+  constructor(ctx: Context, data: { groupingId: string; ready: boolean }){
+    super(ctx, 'SetReadyAction', data);
+  }
+  genGroupingId(){ return this.data.groupingId; }
+  genReady(){ return !!this.data.ready; }
+}
 // Vocabulary v5 generic actions: host behaviors (navigation, dialog
 // host, share sheet, clipboard), composed like every other action.
 export class NavigateRouteActionShell extends ActionShell {
@@ -411,6 +426,12 @@ export const platformResolvers = {
     ...ogCardResolvers.Query,
   },
   Mutation: {
+    // Compatibility shim only: pre-removal mobile clients may still
+    // send setSeatReady. It writes nothing and reports success so the
+    // old client does not surface an error for a retired feature.
+    setSeatReady: (_: unknown, _args: unknown, ctx: Context) =>
+      new SeatPayloadShell(ctx, { ok: true, seats: null }),
+
     registerPushToken: async (_: any, { token, platform }: any, ctx: Context) => {
       if (!ctx.user) return { ok: false, error: errText(ctx, 'loginRequired'), errorCode: 'loginRequired' };
       const t = String(token || '').trim();
@@ -492,6 +513,8 @@ export const platformResolvers = {
     nickname: (p: any) => p.genNickname(), weapon: (p: any) => p.genWeapon(),
     role: (p: any) => p.genRole(), healer: (p: any) => p.genHealer(),
     isLeader: (p: any) => p.genIsLeader(),
+    ready: (p: SeatEntryShell) => p.genReady(),
+    readyAction: (p: SeatEntryShell) => p.genReadyAction(),
     action: (p: any) => p.genAction(),
   },
   ActionButtonBlock: { js: (p: any, a: any) => a.module,
@@ -559,6 +582,11 @@ export const platformResolvers = {
   },
   UncompleteAction: {
     actionType: (p: any) => p.genActionType(), groupingId: (p: any) => p.genGroupingId(),
+  },
+  SetReadyAction: {
+    actionType: (p: SetReadyActionShell) => p.genActionType(),
+    groupingId: (p: SetReadyActionShell) => p.genGroupingId(),
+    ready: (p: SetReadyActionShell) => p.genReady(),
   },
   NavigateRouteAction: {
     actionType: (p: NavigateRouteActionShell) => p.genActionType(),

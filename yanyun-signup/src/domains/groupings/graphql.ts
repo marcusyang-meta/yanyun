@@ -2573,7 +2573,7 @@ export const groupingsResolvers = {
     // Explicit field resolvers for plain-data result types: every field
     // delegates to the same-named property of the computed result object
     // (previously these relied on GraphQL default field resolution).
-    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine, actions: (p: { actions?: { cancelLabel: string; changeSectLabel: string } | null }) => p.actions ?? null },
+    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, ready: () => false, mine: (p: any) => p.mine, actions: (p: { actions?: { cancelLabel: string; changeSectLabel: string } | null }) => p.actions ?? null },
     SeatActions: { cancelLabel: (p: { cancelLabel: string }) => p.cancelLabel, changeSectLabel: (p: { changeSectLabel: string }) => p.changeSectLabel },
   Grouping: {
     id: (p: any) => p.genId(),
@@ -2791,6 +2791,11 @@ export const groupingsResolvers = {
     detailOpenHint: (p: GroupingDetailPageShell) => p.genDetailOpenHint(),
     allySharing: (p: any) => p.genAllySharing(),
     merge: (p: any) => p.genMerge(),
+    // Compatibility shim copy for pre-removal mobile clients: empty.
+    seatReadyLabel: () => '',
+    seatReadyActionLabel: () => '',
+    seatUnreadyActionLabel: () => '',
+    seatToastReadyFailedTemplate: () => '',
     ...DETAIL_TEXT_RESOLVERS,
   },
   SharedGroupingPage: {

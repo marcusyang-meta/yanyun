@@ -68,6 +68,10 @@ export class ReliabilityEntryShell extends ShellBase {
   genDisplayName(){ return this.e.displayName; }
   genSignupCount(){ return this.e.signupCount; }
   genAttendedCount(){ return this.e.attendedCount; }
+  // Compatibility shim for pre-removal mobile clients: always zero.
+  genNoShowCount(){ return 0; }
+  genSettledCount(){ return 0; }
+  genAttendanceRate(){ return 0; }
 }
 
 export class GuildAdminReliabilityShell extends ShellBase {
@@ -279,6 +283,9 @@ export const guildInsightsTypes = {
     displayName: (p: ReliabilityEntryShell) => p.genDisplayName(),
     signupCount: (p: ReliabilityEntryShell) => p.genSignupCount(),
     attendedCount: (p: ReliabilityEntryShell) => p.genAttendedCount(),
+    noShowCount: (p: ReliabilityEntryShell) => p.genNoShowCount(),
+    settledCount: (p: ReliabilityEntryShell) => p.genSettledCount(),
+    attendanceRate: (p: ReliabilityEntryShell) => p.genAttendanceRate(),
   },
   GuildAdminParticipationHeatmap: {
     timezone: (p: GuildAdminHeatmapShell) => p.genTimezone(),
