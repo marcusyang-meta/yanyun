@@ -28,7 +28,10 @@ import { guildAvatarRoutes } from './domains/guilds/avatar-routes.ts';
 import { shortLinkRoutes } from './domains/groupings/shortlink-routes.ts';
 import { calendarFeedRoutes } from './domains/identity/calendar-routes.ts';
 import { oauthRoutes } from './domains/identity/oauth-server-routes.ts';
-import { mcpRoutes } from './domains/platform/mcp-routes.ts';
+import {
+  agentBearerToken, agentRateLimitOk, auditAgentWrites,
+  gateAgentOperation, resolveAgentViewer,
+} from './domains/platform/agent-graphql.ts';
 import { agentDiscoveryRoutes } from './domains/platform/agent-discovery-routes.ts';
 import { combatReportRoutes } from './domains/groupings/combat-routes.ts';
 
@@ -55,19 +58,22 @@ app.route('/', billingRoutes); // Stripe webhook /stripe/webhook (signature-auth
 app.route('/', guildAvatarRoutes); // avatar public path /guilds/:slug/avatar (standalone, survives the REST shutdown)
 app.route('/', shortLinkRoutes); // share short links /c/:code -> 302 to the canonical car URL
 app.route('/', calendarFeedRoutes);
-/* OAuth 2.1 authorization server for the MCP endpoint
- * (agent-native): discovery metadata, dynamic client registration,
+/* OAuth 2.1 authorization server for agent access (the yanyun
+ * CLI): discovery metadata, dynamic client registration,
  * /oauth/authorize (behind the Discord login + platform consent
- * page) and /oauth/token. The MCP resource server itself mounts
- * with the agent-native tool surface. */
+ * page) and /oauth/token. The resource server is /graphql itself
+ * under the agent scope gate (domains/platform/agent-graphql.ts,
+ * wired into the GraphQL handler below). */
 app.route('/', oauthRoutes);
-/* MCP resource server (agent-native): POST /mcp executes pinned
- * GraphQL documents against the same yoga instance under the
- * token grant's identity; see domains/platform/mcp-routes.ts. */
-app.route('/', mcpRoutes); // personal calendar subscription /calendar/<token>.ics (token-authenticated, read-only)
-/* Agent discovery signposts: /llms.txt and /.well-known/mcp,
- * rendered from the MCP tool catalog so an agent that knows only
- * the domain can find the endpoint and onboard (see
+/* The MCP endpoint was removed 2026-12-28 in favor of the CLI.
+ * Answer 410 so a stale MCP client fails loudly with the way
+ * forward instead of receiving the SPA shell. */
+app.all('/mcp', () => new Response(JSON.stringify({
+  error: 'gone',
+  message: 'The MCP endpoint was removed. Use the yanyun CLI: see /llms.txt.',
+}), { status: 410, headers: { 'content-type': 'application/json; charset=utf-8' } }));
+/* Agent discovery signpost: /llms.txt, the CLI integration
+ * contract for an agent that knows only the domain (see
  * domains/platform/agent-discovery-routes.ts). */
 app.route('/', agentDiscoveryRoutes);
 app.route('/', combatReportRoutes); // combat report imports POST /api/groupings/:id/combat-reports (session + tier gate)
@@ -93,10 +99,43 @@ app.all('/graphql', async (c: any) => {
     // losing read-your-writes. Background writes below (tz capture,
     // backfills, error log) deliberately keep the raw primary binding.
     const d1 = withD1Session(c.env, c.req.raw);
+    // Agent access (the yanyun CLI): a yyag_ Bearer token resolves
+    // to its OAuth grant viewer and the operation passes the scope
+    // gate before execution (domains/platform/agent-graphql.ts).
+    // An agent token that does not resolve is a hard 401 — never a
+    // silent downgrade to the anonymous/session path.
+    const agentToken = agentBearerToken(c.req.header('authorization'));
+    const agent = agentToken
+      ? await resolveAgentViewer(d1.env, agentToken).catch(() => null)
+      : null;
+    if (agentToken && !agent) {
+      return new Response(JSON.stringify({
+        errors: [{ message: 'Invalid or expired agent token.', extensions: { code: 'AGENT_UNAUTHORIZED' } }],
+      }), {
+        status: 401,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'www-authenticate': `Bearer resource_metadata="${new URL(c.req.url).origin}/.well-known/oauth-protected-resource"`,
+        },
+      });
+    }
+    const agentVerdict = agent ? gateAgentOperation(bodyText, agent.grant.scopes) : null;
+    if (agent && agentVerdict && !agentVerdict.ok) {
+      return new Response(JSON.stringify({
+        errors: [{ message: agentVerdict.message, extensions: { code: agentVerdict.code } }],
+      }), { status: 403, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
+    if (agent && agentVerdict && !agentRateLimitOk(agent.grant.id, agentVerdict.write)) {
+      return new Response(JSON.stringify({
+        errors: [{ message: 'Rate limit exceeded.', extensions: { code: 'AGENT_RATE_LIMITED' } }],
+      }), { status: 429, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
     // Sessions with incomplete Discord authorization are voided here
     // (user=null + cookie cleared), same path as having no cookie.
-    const checked = await getSessionUserChecked(c.req.raw, d1.env)
-      .catch(() => ({ user: null, clearCookie: false, localePref: null }));
+    const checked = agent
+      ? { user: agent.user, clearCookie: false, localePref: null }
+      : await getSessionUserChecked(c.req.raw, d1.env)
+        .catch(() => ({ user: null, clearCookie: false, localePref: null }));
     // Locale: the frontend sends x-locale (mirroring account preference or
     // browser language); the backend negotiates it to a supported locale
     // (zh-TW/en/es/fr, else zh-CN source). A signed-in user's stored
@@ -105,7 +144,7 @@ app.all('/graphql', async (c: any) => {
     // (raw stored value; validated here exactly as getUserLocalePref did).
     const browserLocale = negotiateLocale(c.req.header('x-locale'));
     const pref = checked.user ? validateLocalePref(checked.localePref) : null;
-    const locale = pref || browserLocale;
+    const locale = pref || (agent && !c.req.header('x-locale') ? agent.locale : browserLocale);
     // Member timezone capture (migration 0040): persist the signed-in
     // member's current zone from this request's x-tz — change-only, in
     // the background, never blocking or failing the request. This is
@@ -145,7 +184,7 @@ app.all('/graphql', async (c: any) => {
         // rendered in the viewer's timezone; grouping create/time-edit
         // also captures it as the car's home timezone (car-tz.ts).
         // Both clients send it (mobile relay + web relay).
-        tz: c.req.header('x-tz') || null,
+        tz: c.req.header('x-tz') || (agent ? agent.tz : null),
       },
     );
     // Seed the locale-preference request memo with the raw value the
@@ -169,6 +208,17 @@ app.all('/graphql', async (c: any) => {
         headers: { 'content-type': 'application/json; charset=utf-8' },
       })
       : await rewriteStaleDocumentResponse(await yoga.fetch(yogaRequest, gqlCtx), locale);
+    // Agent writes land in the guild audit (agent.join / leave /
+    // proxy / create); the pass reads the executed response and
+    // records only payloads that landed. Background, never blocks.
+    if (agent && agentVerdict && agentVerdict.mutations.length) {
+      try {
+        const auditText = await res.clone().text().catch(() => '');
+        c.executionCtx.waitUntil(
+          auditAgentWrites(c.env, agent, bodyText, agentVerdict, auditText).catch(() => {}),
+        );
+      } catch { /* silent when there is no executionCtx */ }
+    }
     // One-off lazy backfill (legacy cars without a creator get seat 1
     // registered): guarded inside by a production-host gate + settings
     // flag, never fires on preview/localhost; runs via waitUntil and

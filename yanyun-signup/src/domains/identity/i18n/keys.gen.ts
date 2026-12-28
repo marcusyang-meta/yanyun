@@ -118,6 +118,7 @@ export type IdentityStringKey =
   | 'agent_consentScopeTitle'
   | 'agent_consentScopeRead'
   | 'agent_consentScopeSignup'
+  | 'agent_consentScopeProxy'
   | 'agent_consentScopeCreate'
   | 'agent_consentApprove'
   | 'agent_consentDeny'
@@ -130,6 +131,8 @@ export type IdentityStringKey =
   | 'agent_scopesSignupLabel'
   | 'agent_scopesCreateLabel'
   | 'agent_scopesSignupCreateLabel'
+  | 'agent_scopesProxyLabel'
+  | 'agent_scopesProxyCreateLabel'
   | 'agent_sourceOauthLabel'
   | 'agent_createdTemplate'
   | 'agent_lastUsedTemplate'
@@ -255,6 +258,7 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'agent_consentScopeTitle',
   'agent_consentScopeRead',
   'agent_consentScopeSignup',
+  'agent_consentScopeProxy',
   'agent_consentScopeCreate',
   'agent_consentApprove',
   'agent_consentDeny',
@@ -267,6 +271,8 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'agent_scopesSignupLabel',
   'agent_scopesCreateLabel',
   'agent_scopesSignupCreateLabel',
+  'agent_scopesProxyLabel',
+  'agent_scopesProxyCreateLabel',
   'agent_sourceOauthLabel',
   'agent_createdTemplate',
   'agent_lastUsedTemplate',

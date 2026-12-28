@@ -85,6 +85,7 @@ export const AUDIT_ACTION_LABEL_FIELD: Record<string, string> = {
   'agent.leave': 'actionAgentLeave',
   'agent.ready': 'actionAgentReady',
   'agent.create': 'actionAgentCreate',
+  'agent.proxy': 'actionAgentProxy',
   'signup.remove': 'actionSignupRemove',
   'result.add': 'actionResultAdd',
   'result.delete': 'actionResultDelete',
