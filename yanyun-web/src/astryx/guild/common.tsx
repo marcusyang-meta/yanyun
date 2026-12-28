@@ -1,7 +1,7 @@
 // Shared helpers for the Astryx guild/car surfaces: mutation runner,
 // notice banner (the toast replacement — backend copy only), confirm
-// and form dialogs, clipboard/share flows, UTC availability slot
-// conversion, and the guild live-push refetch hook. Every string
+// and form dialogs, clipboard/share flows, and the guild
+// live-push refetch hook. Every string
 // rendered here arrives from backend copy fields via props.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -87,7 +87,7 @@ export function failureText(template: string | undefined, error: string | null, 
   return error || unknown;
 }
 
-/** Backend text with line breaks preserved (announcements, recaps). */
+/** Backend text with line breaks preserved (recaps, board posts). */
 export function MultilineText({ text, color }: { text: string; color?: 'secondary' }) {
   const lines = text.split('\n');
   return (
@@ -246,60 +246,6 @@ export async function shareCardImage(args: {
   else if (result.kind === 'fallback') {
     args.show(result.copied ? 'success' : 'error', result.copied ? args.savedText : args.manualText);
   } else if (result.kind === 'failed') args.show('error', args.failedText);
-}
-
-/* ---------- Availability slots (UTC wire shape, local editing) ----------
- * Slots travel as UTC weekday/minutes and are edited in the viewer's
- * local timezone: conversion anchors on the current week's Sunday and
- * maps a local (weekday, minutes) window to its UTC twin (and back).
- * A window crossing a UTC day boundary clamps to that day's 24:00.
- * Same conversion as the production AvailabilityEditor. */
-
-export interface UtcSlot { weekday: number; startMinute: number; endMinute: number }
-export interface LocalSlot { weekday: number; start: string; end: string }
-
-function refSunday(): Date {
-  const n = new Date();
-  const d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  d.setDate(d.getDate() - d.getDay());
-  return d;
-}
-
-const hhmm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
-const parseHhmm = (v: string) => {
-  const [h, m] = v.split(':').map((x) => parseInt(x, 10) || 0);
-  return h * 60 + m;
-};
-
-export function utcToLocal(slot: UtcSlot): LocalSlot {
-  const base = refSunday();
-  const y = base.getFullYear();
-  const m = base.getMonth();
-  const d = base.getDate();
-  const start = new Date(Date.UTC(y, m, d + slot.weekday, 0, slot.startMinute));
-  const end = new Date(Date.UTC(y, m, d + slot.weekday, 0, slot.endMinute));
-  return {
-    weekday: start.getDay(),
-    start: hhmm(start.getHours() * 60 + start.getMinutes()),
-    end: hhmm(end.getHours() * 60 + end.getMinutes()),
-  };
-}
-
-export function localToUtc(slot: LocalSlot): UtcSlot {
-  const base = refSunday();
-  const start = new Date(base);
-  start.setDate(base.getDate() + slot.weekday);
-  start.setMinutes(parseHhmm(slot.start), 0, 0);
-  const end = new Date(base);
-  end.setDate(base.getDate() + slot.weekday);
-  end.setMinutes(parseHhmm(slot.end), 0, 0);
-  if (end <= start) end.setDate(end.getDate() + 1);
-  const startUtcMin = start.getUTCHours() * 60 + start.getUTCMinutes();
-  const endUtcMinRaw = end.getUTCHours() * 60 + end.getUTCMinutes();
-  const endMinute = end.getUTCDay() === start.getUTCDay() && endUtcMinRaw > startUtcMin
-    ? endUtcMinRaw
-    : 1440;
-  return { weekday: start.getUTCDay(), startMinute: startUtcMin, endMinute };
 }
 
 /* ---------- Guild live push ----------

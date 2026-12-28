@@ -86,7 +86,6 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
                   <Text weight="semibold">
                     {t.guildName} <Text color="secondary">({t.slug}) · {t.createdAt} · {t.eventCount}</Text>
                   </Text>
-                  {t.announcement ? <Text color="secondary">{t.announcement}</Text> : null}
                   <HStack gap={0} hAlign="start">
                     <Button
                       label={a.deleteTenantLabel}

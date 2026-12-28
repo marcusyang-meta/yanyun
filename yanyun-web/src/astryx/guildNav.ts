@@ -8,8 +8,8 @@
 // where the surface is gated); a null label means the section
 // does not exist for this guild and no entry renders.
 
-export const PRIMARY_SECTIONS = ['team', 'dex', 'sect', 'announcements'] as const;
-export const SECONDARY_SECTIONS = ['schedule', 'market', 'allies', 'insights'] as const;
+export const PRIMARY_SECTIONS = ['team', 'dex', 'sect'] as const;
+export const SECONDARY_SECTIONS = ['allies', 'insights'] as const;
 export const ALL_SECTIONS = [...PRIMARY_SECTIONS, ...SECONDARY_SECTIONS] as const;
 export type SectionKey = typeof ALL_SECTIONS[number];
 
@@ -17,9 +17,6 @@ export interface GuildNavLabels {
   homeTabTeamLabel?: string | null;
   homeTabDexLabel?: string | null;
   homeTabSectLabel?: string | null;
-  homeTabAnnouncementsLabel?: string | null;
-  homeTabScheduleLabel?: string | null;
-  homeTabMarketLabel?: string | null;
   homeTabAlliesLabel?: string | null;
   homeTabInsightsLabel?: string | null;
 }
@@ -28,9 +25,6 @@ const LABEL_FIELD: Record<SectionKey, keyof GuildNavLabels> = {
   team: 'homeTabTeamLabel',
   dex: 'homeTabDexLabel',
   sect: 'homeTabSectLabel',
-  announcements: 'homeTabAnnouncementsLabel',
-  schedule: 'homeTabScheduleLabel',
-  market: 'homeTabMarketLabel',
   allies: 'homeTabAlliesLabel',
   insights: 'homeTabInsightsLabel',
 };

@@ -16,9 +16,6 @@ export interface PickerGuild {
   homeTabTeamLabel?: string | null;
   homeTabDexLabel?: string | null;
   homeTabSectLabel?: string | null;
-  homeTabAnnouncementsLabel?: string | null;
-  homeTabScheduleLabel?: string | null;
-  homeTabMarketLabel?: string | null;
   homeTabAlliesLabel?: string | null;
   homeTabInsightsLabel?: string | null;
   homeAdminLabel?: string | null;
