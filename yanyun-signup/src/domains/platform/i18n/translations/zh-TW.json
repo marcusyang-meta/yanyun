@@ -9505,90 +9505,6 @@
       ],
       "types": []
     },
-    "VHV1bWG25+66ZPtuAL8+pA==": {
-      "description": "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first.",
-      "id": "platform/errors_menteeAlreadyPaired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "該新人已有一段進行中的配對，請先結束它再改配",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lY9p9DkCcs3Z0bFXwxZw3g==": {
-      "description": "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster.",
-      "id": "platform/errors_menteeNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選新人不在本百業名冊中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "msEqpxKRcPEEKJxS0WjvRg==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild.",
-      "id": "platform/errors_mentorNotDesignated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選導師不在本百業導師人選中，請先設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EeVN/C44x1+gL+ZajwpSmQ==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor is not on the guild roster.",
-      "id": "platform/errors_mentorNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選導師不在本百業名冊中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "i8DNud+QCi/qQvjncwbIqA==": {
-      "description": "Error message for mentor pairing, used when the mentor and the newcomer are the same person.",
-      "id": "platform/errors_mentorSelfPairing",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師和新人不能是同一個人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3kZCKMO7c5c1pKhq6pxzsw==": {
-      "description": "Error message for mentor pairing, used when ending a pairing that has already ended.",
-      "id": "platform/errors_pairingAlreadyEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "該配對已經結束了",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d+x4+X+pFJmixGT65ozb4g==": {
-      "description": "Error message for mentor pairing, used when an operation references a pairing that does not exist.",
-      "id": "platform/errors_pairingNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "配對不存在",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "OIG9/RQ+L8wGi8Jj38frag==": {
       "description": "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting.",
       "id": "platform/errors_recruitUnavailable",
@@ -9596,18 +9512,6 @@
       "translations": [
         {
           "translation": "該百業尚未綁定 Discord 伺服器，暫不開放招新申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mu1tQd/1O5XLHhtDlWLWNA==": {
-      "description": "Tab label for the guild admin page, used to switch to the recruiting and mentors tab.",
-      "id": "guilds/guildAdmin_tabRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "招新與導師",
           "variations": {}
         }
       ],
@@ -9649,42 +9553,6 @@
       ],
       "types": []
     },
-    "H6N+sLZ5JcF3PaoRtbebuA==": {
-      "description": "Field label for the pairing creation form, used for the newcomer selector.",
-      "id": "guilds/recruit_adminMenteeSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "選擇新人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "IVe+vwFC+nRv5Z+OrsQH+A==": {
-      "description": "Title text for the mentor pool section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminMentorPoolTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師人選",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Sy2bkNqf1xnq/9cUkHyemA==": {
-      "description": "Field label for the pairing creation form, used for the mentor selector.",
-      "id": "guilds/recruit_adminMentorSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "選擇導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "BzmAlkg3yACaQFH2E2JtNg==": {
       "description": "Empty-state text for the newcomer progress section, used when no newcomers have unfinished checklists.",
       "id": "guilds/recruit_adminNewcomersEmpty",
@@ -9709,54 +9577,6 @@
       ],
       "types": []
     },
-    "cedCy+z2fKE1y57SkH4gnw==": {
-      "description": "Button label for the pairing creation form, used to create a mentor pairing.",
-      "id": "guilds/recruit_adminPairingCreateButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "建立配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Qe455N/f4oOJ251VGKEwxA==": {
-      "description": "Button label for pairing rows, used to end a pairing.",
-      "id": "guilds/recruit_adminPairingEndButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "結束配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xCmYjdTOTGdBHhKYiNQelA==": {
-      "description": "Empty-state text for the mentor pairings section, used when the guild has no pairings.",
-      "id": "guilds/recruit_adminPairingsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "暫無配對記錄。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "RdqqEi9xN9KRZPxnH+8agA==": {
-      "description": "Title text for the mentor pairings section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "j3irCovJYfz4qZESFFriyQ==": {
       "description": "Button label for application review rows, used to reject an application.",
       "id": "guilds/recruit_adminRejectButton",
@@ -9764,30 +9584,6 @@
       "translations": [
         {
           "translation": "拒絕",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DvKFyxmU1EGkC+zVrdDgqQ==": {
-      "description": "Button label for mentor pool rows, used to designate a roster member as a mentor.",
-      "id": "guilds/recruit_adminSetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "tRhPfrZKtP0a4TWrESiLAg==": {
-      "description": "Button label for mentor pool rows, used to remove a member's mentor designation.",
-      "id": "guilds/recruit_adminUnsetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "取消導師",
           "variations": {}
         }
       ],
@@ -9865,30 +9661,6 @@
       ],
       "types": []
     },
-    "imQuyGVC4g/ggHz/seBTHA==": {
-      "description": "Hint text for the onboarding checklist, used for the mentor item to explain it completes once a guild admin pairs the newcomer with a mentor.",
-      "id": "guilds/recruit_itemMentorHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "由百業管理員為你配對一位導師後自動完成。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CtOSyQxF3tu8rZk+/RrbzA==": {
-      "description": "Item label for the onboarding checklist, used for the mentor pairing item.",
-      "id": "guilds/recruit_itemMentorLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "認一位導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "aGr8AolTrs1JCGCkVKpwUA==": {
       "description": "Hint text for the onboarding checklist, used for the profile item to explain it completes on the first signup with a sect and the timezone syncs automatically.",
       "id": "guilds/recruit_itemProfileHint",
@@ -9908,30 +9680,6 @@
       "translations": [
         {
           "translation": "完善流派 / 時區",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "a5xDA1WogLeTZNnnsfDAQw==": {
-      "description": "Role label for mentor pairings, used next to the newcomer's name.",
-      "id": "guilds/recruit_menteeRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KsMciJIa4bkZ4xQUY+9bfQ==": {
-      "description": "Role label for mentor pairings, used next to the mentor's name.",
-      "id": "guilds/recruit_mentorRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師",
           "variations": {}
         }
       ],
@@ -9968,42 +9716,6 @@
       "translations": [
         {
           "translation": "我的申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dH7GdKEP5tUJWoTiIT2ndQ==": {
-      "description": "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings.",
-      "id": "guilds/recruit_myPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "我的導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HnLh1NLl3jjRbhFNMNqWTg==": {
-      "description": "Status label for mentor pairings, used for a pairing in progress.",
-      "id": "guilds/recruit_pairingStatusActive",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "進行中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "irGy8muYWCGhe/fwxipjag==": {
-      "description": "Status label for mentor pairings, used for an ended pairing.",
-      "id": "guilds/recruit_pairingStatusEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "已結束",
           "variations": {}
         }
       ],
@@ -10112,18 +9824,6 @@
       "translations": [
         {
           "translation": "招新",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "rD8dsjh2qaXf2YHIzaAjow==": {
-      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist and mentor pairings.",
-      "id": "guilds/recruit_newcomerTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新人",
           "variations": {}
         }
       ],
@@ -10683,18 +10383,6 @@
       ],
       "types": []
     },
-    "Vq/g/028poiaT40dHtZOWg==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist and mentor pairing here.",
-      "id": "guilds/recruit_homeBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單與導師配對。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "LK1XPaqB33+2RSAOigdomg==": {
       "description": "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here.",
       "id": "guilds/recruit_homeLoginHint",
@@ -10714,18 +10402,6 @@
       "translations": [
         {
           "translation": "開啟招新",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LLK2vsaneXpgCS2YLeHtWQ==": {
-      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications, member checklists and mentor pairings stay unaffected.",
-      "id": "guilds/recruit_adminRecruitOpenHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單與導師配對不受影響）。",
           "variations": {}
         }
       ],
@@ -11545,18 +11221,6 @@
       ],
       "types": []
     },
-    "Pe7WmHipNj2BY2uM59woXg==": {
-      "description": "Capability label for officer grants, used for the capability that covers join-application review, mentor designation and mentor pairings.",
-      "id": "guilds/governance_capRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "招新審核",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "2DKWGonhrmb1Xe6WppaphA==": {
       "description": "Capability label for officer grants, used for the capability that covers officer member notes and the guild data package export.",
       "id": "guilds/governance_capOfficer",
@@ -11792,54 +11456,6 @@
       "translations": [
         {
           "translation": "拒絕入業申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bNb+/IBWapgILu0dAy6cRA==": {
-      "description": "Audit action label for the guild audit log, used when a member is designated as a mentor.",
-      "id": "guilds/governance_actionMentorSet",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ersDT3I9wX9d6A/w9yqr4w==": {
-      "description": "Audit action label for the guild audit log, used when a member's mentor designation is removed.",
-      "id": "guilds/governance_actionMentorUnset",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "取消導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d9i+70cWbrDsc4d8LBRCYg==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is created.",
-      "id": "guilds/governance_actionPairingCreate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "建立導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Idvd78X+t2KCWH6h9++9Uw==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is ended.",
-      "id": "guilds/governance_actionPairingEnd",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "結束導師配對",
           "variations": {}
         }
       ],
@@ -12548,6 +12164,66 @@
       "translations": [
         {
           "translation": "版本太舊，請更新到最新版後重試（關閉 App 重新開啟即可取得更新）",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "noxOSz+KuqYmdlxm4ke06g==": {
+      "description": "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab.",
+      "id": "guilds/guildAdmin_tabRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "招新與新人",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lgFj+RP+PZihrW964kjVJA==": {
+      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist.",
+      "id": "guilds/recruit_newcomerTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "新人",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "T8Hk9ZObVFaTUL2uDAPPww==": {
+      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+      "id": "guilds/recruit_homeBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cIlwj9Vblgq2C7hw1xvS0g==": {
+      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications and member checklists stay unaffected.",
+      "id": "guilds/recruit_adminRecruitOpenHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單不受影響）。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wgGuNmQWIfmYluTkMlSDIw==": {
+      "description": "Capability label for officer grants, used for the capability that covers join-application review and the newcomer checklist overview.",
+      "id": "guilds/governance_capRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "招新審核",
           "variations": {}
         }
       ],

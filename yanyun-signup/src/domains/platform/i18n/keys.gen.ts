@@ -204,13 +204,6 @@ export type PlatformStringKey =
   | 'errors_recruitUnavailable'
   | 'errors_applicationNotFound'
   | 'errors_applicationNotPending'
-  | 'errors_mentorNotDesignated'
-  | 'errors_mentorNotInGuild'
-  | 'errors_menteeNotInGuild'
-  | 'errors_menteeAlreadyPaired'
-  | 'errors_mentorSelfPairing'
-  | 'errors_pairingNotFound'
-  | 'errors_pairingAlreadyEnded'
   | 'errors_officerNoteBodyRequired'
   | 'errors_officerNoteBodyTooLong'
   | 'errors_officerNoteNotFound'
@@ -515,13 +508,6 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_recruitUnavailable',
   'errors_applicationNotFound',
   'errors_applicationNotPending',
-  'errors_mentorNotDesignated',
-  'errors_mentorNotInGuild',
-  'errors_menteeNotInGuild',
-  'errors_menteeAlreadyPaired',
-  'errors_mentorSelfPairing',
-  'errors_pairingNotFound',
-  'errors_pairingAlreadyEnded',
   'errors_officerNoteBodyRequired',
   'errors_officerNoteBodyTooLong',
   'errors_officerNoteNotFound',

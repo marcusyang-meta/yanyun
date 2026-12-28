@@ -43,7 +43,7 @@ export const PUBLIC_ID_TYPE_CODES = {
   gearBuild: 31,
   gearStandard: 32,
   recruitApplication: 40,
-  mentorPairing: 41,
+  mentorPairing: 41, // retired 2026-12-28 with the mentor feature; code stays reserved, never reused
   rosterEntry: 42,
   rosterImportBatch: 43,
   rosterImportRow: 44,

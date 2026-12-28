@@ -33,8 +33,8 @@
  * never messages or removes anyone (officers reach out themselves).
  *
  * P14: points only. Actions are real platform events (attendance at
- * a completed car, leading a completed car, becoming a mentor on a
- * pairing). The ledger is append-only with a unique dedupe key, so
+ * a completed car, leading a completed car). The ledger is
+ * append-only with a unique dedupe key, so
  * sync is idempotent; points freeze at accrual time. NO historical
  * backfill: a guild's accrual watermark is stamped on first use and
  * only events starting at/after it can ever credit. There is no
@@ -55,7 +55,6 @@ import {
 import { getTenantRowById } from './tenants.ts';
 import { mintPublicId } from '../platform/id-mint.ts';
 import { getSettingValue, setSettingValue } from './settings.ts';
-import { listPairingsByTenant } from './recruit.ts';
 
 const col = (name: string) => sql.identifier(name);
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -449,7 +448,6 @@ export async function lastRollover(db: D1Database, guildId: number) {
 export const CONTRIBUTION_ACTIONS = [
   { key: 'attendance', defaultPoints: 10 },
   { key: 'leading', defaultPoints: 20 },
-  { key: 'mentoring', defaultPoints: 15 },
 ] as const;
 export type ContributionActionKey = typeof CONTRIBUTION_ACTIONS[number]['key'];
 
@@ -549,13 +547,6 @@ export async function syncContributionEntries(
       if (userId == null) continue;
       await credit(userId, 'attendance', ev.id, `attendance:${ev.id}:${userId}`);
     }
-  }
-  // Mentoring credits once per pairing, when the pairing is created
-  // at/after the watermark (the pairing IS the platform event).
-  const pairings = await listPairingsByTenant(db, guildId).catch(() => []);
-  for (const p of pairings || []) {
-    if (Number(p.created_at) < from) continue;
-    await credit(p.mentor_user_id, 'mentoring', null, `mentoring:pairing:${p.id}:${p.mentor_user_id}`);
   }
   return inserted;
 }

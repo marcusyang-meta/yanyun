@@ -1,0 +1,16 @@
+# Pinned legacy operation: shipped in the current mobile OTA (Relay artifact text at 16e3b9a5, pre-mentor-removal); clients that have not updated keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the mentor feature was removed: this document
+# no longer validates and its clients are force-updated
+# (UPDATE_REQUIRED), never shimmed. See README.md in this directory.
+
+mutation documentsEndMentorPairingAdminMutation(
+  $slug: String!
+  $pairingId: ID!
+) {
+  endMentorPairing(slug: $slug, pairingId: $pairingId) {
+    ok
+    error
+    id
+  }
+}

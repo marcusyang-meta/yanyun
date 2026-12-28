@@ -17,7 +17,7 @@ import {
   adminSetAvatar, adminUpdateDiscord, adminUpdateEvent, adminUpdateGuide,
   adminStartPremiumCheckout,
   adminCreateLottery, adminDrawLottery,
-  adminReviewGuildApplication, adminSetGuildMentor, adminCreateMentorPairing, adminEndMentorPairing,
+  adminReviewGuildApplication,
   adminUpdateRecruitOpen,
   adminUpsertGearStandard, adminDeleteGearStandard,
   adminUpdateProfile, adminUpdateReminderSettings, adminUpdateVisibility,
@@ -1354,7 +1354,7 @@ function ToolsPanel({ admin, run }: {
   );
 }
 
-/* ---------- recruit (F16 applications + F17 mentors + F24 overview, isomorphic with Web) ---------- */
+/* ---------- recruit (F16 applications + F24 overview, isomorphic with Web) ---------- */
 
 function CheckDot({ done }: { done: boolean }) {
   return (
@@ -1376,12 +1376,7 @@ function RecruitPanel({ admin, run }: {
   const a: any = admin as any;
   const confirmLabel = React.useContext(ConfirmCtx);
   const applications: readonly any[] = a.recruitApplications ?? [];
-  const pairings: readonly any[] = a.recruitPairings ?? [];
-  const roster: readonly any[] = a.recruitRoster ?? [];
   const newcomers: readonly any[] = a.newcomerProgress ?? [];
-  const mentors = roster.filter((m: any) => m.isMentor);
-  const [mentorId, setMentorId] = useState('');
-  const [menteeId, setMenteeId] = useState('');
   return (
     <View>
       <View style={[s.card, { marginBottom: 10 }]}>
@@ -1416,63 +1411,6 @@ function RecruitPanel({ admin, run }: {
         </View>
       ))}
 
-      <Text style={s.sectionTitle}>{a.adminRecruitMentorPoolTitle}</Text>
-      {roster.map((m: any) => (
-        <View key={m.discordId} style={s.memberRow}>
-          <Text style={[s.memberName, { flex: 1 }]}>{m.displayName}</Text>
-          {m.isMentor ? (
-            <ConfirmBtn small label={a.adminRecruitUnsetMentorLabel} confirmLabel={confirmLabel}
-              onConfirm={() => run(adminSetGuildMentor(slug, m.discordId, false))} />
-          ) : (
-            <Pressable style={s.ghostBtn} onPress={() => run(adminSetGuildMentor(slug, m.discordId, true))}>
-              <Text style={s.ghostBtnText}>{a.adminRecruitSetMentorLabel}</Text>
-            </Pressable>
-          )}
-        </View>
-      ))}
-      <Field label={a.adminRecruitMentorSelectLabel}>
-        <View style={s.chipWrap}>
-          {mentors.map((m: any) => (
-            <Pressable key={m.discordId} style={[s.chip, mentorId === m.discordId && s.chipOn]} onPress={() => setMentorId(m.discordId)}>
-              <Text style={[s.chipText, mentorId === m.discordId && s.chipTextOn]}>{m.displayName}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Field>
-      <Field label={a.adminRecruitMenteeSelectLabel}>
-        <View style={s.chipWrap}>
-          {roster.map((m: any) => (
-            <Pressable key={m.discordId} style={[s.chip, menteeId === m.discordId && s.chipOn]} onPress={() => setMenteeId(m.discordId)}>
-              <Text style={[s.chipText, menteeId === m.discordId && s.chipTextOn]}>{m.displayName}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Field>
-      <SaveBtn label={a.adminRecruitPairingCreateLabel} savedLabel={a.adminSavedText}
-        onSave={() => run(adminCreateMentorPairing(slug, mentorId, menteeId))} />
-
-      <Text style={s.sectionTitle}>{a.adminRecruitPairingsTitle}</Text>
-      {pairings.length === 0 ? (
-        <Text style={s.muted}>{a.adminRecruitPairingsEmptyText}</Text>
-      ) : pairings.map((p: any) => (
-        <View key={p.id} style={[s.card, { marginBottom: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Text style={s.memberName}>{p.mentorName}</Text>
-            <Text style={s.muted}>→</Text>
-            <Text style={s.memberName}>{p.menteeName}</Text>
-            <Text style={s.statusChip}>{p.statusLabel}</Text>
-            <Text style={s.muted}>{p.createdAtText}</Text>
-            {!!p.endedAtText && <Text style={s.muted}>{p.endedAtText}</Text>}
-          </View>
-          {p.status === 'ACTIVE' && (
-            <View style={{ marginTop: 10 }}>
-              <ConfirmBtn small label={a.adminRecruitPairingEndLabel} confirmLabel={confirmLabel}
-                onConfirm={() => run(adminEndMentorPairing(slug, p.id))} />
-            </View>
-          )}
-        </View>
-      ))}
-
       <Text style={s.sectionTitle}>{a.adminRecruitNewcomersTitle}</Text>
       {newcomers.length === 0 ? (
         <Text style={s.muted}>{a.adminRecruitNewcomersEmptyText}</Text>
@@ -1485,9 +1423,6 @@ function RecruitPanel({ admin, run }: {
           <View style={{ flexDirection: 'row', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <CheckDot done={n.profileDone} /><Text style={s.muted}>{a.adminRecruitProfileLabel}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <CheckDot done={n.mentorDone} /><Text style={s.muted}>{a.adminRecruitMentorLabel}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <CheckDot done={n.firstRunDone} /><Text style={s.muted}>{a.adminRecruitFirstRunLabel}</Text>

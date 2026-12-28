@@ -2105,9 +2105,6 @@ type Mutation {
   executeSeasonRollover(slug: String!): OpsPayload!
   updateContributionRule(slug: String!, actionKey: String!, points: Int!, enabled: Boolean!): OpsPayload!
   reviewGuildApplication(slug: String!, applicationId: ID!, approve: Boolean!): GuildAdminPayload!
-  setGuildMentor(slug: String!, discordId: String!, isMentor: Boolean!): GuildAdminPayload!
-  createMentorPairing(slug: String!, mentorDiscordId: String!, menteeDiscordId: String!): GuildAdminPayload!
-  endMentorPairing(slug: String!, pairingId: ID!): GuildAdminPayload!
   upsertGearStandard(slug: String!, id: ID, label: String!, minScore: Int!): GearStandardPayload!
   deleteGearStandard(slug: String!, id: ID!): GearStandardPayload!
   applyToGuild(slug: String!, message: String): RecruitPayload!
@@ -2702,8 +2699,6 @@ type GuildAdmin {
   roster: GuildRoster!
   recruitOpen: Boolean!
   recruitApplications: [RecruitApplication!]!
-  recruitPairings: [MentorPairing!]!
-  recruitRoster: [RecruitMember!]!
   newcomerProgress: [NewcomerProgress!]!
   adminTabInsightsLabel: String!
   adminInsightsReliabilityTitle: String!
@@ -2870,21 +2865,11 @@ type GuildAdmin {
   adminRecruitApplicationsEmptyText: String!
   adminRecruitApproveLabel: String!
   adminRecruitRejectLabel: String!
-  adminRecruitMentorPoolTitle: String!
-  adminRecruitSetMentorLabel: String!
-  adminRecruitUnsetMentorLabel: String!
-  adminRecruitPairingsTitle: String!
-  adminRecruitPairingsEmptyText: String!
-  adminRecruitPairingCreateLabel: String!
-  adminRecruitPairingEndLabel: String!
-  adminRecruitMentorSelectLabel: String!
-  adminRecruitMenteeSelectLabel: String!
   adminRecruitNewcomersTitle: String!
   adminRecruitNewcomersEmptyText: String!
   adminRecruitOpenLabel: String!
   adminRecruitOpenHint: String!
   adminRecruitProfileLabel: String!
-  adminRecruitMentorLabel: String!
   adminRecruitFirstRunLabel: String!
   adminTabGovernanceLabel: String!
   governance: GuildGovernanceResult
@@ -2929,11 +2914,6 @@ enum RecruitApplicationStatus {
   REJECTED
 }
 
-enum MentorPairingStatus {
-  ACTIVE
-  ENDED
-}
-
 type RecruitApplication {
   id: ID!
   applicantDiscordId: String!
@@ -2944,24 +2924,6 @@ type RecruitApplication {
   createdAtText: String!
   reviewedByName: String
   reviewedAtText: String
-}
-
-type MentorPairing {
-  id: ID!
-  mentorDiscordId: String!
-  mentorName: String!
-  menteeDiscordId: String!
-  menteeName: String!
-  status: MentorPairingStatus!
-  statusLabel: String!
-  createdAtText: String!
-  endedAtText: String
-}
-
-type RecruitMember {
-  discordId: String!
-  displayName: String!
-  isMentor: Boolean!
 }
 
 type NewcomerChecklistItem {
@@ -2982,7 +2944,6 @@ type NewcomerProgress {
   discordId: String!
   displayName: String!
   profileDone: Boolean!
-  mentorDone: Boolean!
   firstRunDone: Boolean!
   doneCount: Int!
   progressText: String!
@@ -3004,9 +2965,6 @@ type HomeRecruitSection {
   approvedNextStepText: String!
   rejectedHint: String!
   checklistTitle: String!
-  myPairingsTitle: String!
-  pairingMentorRoleLabel: String!
-  pairingMenteeRoleLabel: String!
   guilds: [HomeRecruitGuild!]!
   myNewcomer: [HomeRecruitNewcomer!]!
 }
@@ -3028,7 +2986,6 @@ type HomeRecruitNewcomer {
   guildName: String!
   avatarUrl: String
   checklist: NewcomerChecklist
-  myPairings: [MentorPairing!]!
 }
 
 type RecruitPayload {

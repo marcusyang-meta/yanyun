@@ -49,15 +49,6 @@ export interface NewcomerEntry {
     progressText: string;
     items: Array<{ key: string; label: string; hint: string; done: boolean }>;
   } | null;
-  myPairings?: Array<{
-    id: string;
-    mentorName: string;
-    menteeName: string;
-    status: string;
-    statusLabel: string;
-    createdAtText: string;
-    endedAtText?: string | null;
-  }> | null;
 }
 
 export interface HomeRecruit {
@@ -75,9 +66,6 @@ export interface HomeRecruit {
   approvedNextStepText: string;
   rejectedHint: string;
   checklistTitle: string;
-  myPairingsTitle: string;
-  pairingMentorRoleLabel: string;
-  pairingMenteeRoleLabel: string;
   guilds: RecruitGuild[];
   myNewcomer: NewcomerEntry[];
 }

@@ -270,7 +270,7 @@ export abstract class GuildAdminFbtUtils {
   static lotteryStatusOpen(fbs: FbsAPI) { return fbs("待开奖", "Status label for lottery cards, used for a lottery awaiting its draw."); }
   static lotteryStatusDrawn(fbs: FbsAPI) { return fbs("已开奖", "Status label for lottery cards, used for a lottery that has been drawn."); }
   static lotteryEntryCount(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("count", pv(p, "count")), " 人参与"], "Count text for lottery cards, used to show the participant count, where {count} is the number of participants."); }
-  static tabRecruit(fbs: FbsAPI) { return fbs("招新与导师", "Tab label for the guild admin page, used to switch to the recruiting and mentors tab."); }
+  static tabRecruit(fbs: FbsAPI) { return fbs("招新与新人", "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab."); }
   static tabOfficer(fbs: FbsAPI) { return fbs("军官工具", "Tab label for the guild admin page, used to switch to the officer tools tab."); }
   static tabGovernance(fbs: FbsAPI) { return fbs("治理", "Tab label for the guild admin page, used to switch to the governance tab with officer grants, the officer private board and the guild audit log."); }
 }
@@ -278,8 +278,8 @@ export abstract class GuildAdminFbtUtils {
 export abstract class RecruitFbtUtils {
   static title(fbs: FbsAPI) { return fbs("招新与新人", "Title text for the recruitment and newcomers section, used as the heading of the recruit area on the platform home page."); }
   static directoryTitle(fbs: FbsAPI) { return fbs("招新", "Title text for the recruiting section on the platform home page, used as the heading above the directory of guilds whose recruitment is open for applications."); }
-  static newcomerTitle(fbs: FbsAPI) { return fbs("新人", "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist and mentor pairings."); }
-  static homeBody(fbs: FbsAPI) { return fbs("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单与导师配对。", "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist and mentor pairing here."); }
+  static newcomerTitle(fbs: FbsAPI) { return fbs("新人", "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist."); }
+  static homeBody(fbs: FbsAPI) { return fbs("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。", "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here."); }
   static homeLoginHint(fbs: FbsAPI) { return fbs("登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。", "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here."); }
   static applySectionTitle(fbs: FbsAPI) { return fbs("入业申请", "Section heading for the join application form in the home recruiting section, used above the guild directory entries' application controls."); }
   static messageLabel(fbs: FbsAPI) { return fbs("申请附言", "Field label for the join application form, used for the optional application message input."); }
@@ -297,32 +297,16 @@ export abstract class RecruitFbtUtils {
   static checklistProgress(fbs: FbsAPI, p?: StringParams) { return fbs(["已完成 ", fbs.param("done", pv(p, "done")), " / ", fbs.param("total", pv(p, "total"))], "Progress text for the onboarding checklist, used to show completed items against the total, where {done} is the completed count and {total} the item total."); }
   static itemProfileLabel(fbs: FbsAPI) { return fbs("完善流派 / 时区", "Item label for the onboarding checklist, used for the profile completion item about sect and timezone."); }
   static itemProfileHint(fbs: FbsAPI) { return fbs("在任意车队报名落座时填上你的流派即算完成；时区由你的客户端自动同步，无需手动填写。", "Hint text for the onboarding checklist, used for the profile item to explain it completes on the first signup with a sect and the timezone syncs automatically."); }
-  static itemMentorLabel(fbs: FbsAPI) { return fbs("认一位导师", "Item label for the onboarding checklist, used for the mentor pairing item."); }
-  static itemMentorHint(fbs: FbsAPI) { return fbs("由百业管理员为你配对一位导师后自动完成。", "Hint text for the onboarding checklist, used for the mentor item to explain it completes once a guild admin pairs the newcomer with a mentor."); }
   static itemFirstRunLabel(fbs: FbsAPI) { return fbs("打完第一场", "Item label for the onboarding checklist, used for the first completed run item."); }
   static itemFirstRunHint(fbs: FbsAPI) { return fbs("在一辆已完成的车队里落座后自动完成。", "Hint text for the onboarding checklist, used for the first-run item to explain it completes after sitting in a completed squad."); }
-  static myPairingsTitle(fbs: FbsAPI) { return fbs("我的导师配对", "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings."); }
-  static pairingStatusActive(fbs: FbsAPI) { return fbs("进行中", "Status label for mentor pairings, used for a pairing in progress."); }
-  static pairingStatusEnded(fbs: FbsAPI) { return fbs("已结束", "Status label for mentor pairings, used for an ended pairing."); }
-  static mentorRoleLabel(fbs: FbsAPI) { return fbs("导师", "Role label for mentor pairings, used next to the mentor's name."); }
-  static menteeRoleLabel(fbs: FbsAPI) { return fbs("新人", "Role label for mentor pairings, used next to the newcomer's name."); }
   static adminApplicationsTitle(fbs: FbsAPI) { return fbs("入业申请审核", "Title text for the application review section in the guild admin recruit tab, used as the section heading."); }
   static adminApplicationsEmpty(fbs: FbsAPI) { return fbs("暂无申请记录。", "Empty-state text for the application review section, used when the guild has no applications."); }
   static adminApproveButton(fbs: FbsAPI) { return fbs("通过", "Button label for application review rows, used to approve an application."); }
   static adminRejectButton(fbs: FbsAPI) { return fbs("拒绝", "Button label for application review rows, used to reject an application."); }
-  static adminMentorPoolTitle(fbs: FbsAPI) { return fbs("导师人选", "Title text for the mentor pool section in the guild admin recruit tab, used as the section heading."); }
-  static adminSetMentorButton(fbs: FbsAPI) { return fbs("设为导师", "Button label for mentor pool rows, used to designate a roster member as a mentor."); }
-  static adminUnsetMentorButton(fbs: FbsAPI) { return fbs("取消导师", "Button label for mentor pool rows, used to remove a member's mentor designation."); }
-  static adminPairingsTitle(fbs: FbsAPI) { return fbs("导师配对", "Title text for the mentor pairings section in the guild admin recruit tab, used as the section heading."); }
-  static adminPairingsEmpty(fbs: FbsAPI) { return fbs("暂无配对记录。", "Empty-state text for the mentor pairings section, used when the guild has no pairings."); }
-  static adminPairingCreateButton(fbs: FbsAPI) { return fbs("建立配对", "Button label for the pairing creation form, used to create a mentor pairing."); }
-  static adminPairingEndButton(fbs: FbsAPI) { return fbs("结束配对", "Button label for pairing rows, used to end a pairing."); }
-  static adminMentorSelectLabel(fbs: FbsAPI) { return fbs("选择导师", "Field label for the pairing creation form, used for the mentor selector."); }
-  static adminMenteeSelectLabel(fbs: FbsAPI) { return fbs("选择新人", "Field label for the pairing creation form, used for the newcomer selector."); }
   static adminNewcomersTitle(fbs: FbsAPI) { return fbs("新人清单进度", "Title text for the newcomer progress section in the guild admin recruit tab, used as the section heading."); }
   static adminNewcomersEmpty(fbs: FbsAPI) { return fbs("暂无未完成清单的新人。", "Empty-state text for the newcomer progress section, used when no newcomers have unfinished checklists."); }
   static adminRecruitOpenLabel(fbs: FbsAPI) { return fbs("开放招新", "Label text for the recruitment switch in the guild admin recruit tab, used for opening or closing the guild's listing in the platform home recruitment directory."); }
-  static adminRecruitOpenHint(fbs: FbsAPI) { return fbs("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单与导师配对不受影响）。", "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications, member checklists and mentor pairings stay unaffected."); }
+  static adminRecruitOpenHint(fbs: FbsAPI) { return fbs("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单不受影响）。", "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications and member checklists stay unaffected."); }
 }
 
 export abstract class OfficerFbtUtils {
@@ -401,10 +385,9 @@ export abstract class OpsFbtUtils {
   static rolloverThresholdNote(fbs: FbsAPI) { return fbs("达标线按新赛季重算：装备达标盘尚未上线，本步跳过，待其上线后接入。", "Note text for the season rollover report, used to state honestly that threshold recalculation was skipped until the gear readiness board ships."); }
   static rolloverLast(fbs: FbsAPI, p?: StringParams) { return fbs(["上次滚动：", fbs.param("date", pv(p, "date")), " · 迁移 ", fbs.param("count", pv(p, "count")), " 个模板"], "Status text for the season rollover section, used to show the last execution's date and copied count, where {date} is the formatted date and {count} the copied count."); }
   static pointsTitle(fbs: FbsAPI) { return fbs("贡献积分", "Title text for the contribution points section, used as the section heading for point rules and the member points board."); }
-  static pointsHint(fbs: FbsAPI) { return fbs("积分只认平台里的真实动作：出席已完成的车队、带队完成车队、成为导师。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", "Hint text for the contribution points section, used to explain which actions earn points, that there is no historical backfill, and the member-versus-officer visibility split."); }
+  static pointsHint(fbs: FbsAPI) { return fbs("积分只认平台里的真实动作：出席已完成的车队、带队完成车队。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", "Hint text for the contribution points section, used to explain which actions earn points (attending or leading a completed squad), that there is no historical backfill, and the member-versus-officer visibility split."); }
   static ruleAttendance(fbs: FbsAPI) { return fbs("出席", "Label text for the attendance point rule, used for the action of attending a completed grouping."); }
   static ruleLeading(fbs: FbsAPI) { return fbs("带队", "Label text for the leading point rule, used for the action of leading a completed grouping."); }
-  static ruleMentoring(fbs: FbsAPI) { return fbs("导师", "Label text for the mentoring point rule, used for the action of becoming a mentor on a pairing."); }
   static pointsValue(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("points", pv(p, "points")), " 分"], "Value text for contribution points, used to render a point amount, where {points} is the number of points."); }
   static pointsBoardEmpty(fbs: FbsAPI) { return fbs("暂无积分记录（从启用后的第一场已完成车队开始累计）。", "Empty-state text for the contribution points board, used when no points have accrued yet."); }
   static pointsTotalLabel(fbs: FbsAPI) { return fbs("总分", "Column label for the contribution points board, used above each member's total points."); }
@@ -483,7 +466,7 @@ export abstract class GovernanceFbtUtils {
   static capStats(fbs: FbsAPI) { return fbs("数据查看", "Capability label for officer grants, used for the capability that covers viewing the guild activity statistics surface."); }
   static capTools(fbs: FbsAPI) { return fbs("活动工具", "Capability label for officer grants, used for the capability that covers the activity tools such as lotteries."); }
   static capSeason(fbs: FbsAPI) { return fbs("赛季管理", "Capability label for officer grants, used for the capability that covers the season checklist and the game-name roster import surfaces."); }
-  static capRecruit(fbs: FbsAPI) { return fbs("招新审核", "Capability label for officer grants, used for the capability that covers join-application review, mentor designation and mentor pairings."); }
+  static capRecruit(fbs: FbsAPI) { return fbs("招新审核", "Capability label for officer grants, used for the capability that covers join-application review and the newcomer checklist overview."); }
   static capOfficer(fbs: FbsAPI) { return fbs("成员备注", "Capability label for officer grants, used for the capability that covers officer member notes and the guild data package export."); }
   static actionProfileUpdate(fbs: FbsAPI) { return fbs("修改百业资料", "Audit action label for the guild audit log, used when a guild profile is updated."); }
   static actionAvatarSet(fbs: FbsAPI) { return fbs("设置百业头像", "Audit action label for the guild audit log, used when a guild avatar is uploaded."); }
@@ -511,10 +494,6 @@ export abstract class GovernanceFbtUtils {
   static actionGuideUpdate(fbs: FbsAPI) { return fbs("修改攻略数据", "Audit action label for the guild audit log, used when school guide data is edited."); }
   static actionApplicationApprove(fbs: FbsAPI) { return fbs("通过入业申请", "Audit action label for the guild audit log, used when a join application is approved."); }
   static actionApplicationReject(fbs: FbsAPI) { return fbs("拒绝入业申请", "Audit action label for the guild audit log, used when a join application is rejected."); }
-  static actionMentorSet(fbs: FbsAPI) { return fbs("设为导师", "Audit action label for the guild audit log, used when a member is designated as a mentor."); }
-  static actionMentorUnset(fbs: FbsAPI) { return fbs("取消导师", "Audit action label for the guild audit log, used when a member's mentor designation is removed."); }
-  static actionPairingCreate(fbs: FbsAPI) { return fbs("建立导师配对", "Audit action label for the guild audit log, used when a mentor pairing is created."); }
-  static actionPairingEnd(fbs: FbsAPI) { return fbs("结束导师配对", "Audit action label for the guild audit log, used when a mentor pairing is ended."); }
   static actionNoteAdd(fbs: FbsAPI) { return fbs("添加成员备注", "Audit action label for the guild audit log, used when an officer note is added about a member; the note body itself is never written to the log."); }
   static actionNoteUpdate(fbs: FbsAPI) { return fbs("修改成员备注", "Audit action label for the guild audit log, used when an officer note is edited; the note body itself is never written to the log."); }
   static actionNoteDelete(fbs: FbsAPI) { return fbs("删除成员备注", "Audit action label for the guild audit log, used when an officer note is deleted."); }
