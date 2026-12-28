@@ -1,0 +1,328 @@
+# Pinned legacy operation: shipped in a previous mobile OTA and still
+# sent by clients that have not updated. Do not edit or delete without
+# proof no shipped client sends it. The operation-compat CI gate
+# validates this document against the current server schema; a schema
+# removal that breaks it must land with a compatibility shim instead.
+# Source: pre-removal Relay artifact text (ee0ce272^).
+
+query documentsGroupingListBlocksQuery(
+  $slug: String!
+  $tab: GroupingTab!
+  $weekOffset: Int
+  $blocksVersion: Int
+) {
+  groupingListPage(slug: $slug, tab: $tab) {
+    blocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
+      __typename
+      ...fragments_BlockNode1Match
+    }
+  }
+}
+
+fragment fragments_ActionButtonBlock on ActionButtonBlock {
+  label
+  style
+  action {
+    __typename
+    ...fragments_BlockAction
+  }
+}
+
+fragment fragments_BannerBlock on BannerBlock {
+  text
+}
+
+fragment fragments_BlockAction on Action {
+  __isAction: __typename
+  __typename
+  ... on NavigateAction {
+    slug
+    groupingId
+    name
+    nick
+  }
+  ... on JoinAction {
+    groupingId
+    seatIndex
+  }
+  ... on LeaveAction {
+    groupingId
+    uid
+    confirmTitle
+    confirmMessage
+    okLabel
+    cancelLabel
+  }
+  ... on DisbandAction {
+    groupingId
+    confirmTitle
+    confirmMessage
+    okLabel
+    cancelLabel
+  }
+  ... on EditAction {
+    groupingId
+  }
+  ... on CompleteAction {
+    groupingId
+    confirmTitle
+    confirmMessage
+    okLabel
+    cancelLabel
+  }
+  ... on UncompleteAction {
+    groupingId
+  }
+  ... on SetReadyAction {
+    groupingId
+    ready
+  }
+}
+
+fragment fragments_BlockLeafMatch on Block {
+  __isBlock: __typename
+  ... on TextBlock {
+    ...fragments_TextBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_TextBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "TextBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on BannerBlock {
+    ...fragments_BannerBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_BannerBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "BannerBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on SectionHeaderBlock {
+    ...fragments_SectionHeaderBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_SectionHeaderBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "SectionHeaderBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on ChipRowBlock {
+    ...fragments_ChipRowBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_ChipRowBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "ChipRowBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on GroupingCardBlock {
+    ...fragments_GroupingCardBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_GroupingCardBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "GroupingCardBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on SeatGridBlock {
+    ...fragments_SeatGridBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_SeatGridBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "SeatGridBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on ActionButtonBlock {
+    ...fragments_ActionButtonBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_ActionButtonBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "ActionButtonBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on EmptyStateBlock {
+    ...fragments_EmptyStateBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_EmptyStateBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "EmptyStateBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on SpacerBlock {
+    ...fragments_SpacerBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_SpacerBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "SpacerBlock", id: "fragments_BlockLeafMatch")
+  }
+  ... on FallbackBlock {
+    ...fragments_FallbackBlock
+    __module_operation_fragments_BlockLeafMatch: js(module: "fragments_FallbackBlock$normalization.graphql", id: "fragments_BlockLeafMatch")
+    __module_component_fragments_BlockLeafMatch: js(module: "FallbackBlock", id: "fragments_BlockLeafMatch")
+  }
+}
+
+fragment fragments_BlockNode1Match on Block {
+  __isBlock: __typename
+  ... on TextBlock {
+    ...fragments_TextBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_TextBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "TextBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on BannerBlock {
+    ...fragments_BannerBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_BannerBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "BannerBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on SectionHeaderBlock {
+    ...fragments_SectionHeaderBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_SectionHeaderBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "SectionHeaderBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on ChipRowBlock {
+    ...fragments_ChipRowBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_ChipRowBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "ChipRowBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on GroupingCardBlock {
+    ...fragments_GroupingCardBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_GroupingCardBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "GroupingCardBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on SeatGridBlock {
+    ...fragments_SeatGridBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_SeatGridBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "SeatGridBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on ActionButtonBlock {
+    ...fragments_ActionButtonBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_ActionButtonBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "ActionButtonBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on EmptyStateBlock {
+    ...fragments_EmptyStateBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_EmptyStateBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "EmptyStateBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on SpacerBlock {
+    ...fragments_SpacerBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_SpacerBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "SpacerBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on FallbackBlock {
+    ...fragments_FallbackBlock
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_FallbackBlock$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "FallbackBlock", id: "fragments_BlockNode1Match")
+  }
+  ... on SectionBlock {
+    ...fragments_SectionNode1
+    __module_operation_fragments_BlockNode1Match: js(module: "fragments_SectionNode1$normalization.graphql", id: "fragments_BlockNode1Match")
+    __module_component_fragments_BlockNode1Match: js(module: "SectionNode1", id: "fragments_BlockNode1Match")
+  }
+}
+
+fragment fragments_BlockNode2Match on Block {
+  __isBlock: __typename
+  ... on TextBlock {
+    ...fragments_TextBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_TextBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "TextBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on BannerBlock {
+    ...fragments_BannerBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_BannerBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "BannerBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on SectionHeaderBlock {
+    ...fragments_SectionHeaderBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_SectionHeaderBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "SectionHeaderBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on ChipRowBlock {
+    ...fragments_ChipRowBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_ChipRowBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "ChipRowBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on GroupingCardBlock {
+    ...fragments_GroupingCardBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_GroupingCardBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "GroupingCardBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on SeatGridBlock {
+    ...fragments_SeatGridBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_SeatGridBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "SeatGridBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on ActionButtonBlock {
+    ...fragments_ActionButtonBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_ActionButtonBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "ActionButtonBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on EmptyStateBlock {
+    ...fragments_EmptyStateBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_EmptyStateBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "EmptyStateBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on SpacerBlock {
+    ...fragments_SpacerBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_SpacerBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "SpacerBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on FallbackBlock {
+    ...fragments_FallbackBlock
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_FallbackBlock$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "FallbackBlock", id: "fragments_BlockNode2Match")
+  }
+  ... on SectionBlock {
+    ...fragments_SectionNode2
+    __module_operation_fragments_BlockNode2Match: js(module: "fragments_SectionNode2$normalization.graphql", id: "fragments_BlockNode2Match")
+    __module_component_fragments_BlockNode2Match: js(module: "SectionNode2", id: "fragments_BlockNode2Match")
+  }
+}
+
+fragment fragments_ChipRowBlock on ChipRowBlock {
+  chips
+}
+
+fragment fragments_EmptyStateBlock on EmptyStateBlock {
+  text
+}
+
+fragment fragments_FallbackBlock on FallbackBlock {
+  text
+}
+
+fragment fragments_GroupingCardBlock on GroupingCardBlock {
+  groupingId
+  cardTitle: title
+  badgeText
+  timeText
+  dungeonName
+  peopleText
+  statusText
+  action {
+    __typename
+    ...fragments_BlockAction
+  }
+}
+
+fragment fragments_SeatGridBlock on SeatGridBlock {
+  seats {
+    index
+    occupied
+    nickname
+    weapon
+    role
+    healer
+    isLeader
+    ready
+    readyAction {
+      __typename
+      ...fragments_BlockAction
+    }
+    action {
+      __typename
+      ...fragments_BlockAction
+    }
+  }
+}
+
+fragment fragments_SectionHeaderBlock on SectionHeaderBlock {
+  text
+}
+
+fragment fragments_SectionNode1 on SectionBlock {
+  title
+  children {
+    __typename
+    ...fragments_BlockNode2Match
+  }
+}
+
+fragment fragments_SectionNode2 on SectionBlock {
+  title
+  children {
+    __typename
+    ...fragments_BlockLeafMatch
+  }
+}
+
+fragment fragments_SpacerBlock on SpacerBlock {
+  size
+}
+
+fragment fragments_TextBlock on TextBlock {
+  text
+  variant
+}
