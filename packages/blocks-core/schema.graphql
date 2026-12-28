@@ -2779,6 +2779,9 @@ type Viewer {
   loginCardBody2: String!
   loginButtonLabel: String!
   loginPrivacyText: String!
+  loginSessionExpiredTitle: String!
+  loginSessionExpiredBody: String!
+  loginSessionExpiredStayLabel: String!
   landingFeaturesTitle: String!
   landingGroupingTitle: String!
   landingGroupingBody: String!

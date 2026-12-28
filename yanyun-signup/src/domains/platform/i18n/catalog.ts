@@ -125,6 +125,27 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Leemos y guardamos tu apodo, avatar, lista de servidores y autorización de acceso de Discord para la verificación de miembros y los recordatorios; consulta la Política de privacidad",
       "fr": "Nous lisons et conservons votre pseudo, avatar, liste de serveurs et autorisation de connexion Discord pour la vérification des membres et les rappels — voir la Politique de confidentialité",
       "zh-TW": "我們會讀取並保存你的 Discord 暱稱、頭像、伺服器列表與登入授權，用於成員驗證與提醒功能，詳見隱私政策"
+    },
+    "sessionExpiredTitle": {
+      "zh-CN": "登录已过期",
+      "en": "Your session has expired",
+      "es": "Tu sesión ha caducado",
+      "fr": "Votre session a expiré",
+      "zh-TW": "登入已過期"
+    },
+    "sessionExpiredBody": {
+      "zh-CN": "你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。",
+      "en": "Your sign-in is no longer valid. Sign in again in the new window, then come back to this page and retry — anything you have not submitted yet stays on this page.",
+      "es": "Tu inicio de sesión ya no es válido. Vuelve a iniciar sesión en la ventana nueva y regresa a esta página para intentarlo de nuevo: lo que aún no hayas enviado se queda en esta página.",
+      "fr": "Votre connexion n'est plus valide. Reconnectez-vous dans la nouvelle fenêtre, puis revenez sur cette page pour réessayer : tout ce que vous n'avez pas encore envoyé reste sur cette page.",
+      "zh-TW": "你的登入狀態已失效。在新視窗重新登入後，回到本頁重試即可——本頁未送出的內容會保留。"
+    },
+    "sessionExpiredStayLabel": {
+      "zh-CN": "稍后再说",
+      "en": "Not now",
+      "es": "Ahora no",
+      "fr": "Plus tard",
+      "zh-TW": "稍後再說"
     }
   },
   "userBar": {

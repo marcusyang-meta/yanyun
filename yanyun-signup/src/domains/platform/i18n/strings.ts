@@ -72,6 +72,15 @@ export abstract class LoginFbtUtils {
 	static privacy(fbs: FbsRuntime) {
 		return fbs._("我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策", null, { hk: "3n1Qx9" });
 	}
+	static sessionExpiredTitle(fbs: FbsRuntime) {
+		return fbs._("登录已过期", null, { hk: "oDS8I" });
+	}
+	static sessionExpiredBody(fbs: FbsRuntime) {
+		return fbs._("你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。", null, { hk: "1PQbmm" });
+	}
+	static sessionExpiredStayLabel(fbs: FbsRuntime) {
+		return fbs._("稍后再说", null, { hk: "3sShKL" });
+	}
 }
 export abstract class UserBarFbtUtils {
 	static logout(fbs: FbsRuntime) {
@@ -5606,6 +5615,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"login_cardBody2": LoginFbtUtils.cardBody2,
 	"login_button": LoginFbtUtils.button,
 	"login_privacy": LoginFbtUtils.privacy,
+	"login_sessionExpiredTitle": LoginFbtUtils.sessionExpiredTitle,
+	"login_sessionExpiredBody": LoginFbtUtils.sessionExpiredBody,
+	"login_sessionExpiredStayLabel": LoginFbtUtils.sessionExpiredStayLabel,
 	"userBar_logout": UserBarFbtUtils.logout,
 	"userBar_loggingOut": UserBarFbtUtils.loggingOut,
 	"userBar_settings": UserBarFbtUtils.settings,

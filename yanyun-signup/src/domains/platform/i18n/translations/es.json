@@ -9204,6 +9204,42 @@
         }
       ],
       "types": []
+    },
+    "X0Aeugc50VQ/kB1gS1fnig==": {
+      "description": "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid.",
+      "id": "identity/login_sessionExpiredTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tu sesión ha caducado",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MyZZHJ/yCkzkyLu2ZE+EUw==": {
+      "description": "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page.",
+      "id": "identity/login_sessionExpiredBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tu inicio de sesión ya no es válido. Vuelve a iniciar sesión en la ventana nueva y regresa a esta página para intentarlo de nuevo: lo que aún no hayas enviado se queda en esta página.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C9VpkZ2Jmj9EW+2oBoHA5Q==": {
+      "description": "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet.",
+      "id": "identity/login_sessionExpiredStayLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Ahora no",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
