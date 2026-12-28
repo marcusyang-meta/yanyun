@@ -31,6 +31,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run test:all
+      - name: Companion core tests
+        run: cargo test --manifest-path src-tauri/companion/Cargo.toml --locked
       - name: Parse Windows automation module
         shell: powershell
         run: |
@@ -89,3 +91,16 @@ jobs:
       - name: Try interactive GUI on disposable runner
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -STA -File tests/native-gui-fixture.ps1
+
+  companion-fixture:
+    name: Native Companion capture and no-focus GUI fixture
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: yanyun-overlay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Capture only a disposable synthetic game window and verify HUD focus
+        run: cargo test --manifest-path src-tauri/companion/Cargo.toml --locked actual_window_capture_and_focus -- --ignored --nocapture
