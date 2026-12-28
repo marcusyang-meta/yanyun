@@ -1,5 +1,5 @@
-# 小燕 · energetic Mandarin combat cues
+# 热血小燕 · expressive Mandarin combat cues
 
-Original prompt text is in lines.json. Synthesized offline using MyShell.ai's MIT-licensed MeloTTS-Chinese model converted by sherpa-onnx (vits-melo-tts-zh_en), with brisk pacing, brightening and normalization; no original game or third-party voice pack recording is included. These are mono 22.05 kHz PCM WAVs; the model and synthesis runtime are not distributed with the application.
+Original text in lines.json. Rendered locally with Qwen3-TTS-12Hz-1.7B-CustomVoice (Vivian; expressive directions; one clip per prompt), quantized through speech.cpp. Natural pitch, no speed adjustment, level normalized. Independent Mandarin ASR checked every clip including game-term homophones. These are synthetic audio, not a human voice actor. 24 kHz mono PCM, no game recordings or model shipped.
 
-Sources: https://huggingface.co/myshell-ai/MeloTTS-Chinese ; https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models . See MODEL-LICENSE.txt.
+Sources: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice ; https://huggingface.co/sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF ; https://github.com/nyosegawa/speech.cpp . Model license is Apache-2.0.
