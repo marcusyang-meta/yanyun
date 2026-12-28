@@ -3,7 +3,8 @@ import {
   type FetchFunction, type GraphQLResponse,
 } from 'relay-runtime';
 import { blockOperationLoader } from '@yanyun/blocks-core';
-import { API_URL } from './config';
+import { API_URL, BLOCKS_VERSION } from './config';
+import { updateRequiredErrorFromPayload } from './updateRequired';
 import { getToken } from './storage';
 import { effectiveLocaleTag, onLocaleChanged } from './locale';
 import { d1BookmarkStore, D1_BOOKMARK_HEADER } from './d1Bookmark';
@@ -26,6 +27,10 @@ const fetchFn: FetchFunction = async (operation, variables) => {
     headers: {
       'content-type': 'application/json',
       'x-locale': effectiveLocaleTag(),
+      // Declared blocks vocabulary version: the server force-updates
+      // clients below its supported floor (UPDATE_REQUIRED) instead
+      // of breaking them on schema removals.
+      'x-blocks-version': String(BLOCKS_VERSION),
       ...(tz ? { 'x-tz': tz } : {}),
       ...(bookmark ? { [D1_BOOKMARK_HEADER]: bookmark } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -33,7 +38,13 @@ const fetchFn: FetchFunction = async (operation, variables) => {
     body: JSON.stringify({ query: operation.text, variables }),
   });
   d1BookmarkStore.accept(bookmarkSeq, res.headers?.get(D1_BOOKMARK_HEADER));
-  return (await res.json()) as GraphQLResponse;
+  const payload = (await res.json()) as GraphQLResponse;
+  // A stale-document / below-floor verdict arrives as an
+  // UPDATE_REQUIRED GraphQL error; surface it as a typed error so
+  // AsyncBoundary renders the update screen, not the raw message.
+  const updateRequired = updateRequiredErrorFromPayload(payload);
+  if (updateRequired) throw updateRequired;
+  return payload;
 };
 
 /**

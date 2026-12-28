@@ -1,7 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Updates from 'expo-updates';
 import { fonts, theme } from '../theme';
 import { useSession } from '../session';
+import { checkAndApplyUpdate, isUpdateRequiredError } from '../updateRequired';
 
 // Relay surface boundary: a query error (incl. blocks field errors) shows
 // a native retry state instead of a blank screen; retry is triggered by
@@ -12,6 +14,16 @@ import { useSession } from '../session';
 // ready. Retry/loading copy has no catalog fields yet (commonLoadingText
 // / commonRetryLabel are pending backend fields); placeholders are kept
 // for now and listed in the missing-fields list.
+//
+// An UPDATE_REQUIRED verdict from the server (stale document or
+// below-floor blocks version; see src/updateRequired.ts) renders the
+// update screen instead: the server's catalog message, plus a button
+// that checks expo-updates, applies the OTA, and reloads. Button and
+// unavailable-hint copy come from the viewer fields
+// commonUpdateRequiredActionLabel / commonUpdateRequiredUnavailableHint
+// (zero-string rule: no local copy beyond the pre-existing
+// placeholders; before session copy is ready the button shows an
+// ellipsis and the hint waits for the server text).
 export class AsyncBoundary extends React.Component<
   { children: React.ReactNode; onRetry: () => void },
   { error: Error | null }
@@ -24,10 +36,43 @@ export class AsyncBoundary extends React.Component<
 
   render() {
     if (this.state.error) {
+      if (isUpdateRequiredError(this.state.error)) {
+        return <UpdateRequiredView message={this.state.error.message} />;
+      }
       return <BoundaryError message={String(this.state.error.message || this.state.error)} onRetry={this.props.onRetry} />;
     }
     return this.props.children;
   }
+}
+
+function UpdateRequiredView({ message }: { message: string }) {
+  const { text } = useSession();
+  const [checking, setChecking] = React.useState(false);
+  const [unavailable, setUnavailable] = React.useState(false);
+  const onUpdate = React.useCallback(async () => {
+    if (checking) return;
+    setChecking(true);
+    setUnavailable(false);
+    const outcome = await checkAndApplyUpdate(Updates);
+    // 'reloading' restarts the app; only the dead end needs state.
+    if (outcome === 'unavailable') {
+      setUnavailable(true);
+      setChecking(false);
+    }
+  }, [checking]);
+  return (
+    <View style={styles.box}>
+      <Text style={styles.text}>{message}</Text>
+      {unavailable && !!text.commonUpdateRequiredUnavailableHint && (
+        <Text style={styles.hint}>{text.commonUpdateRequiredUnavailableHint}</Text>
+      )}
+      <Pressable style={styles.btn} onPress={onUpdate} disabled={checking}>
+        <Text style={styles.btnText}>
+          {checking ? '…' : (text.commonUpdateRequiredActionLabel || '…')}
+        </Text>
+      </Pressable>
+    </View>
+  );
 }
 
 function BoundaryError({ message, onRetry }: { message: string; onRetry: () => void }) {

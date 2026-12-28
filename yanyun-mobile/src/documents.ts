@@ -11,6 +11,8 @@ export const ViewerQuery = graphql`
       commonUnknownErrorText
       commonRenderErrorTemplate
       commonRenderErrorHint
+      commonUpdateRequiredActionLabel
+      commonUpdateRequiredUnavailableHint
       siteTitle
       siteSubtitle
       loginCardTitle
