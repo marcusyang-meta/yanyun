@@ -393,6 +393,8 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['commonUnknownErrorText', 'common_unknownError'],
   ['commonRenderErrorTemplate', 'common_renderError'],
   ['commonRenderErrorHint', 'common_renderErrorHint'],
+  ['commonUpdateRequiredActionLabel', 'common_updateRequiredAction'],
+  ['commonUpdateRequiredUnavailableHint', 'common_updateRequiredUnavailable'],
   ['commonBackToHubLabel', 'common_backToHub'],
   ['commonLoadingGuildText', 'common_loadingGuild'],
   // Site footer: unofficial disclaimer + terms/privacy entry labels

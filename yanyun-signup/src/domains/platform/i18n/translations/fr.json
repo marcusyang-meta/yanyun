@@ -9240,6 +9240,42 @@
         }
       ],
       "types": []
+    },
+    "Becuw7as0JIiPjTxElTAnQ==": {
+      "description": "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server.",
+      "id": "platform/common_updateRequiredAction",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Mettre à jour",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6yAKkTXstnh+6H5rDXNRfg==": {
+      "description": "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later.",
+      "id": "platform/common_updateRequiredUnavailable",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aucune mise à jour n'est encore disponible. Fermez et rouvrez l'app, ou réessayez plus tard.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZrBKYpbdwbGMNoojjN0AGA==": {
+      "description": "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry.",
+      "id": "platform/errors_updateRequired",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cette version est trop ancienne. Mettez à jour vers la dernière version puis réessayez (fermez et rouvrez l'app pour obtenir la mise à jour).",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

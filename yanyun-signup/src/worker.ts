@@ -8,6 +8,7 @@ import { buildContext } from './domains/platform/context.ts';
 import { loadersOf } from './domains/platform/loaders.ts';
 import { withD1Session, D1_BOOKMARK_HEADER } from './domains/platform/d1-session.ts';
 import { anonymousCacheKey, defaultEdgeCache, serveAnonymousCached, EDGE_CACHE_HEADER } from './domains/platform/edge-cache.ts';
+import { isBelowSupportedFloor, rewriteStaleDocumentResponse, updateRequiredBodyForRequest } from './domains/platform/force-update.ts';
 import type { Env } from './domains/platform/context.ts';
 import { Hono } from 'hono';
 import { yoga } from './graphql.ts';
@@ -80,7 +81,8 @@ app.all('/graphql', async (c: any) => {
   const bodyText = c.req.raw.method === 'POST'
     ? await c.req.raw.clone().text().catch(() => null)
     : null;
-  const cacheKey = bodyText === null
+  const belowFloor = isBelowSupportedFloor(c.req.raw.headers);
+  const cacheKey = bodyText === null || belowFloor
     ? null
     : await anonymousCacheKey(c.req.raw, bodyText).catch(() => null);
   const produce = async (): Promise<Response> => {
@@ -103,6 +105,7 @@ app.all('/graphql', async (c: any) => {
     // (raw stored value; validated here exactly as getUserLocalePref did).
     const browserLocale = negotiateLocale(c.req.header('x-locale'));
     const pref = checked.user ? validateLocalePref(checked.localePref) : null;
+    const locale = pref || browserLocale;
     // Member timezone capture (migration 0040): persist the signed-in
     // member's current zone from this request's x-tz — change-only, in
     // the background, never blocking or failing the request. This is
@@ -136,7 +139,7 @@ app.all('/graphql', async (c: any) => {
       { env: d1.env, request: yogaRequest, executionCtx: c.executionCtx },
       {
         user: checked.user,
-        locale: pref || browserLocale,
+        locale,
         browserLocale,
         // Client timezone (IANA): time copy in the mobile block tree is
         // rendered in the viewer's timezone; grouping create/time-edit
@@ -155,7 +158,17 @@ app.all('/graphql', async (c: any) => {
     // Context: batched operations inherit it through their
     // Object.create child context instead of forking per operation.
     loadersOf(gqlCtx);
-    const res = await yoga.fetch(yogaRequest, gqlCtx);
+    // Force-update gate (domains/platform/force-update.ts): a client
+    // declaring a blocks version below the supported floor is refused
+    // before execution; a stale document from a pre-header client is
+    // rewritten after execution from its validation errors. Both
+    // answer the same UPDATE_REQUIRED payload in the negotiated
+    // locale. No compatibility shims for retired schema surface.
+    const res = belowFloor
+      ? new Response(updateRequiredBodyForRequest(bodyText, locale), {
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      })
+      : await rewriteStaleDocumentResponse(await yoga.fetch(yogaRequest, gqlCtx), locale);
     // One-off lazy backfill (legacy cars without a creator get seat 1
     // registered): guarded inside by a production-host gate + settings
     // flag, never fires on preview/localhost; runs via waitUntil and

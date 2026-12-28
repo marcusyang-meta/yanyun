@@ -36,6 +36,8 @@ export abstract class CommonFbtUtils {
   static unknownError(fbs: FbsAPI) { return fbs("未知错误", "Error message for failed operations across the app, used as the fallback when no specific error code is available."); }
   static renderError(fbs: FbsAPI, p?: StringParams) { return fbs(["渲染出错: ", fbs.param("message", pv(p, "message"))], "Error heading for the render error boundary, used when a page section fails to render, where {message} is the caught error message."); }
   static renderErrorHint(fbs: FbsAPI) { return fbs("这一页出了问题，其他页面不受影响。", "Hint text for the render error boundary, used under the error heading to reassure the user that other pages are unaffected."); }
+  static updateRequiredAction(fbs: FbsAPI) { return fbs("立即更新", "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server."); }
+  static updateRequiredUnavailable(fbs: FbsAPI) { return fbs("暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。", "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later."); }
   static backToHub(fbs: FbsAPI) { return fbs("返回百业集结", "Link label for error and empty states, used to return the user to the guild hub."); }
   static loadingGuild(fbs: FbsAPI) { return fbs("正在展开百业…", "Loading text for guild pages, used as a placeholder while a guild page is being loaded."); }
   static close(fbs: FbsAPI) { return fbs("关闭", "Button label for dialogs and dismissible panels, used to close the current surface."); }
@@ -182,6 +184,7 @@ export abstract class ErrorsFbtUtils {
   static avatarDataInvalid(fbs: FbsAPI) { return fbs("图片数据无效", "Error message for avatar uploads, used when the uploaded image data cannot be decoded."); }
   static schoolRequired(fbs: FbsAPI) { return fbs("缺少流派", "Error message for sect selection, used when a signup or gear entry is submitted without a sect."); }
   static generic(fbs: FbsAPI) { return fbs("操作失败，请稍后再试", "Error message for failed operations, used as the fallback when an operation fails without a more specific cause."); }
+  static updateRequired(fbs: FbsAPI) { return fbs("版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）", "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry."); }
   static templateNotFound(fbs: FbsAPI) { return fbs("模板不存在", "Error message for missing templates, used when an operation references a squad template that does not exist."); }
   static templateNameRequired(fbs: FbsAPI) { return fbs("请填写模板名", "Error message for squad templates, used when a template is saved without a name."); }
   static templateForbidden(fbs: FbsAPI) { return fbs("只有模板创建者或百业管理员可以改删模板", "Error message for squad templates, used when someone other than the template creator or a guild admin tries to modify or delete the template."); }

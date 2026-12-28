@@ -6,6 +6,8 @@ export type PlatformStringKey =
   | 'common_unknownError'
   | 'common_renderError'
   | 'common_renderErrorHint'
+  | 'common_updateRequiredAction'
+  | 'common_updateRequiredUnavailable'
   | 'common_backToHub'
   | 'common_loadingGuild'
   | 'common_close'
@@ -137,6 +139,7 @@ export type PlatformStringKey =
   | 'errors_avatarDataInvalid'
   | 'errors_schoolRequired'
   | 'errors_generic'
+  | 'errors_updateRequired'
   | 'errors_templateNotFound'
   | 'errors_templateNameRequired'
   | 'errors_templateForbidden'
@@ -341,6 +344,8 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'common_unknownError',
   'common_renderError',
   'common_renderErrorHint',
+  'common_updateRequiredAction',
+  'common_updateRequiredUnavailable',
   'common_backToHub',
   'common_loadingGuild',
   'common_close',
@@ -472,6 +477,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_avatarDataInvalid',
   'errors_schoolRequired',
   'errors_generic',
+  'errors_updateRequired',
   'errors_templateNotFound',
   'errors_templateNameRequired',
   'errors_templateForbidden',
