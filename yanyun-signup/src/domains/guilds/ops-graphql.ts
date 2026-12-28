@@ -11,7 +11,7 @@
  * computed for an unentitled guild. Every mutation re-runs the
  * admin verdict AND the pure tierLocked verdict server-side, so
  * writes refuse with premiumRequired in every paygate state.
- * (The older premiumGate surfaces keep their own paygate
+ * (The older legacy-tier-gate surfaces keep their own paygate
  * semantics, untouched by this one.)
  *
  * P12 season rollover LEFT the paid list on 2026-11-07 (marcus

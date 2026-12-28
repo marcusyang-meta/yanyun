@@ -41,6 +41,7 @@ import { updateTenantProfile, updateTenantWebhook, updateTenantRecruitOpen, getG
 import {
   getWhiteLabelSettings, getEffectiveWhiteLabelSettings, setWhiteLabelSettings, ogAccentOption,
   sanitizeOgTitleSuffix, OG_ACCENT_PALETTE,
+  WHITELABEL_HIDE_BRANDING_TIER, WHITELABEL_OG_TIER,
 } from './whitelabel.ts';
 import {
   getCustomDomainByTenant, customDomainDnsGuidance, customDomainFallbackOrigin,
@@ -72,7 +73,7 @@ import {
 } from './recruit-graphql.ts';
 import { listSchoolBis, listSchoolRotations, upsertSchoolBis, upsertSchoolRotation } from '../dex/index.ts';
 import {
-  premiumGate, isPaygateEnabled, getEffectiveEntitlement, tierLocked, tierSurfaceState,
+  legacyTierGateLocked, isPaygateEnabled, getEffectiveEntitlement, tierLocked, tierSurfaceState,
   PREMIUM_PLANS, PAST_DUE_GRACE_DAYS,
   stripeConfig, fetchStripePrice, createCheckoutSession, stripePriceIdForTier,
 } from '../platform/index.ts';
@@ -870,9 +871,11 @@ export class GuildAdminShell extends ShellBase {
       // Capability gate (P16) first: an officer without the stats
       // capability gets the section-locked variant.
       if (!this.hasCap('stats')) return new GuildAdminSectionLockedShell(this.ctx, {});
-      // Premium read gate: gated guilds get the locked variant —
-      // the computed stats are never even produced for them.
-      if (await premiumGate(this.db, this.guildId, loadersOf(this.ctx))) return new GuildAdminStatsLockedShell(this.ctx, {});
+      // P1 tier read gate (T1, DESIGN §8): below-tier guilds get
+      // the locked variant while the paygate is ON — the computed
+      // stats are never even produced for them. Paygate OFF keeps
+      // today's full stats for every guild.
+      if (await legacyTierGateLocked(this.db, this.guildId, 1, loadersOf(this.ctx))) return new GuildAdminStatsLockedShell(this.ctx, {});
       return new GuildAdminStatsShell(this.ctx, await computeGuildStats(this.db, this.genSlug()));
     });
   }
@@ -919,7 +922,8 @@ export class GuildAdminShell extends ShellBase {
       return new GuildAdminCustomDomainShell(this.ctx, { slug: this.genSlug(), guildId });
     });
   }
-  /* White-label+ (Premium tier 1): branding toggle + share-card
+  /* White-label+ (P21 de-branding T3, P22 OG customization T2):
+   * branding toggle + share-card
    * customization. All three live in tenant settings (whitelabel.ts);
    * the admin surface is the only read/write path — member-facing
    * shells receive only the composed chrome copy, never these raw
@@ -1399,8 +1403,10 @@ export const guildAdminMutations = {
    * Always nudges the hub — the alarm schedule depends on these. */
   updateGuildReminderSettings: async (_: any, { slug, offsets, customText }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
-    // Premium write gate (advanced reminder settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
+    // P7 tier write gate (T2, DESIGN §8): advanced reminder
+    // settings refuse below T2 while the paygate is ON; OFF
+    // keeps today's open write.
+    if (await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, 2, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const db = ctx.env.DB;
     const list = Array.isArray(offsets) ? offsets.map((n: any) => Number(n)) : [];
     if (list.some((n: number) => !REMINDER_OFFSET_PRESETS.includes(n))) return aFail(ctx, 'reminderOffsetsInvalid');
@@ -1420,15 +1426,31 @@ export const guildAdminMutations = {
    * key only — free-form colors are rejected) + title suffix. */
   updateGuildWhiteLabel: async (_: any, { slug, hideBranding, ogAccent, ogTitleSuffix }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
-    // Premium write gate (white-label settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const accent = String(ogAccent ?? '').trim();
     if (accent && !ogAccentOption(accent)) return aFail(ctx, 'ogAccentInvalid');
-    await setWhiteLabelSettings(ctx.env.DB, g.access.slug, {
+    const next = {
       hideBranding: !!hideBranding,
       ogAccent: accent,
       ogTitleSuffix: sanitizeOgTitleSuffix(ogTitleSuffix),
-    });
+    };
+    // Tier write gates, per changed field (DESIGN §8): changing
+    // the branding toggle is P21 (T3), changing the OG accent or
+    // suffix is P22 (T2). A field submitted at its stored value
+    // changes nothing and needs no tier, so a T2 guild can save
+    // OG settings from the same form that carries the frozen
+    // branding toggle; a refused write applies nothing at all.
+    // Paygate OFF locks nobody, as today.
+    const stored = await getWhiteLabelSettings(ctx.env.DB, g.access.slug);
+    const loaders = loadersOf(ctx);
+    if (next.hideBranding !== stored.hideBranding
+      && await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, WHITELABEL_HIDE_BRANDING_TIER, loaders)) {
+      return aFail(ctx, 'premiumRequired');
+    }
+    if ((next.ogAccent !== stored.ogAccent || next.ogTitleSuffix !== stored.ogTitleSuffix)
+      && await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, WHITELABEL_OG_TIER, loaders)) {
+      return aFail(ctx, 'premiumRequired');
+    }
+    await setWhiteLabelSettings(ctx.env.DB, g.access.slug, next);
     for (const key of ['whitelabel_hide_branding', 'og_accent', 'og_title_suffix']) {
       invalidateSetting(loadersOf(ctx), g.access.tenant.id, key);
     }
