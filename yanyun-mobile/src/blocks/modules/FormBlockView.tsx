@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { useFragment } from 'react-relay';
@@ -12,7 +12,10 @@ import { BlockLeafView, BlockNode2View } from '../BlockRenderer';
 import { AsyncController } from '../../infra/AsyncController';
 import { FormEngine, type FormField, type FormValue } from '../../infra/form';
 import { closeDialog } from '../../infra/dialog';
-import { FormProvider, registerFormRuntime, type FormRuntime } from '../formContext';
+import {
+  FormProvider, registerFormRuntime, registerFormSubmit, submitRegisteredForm,
+  type FormRuntime,
+} from '../formContext';
 import { GoldFill } from '../../components/ui';
 import { fonts, theme } from '../../theme';
 
@@ -69,22 +72,20 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
   const [, setTick] = useState(0);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  useEffect(() => {
+    if (!handlers.submitForm) return undefined;
+    const submitForm = handlers.submitForm;
+    return registerFormSubmit(formId, (values) => submitForm(formId, values));
+  }, [handlers, formId]);
 
-  const engine = useMemo(() => new FormEngine<Record<string, FormValue>, { ok: boolean; error?: string }>({
+  const [engine] = useState(() => new FormEngine<Record<string, FormValue>, { ok: boolean; error?: string }>({
     fields: fieldsFrom(descriptors),
     submit: new AsyncController<Record<string, FormValue>, { ok: boolean; error?: string }>({
       name: `form:${formId}`,
-      execute: async (values) => {
-        const submit = handlersRef.current.submitForm;
-        if (!submit) return { ok: false };
-        return submit(formId, values);
-      },
+      execute: (values) => submitRegisteredForm(formId, values),
     }),
     collectArgs: (values) => values,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [formId]);
+  }));
 
   const runtime: FormRuntime = {
     engine,
@@ -96,7 +97,7 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
     error: (key) => engine.error(key),
   };
   const runtimeRef = useRef(runtime);
-  runtimeRef.current = runtime;
+  useEffect(() => { runtimeRef.current = runtime; }, [runtime]);
 
   useEffect(
     () => registerFormRuntime(formId, {

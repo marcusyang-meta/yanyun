@@ -110,6 +110,10 @@ export const ViewerQuery = graphql`
   }
 `;
 
+// Phase 1 re-root: both SDUI surfaces hang under viewer -> guild,
+// the ruled hierarchy (permission by response type: a non-member's
+// guild is null and no page data exists). The flat roots remain on
+// the server for web/compat; mobile no longer uses them.
 export const GroupingListBlocksQuery = graphql`
   query documentsGroupingListBlocksQuery(
     $slug: String!
@@ -117,20 +121,56 @@ export const GroupingListBlocksQuery = graphql`
     $weekOffset: Int
     $blocksVersion: Int
   ) {
-    groupingListPage(slug: $slug, tab: $tab) {
-      blocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
-        __typename
-        ...fragments_BlockNode1Match
+    viewer {
+      guild(slug: $slug) {
+        groupings(tab: $tab) {
+          blocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
+            __typename
+            ...fragments_BlockNode1Match
+          }
+          chromeBlocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
+            __typename
+            ...fragments_BlockNode1Match
+          }
+        }
       }
     }
   }
 `;
 
 export const GroupingDetailBlocksQuery = graphql`
-  query documentsGroupingDetailBlocksQuery($slug: String, $id: ID!, $blocksVersion: Int) {
-    groupingDetailPage(slug: $slug, id: $id) {
-      blocks(blocksVersion: $blocksVersion) {
-        ...fragments_BlockNode1Match
+  query documentsGroupingDetailBlocksQuery($slug: String!, $id: ID!, $blocksVersion: Int) {
+    viewer {
+      guild(slug: $slug) {
+        grouping(id: $id) {
+          blocks(blocksVersion: $blocksVersion) {
+            ...fragments_BlockNode1Match
+          }
+          chromeBlocks(blocksVersion: $blocksVersion) {
+            ...fragments_BlockNode1Match
+          }
+        }
+      }
+    }
+  }
+`;
+
+// Create-car form tree (FormBlock pilot): composed server-side,
+// null when the viewer may not write. Opened as a dialogPage from
+// the chrome tree's create entry.
+export const CreateGroupingFormQuery = graphql`
+  query documentsCreateGroupingFormQuery(
+    $slug: String!
+    $tab: GroupingTab!
+    $blocksVersion: Int
+  ) {
+    viewer {
+      guild(slug: $slug) {
+        groupings(tab: $tab) {
+          createForm(blocksVersion: $blocksVersion) {
+            ...fragments_FormNode1
+          }
+        }
       }
     }
   }
@@ -292,12 +332,8 @@ export const ListPageTextQuery = graphql`
     viewer {
       commonUnknownErrorText
       guild(slug: $slug) {
-        ... on Guild {
-          homeAdminLabel
-        }
-      }
-    }
-    groupingListPage(slug: $slug, tab: $tab) {
+        homeAdminLabel
+        groupings(tab: $tab) {
       newCarLabel
       tabAllLabel
       tabActivityLabel
@@ -413,18 +449,20 @@ export const ListPageTextQuery = graphql`
           deleteConfirmMessageTemplate
         }
       }
+        }
+      }
     }
   }
 `;
 
 export const DetailPageTextQuery = graphql`
-  query documentsDetailPageTextQuery($slug: String, $id: ID!) {
+  query documentsDetailPageTextQuery($slug: String!, $id: ID!) {
     viewer {
       commonUnknownErrorText
       commonConfirmLabel
       commonCancelLabel
-    }
-    groupingDetailPage(slug: $slug, id: $id) {
+      guild(slug: $slug) {
+        grouping(id: $id) {
       grouping {
         id
         title
@@ -586,6 +624,8 @@ export const DetailPageTextQuery = graphql`
       typeShortRace
       typeShortTower
       typeShortCoopExplore
+        }
+      }
     }
   }
 `;
