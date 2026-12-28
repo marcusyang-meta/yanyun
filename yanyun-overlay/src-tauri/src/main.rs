@@ -36,6 +36,14 @@ fn companion_set_voice_enabled(enabled: bool) {
     yanyun_companion::set_voice_enabled(enabled);
 }
 
+#[tauri::command]
+fn companion_set_voice_pack(pack: String) -> Result<(), String> {
+    yanyun_companion::set_voice_pack(&pack)
+}
+#[tauri::command]
+fn companion_preview_voice() -> Result<(), String> {
+    yanyun_companion::preview_voice()
+}
 fn timeline_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     app.path()
         .app_data_dir()
@@ -191,6 +199,8 @@ fn main() {
             companion_stop,
             companion_status,
             companion_set_voice_enabled,
+            companion_set_voice_pack,
+            companion_preview_voice,
             companion_open_tools,
             companion_history,
             companion_session,

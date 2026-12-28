@@ -685,6 +685,7 @@ pub struct Warning {
 pub struct Speech {
     pub id: u64,
     pub text: String,
+    pub clip: crate::voices::Clip,
     pub until_ms: u64,
 }
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -743,6 +744,7 @@ impl Engine {
         });
         self.speech = Some(Speech {
             id: self.sequence,
+            clip: crate::voices::for_action(r.action, estimated),
             text: if estimated {
                 format!("Estimated soon. {}", r.voice)
             } else {
