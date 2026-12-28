@@ -55,6 +55,17 @@ jobs:
         run: node yanyun-signup/scripts/i18n-codegen.mjs --check
       - name: 'any budget gate (no new any in domains; ctx:any banned)'
         run: node yanyun-signup/scripts/ci/check-any-budget.mjs
+      # Operation-compat gate: current mobile/web documents plus the
+      # pinned legacy set (previous OTA releases) must validate
+      # against the schema, and removing schema surface fails unless
+      # it is pinned and shimmed. PR #189 removed ready/SetReadyAction
+      # with current documents updated in the same stack, so every
+      # existing check stayed green while old phones broke.
+      - name: Operation-compat gate (shipped documents vs schema)
+        run: |
+          git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          git show ${{ github.event.pull_request.base.sha }}:packages/schema/schema.graphql > /tmp/base-schema.graphql
+          node yanyun-signup/scripts/ci/check-operation-compat.mjs --base-schema /tmp/base-schema.graphql
       - name: Unit tests (vitest, all suites incl. the server fixture project)
         run: pnpm --filter yanyun-signup run test
       - name: Repository verification against a real D1 (Miniflare)
