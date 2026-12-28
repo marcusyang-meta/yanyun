@@ -25,6 +25,8 @@ importers:
         specifier: ^21.0.1
         version: 21.0.1
 
+  packages/cli: {}
+
   packages/schema: {}
 
   packages/theme: {}
