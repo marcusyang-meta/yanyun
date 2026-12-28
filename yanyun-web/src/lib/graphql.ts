@@ -23,6 +23,7 @@ import { fragments, operations, type OperationName } from '../operations';
 import { createBatchedFetchGraphQL, type GraphQLBatchItem } from './graphqlBatch';
 import { d1BookmarkStore, D1_BOOKMARK_HEADER } from './d1Bookmark';
 import { clientTimeZone, effectiveLocaleTag, onLocaleChanged } from './locale';
+import { emitSessionExpired, payloadHasLoginRequired } from './sessionExpiry';
 
 export type { OperationName };
 
@@ -192,8 +193,18 @@ async function sendGraphQLBatch(items: GraphQLBatchItem[]): Promise<GraphQLPaylo
   } catch {
     throw new Error(`GraphQL HTTP ${res.status}`);
   }
-  if (items.length === 1) return [json as GraphQLPayload<unknown>];
-  if (Array.isArray(json)) return json as GraphQLPayload<unknown>[];
+  const payloads = items.length === 1
+    ? [json as GraphQLPayload<unknown>]
+    : Array.isArray(json) ? json as GraphQLPayload<unknown>[] : null;
+  if (payloads) {
+    // In-page session expiry: any login-required verdict in the
+    // batch means the session behind this page is gone. Signal the
+    // shell; the payload still resolves to its caller as usual.
+    if (payloads.some((payload) => payloadHasLoginRequired(payload?.data))) {
+      emitSessionExpired();
+    }
+    return payloads;
+  }
   const errors = (json as GraphQLPayload<unknown> | null)?.errors;
   throw new Error(errors?.[0]?.message ?? `GraphQL HTTP ${res.status}`);
 }
