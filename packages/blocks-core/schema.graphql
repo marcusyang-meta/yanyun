@@ -202,12 +202,21 @@ type GroupingCardBlock implements Block {
   proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
+  sealText: String
+  joinLabel: String
+  proxyLabel: String
+  leaveLabel: String
+  fullLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
 
 type SeatGridBlock implements Block {
   seats: [SeatEntry!]!
+  emptyJoinLabel: String
+  emptyLabel: String
+  emptyInviteTemplate: String
+  leaderLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -304,6 +313,79 @@ type ListRowBlock implements Block {
   subtitle: String
   value: String
   action: Action
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type FormOption {
+  value: String!
+  label: String!
+}
+
+type FormBlock implements Block {
+  formId: String!
+  title: String
+  submitLabel: String!
+  cancelLabel: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type TextInputBlock implements Block {
+  fieldKey: String!
+  label: String!
+  placeholder: String
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SegmentedBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SelectBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type ToggleBlock implements Block {
+  fieldKey: String!
+  label: String!
+  hint: String
+  initialOn: Boolean!
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type WheelPickerBlock implements Block {
+  fieldKey: String!
+  label: String!
+  kind: String!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -405,6 +487,24 @@ type CopyTextAction implements Action {
   text: String!
 }
 
+type LocalStateAction implements Action {
+  actionType: String!
+  key: String!
+  value: String!
+}
+
+type ShareImageAction implements Action {
+  actionType: String!
+  imageUrl: String!
+  linkUrl: String
+  title: String
+}
+
+type ApplyTemplateAction implements Action {
+  actionType: String!
+  templateId: ID!
+}
+
 type GroupingListPage {
   groupings: [Grouping!]!
   weekShareImageLabel: String!
@@ -419,6 +519,8 @@ type GroupingListPage {
   groupingTemplates: [GroupingTemplate!]!
   currentVersion: String!
   blocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  chromeBlocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  createForm(blocksVersion: Int): FormBlock
   tabAllLabel: String!
   tabActivityLabel: String!
   tabTalentLabel: String!
@@ -798,6 +900,7 @@ type GroupingDetailPage {
   shareUrl: String!
   shareImageUrl: String
   blocks(blocksVersion: Int): [Block!]!
+  chromeBlocks(blocksVersion: Int): [Block!]!
   manageActions: GroupingManageActions
   allySharing: AllySharingControl
   merge: GroupingMerge
@@ -2744,6 +2847,7 @@ type Guild {
   memberCount: Int!
   avatarUrl: String
   groupings(tab: GroupingTab!): GroupingListPage!
+  grouping(id: ID!): GroupingDetailPage
   viewerNick: String
   memberRoster: [GuildRosterMember!]!
   announcements: GuildAnnouncementPage!

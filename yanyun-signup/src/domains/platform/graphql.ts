@@ -157,6 +157,13 @@ export class GroupingCardBlockShell extends BlockShell {
   }
   genOccupiedCount(){ return this.data.occupied; }
   genMaxSlots(){ return this.g.ev.max_slots; }
+  // Leaf copy in-tree (Phase 1): same catalog entries the list page
+  // shell served through the old pageText side channel.
+  genSealText(){ return this.t('groupingList_seal'); }
+  genJoinLabel(){ return this.t('groupingList_join'); }
+  genProxyLabel(){ return this.t('seat_proxyTab'); }
+  genLeaveLabel(){ return this.t('seat_leaveConfirmTitle'); }
+  genFullLabel(){ return this.t('groupingDetail_fullHint'); }
 }
 export class SeatEntryShell extends ShellBase {
   // data: { row|null, index, ev, access } — actions are generated per viewer here
@@ -209,10 +216,21 @@ export class SeatEntryShell extends ShellBase {
 export class SeatGridBlockShell extends BlockShell {
   constructor(ctx: Context, data: any){ super(ctx, 'SeatGridBlock', data); }
   genSeats(){ return this.data.entries; }
+  // Leaf copy in-tree (Phase 1): same catalog entries the detail
+  // page shell served through the old pageText side channel.
+  genEmptyJoinLabel(){ return this.t('seat_emptyJoin'); }
+  genEmptyLabel(){ return this.t('seat_empty'); }
+  genEmptyInviteTemplate(){ return this.t('seat_emptyInvite'); }
+  genLeaderLabel(){ return this.t('seat_leader'); }
 }
 export class ActionButtonBlockShell extends BlockShell {
   constructor(ctx: Context, data: any){ super(ctx, 'ActionButtonBlock', data); }
-  genLabel(){ return this.t(...(this.data.labelRef as [string, any?])); }
+  genLabel(){
+    // Chrome composition passes an already-localized label (from the
+    // action object that gated the entry); content trees pass a
+    // catalog ref. Either way the copy is server-composed.
+    return this.data.label ?? this.t(...(this.data.labelRef as [string, any?]));
+  }
   genStyle(){ return this.data.style; }
 }
 export class EmptyStateBlockShell extends BlockShell {
@@ -287,6 +305,73 @@ export class ListRowBlockShell extends BlockShell {
   genTitle(){ return this.data.title; }
   genSubtitle(){ return this.data.subtitle ?? null; }
   genValue(){ return this.data.value ?? null; }
+}
+
+/* Vocabulary v6 form shells (mobile rewrite Phase 1). Field data
+ * carries already-localized copy; visibility is a declared rule the
+ * client form engine evaluates against current values. */
+export interface FormFieldData {
+  fieldKey: string;
+  label: string;
+  visibleWhenField?: string | null;
+  visibleWhenValues?: string[];
+}
+export class FormFieldShell extends BlockShell {
+  genFieldKey(){ return this.data.fieldKey; }
+  genLabel(){ return this.data.label; }
+  genVisibleWhenField(){ return this.data.visibleWhenField ?? null; }
+  genVisibleWhenValues(){ return this.data.visibleWhenValues ?? []; }
+}
+export class FormBlockShell extends BlockShell {
+  constructor(ctx: Context, data: {
+    formId: string; title?: string | null;
+    submitLabel: string; cancelLabel: string; children?: BlockShell[];
+  }){ super(ctx, 'FormBlock', data); }
+  genFormId(){ return this.data.formId; }
+  genTitle(){ return this.data.title ?? null; }
+  genSubmitLabel(){ return this.data.submitLabel; }
+  genCancelLabel(){ return this.data.cancelLabel; }
+}
+export class TextInputBlockShell extends FormFieldShell {
+  constructor(ctx: Context, data: FormFieldData & {
+    placeholder?: string | null; initialValue?: string | null;
+    required?: boolean; requiredMessage?: string | null;
+  }){ super(ctx, 'TextInputBlock', data); }
+  genPlaceholder(){ return this.data.placeholder ?? null; }
+  genInitialValue(){ return this.data.initialValue ?? null; }
+  genRequired(){ return !!this.data.required; }
+  genRequiredMessage(){ return this.data.requiredMessage ?? null; }
+}
+export class SegmentedBlockShell extends FormFieldShell {
+  constructor(ctx: Context, data: FormFieldData & {
+    options: { value: string; label: string }[]; initialValue?: string | null;
+  }){ super(ctx, 'SegmentedBlock', data); }
+  genOptions(){ return this.data.options; }
+  genInitialValue(){ return this.data.initialValue ?? null; }
+}
+export class SelectBlockShell extends FormFieldShell {
+  constructor(ctx: Context, data: FormFieldData & {
+    options: { value: string; label: string }[]; initialValue?: string | null;
+    required?: boolean; requiredMessage?: string | null;
+  }){ super(ctx, 'SelectBlock', data); }
+  genOptions(){ return this.data.options; }
+  genInitialValue(){ return this.data.initialValue ?? null; }
+  genRequired(){ return !!this.data.required; }
+  genRequiredMessage(){ return this.data.requiredMessage ?? null; }
+}
+export class ToggleBlockShell extends FormFieldShell {
+  constructor(ctx: Context, data: FormFieldData & {
+    hint?: string | null; initialValue?: boolean;
+  }){ super(ctx, 'ToggleBlock', data); }
+  genHint(){ return this.data.hint ?? null; }
+  genInitialOn(){ return !!this.data.initialValue; }
+}
+export class WheelPickerBlockShell extends FormFieldShell {
+  constructor(ctx: Context, data: FormFieldData & {
+    kind: string; initialValue?: string | null;
+  }){ super(ctx, 'WheelPickerBlock', data); }
+  genKind(){ return this.data.kind; }
+  genInitialValue(){ return this.data.initialValue ?? null; }
 }
 
 /* ---------- Bloks-lite action shells ---------- */
@@ -395,6 +480,28 @@ export class CopyTextActionShell extends ActionShell {
     super(ctx, 'CopyTextAction', data);
   }
   genText(){ return this.data.text; }
+}
+// Vocabulary v6 chrome/form actions (mobile rewrite Phase 1).
+export class LocalStateActionShell extends ActionShell {
+  constructor(ctx: Context, data: { key: string; value: string }){
+    super(ctx, 'LocalStateAction', data);
+  }
+  genKey(){ return this.data.key; }
+  genValue(){ return this.data.value; }
+}
+export class ShareImageActionShell extends ActionShell {
+  constructor(ctx: Context, data: {
+    imageUrl: string; linkUrl?: string | null; title?: string | null;
+  }){ super(ctx, 'ShareImageAction', data); }
+  genImageUrl(){ return this.data.imageUrl; }
+  genLinkUrl(){ return this.data.linkUrl ?? null; }
+  genTitle(){ return this.data.title ?? null; }
+}
+export class ApplyTemplateActionShell extends ActionShell {
+  constructor(ctx: Context, data: { templateId: string }){
+    super(ctx, 'ApplyTemplateAction', data);
+  }
+  genTemplateId(){ return this.data.templateId; }
 }
 /* ---------- Page shell: grouping list ----------
  * groupings/currentVersion are data fields (lazy query + memo); the rest
@@ -505,9 +612,15 @@ export const platformResolvers = {
     joinAction: (p: GroupingCardBlockShell) => p.genJoinAction(), leaveAction: (p: GroupingCardBlockShell) => p.genLeaveAction(),
     proxyAction: (p: GroupingCardBlockShell) => p.genProxyAction(),
     occupiedCount: (p: GroupingCardBlockShell) => p.genOccupiedCount(), maxSlots: (p: GroupingCardBlockShell) => p.genMaxSlots(),
+    sealText: (p: GroupingCardBlockShell) => p.genSealText(), joinLabel: (p: GroupingCardBlockShell) => p.genJoinLabel(),
+    proxyLabel: (p: GroupingCardBlockShell) => p.genProxyLabel(), leaveLabel: (p: GroupingCardBlockShell) => p.genLeaveLabel(),
+    fullLabel: (p: GroupingCardBlockShell) => p.genFullLabel(),
     children: (p: any) => p.genChildren(),
   },
-  SeatGridBlock: { js: (p: any, a: any) => a.module, seats: (p: any) => p.genSeats(), children: (p: any) => p.genChildren() },
+  SeatGridBlock: { js: (p: any, a: any) => a.module, seats: (p: any) => p.genSeats(),
+    emptyJoinLabel: (p: SeatGridBlockShell) => p.genEmptyJoinLabel(), emptyLabel: (p: SeatGridBlockShell) => p.genEmptyLabel(),
+    emptyInviteTemplate: (p: SeatGridBlockShell) => p.genEmptyInviteTemplate(), leaderLabel: (p: SeatGridBlockShell) => p.genLeaderLabel(),
+    children: (p: any) => p.genChildren() },
   SeatEntry: {
     index: (p: any) => p.genIndex(), occupied: (p: any) => p.genOccupied(),
     nickname: (p: any) => p.genNickname(), weapon: (p: any) => p.genWeapon(),
@@ -547,6 +660,45 @@ export const platformResolvers = {
     title: (p: ListRowBlockShell) => p.genTitle(), subtitle: (p: ListRowBlockShell) => p.genSubtitle(),
     value: (p: ListRowBlockShell) => p.genValue(), action: (p: ListRowBlockShell) => p.genAction(),
     children: (p: ListRowBlockShell) => p.genChildren() },
+  FormOption: {
+    value: (p: { value: string }) => p.value, label: (p: { label: string }) => p.label,
+  },
+  FormBlock: { js: (p: FormBlockShell, a: { module: string }) => a.module,
+    formId: (p: FormBlockShell) => p.genFormId(), title: (p: FormBlockShell) => p.genTitle(),
+    submitLabel: (p: FormBlockShell) => p.genSubmitLabel(), cancelLabel: (p: FormBlockShell) => p.genCancelLabel(),
+    children: (p: FormBlockShell) => p.genChildren() },
+  TextInputBlock: { js: (p: TextInputBlockShell, a: { module: string }) => a.module,
+    fieldKey: (p: TextInputBlockShell) => p.genFieldKey(), label: (p: TextInputBlockShell) => p.genLabel(),
+    placeholder: (p: TextInputBlockShell) => p.genPlaceholder(), initialValue: (p: TextInputBlockShell) => p.genInitialValue(),
+    required: (p: TextInputBlockShell) => p.genRequired(), requiredMessage: (p: TextInputBlockShell) => p.genRequiredMessage(),
+    visibleWhenField: (p: TextInputBlockShell) => p.genVisibleWhenField(),
+    visibleWhenValues: (p: TextInputBlockShell) => p.genVisibleWhenValues(),
+    children: (p: TextInputBlockShell) => p.genChildren() },
+  SegmentedBlock: { js: (p: SegmentedBlockShell, a: { module: string }) => a.module,
+    fieldKey: (p: SegmentedBlockShell) => p.genFieldKey(), label: (p: SegmentedBlockShell) => p.genLabel(),
+    options: (p: SegmentedBlockShell) => p.genOptions(), initialValue: (p: SegmentedBlockShell) => p.genInitialValue(),
+    visibleWhenField: (p: SegmentedBlockShell) => p.genVisibleWhenField(),
+    visibleWhenValues: (p: SegmentedBlockShell) => p.genVisibleWhenValues(),
+    children: (p: SegmentedBlockShell) => p.genChildren() },
+  SelectBlock: { js: (p: SelectBlockShell, a: { module: string }) => a.module,
+    fieldKey: (p: SelectBlockShell) => p.genFieldKey(), label: (p: SelectBlockShell) => p.genLabel(),
+    options: (p: SelectBlockShell) => p.genOptions(), initialValue: (p: SelectBlockShell) => p.genInitialValue(),
+    required: (p: SelectBlockShell) => p.genRequired(), requiredMessage: (p: SelectBlockShell) => p.genRequiredMessage(),
+    visibleWhenField: (p: SelectBlockShell) => p.genVisibleWhenField(),
+    visibleWhenValues: (p: SelectBlockShell) => p.genVisibleWhenValues(),
+    children: (p: SelectBlockShell) => p.genChildren() },
+  ToggleBlock: { js: (p: ToggleBlockShell, a: { module: string }) => a.module,
+    fieldKey: (p: ToggleBlockShell) => p.genFieldKey(), label: (p: ToggleBlockShell) => p.genLabel(),
+    hint: (p: ToggleBlockShell) => p.genHint(), initialOn: (p: ToggleBlockShell) => p.genInitialOn(),
+    visibleWhenField: (p: ToggleBlockShell) => p.genVisibleWhenField(),
+    visibleWhenValues: (p: ToggleBlockShell) => p.genVisibleWhenValues(),
+    children: (p: ToggleBlockShell) => p.genChildren() },
+  WheelPickerBlock: { js: (p: WheelPickerBlockShell, a: { module: string }) => a.module,
+    fieldKey: (p: WheelPickerBlockShell) => p.genFieldKey(), label: (p: WheelPickerBlockShell) => p.genLabel(),
+    kind: (p: WheelPickerBlockShell) => p.genKind(), initialValue: (p: WheelPickerBlockShell) => p.genInitialValue(),
+    visibleWhenField: (p: WheelPickerBlockShell) => p.genVisibleWhenField(),
+    visibleWhenValues: (p: WheelPickerBlockShell) => p.genVisibleWhenValues(),
+    children: (p: WheelPickerBlockShell) => p.genChildren() },
   NavigateAction: {
     actionType: (p: any) => p.genActionType(), slug: (p: any) => p.genSlug(),
     groupingId: (p: any) => p.genGroupingId(), name: (p: any) => p.genName(),
@@ -610,6 +762,21 @@ export const platformResolvers = {
   CopyTextAction: {
     actionType: (p: CopyTextActionShell) => p.genActionType(),
     text: (p: CopyTextActionShell) => p.genText(),
+  },
+  LocalStateAction: {
+    actionType: (p: LocalStateActionShell) => p.genActionType(),
+    key: (p: LocalStateActionShell) => p.genKey(),
+    value: (p: LocalStateActionShell) => p.genValue(),
+  },
+  ShareImageAction: {
+    actionType: (p: ShareImageActionShell) => p.genActionType(),
+    imageUrl: (p: ShareImageActionShell) => p.genImageUrl(),
+    linkUrl: (p: ShareImageActionShell) => p.genLinkUrl(),
+    title: (p: ShareImageActionShell) => p.genTitle(),
+  },
+  ApplyTemplateAction: {
+    actionType: (p: ApplyTemplateActionShell) => p.genActionType(),
+    templateId: (p: ApplyTemplateActionShell) => p.genTemplateId(),
   },
   LegalPage: {
     kind: (p: any) => p.genKind(),

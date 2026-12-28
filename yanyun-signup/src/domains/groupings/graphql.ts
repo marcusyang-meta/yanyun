@@ -92,7 +92,7 @@ import {
 import {
   ShellBase, defineTextGens, loadMyLocalePref, errText, assertTenant,
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
-  serverCanManage, getGuildAccess, publishGroupingEvent, requireWrite,
+  serverCanManage, getGuildAccess, getGuildAdminAccess, publishGroupingEvent, requireWrite,
   getGroupingManageVerdict, groupingManageGate,
   getSeatModifyContext, seatModifyVerdict, seatModifyGate,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
@@ -100,8 +100,8 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell } from '../platform/index.ts';
-import { DungeonShell } from '../dex/index.ts';
+import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
+import { DungeonShell, DexPageShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
 /* Roster-only seat names (ruling 2026-11-02): a seat save carrying a
@@ -678,7 +678,7 @@ export class GroupingListPageShell extends ShellBase {
   // Mobile Bloks-lite: block tree for this page's content area, composed per viewer (access decides nav params and empty states), then substituted by the client's blocksVersion.
   async genBlocks({ blocksVersion, weekOffset }: any = {}){
     const v = clampBlocksVersion(blocksVersion);
-    const wo = Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
+    const wo = weekOffset != null && Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
     return this.memo(`blocks:${v}:${wo}`, async () => {
       // The grouping list depends only on slug/tab, so it loads in
       // the same wave as the access verdict; the tenant row rides
@@ -741,6 +741,168 @@ export class GroupingListPageShell extends ShellBase {
       return substituteForVersion(blocks, v, () => new FallbackBlockShell(this.ctx));
     });
   }
+  // Chrome tree (Phase 1): the list screen's tab set, week
+  // navigation, create entry, and admin entry composed server-side.
+  // Below v5 the tree is empty and the old client's hand-written
+  // chrome stays authoritative -- never FallbackBlock chrome.
+  // Entry presence is the verdict: create only when writable,
+  // admin only for guild admins (same verdicts as the entries they
+  // replace); tab/week are LocalState parameters the host applies.
+  async genChromeBlocks({ blocksVersion, weekOffset }: { blocksVersion?: number; weekOffset?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 5) return [];
+    const wo = weekOffset != null && Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
+    return this.memo(`chrome:${v}:${wo}`, async () => {
+      const slug = s(this.data.slug, 40);
+      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
+      const rows: BlockShell[] = [];
+      const entryRow: BlockShell[] = [];
+      if (access.canWrite) {
+        entryRow.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingList_newCar'), style: 'primary',
+          action: new OpenDialogActionShell(this.ctx, {
+            dialogId: 'grouping-create', title: this.t('groupingForm_createTitle'),
+          }),
+        }));
+      }
+      const admin = await getGuildAdminAccess(
+        this.db, this.ctx.user, slug, this.ctx.request, this.vc, undefined, loadersOf(this.ctx),
+      ).catch(() => null);
+      if (admin && admin.isAdmin) {
+        entryRow.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('guildHome_adminLink'), style: 'ghost',
+          action: new NavigateRouteActionShell(this.ctx, { route: 'guildAdmin', slug }),
+        }));
+      }
+      if (entryRow.length) {
+        rows.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: entryRow }));
+      }
+      const tabKeys = ['ALL', 'ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'];
+      const tabLabelKeys = [
+        'groupingType_tabAll', 'groupingType_tabActivity', 'groupingType_tabTalent',
+        'groupingType_tabRace', 'groupingType_tabTower', 'groupingType_tabExplore',
+      ];
+      rows.push(new RowBlockShell(this.ctx, {
+        align: 'center', gap: 'sm',
+        children: tabKeys.map((key, i) => new ActionButtonBlockShell(this.ctx, {
+          label: this.t(tabLabelKeys[i]),
+          style: this.data.tab === key ? 'primary' : 'ghost',
+          action: new LocalStateActionShell(this.ctx, { key: 'tab', value: key }),
+        })),
+      }));
+      rows.push(new RowBlockShell(this.ctx, {
+        align: 'center', gap: 'sm',
+        children: [
+          new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingList_prevWeek'), style: 'ghost',
+            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
+          }),
+          new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingList_nextWeek'), style: 'ghost',
+            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
+          }),
+        ],
+      }));
+      return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
+    });
+  }
+  // Create-car form tree (Phase 1 FormBlock pilot): the whole field
+  // set composed server-side -- type segmented, title, locked leader
+  // name, sect/dungeon selects (options from the dex data layer),
+  // explore size, native start-time wheel leaf, weekly toggle, and
+  // the guild template rows (apply prefills client-side; nothing
+  // writes until submit). Null when not writable or below v6; the
+  // createGrouping mutation re-verifies everything on submit.
+  async genCreateForm({ blocksVersion }: { blocksVersion?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 6) return null;
+    return this.memo(`createForm:${v}`, async () => {
+      const slug = s(this.data.slug, 40);
+      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
+      if (!access.canWrite) return null;
+      const dex = new DexPageShell(this.ctx, {});
+      const [sectOptions, dungeons, templates, viewerNick] = await Promise.all([
+        dex.genSectOptions(),
+        dex.genCurrent(),
+        this.genGroupingTemplates(),
+        (this.ctx.user && access.bound && access.discordGuildId)
+          ? getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const nickname = viewerNick || (this.ctx.user ? this.ctx.user.name : '') || '';
+      const typeKeys = ['ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'];
+      const typeLabelKeys = [
+        'groupingType_tabActivity', 'groupingType_tabTalent', 'groupingType_tabRace',
+        'groupingType_tabTower', 'groupingType_tabExplore',
+      ];
+      const initialType = typeKeys.includes(this.data.tab) ? this.data.tab : 'ACTIVITY';
+      const children: BlockShell[] = [
+        new SegmentedBlockShell(this.ctx, {
+          fieldKey: 'type', label: this.t('groupingForm_typeLabel'),
+          options: typeKeys.map((key, i) => ({ value: key, label: this.t(typeLabelKeys[i]) })),
+          initialValue: initialType,
+        }),
+        new TextInputBlockShell(this.ctx, {
+          fieldKey: 'title', label: this.t('groupingForm_titleLabel'),
+          placeholder: this.t('groupingForm_titlePlaceholder'),
+          initialValue: '', required: true,
+          requiredMessage: this.t('groupingForm_titleLabel'),
+        }),
+        new KeyValueBlockShell(this.ctx, {
+          label: this.t('groupingForm_nicknameLabel'), value: nickname,
+        }),
+        new SelectBlockShell(this.ctx, {
+          fieldKey: 'sect', label: this.t('groupingForm_sectLabel'),
+          options: sectOptions.map((o) => ({ value: o.name, label: o.name })),
+          initialValue: '', required: true,
+          requiredMessage: this.t('groupingForm_toastSect'),
+        }),
+        new SelectBlockShell(this.ctx, {
+          fieldKey: 'dungeonId', label: this.t('groupingForm_dungeonLabel'),
+          options: [
+            { value: '', label: this.t('groupingForm_dungeonNone') },
+            ...dungeons.map((d) => ({ value: d.genId(), label: d.genName() })),
+          ],
+          initialValue: '',
+          visibleWhenField: 'type', visibleWhenValues: ['TALENT', 'RACE'],
+        }),
+        new SegmentedBlockShell(this.ctx, {
+          fieldKey: 'exploreSize', label: this.t('groupingForm_sizeLabel'),
+          options: [5, 10].map((n) => ({
+            value: String(n), label: this.t('groupingForm_sizeOption', { n }),
+          })),
+          initialValue: '10',
+          visibleWhenField: 'type', visibleWhenValues: ['EXPLORE'],
+        }),
+        new WheelPickerBlockShell(this.ctx, {
+          fieldKey: 'startsAt', label: this.t('groupingForm_startsLabel'),
+          kind: 'startTime', initialValue: null,
+        }),
+        new ToggleBlockShell(this.ctx, {
+          fieldKey: 'weekly', label: this.t('groupingForm_weeklyLabel'),
+          hint: this.t('groupingForm_weeklyHint'), initialValue: false,
+        }),
+      ];
+      if (templates.length) {
+        children.push(new DividerBlockShell(this.ctx));
+        children.push(new SectionHeaderBlockShell(this.ctx, {
+          text: this.t('groupingTemplate_sectionTitle'),
+        }));
+        for (const tpl of templates) {
+          children.push(new ListRowBlockShell(this.ctx, {
+            title: tpl.genName(), subtitle: tpl.genTitle(),
+            action: new ApplyTemplateActionShell(this.ctx, { templateId: tpl.genId() }),
+          }));
+        }
+      }
+      return new FormBlockShell(this.ctx, {
+        formId: 'grouping-create', title: this.t('groupingForm_createTitle'),
+        submitLabel: this.t('groupingForm_submitCreate'),
+        cancelLabel: this.t('common_cancel'),
+        children,
+      });
+    });
+  }
   // Slug -> guild ID, resolved once per request and shared by the
   // list and template loaders (both address the same guild).
   resolveGuildId(){
@@ -795,6 +957,23 @@ export class GroupingListPageShell extends ShellBase {
 // Grouping list data entry (shared by groupingListPage and Guild.groupings; gating is the caller's job).
 export function groupingListPage(ctx: Context, slug: any, tab: any) {
   return new GroupingListPageShell(ctx, slug, tab);
+}
+
+// Detail page under a guild (Phase 1 re-root): the Guild type is
+// already the member verdict, so this only enforces tenant
+// isolation -- a grouping from another guild resolves null, exactly
+// like a missing one -- then mirrors the flat root's roster touch
+// and lazy series materialization.
+export async function groupingDetailPageForGuild(
+  ctx: Context, slug: string, id: string, access: Parameters<typeof touchGuildRoster>[1],
+) {
+  const ev = await getEventRow(ctx.env.DB, parseInt(id, 10) || 0);
+  if (!ev) return null;
+  const evTenant = await getTenantRowById(ctx.env.DB, ev.tenant).catch(() => null);
+  if (!evTenant || evTenant.slug !== slug) return null;
+  if (access) touchGuildRoster(ctx, access);
+  await lazyMaterializeSeriesForDetail(ctx, ev, slug);
+  return new GroupingDetailPageShell(ctx, ev);
 }
 
 import { FORM_TEXT_SPEC, TYPE_SHORT_SPEC } from './form-text.ts';
@@ -1218,6 +1397,58 @@ export class GroupingDetailPageShell extends ShellBase {
       return tenantRow ? carOgImageUrl(tenantRow.slug, ev.id) : null;
     });
   }
+  // Chrome tree (Phase 1): back entry plus every manage/share entry
+  // as dialog/share buttons. Each entry exists only when its
+  // underlying action object composes for this viewer (the same
+  // gen* verdicts the hand-written header gated on); below v5 the
+  // tree is empty and the old header stays authoritative.
+  async genChromeBlocks({ blocksVersion }: { blocksVersion?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 5) return [];
+    return this.memo(`chrome:${v}`, async () => {
+      const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl] =
+        await Promise.all([
+          this.genTemplateSave(), this.genMerge(), this.genCloneAction(),
+          this.genRecurrence(), this.genNudgeCopy(),
+          this.genShareUrl(), this.genShareImageUrl(),
+        ]);
+      const entries: BlockShell[] = [
+        new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_backToList'), style: 'ghost',
+          action: new NavigateRouteActionShell(this.ctx, { route: 'back' }),
+        }),
+      ];
+      const dialogEntry = (obj: { buttonLabel: string; dialogTitle?: string; confirmTitle?: string } | null, dialogId: string) => {
+        if (!obj) return;
+        entries.push(new ActionButtonBlockShell(this.ctx, {
+          label: obj.buttonLabel, style: 'ghost',
+          action: new OpenDialogActionShell(this.ctx, {
+            dialogId, title: obj.dialogTitle ?? obj.confirmTitle ?? null,
+          }),
+        }));
+      };
+      dialogEntry(templateSave, 'grouping-template-save');
+      dialogEntry(merge, 'grouping-merge');
+      dialogEntry(clone, 'grouping-clone');
+      dialogEntry(recurrence, 'grouping-stop-recurrence');
+      dialogEntry(nudge, 'grouping-nudge');
+      entries.push(new ActionButtonBlockShell(this.ctx, {
+        label: this.t('groupingDetail_share'), style: 'ghost',
+        action: new ShareActionShell(this.ctx, { text: shareUrl, url: shareUrl }),
+      }));
+      if (shareImageUrl) {
+        entries.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_shareImage'), style: 'ghost',
+          action: new ShareImageActionShell(this.ctx, {
+            imageUrl: shareImageUrl, linkUrl: shareUrl,
+            title: this.t('groupingDetail_shareImage'),
+          }),
+        }));
+      }
+      const rows = [new RowBlockShell(this.ctx, { align: 'center', gap: 'sm', children: entries })];
+      return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
+    });
+  }
   // Mobile Bloks-lite: block tree for this page's content area. Per-seat actions and the disband button are composed per viewer (identity-stamp / leader-or-guild-admin checks all server-side), then substituted by blocksVersion.
   async genBlocks({ blocksVersion }: any = {}){
     const v = clampBlocksVersion(blocksVersion);
@@ -1249,13 +1480,16 @@ export class GroupingDetailPageShell extends ShellBase {
       if (hintRef) {
         blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', textRef: [hintRef] }));
       }
-      blocks.push(new SectionBlockShell(this.ctx, {
-        title: null,
-        children: [
-          new SectionHeaderBlockShell(this.ctx, { textRef: ['appBlocks_rosterTitle'] }),
-          new SeatGridBlockShell(this.ctx, { entries }),
-        ],
-      }));
+      // Vocabulary v5 actually served (Phase 1): the roster section
+      // is a CardBlock for v5+ clients; older clients keep the
+      // SectionBlock tree byte-identically (no FallbackBlock noise).
+      const rosterChildren = [
+        new SectionHeaderBlockShell(this.ctx, { textRef: ['appBlocks_rosterTitle'] }),
+        new SeatGridBlockShell(this.ctx, { entries }),
+      ];
+      blocks.push(v >= 5
+        ? new CardBlockShell(this.ctx, { title: null, variant: 'default', children: rosterChildren })
+        : new SectionBlockShell(this.ctx, { title: null, children: rosterChildren }));
       // Proxy signup entry, independent of the viewer's own seat:
       // one-click self signup intercepts the invite row, so proxy
       // needs its own button or it is only reachable after
@@ -2771,6 +3005,8 @@ export const groupingsResolvers = {
     groupingTemplates: (p: any) => p.genGroupingTemplates(),
     currentVersion: (p: any) => p.genCurrentVersion(),
     blocks: (p: any, args: any) => p.genBlocks(args),
+    chromeBlocks: (p: GroupingListPageShell, args: { blocksVersion?: number; weekOffset?: number }) => p.genChromeBlocks(args),
+    createForm: (p: GroupingListPageShell, args: { blocksVersion?: number }) => p.genCreateForm(args),
     ...LIST_TEXT_RESOLVERS,
   },
   GroupingDetailPage: {
@@ -2787,6 +3023,7 @@ export const groupingsResolvers = {
     autoSignup: (p: any) => p.genAutoSignup(),
     nudgeCopy: (p: any) => p.genNudgeCopy(),
     blocks: (p: any, args: any) => p.genBlocks(args),
+    chromeBlocks: (p: GroupingDetailPageShell, args: { blocksVersion?: number }) => p.genChromeBlocks(args),
     manageActions: (p: any) => p.genManageActions(),
     detailOpenHint: (p: GroupingDetailPageShell) => p.genDetailOpenHint(),
     allySharing: (p: any) => p.genAllySharing(),
