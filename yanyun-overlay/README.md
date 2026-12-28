@@ -1,6 +1,11 @@
-# Yanyun Overlay / Companion 0.3.3
+# Yanyun Overlay / Companion 0.4.0
 
 同一安装包现包含只读游戏 Companion 和原有兑换码助手。解压运行 `yanyun-code-overlay.exe`，首页点击「开启游戏 Companion」，设置窗最小化。在已获准使用外部屏幕辅助的游戏环境中，将燕云切到前台即可等待识别；无边框全屏推荐。独占全屏、捕获内容受保护时不能保证可用。切走游戏立即停止采集并隐藏 HUD，重新回到游戏自动重连；在设置界面点击停止可完全关闭。
+
+## 0.4.0 · DBM 型机制助手
+- 已识别 Boss 后，仅对该 Boss 或通用机制的明确可见名称触发即时预警；原生 HUD 显示特殊警报、战斗观察计时和最多三条预计倒计时。一次明确匹配可预警，日志原有两次确认策略保持不变。
+- 相同机制至少三次独立、稳定的重复观察后自动估算下一次出现时间；提前约 5 秒提醒，错过估算后停止该计时。无已验证的固定时轴时不会虚构倒计时。换 Boss、持续丢失画面或切焦点清空估算。
+- 本机 Windows SAPI 异步英文语音，可静音，无声音可用时仍有视觉提醒。未修改游戏或注入输入。攻略参考 [Sleeping Daoist](https://www.whereguildsmeet.org/bosses/sleeping-daoist)、[Wayfarer](https://www.whereguildsmeet.org/bosses/wayfarer)、[Peng](https://www.whereguildsmeet.org/bosses/peng)、[Rosy-Faced Swordsworn](https://www.whereguildsmeet.org/bosses/rosy-faced-swordsworn)、[Yelu A'buli](https://www.whereguildsmeet.org/bosses/yelu-abuli) 、[Gilded Lament](https://www.whereguildsmeet.org/bosses/gilded-lament)、[Xiao Han](https://www.whereguildsmeet.org/bosses/xiao-han) 和 [挑战机制](https://www.whereguildsmeet.org/heros-realm-sword-trial)。游戏不同模式存在差异，机制内容为简明提示，仍需真实团本逐个验收；旧 Boss 和未覆盖机制默认不猜测。
 
 ## Companion 0.3.3 · 连续血条追踪与漏帧恢复
 

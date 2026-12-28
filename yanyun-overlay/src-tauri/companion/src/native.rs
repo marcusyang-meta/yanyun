@@ -33,11 +33,13 @@ use windows_sys::Win32::{
 
 static STATE: OnceLock<Mutex<Status>> = OnceLock::new();
 static TASK: OnceLock<Mutex<Option<thread::JoinHandle<()>>>> = OnceLock::new();
+static VOICE_ENABLED: AtomicBool = AtomicBool::new(true);
 static STOP: AtomicBool = AtomicBool::new(false);
 static PENDING_STOP: AtomicBool = AtomicBool::new(false);
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 struct Live {
     recorder: timeline::Recorder,
+    assistant: assistant::Engine,
     start: Instant,
     dir: Option<PathBuf>,
     last_saved: Instant,
@@ -50,8 +52,9 @@ fn live() -> &'static Mutex<Option<Live>> {
 fn elapsed(l: &Live) -> u64 {
     l.start.elapsed().as_millis() as u64
 }
-fn sync_view(v: timeline::View) {
+fn sync_view(v: timeline::View, assistant: assistant::View) {
     modify(|s| {
+        s.assistant = assistant;
         s.session = v.summary;
         s.recent_events = v.recent;
         s.readings = v.readings;
@@ -65,17 +68,32 @@ fn sync_view(v: timeline::View) {
         }
     })
 }
-fn observe(raw: Scene, readings: &[timeline::Reading], context: vision::Context) -> Scene {
+fn observe(
+    raw: Scene,
+    readings: &[timeline::Reading],
+    context: vision::Context,
+    instant_cue: Option<&str>,
+) -> Scene {
     let mut g = live().lock().unwrap();
     let Some(l) = g.as_mut() else {
         return Scene::Unknown;
     };
     let t = elapsed(l);
+    let raw_boss = context.boss.clone();
     l.recorder.observe_hud(now_ms(), t, raw, readings, context);
     let v = l.recorder.view();
     let scene = v.scene.unwrap_or(Scene::Unknown);
+    l.assistant.sample(
+        t,
+        scene == Scene::Combat,
+        v.context.boss.as_deref(),
+        raw_boss.as_deref(),
+        instant_cue,
+    );
+    l.assistant.tick(t);
+    let assistant = l.assistant.view(t);
     drop(g);
-    sync_view(v);
+    sync_view(v, assistant);
     scene
 }
 fn record_pause(reason: timeline::Reason) {
@@ -83,9 +101,11 @@ fn record_pause(reason: timeline::Reason) {
     if let Some(l) = g.as_mut() {
         let t = elapsed(l);
         l.recorder.pause(now_ms(), t, reason);
+        l.assistant.clear();
         let v = l.recorder.view();
+        let assistant = l.assistant.view(t);
         drop(g);
-        sync_view(v);
+        sync_view(v, assistant);
     }
 }
 fn record_tick() -> bool {
@@ -93,9 +113,11 @@ fn record_tick() -> bool {
     if let Some(l) = g.as_mut() {
         let t = elapsed(l);
         if l.recorder.tick(now_ms(), t) {
+            l.assistant.clear();
             let v = l.recorder.view();
+            let assistant = l.assistant.view(t);
             drop(g);
-            sync_view(v);
+            sync_view(v, assistant);
             return true;
         }
     }
@@ -134,9 +156,11 @@ fn finish() {
     if let Some(l) = g.as_mut() {
         let t = elapsed(l);
         l.recorder.finish(now_ms(), t);
+        l.assistant.clear();
         let v = l.recorder.view();
+        let assistant = l.assistant.view(t);
         drop(g);
-        sync_view(v);
+        sync_view(v, assistant);
         flush(true);
     }
 }
@@ -178,6 +202,21 @@ fn modify(f: impl FnOnce(&mut Status)) {
 pub fn status() -> Status {
     state().lock().map(|s| s.clone()).unwrap_or_default()
 }
+pub fn set_voice_enabled(enabled: bool) {
+    VOICE_ENABLED.store(enabled, Ordering::Release);
+    modify(|s| s.voice_enabled = enabled);
+}
+fn refresh_assistant() {
+    let view = {
+        let mut g = live().lock().unwrap();
+        let Some(l) = g.as_mut() else { return };
+        let t = elapsed(l);
+        l.assistant.tick(t);
+        l.assistant.view(t)
+    };
+    modify(|s| s.assistant = view);
+}
+
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -197,6 +236,7 @@ fn reset_scene(s: &mut Status) {
     s.readings.clear();
     s.boss_name = None;
     s.mechanic_prompt = None;
+    s.assistant = assistant::View::default();
 }
 fn phase(p: &str) {
     modify(|s| {
@@ -211,9 +251,11 @@ fn error(s: &str) {
         if let Some(l) = g.as_mut() {
             let t = elapsed(l);
             l.recorder.failure(now_ms(), t);
+            l.assistant.clear();
             let v = l.recorder.view();
+            let assistant = l.assistant.view(t);
             drop(g);
-            sync_view(v);
+            sync_view(v, assistant);
         }
     }
     modify(|x| {
@@ -240,6 +282,7 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     STOP.store(false, Ordering::Release);
     modify(|s| {
         *s = Status::default();
+        s.voice_enabled = VOICE_ENABLED.load(Ordering::Acquire);
         s.enabled = true;
         s.phase = "waiting".into()
     });
@@ -252,6 +295,7 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     );
     let l = Live {
         recorder: timeline::Recorder::new(id, now),
+        assistant: assistant::Engine::default(),
         start: Instant::now(),
         dir,
         last_saved: Instant::now() - Duration::from_secs(6),
@@ -259,7 +303,7 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     };
     let v = l.recorder.view();
     *live().lock().unwrap() = Some(l);
-    sync_view(v);
+    sync_view(v, assistant::View::default());
     flush(true);
     *guard = Some(
         thread::Builder::new()
@@ -482,6 +526,7 @@ impl GraphicsCaptureApiHandler for Capture {
             vec![]
         };
         let mut context = vision::Context::default();
+        let mut instant_cue = None;
         if raw == Scene::Combat && confirmed.is_some() {
             let bar = confirmed.unwrap();
             if !readings
@@ -503,9 +548,29 @@ impl GraphicsCaptureApiHandler for Capture {
                 });
             }
             context.boss = vision::boss_name(&top).map(str::to_string);
-            context.prompt = vision::prompt(&top).map(str::to_string);
+            let stable_boss = status().assistant.boss;
+            instant_cue = context
+                .boss
+                .as_deref()
+                .or(stable_boss.as_deref())
+                .and_then(|b| assistant::recognize_cue(b, &top));
+            context.prompt = instant_cue
+                .or_else(|| vision::prompt(&top))
+                .map(str::to_string);
         }
-        self.scene = observe(raw, &readings, context);
+        if instant_cue.is_none()
+            && self.scene == Scene::Combat
+            && matches!(textual, Scene::Unknown | Scene::Combat)
+        {
+            // A short occlusion must not silence a known, exact mechanic cue.
+            // The Engine still requires a recently confirmed boss and combat.
+            instant_cue = status()
+                .assistant
+                .boss
+                .as_deref()
+                .and_then(|b| assistant::recognize_cue(b, &top));
+        }
+        self.scene = observe(raw, &readings, context, instant_cue);
         #[cfg(test)]
         if replay_picture_active {
             if let Some(state) = replay_paint().lock().unwrap().as_mut() {
@@ -564,6 +629,39 @@ impl Drop for WinRt {
         if self.0 {
             unsafe { windows::Win32::System::WinRT::RoUninitialize() }
         }
+    }
+}
+struct LocalVoice(Option<windows::Win32::Media::Speech::ISpVoice>);
+impl LocalVoice {
+    fn new(fixture: bool) -> Self {
+        use windows::Win32::{
+            Media::Speech::{ISpVoice, SpVoice},
+            System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER},
+        };
+        if fixture {
+            return Self(None);
+        }
+        let voice =
+            unsafe { CoCreateInstance::<_, ISpVoice>(&SpVoice, None, CLSCTX_INPROC_SERVER) }.ok();
+        Self(voice)
+    }
+    fn speak(&self, text: &str) -> bool {
+        use windows::Win32::Media::Speech::{SPF_ASYNC, SPF_IS_NOT_XML, SPF_PURGEBEFORESPEAK};
+        if let Some(voice) = &self.0 {
+            let words = wide(text);
+            return unsafe {
+                voice.Speak(
+                    windows::core::PCWSTR(words.as_ptr()),
+                    (SPF_ASYNC.0 | SPF_PURGEBEFORESPEAK.0 | SPF_IS_NOT_XML.0) as u32,
+                    None,
+                )
+            }
+            .is_ok();
+        }
+        false
+    }
+    fn cancel(&self) {
+        let _ = self.speak("");
     }
 }
 const HUD_TITLE: &str = "Yanyun Companion HUD";
@@ -658,6 +756,125 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 &mut rect,
                 DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX,
             );
+            if s.phase == "observing"
+                && s.assistant.active
+                && s.last_sample_ms
+                    .is_some_and(|t| now_ms().saturating_sub(t) < 5000)
+            {
+                let scale = dpi as i32;
+                let unit = |v: i32| v * scale / 96;
+                let mut y = rect.top + unit(70);
+                let heading = format!(
+                    "机制助手 · 已观察 {:02}:{:02}",
+                    s.assistant.observed_seconds / 60,
+                    s.assistant.observed_seconds % 60
+                );
+                let mut text = wide(&heading);
+                let mut row = RECT {
+                    left: rect.left,
+                    top: y,
+                    right: rect.right,
+                    bottom: y + unit(23),
+                };
+                SetTextColor(dc, 0x8FD4FF);
+                DrawTextW(
+                    dc,
+                    text.as_mut_ptr(),
+                    -1,
+                    &mut row,
+                    DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX,
+                );
+                y += unit(24);
+                if let Some(warning) = s.assistant.warning.as_ref() {
+                    let fill = CreateSolidBrush(if warning.estimated {
+                        0x3C514F
+                    } else {
+                        0x285C9A
+                    });
+                    let bar = RECT {
+                        left: rect.left,
+                        top: y,
+                        right: rect.right,
+                        bottom: y + unit(28),
+                    };
+                    FillRect(dc, &bar, fill);
+                    DeleteObject(fill);
+                    let mut label = wide(&format!(
+                        "{} {}",
+                        if warning.estimated { "≈" } else { "!" },
+                        warning.text
+                    ));
+                    let mut wr = RECT {
+                        left: rect.left + unit(5),
+                        top: y + unit(4),
+                        right: rect.right - unit(3),
+                        bottom: y + unit(28),
+                    };
+                    SetTextColor(dc, 0xFFFFFF);
+                    DrawTextW(
+                        dc,
+                        label.as_mut_ptr(),
+                        -1,
+                        &mut wr,
+                        DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
+                    );
+                    y += unit(32);
+                }
+                for timer in s.assistant.timers.iter().take(3) {
+                    let bar = RECT {
+                        left: rect.left,
+                        top: y,
+                        right: rect.right,
+                        bottom: y + unit(23),
+                    };
+                    let background = CreateSolidBrush(0x3D3330);
+                    FillRect(dc, &bar, background);
+                    DeleteObject(background);
+                    let progress = RECT {
+                        right: bar.left
+                            + ((bar.right - bar.left).max(0) as u64 * timer.remaining_permille
+                                / 1000) as i32,
+                        ..bar
+                    };
+                    let brush = CreateSolidBrush(0x935738);
+                    FillRect(dc, &progress, brush);
+                    DeleteObject(brush);
+                    let mut label =
+                        wide(&format!("≈ {} · {}s", timer.cue, timer.remaining_seconds));
+                    let mut tr = RECT {
+                        left: bar.left + unit(4),
+                        top: bar.top + unit(2),
+                        right: bar.right - unit(3),
+                        bottom: bar.bottom,
+                    };
+                    SetTextColor(dc, 0xFFFFFF);
+                    DrawTextW(
+                        dc,
+                        label.as_mut_ptr(),
+                        -1,
+                        &mut tr,
+                        DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
+                    );
+                    y += unit(26);
+                }
+                if s.assistant.warning.is_none() && s.assistant.timers.is_empty() {
+                    let mut line = wide("等待机制提示；重复周期稳定后生成估算条");
+                    let mut rr = RECT {
+                        left: rect.left,
+                        top: y,
+                        right: rect.right,
+                        bottom: y + unit(26),
+                    };
+                    SetTextColor(dc, 0xB9B9B9);
+                    DrawTextW(
+                        dc,
+                        line.as_mut_ptr(),
+                        -1,
+                        &mut rr,
+                        DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
+                    );
+                }
+            }
             SelectObject(dc, prev);
             DeleteObject(font);
             EndPaint(hwnd, &ps);
@@ -707,15 +924,15 @@ fn pump() {
         }
     }
 }
-fn place_hud(hwnd: HWND, target: Window) {
+fn place_hud(hwnd: HWND, target: Window, assistant_height: i32) {
     unsafe {
         let mut rect: RECT = std::mem::zeroed();
         if GetWindowRect(target.as_raw_hwnd(), &mut rect) == 0 {
             return;
         }
         let dpi = GetDpiForWindow(target.as_raw_hwnd()).max(96);
-        let w = (330 * dpi / 96) as i32;
-        let h = (88 * dpi / 96) as i32;
+        let w = (360 * dpi / 96) as i32;
+        let h = (assistant_height as u32 * dpi / 96) as i32;
         SetWindowPos(
             hwnd,
             HWND_TOPMOST,
@@ -743,6 +960,11 @@ fn retire(control: CaptureController, cancelled: Arc<AtomicBool>) -> thread::Joi
 fn supervise(fixture: bool) {
     // Initialize WinRT on this supervisor as well as the capture library’s internal worker.
     let _rt = WinRt::new();
+    let voice = LocalVoice::new(fixture);
+    modify(|s| s.voice_available = voice.0.is_some());
+    let mut last_speech_id = 0;
+    let mut voice_active = false;
+    let mut voice_boss: Option<String> = None;
     let Some(hud) = create_hud() else {
         error("无法创建原生悬浮窗");
         finish();
@@ -753,7 +975,7 @@ fn supervise(fixture: bool) {
     let mut retiring: Option<(thread::JoinHandle<()>, Instant)> = None;
     let mut attempted: Option<Window> = None;
     let mut last_label = String::new();
-    let mut last_rect: Option<(i32, i32, i32, i32)> = None;
+    let mut last_rect: Option<(i32, i32, i32, i32, i32)> = None;
     while !STOP.load(Ordering::Acquire) {
         pump();
         if record_tick() {
@@ -787,6 +1009,10 @@ fn supervise(fixture: bool) {
             error("上一轮窗口采集仍在退出；暂停至退出完成。");
         }
         if current.is_none() {
+            if voice_active {
+                voice.cancel();
+                voice_active = false;
+            }
             attempted = None;
             unsafe { ShowWindow(hud, SW_HIDE) };
             last_rect = None;
@@ -800,20 +1026,69 @@ fn supervise(fixture: bool) {
                     Err(e) => error(&e),
                 }
             }
+            refresh_assistant();
+            let s = status();
+            let assistant_height = if s.assistant.active {
+                146 + if s.assistant.warning.is_some() { 32 } else { 0 }
+                    + (s.assistant.timers.len() as i32) * 26
+            } else {
+                88
+            };
             let mut rect: RECT = unsafe { std::mem::zeroed() };
             unsafe { GetWindowRect(w.as_raw_hwnd(), &mut rect) };
-            let bounds = (rect.left, rect.top, rect.right, rect.bottom);
+            let bounds = (
+                rect.left,
+                rect.top,
+                rect.right,
+                rect.bottom,
+                assistant_height,
+            );
             if last_rect != Some(bounds) {
-                place_hud(hud, w);
+                place_hud(hud, w, assistant_height);
                 last_rect = Some(bounds);
             }
-            let s = status();
+            // Suppress all stale speech on focus/phase change, boss switch and mute.
+            if voice_boss != s.assistant.boss {
+                if voice_active {
+                    voice.cancel();
+                    voice_active = false;
+                }
+                voice_boss = s.assistant.boss.clone();
+            }
+            let may_speak = s.voice_enabled
+                && s.phase == "observing"
+                && s.assistant.active
+                && s.last_sample_ms
+                    .is_some_and(|t| now_ms().saturating_sub(t) < 5000);
+            if !may_speak {
+                if voice_active {
+                    voice.cancel();
+                    voice_active = false;
+                }
+                if let Some(speech) = s.assistant.speech.as_ref() {
+                    last_speech_id = last_speech_id.max(speech.id);
+                }
+            } else if let Some(speech) = s.assistant.speech.as_ref() {
+                if speech.id > last_speech_id {
+                    voice_active = voice.speak(&speech.text);
+                    modify(|s| s.voice_available = voice_active);
+                    last_speech_id = speech.id;
+                }
+            }
             let fresh = s
                 .last_sample_ms
                 .is_some_and(|t| now_ms().saturating_sub(t) < 5000);
             let key = format!(
-                "{}:{}:{}:{:?}:{:?}:{:?}",
-                s.phase, s.label, fresh, s.readings, s.boss_name, s.mechanic_prompt
+                "{}:{}:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{}",
+                s.phase,
+                s.label,
+                fresh,
+                s.readings,
+                s.boss_name,
+                s.mechanic_prompt,
+                s.assistant.warning,
+                s.assistant.timers,
+                s.assistant.observed_seconds
             );
             if key != last_label {
                 unsafe { InvalidateRect(hud, null(), 0) };
@@ -824,6 +1099,8 @@ fn supervise(fixture: bool) {
         }
         thread::sleep(Duration::from_millis(200));
     }
+    voice.cancel();
+    modify(|s| s.voice_available = false);
     if let Some((_, c, cancelled)) = session.take() {
         retiring = Some((retire(c, cancelled), Instant::now()));
     }
@@ -1138,10 +1415,23 @@ pub fn smoke() -> Result<(), String> {
     let mut stage = 0;
     let mut miss_after_sample = 0;
     let mut recovered_without_split = false;
+    let mut assistant_warning_seen = false;
     while started.elapsed() < Duration::from_secs(60) {
         unsafe { InvalidateRect(hwnd, null(), 0) };
         pump();
         let s = status();
+        if !assistant_warning_seen
+            && s.assistant
+                .warning
+                .as_ref()
+                .is_some_and(|w| w.cue == "Illusion Donkey" && !w.estimated)
+        {
+            assistant_warning_seen = true;
+            println!(
+                "DBM_GUI observed_warning cue=Illusion Donkey speech_queued={}",
+                s.assistant.speech.is_some()
+            );
+        }
         let hud = unsafe { FindWindowW(wide(HUD_CLASS).as_ptr(), wide(HUD_TITLE).as_ptr()) };
         if !hud.is_null() && unsafe { IsWindowVisible(hud) } != 0 {
             seen_hud = true;
@@ -1356,6 +1646,7 @@ pub fn smoke() -> Result<(), String> {
         let _ = std::fs::remove_dir_all(&dir);
     }
     if stage == 6
+        && assistant_warning_seen
         && recovered_without_split
         && seen_hud
         && lost == 0
@@ -1363,6 +1654,18 @@ pub fn smoke() -> Result<(), String> {
         && resumed
         && persisted_ok
     {
+        let _rt = WinRt::new();
+        let speech = LocalVoice::new(false);
+        let queued = speech
+            .0
+            .as_ref()
+            .is_some_and(|v| unsafe { v.SetVolume(0) }.is_ok() && speech.speak("Mechanic warning"));
+        speech.cancel();
+        println!(
+            "DBM_GUI speech_api_available={} muted_queue_accepted={} (not audible test)",
+            speech.0.is_some(),
+            queued
+        );
         println!(
             "COMPANION_GUI PASS stage={} hud={} focus_losses={} pause={} resumed={} persisted={}",
             stage, seen_hud, lost, pause_seen, resumed, persisted_ok
