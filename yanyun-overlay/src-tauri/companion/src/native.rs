@@ -4,7 +4,7 @@ use std::{
     ptr::{null, null_mut},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Mutex, OnceLock,
+        Arc, Mutex, OnceLock,
     },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -34,6 +34,7 @@ use windows_sys::Win32::{
 static STATE: OnceLock<Mutex<Status>> = OnceLock::new();
 static TASK: OnceLock<Mutex<Option<thread::JoinHandle<()>>>> = OnceLock::new();
 static STOP: AtomicBool = AtomicBool::new(false);
+static PENDING_STOP: AtomicBool = AtomicBool::new(false);
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 struct Live {
     recorder: timeline::Recorder,
@@ -229,6 +230,9 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     if let Some(old) = guard.take() {
         let _ = old.join();
     }
+    if PENDING_STOP.load(Ordering::Acquire) {
+        return Err("Previous capture is still closing; wait or restart Companion.".into());
+    }
     STOP.store(false, Ordering::Release);
     modify(|s| {
         *s = Status::default();
@@ -325,18 +329,20 @@ fn target(fixture: bool) -> Option<Window> {
 
 struct Capture {
     hwnd: usize,
+    cancelled: Arc<AtomicBool>,
     last: Instant,
     engine: OcrEngine,
     scene: Scene,
 }
 type CaptureError = Box<dyn std::error::Error + Send + Sync>;
 impl GraphicsCaptureApiHandler for Capture {
-    type Flags = usize;
+    type Flags = (usize, Arc<AtomicBool>);
     type Error = CaptureError;
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
         let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
         Ok(Self {
-            hwnd: ctx.flags,
+            hwnd: ctx.flags.0,
+            cancelled: ctx.flags.1,
             last: Instant::now() - Duration::from_secs(2),
             engine,
             scene: Scene::Unknown,
@@ -345,10 +351,12 @@ impl GraphicsCaptureApiHandler for Capture {
     fn on_frame_arrived(
         &mut self,
         frame: &mut Frame,
-        control: InternalCaptureControl,
+        _control: InternalCaptureControl,
     ) -> Result<(), Self::Error> {
-        if STOP.load(Ordering::Acquire) || unsafe { GetForegroundWindow() as usize } != self.hwnd {
-            control.stop();
+        if self.cancelled.load(Ordering::Acquire)
+            || STOP.load(Ordering::Acquire)
+            || unsafe { GetForegroundWindow() as usize } != self.hwnd
+        {
             return Ok(());
         }
         // WGC supplies GPU textures; only 4 capped rectangles are ever copied to CPU. No full-frame readback or queue.
@@ -364,7 +372,8 @@ impl GraphicsCaptureApiHandler for Capture {
         let begin = Instant::now();
         let mut joined = String::new();
         for (x, y, r, b) in regions(frame.width(), frame.height()) {
-            if STOP.load(Ordering::Acquire)
+            if self.cancelled.load(Ordering::Acquire)
+                || STOP.load(Ordering::Acquire)
                 || unsafe { GetForegroundWindow() as usize } != self.hwnd
             {
                 return Ok(());
@@ -387,7 +396,10 @@ impl GraphicsCaptureApiHandler for Capture {
                 joined.push('\n');
             }
         }
-        if STOP.load(Ordering::Acquire) || unsafe { GetForegroundWindow() as usize } != self.hwnd {
+        if self.cancelled.load(Ordering::Acquire)
+            || STOP.load(Ordering::Acquire)
+            || unsafe { GetForegroundWindow() as usize } != self.hwnd
+        {
             return Ok(());
         }
         let raw = classify(&joined);
@@ -407,7 +419,9 @@ impl GraphicsCaptureApiHandler for Capture {
         Ok(())
     }
 }
-fn begin(w: Window) -> Result<CaptureControl<Capture, CaptureError>, String> {
+type CaptureController = CaptureControl<Capture, CaptureError>;
+fn begin(w: Window) -> Result<(CaptureController, Arc<AtomicBool>), String> {
+    let cancelled = Arc::new(AtomicBool::new(false));
     // 24H2+ supports an OS-side update throttle. Older installations use application pacing.
     let throttled=windows_capture::graphics_capture_api::GraphicsCaptureApi::is_minimum_update_interval_supported().unwrap_or(false);
     let settings = Settings::new(
@@ -422,9 +436,10 @@ fn begin(w: Window) -> Result<CaptureControl<Capture, CaptureError>, String> {
         },
         DirtyRegionSettings::Default,
         ColorFormat::Bgra8,
-        w.as_raw_hwnd() as usize,
+        (w.as_raw_hwnd() as usize, cancelled.clone()),
     );
     Capture::start_free_threaded(settings)
+        .map(|c| (c, cancelled))
         .map_err(|e| format!("窗口采集无法启动：{e}。请确认 Windows OCR 语言包与图形采集可用。"))
 }
 
@@ -597,6 +612,19 @@ fn place_hud(hwnd: HWND, target: Window) {
         );
     }
 }
+fn retire(control: CaptureController, cancelled: Arc<AtomicBool>) -> thread::JoinHandle<()> {
+    // The supervisor is the only owner of shutdown; no callback posts a competing stop. Do not block the HUD/message pump while teardown is in progress.
+    cancelled.store(true, Ordering::Release);
+    PENDING_STOP.store(true, Ordering::Release);
+    thread::spawn(move || {
+        let _ = if control.is_finished() {
+            control.wait()
+        } else {
+            control.stop()
+        };
+        PENDING_STOP.store(false, Ordering::Release);
+    })
+}
 fn supervise(fixture: bool) {
     // Initialize WinRT on this supervisor as well as the capture library’s internal worker.
     let _rt = WinRt::new();
@@ -606,7 +634,8 @@ fn supervise(fixture: bool) {
         modify(|s| s.enabled = false);
         return;
     };
-    let mut session: Option<(Window, CaptureControl<Capture, CaptureError>)> = None;
+    let mut session: Option<(Window, CaptureController, Arc<AtomicBool>)> = None;
+    let mut retiring: Option<(thread::JoinHandle<()>, Instant)> = None;
     let mut attempted: Option<Window> = None;
     let mut last_label = String::new();
     let mut last_rect: Option<(i32, i32, i32, i32)> = None;
@@ -617,17 +646,30 @@ fn supervise(fixture: bool) {
         }
         flush(false);
         let current = target(fixture);
-        if let Some((w, c)) = session.as_ref() {
+        if retiring.as_ref().is_some_and(|(j, _)| j.is_finished()) {
+            let (j, _) = retiring.take().unwrap();
+            let _ = j.join();
+        }
+        if let Some((w, c, _)) = session.as_ref() {
             if Some(*w) != current || c.is_finished() {
-                let (w, control) = session.take().unwrap();
-                let _ = control.stop();
+                let (w, control, cancelled) = session.take().unwrap();
+                cancelled.store(true, Ordering::Release);
                 if Some(w) == current {
                     error("画面采集已停止；切回游戏或重新启用 Companion。");
                 } else {
                     record_pause(timeline::Reason::FocusLost);
                     phase("waiting");
                 }
+                retiring = Some((retire(control, cancelled), Instant::now()));
             }
+        }
+        if retiring
+            .as_ref()
+            .is_some_and(|(_, t)| t.elapsed() > Duration::from_secs(4))
+            && current.is_some()
+            && status().phase != "error"
+        {
+            error("上一轮窗口采集仍在退出；暂停至退出完成。");
         }
         if current.is_none() {
             attempted = None;
@@ -635,11 +677,11 @@ fn supervise(fixture: bool) {
             last_rect = None;
         }
         if let Some(w) = current {
-            if session.is_none() && attempted != Some(w) {
+            if session.is_none() && retiring.is_none() && attempted != Some(w) {
                 attempted = Some(w);
                 phase("connecting");
                 match begin(w) {
-                    Ok(c) => session = Some((w, c)),
+                    Ok((c, cancelled)) => session = Some((w, c, cancelled)),
                     Err(e) => error(&e),
                 }
             }
@@ -664,9 +706,21 @@ fn supervise(fixture: bool) {
         }
         thread::sleep(Duration::from_millis(200));
     }
-    if let Some((_, c)) = session.take() {
-        let _ = c.stop();
+    if let Some((_, c, cancelled)) = session.take() {
+        retiring = Some((retire(c, cancelled), Instant::now()));
     }
+    // Allow Win32 callbacks to settle, but never hang on a driver during app shutdown.
+    if let Some((j, _)) = retiring.take() {
+        let start = Instant::now();
+        while !j.is_finished() && start.elapsed() < Duration::from_secs(5) {
+            pump();
+            thread::sleep(Duration::from_millis(50));
+        }
+        if j.is_finished() {
+            let _ = j.join();
+        }
+    }
+
     unsafe {
         DestroyWindow(hud);
     };
@@ -882,6 +936,7 @@ pub fn smoke() -> Result<(), String> {
                     )
                 }) {
                     pause_seen = true;
+                    println!("TIMELINE_GUI focus_pause_recorded");
                     break;
                 }
                 thread::sleep(Duration::from_millis(100));
@@ -902,6 +957,7 @@ pub fn smoke() -> Result<(), String> {
                     >= 2
                 {
                     resumed = true;
+                    println!("TIMELINE_GUI capture_resumed");
                     break;
                 }
                 thread::sleep(Duration::from_millis(150));
@@ -909,7 +965,17 @@ pub fn smoke() -> Result<(), String> {
         }
     }
     let id = result.session.as_ref().map(|x| x.id.clone());
-    let _ = stop();
+    let cleanup = thread::spawn(stop);
+    let deadline = Instant::now();
+    while !cleanup.is_finished() && deadline.elapsed() < Duration::from_secs(10) {
+        pump();
+        thread::sleep(Duration::from_millis(50));
+    }
+    if cleanup.is_finished() {
+        let _ = cleanup.join();
+    } else {
+        return Err("Fixture stop timed out".into());
+    }
     unsafe {
         DestroyWindow(hwnd);
     }
