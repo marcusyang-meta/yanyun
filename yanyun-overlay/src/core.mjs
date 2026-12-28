@@ -4,14 +4,16 @@ export const MAX_BODY = 2_000_000;
 export const validCode = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(s);
 export const seed = [{code:'wwmUTD10', source:'Uptodown 合作活动', deadline:'2026-12-31', note:'限量；是否可兑换以游戏为准', kind:'official'}];
 export const outcomes = ['redeemed','already','expired','skip'];
-export const blankState = () => ({version:1, feed:[], manual:[], outcomes:{}, cursor:null, copied:null, syncedAt:null});
+export const blankState = () => ({version:1, feed:[], manual:[], outcomes:{}, mailChecked:{}, cursor:null, copied:null, syncedAt:null});
 export const fixtureCodes = Object.freeze(['TESTSUCCESS','TESTALREADY','TESTEXPIRED','TESTUNKNOWN']);
 export const blankFixtureState = () => ({...blankState(), fixture:true});
 export function normalizeState(input) {
   if (!input || input.version !== 1) return blankState();
   const cleanRows = (rows) => Array.isArray(rows) ? rows.filter(x=>x && validCode(x.code)).slice(0,2000).map(x=>({code:x.code,source:typeof x.source==='string'?x.source.slice(0,100):'手动导入',kind:x.kind==='community'?'community':'manual'})) : [];
+  const cleanOutcomes=Object.fromEntries(Object.entries(input.outcomes||{}).filter(([key,value])=>validCode(key)&&outcomes.includes(value)));
   return {...blankState(), feed:cleanRows(input.feed), manual:cleanRows(input.manual),
-    outcomes:Object.fromEntries(Object.entries(input.outcomes||{}).filter(([key,value])=>validCode(key)&&outcomes.includes(value))),
+    outcomes:cleanOutcomes,
+    mailChecked:Object.fromEntries(Object.entries(input.mailChecked||{}).filter(([key,value])=>value===true&&cleanOutcomes[key]==='redeemed')),
     copied:validCode(input.copied)?input.copied:null,
     cursor:validCode(input.cursor)?input.cursor:null,
     syncedAt:typeof input.syncedAt==='string'?input.syncedAt:null};
@@ -54,8 +56,21 @@ export function queue(state,date) {return allCodes(state,date).filter(row=>row.s
 export function currentCode(state,date) {const candidates=queue(state,date);return candidates.find(x=>x.code===state.cursor)||candidates[0]||null;}
 export function markOutcome(state, code, outcome) {
   if(!validCode(code)||!outcomes.includes(outcome))throw new Error('无效结果');
-  return {...state,outcomes:{...state.outcomes,[code]:outcome},cursor:state.cursor===code?null:state.cursor,copied:state.copied===code?null:state.copied};
+  const mailChecked={...state.mailChecked};if(outcome!=='redeemed'||state.outcomes[code]!=='redeemed')delete mailChecked[code];
+  return {...state,mailChecked,outcomes:{...state.outcomes,[code]:outcome},cursor:state.cursor===code?null:state.cursor,copied:state.copied===code?null:state.copied};
 }
 export function markCopied(state,code){if(!validCode(code))throw new Error('无效兑换码');return {...state,copied:code,cursor:code};}
-export function undoOutcome(state,code){const next={...state.outcomes};delete next[code];return {...state,outcomes:next,cursor:code};}
+export function undoOutcome(state,code){const next={...state.outcomes},mailChecked={...state.mailChecked};delete next[code];delete mailChecked[code];return {...state,outcomes:next,mailChecked,cursor:code};}
+// A successful exchange is distinct from receipt/collection in the game's mailbox.
+// Preserve this reminder even after a code disappears from the community feed.
+export function pendingMailboxCodes(state) {
+  if(state.fixture===true)return [];
+  return Object.keys(state.outcomes).filter(code=>validCode(code)&&state.outcomes[code]==='redeemed'&&state.mailChecked?.[code]!==true);
+}
+export function acknowledgeMailbox(state,codes) {
+  if(state.fixture===true)return state;
+  const mailChecked={...state.mailChecked};
+  for(const code of codes)if(validCode(code)&&state.outcomes[code]==='redeemed')mailChecked[code]=true;
+  return {...state,mailChecked};
+}
 export function updateFeed(state,html,date=new Date()){return {...state,feed:parseActiveCodes(html),syncedAt:date.toISOString()};}

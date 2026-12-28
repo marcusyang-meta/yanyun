@@ -14,3 +14,20 @@ test('record outcome and move to next',()=>{const s=markOutcome({...blankState()
 test('expired and already used not queued; undo restores',()=>{let s=markOutcome(blankState(),'wwmUTD10','already');assert.equal(queue(s,date).length,0);s=undoOutcome(s,'wwmUTD10');assert.equal(queue(s,date).length,1)});
 test('refresh preserves personal outcomes and manual codes',()=>{const s={...markOutcome(blankState(),'Abcd123','already'),manual:[{code:'Manual123'}]};const n=updateFeed(s,page([['code-card is-unused','Abcd123']]),date);assert.equal(n.outcomes.Abcd123,'already');assert.equal(n.manual[0].code,'Manual123');assert.equal(n.syncedAt,date.toISOString())});
 test('invalid state recovers, invalid rows removed',()=>{assert.deepEqual(normalizeState({version:99}),blankState());assert.equal(normalizeState({version:1,feed:[{code:'<bad>'},{code:'Good123'}]}).feed.length,1)});
+
+
+test('successful exchanges remain separate from mailbox confirmation and survive reload', async()=>{
+ const {blankState,markOutcome,normalizeState,pendingMailboxCodes,acknowledgeMailbox,undoOutcome,blankFixtureState}=await import('../src/core.mjs');
+ let s=markOutcome(blankState(),'DemoCode','redeemed');
+ s=markOutcome(s,'OtherCode','already');
+ assert.deepEqual(pendingMailboxCodes(normalizeState(JSON.parse(JSON.stringify(s)))),['DemoCode']);
+ s=acknowledgeMailbox(s,['DemoCode','OtherCode','Missing']);
+ assert.deepEqual(s.mailChecked,{DemoCode:true});
+ assert.deepEqual(pendingMailboxCodes(normalizeState(JSON.parse(JSON.stringify(s)))),[]);
+ s=undoOutcome(s,'DemoCode');
+ s=markOutcome(s,'DemoCode','redeemed');
+ assert.deepEqual(pendingMailboxCodes(s),['DemoCode']);
+ const f=markOutcome(blankFixtureState(),'TESTSUCCESS','redeemed');
+ assert.deepEqual(pendingMailboxCodes(f),[]);
+ assert.deepEqual(acknowledgeMailbox(f,['TESTSUCCESS']),f);
+});

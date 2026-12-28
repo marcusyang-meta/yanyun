@@ -4,3 +4,5 @@
 
 .automation{background:#1b2d27;border:1px solid #4b6253;padding:13px;border-radius:13px;display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
 .calibration{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.calibration button{font-size:11px;white-space:normal;line-height:1.3;padding:6px}.permission{display:flex;gap:6px;align-items:flex-start;font-size:11px;color:#b8c6b8}.permission input{margin-top:2px;accent-color:#d9bb83}
+
+.flow{background:#1b2d27;border:1px solid #4b6253;padding:13px;border-radius:13px;margin-bottom:12px}.flow ol{padding-left:18px;margin:8px 0;color:#d1d8cc;font-size:12px;line-height:1.5}.flow li+li{margin-top:6px}.flow b,.mailbox b{color:#f3e6c9}.mailbox{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #4b6253;background:#1e2e29;border-radius:10px;padding:9px 12px;margin:9px 0}.mailbox .note{margin-top:3px}.compact{overflow:auto}.compact .mailbox{margin:0;padding:6px 8px}.compact .mailbox b{font-size:12px}.current+.mailbox+.automation{margin-top:9px}
