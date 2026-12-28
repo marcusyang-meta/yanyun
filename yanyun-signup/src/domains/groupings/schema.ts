@@ -254,11 +254,10 @@ export const lotteryWinners = sqliteTable('lottery_winners', {
 ]);
 
 /* ---------------- member_availability [migration 0007] ------------
- * F5: one row per (guild, member) holding the member's recurring
- * weekly availability windows in slots_json — a JSON array of
- * { weekday (0 = Sunday), startMinute, endMinute } in UTC minutes of
- * day. UTC is the only stored frame; clients render in the viewer's
- * timezone. display_name snapshots the roster name at save time. */
+ * Lazy-deletion residue: personal availability (F5) was removed
+ * 2026-12-28 with the guild schedule tab. The table and its rows
+ * stay; this entity remains only so schema drift keeps passing
+ * against the migration chain. No code reads or writes it. */
 export const memberAvailability = sqliteTable('member_availability', {
   tenant: integer('tenant').notNull().default(0),
   userId: integer('user_id').notNull().default(0),
@@ -270,11 +269,10 @@ export const memberAvailability = sqliteTable('member_availability', {
 ]);
 
 /* ---------------- time_polls [migration 0007] ----------------------
- * F13: guild-scoped scheduling polls. Options are absolute candidate
- * start times (epoch seconds UTC). Votes are multi-select
- * availability votes — one row per (poll, option, member) the member
- * can attend; the unique index states the no-duplicate rule and
- * re-voting replaces the member's whole set. */
+ * Lazy-deletion residue: time polls (F13) were removed 2026-12-28
+ * with the guild schedule tab. Tables and rows stay; these entities
+ * remain only so schema drift keeps passing against the migration
+ * chain. No code reads or writes them. */
 export const timePolls = sqliteTable('time_polls', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),

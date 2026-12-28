@@ -1994,20 +1994,6 @@ type SettingsPage {
   # 待删除状态只由「在场」表达: 有未到期 (或已到期待执行) 的删除
   # 申请时此对象存在, 否则为 null — 前端不拿标志位自判。
   accountPendingDeletion: AccountPendingDeletion
-  # ---- 我的可用时间 (F5 编辑面归位个人设置): 文案与排期页同一组
-  # schedule 目录字符串; 数据按本人所属百业逐份下发, 编辑仍走
-  # setMyAvailability (同一实体、同一时区口径), 此处只是新落点。
-  availabilityTitle: String!
-  availabilityHint: String!
-  availabilityWeekdayNames: [String!]!
-  availabilityAddSlotLabel: String!
-  availabilityRemoveLabel: String!
-  availabilitySaveLabel: String!
-  availabilitySavedText: String!
-  availabilitySaveFailedTemplate: String!
-  availabilityEmptyText: String!
-  availabilityNoGuildsText: String!
-  availabilityGuilds: [SettingsAvailabilityGuild!]!
   # ---- 日历订阅 (免费功能): 本人的 iCal 订阅链接 (token 即凭证,
   # 只读公开端点, 内容仅本人已报名的未结束车); 未登录为 null。
   # token 首次读取时惰性生成, 重置走 resetCalendarFeedToken。
@@ -2083,13 +2069,6 @@ extend type Mutation {
   # 未登录 errorCode = notLoggedIn, 未 fresh-auth =
   # accountReauthRequired, 授权不属于本人或已吊销 = notFound。
   revokeAgentGrant(id: ID!): RevokeAgentGrantPayload!
-}
-
-# 设置页里的一份可用时间: 一个本人所属百业 + 已存的 UTC 周时段。
-type SettingsAvailabilityGuild {
-  slug: String!
-  guildName: String!
-  slots: [AvailabilitySlot!]!
 }
 
 # 冷静期中的删除申请: executesAt 为执行时刻 (ISO), daysLeft 为剩余
@@ -2547,219 +2526,6 @@ type SectWeight {
   critWeight: Float!
   critDamageWeight: Float!
   # 其他权重...
-}
-
-# ============ 页面：百业排期 (F5 可用时间 + F13 时间投票) ============
-# URL: /{slug} 的排期页签。成员填自己的每周可用时段 (UTC 存储,
-# 客户端按本地时区渲染); 汇总只下发给百业管理员与在本百业发过车
-# 的车头 (其他观看者 availabilitySummary 为 null)。时间投票是多选
-# 可用式投票: 成员勾选所有能参加的候选, 票数实时汇总; 发起人或
-# 百业管理员可关闭。投票只产出建议, 定档仍由人点选发车。
-
-extend type Query {
-  guildSchedulePage(slug: String!): GuildSchedulePage!
-}
-
-type GuildSchedulePage {
-  slug: String!
-  # 本人可用时段 (UTC 周内分钟窗; 未登录/未填为 [])
-  myAvailability: [AvailabilitySlot!]!
-  # 成员可用性汇总: 仅管理员/车头非 null (权限结论由字段在否表达)
-  availabilitySummary: [MemberAvailabilitySummary!]
-  polls: [TimePoll!]!
-  # Premium T2 best-slot advice (P6): same audience verdict as the
-  # availability summary (admin / leader); Locked shell below T2 with
-  # the paygate ON, full shell at tier, null below T2 with the
-  # paygate OFF; with no availability data slots is empty and the
-  # backend empty-state copy ships — no slot is ever invented.
-  bestSlotsAdvice: SchedulingBestSlotsResult
-  weekdayNames: [String!]!
-  # 发车表单文案 (以投票时间发车时预填同一个建车表单, 与列表页同口径)
-  formCreateTitle: String!
-  formEditTitle: String!
-  formTypeLabel: String!
-  formTypeActivityLabel: String!
-  formTypeTalentLabel: String!
-  formTypeRaceLabel: String!
-  formTypeTowerLabel: String!
-  formTypeExploreLabel: String!
-  formCapacityTemplate: String!
-  formHintActivity: String!
-  formHintDungeonTemplate: String!
-  formHintTalent: String!
-  formHintRace: String!
-  formHintTower: String!
-  formHintExplore: String!
-  formSizeLabel: String!
-  formSizeOptionTemplate: String!
-  formTitleLabel: String!
-  formTitlePlaceholder: String!
-  formStartsLabel: String!
-  formMonthTemplate: String!
-  formDayTemplate: String!
-  formHourTemplate: String!
-  formMinuteTemplate: String!
-  formTzEastLabel: String!
-  formTzWestLabel: String!
-  formTzEchoTemplate: String!
-  formDungeonLabel: String!
-  formDungeonNoneLabel: String!
-  formNicknameLabel: String!
-  formNicknamePlaceholder: String!
-  formSectLabel: String!
-  formCancelLabel: String!
-  formSubmitCreateLabel: String!
-  formSubmitEditLabel: String!
-  formSubmittingLabel: String!
-  formToastSect: String!
-  formToastSaved: String!
-  formToastSaveFailedTemplate: String!
-  formToastPosted: String!
-  formToastCreateFailedTemplate: String!
-  formTitleTemplate: String!
-  formCustomFieldsTitle: String!
-  formCustomFieldAddLabel: String!
-  formCustomFieldLabelPlaceholder: String!
-  formCustomFieldTypeText: String!
-  formCustomFieldTypeChoice: String!
-  formCustomFieldOptionsPlaceholder: String!
-  formCustomFieldRequiredLabel: String!
-  formCustomFieldRemoveLabel: String!
-  formCustomFieldEmptyText: String!
-  formWeeklyLabel: String!
-  formWeeklyHint: String!
-  typeShortActivity: String!
-  typeShortTalent: String!
-  typeShortRace: String!
-  typeShortTower: String!
-  typeShortCoopExplore: String!
-  # 排期页文案
-  scheduleTitle: String!
-  scheduleMyTitle: String!
-  scheduleMyHint: String!
-  scheduleSlotRangeTemplate: String!
-  scheduleAddSlotLabel: String!
-  scheduleRemoveLabel: String!
-  scheduleSaveLabel: String!
-  scheduleSavedText: String!
-  scheduleSaveFailedTemplate: String!
-  scheduleEmptyMineText: String!
-  scheduleSummaryTitle: String!
-  scheduleSummaryHint: String!
-  scheduleSummaryEmptyText: String!
-  schedulePollsTitle: String!
-  schedulePollsHint: String!
-  schedulePollEmptyText: String!
-  schedulePollCreateLabel: String!
-  schedulePollTitleLabel: String!
-  schedulePollTitlePlaceholder: String!
-  schedulePollCandidatesLabel: String!
-  schedulePollAddCandidateLabel: String!
-  schedulePollSubmitLabel: String!
-  schedulePollVoteLabel: String!
-  schedulePollVotedText: String!
-  schedulePollStatusOpenText: String!
-  schedulePollStatusClosedText: String!
-  schedulePollCloseLabel: String!
-  schedulePollVoteCountTemplate: String!
-  schedulePollLaunchLabel: String!
-  schedulePollCancelLabel: String!
-  scheduleToastPollCreated: String!
-  scheduleToastVoted: String!
-  scheduleToastClosed: String!
-  scheduleToastFailedTemplate: String!
-  # 可用时间编辑面已归位个人设置: 排期页原位置只留这一行文字链
-  # 指向新落点 (客户端点击后打开设置 dialog 的可用时间页)。
-  scheduleSettingsLinkLabel: String!
-}
-
-type AvailabilitySlot {
-  weekday: Int!      # 0 = 周日 (与 JS getDay 对齐)
-  startMinute: Int!  # UTC 当日分钟 0..1439
-  endMinute: Int!    # UTC 当日分钟, 可为 1440
-}
-
-input AvailabilitySlotInput {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-}
-
-type MemberAvailabilitySummary {
-  discordId: String!
-  displayName: String!
-  slots: [AvailabilitySlot!]!
-}
-
-type TimePoll {
-  id: ID!
-  title: String!
-  status: String!  # open / closed
-  creatorDiscordId: String!
-  creatorName: String
-  createdAtText: String!
-  options: [TimePollOption!]!
-  # 本人已勾选的候选 id (未登录为 [])
-  myOptionIds: [ID!]!
-  # 关闭动作对象: 仅发起人或本百业管理员可见, 否则 null
-  closeActions: TimePollCloseActions
-  # 发车衔接: 仅发起人或本百业管理员可见; 客户端以所选候选时间
-  # 预填建车表单 (定档仍是人点选, 投票本身不建车)
-  launchActions: TimePollLaunchActions
-}
-
-type TimePollOption {
-  id: ID!
-  startsAtUtc: Int!
-  startsAtText: String!  # 按观看者时区在服务端生成
-  voteCount: Int!
-  voterNames: [String!]!
-  votedByMe: Boolean!
-}
-
-type TimePollCloseActions {
-  closeLabel: String!
-}
-
-type TimePollLaunchActions {
-  launchLabel: String!
-}
-
-type AvailabilityPayload {
-  ok: Boolean!
-  slots: [AvailabilitySlot!]!
-  error: String
-  errorCode: String
-}
-
-type TimePollPayload {
-  ok: Boolean!
-  poll: TimePoll
-  error: String
-  errorCode: String
-}
-
-input SetAvailabilityInput {
-  slug: String!
-  slots: [AvailabilitySlotInput!]!
-}
-
-input CreateTimePollInput {
-  slug: String!
-  title: String!
-  candidateStartsAt: [String!]!
-}
-
-input VoteTimePollInput {
-  pollId: ID!
-  optionIds: [ID!]!
-}
-
-extend type Mutation {
-  setMyAvailability(input: SetAvailabilityInput!): AvailabilityPayload!  # 存本人可用时段: 本百业可写成员, 只存本人
-  createTimePoll(input: CreateTimePollInput!): TimePollPayload!  # 发起时间投票: 本百业可写成员
-  voteTimePoll(input: VoteTimePollInput!): TimePollPayload!  # 多选可用式投票: 整组替换本人票
-  closeTimePoll(id: ID!): TimePollPayload!  # 关闭投票: 仅发起人或本百业管理员, 服务端复验
 }
 
 # ============ Mutations ============
@@ -3354,7 +3120,6 @@ type Guild {
   homeTabTeamLabel: String!
   homeTabDexLabel: String!
   homeTabSectLabel: String!
-  homeTabScheduleLabel: String!
   # Allies tab label: null while the allies surface is absent for
   # this guild (below T3 with the paygate OFF) — the home page
   # renders no allies tab then, exactly like the admin entry
@@ -3930,12 +3695,11 @@ type NewcomerChecklist {
   progressText: String!
 }
 
-# 军官侧新人总览行: 清单四项结论逐项下发 (与本人视图同一推导)。
+# 军官侧新人总览行: 清单三项结论逐项下发 (与本人视图同一推导)。
 type NewcomerProgress {
   discordId: String!
   displayName: String!
   profileDone: Boolean!
-  availabilityDone: Boolean!
   mentorDone: Boolean!
   firstRunDone: Boolean!
   doneCount: Int!
@@ -5552,7 +5316,6 @@ type MyContributionEntry {
 # only, with no automatic-execution semantics anywhere.
 
 union GroupingSchedulingAdviceResult = GroupingSchedulingAdvice | SchedulingAdviceLocked
-union SchedulingBestSlotsResult = SchedulingBestSlots | SchedulingAdviceLocked
 union SchedulingCrossCarAdviceResult = SchedulingCrossCarAdvice | SchedulingAdviceLocked
 
 type SchedulingAdviceLocked {
@@ -5605,22 +5368,6 @@ type GroupingSchedulingAdvice {
   substitutes: [SchedulingAdviceEntry!]!
   rotation: [SchedulingAdviceEntry!]!
   rotationRecords: [RotationAdviceRecord!]!
-}
-
-type SchedulingBestSlot {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-  coverCount: Int!
-  memberNames: [String!]!
-  coverText: String!
-}
-
-type SchedulingBestSlots {
-  title: String!
-  emptyText: String!
-  useLabel: String!
-  slots: [SchedulingBestSlot!]!
 }
 
 type SchedulingCrossCarConflict {

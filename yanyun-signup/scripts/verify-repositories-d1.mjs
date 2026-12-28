@@ -17,7 +17,7 @@
  *   state / ddl / guard / stamp / membercount / atomic / audit /
  *   shortlinks / beats / templates / usage / buildshares /
  *   billing / feedback /
- *   activitytools / season / officer / schedule / recruit / network /
+ *   activitytools / season / officer / customfields / recruit / network /
  *   governance, extended as the data-layer migration progresses.
  *   Non-zero exit = an assertion failed.
  * =================================================== */
@@ -1452,11 +1452,9 @@ if (want('officer')) {
   eq('goal delete by owner', await goals.deleteSeasonGoal(db, alphaId, U1, gid), true);
 }
 
-/* ---------------- availability + polls + custom fields (F5/F13/F7) ---------------- */
-if (want('schedule')) {
-  console.log('== availability + time_polls + custom fields repositories on real D1 ==');
-  const av = await import('../src/domains/groupings/availability.ts');
-  const pl = await import('../src/domains/groupings/polls.ts');
+/* ---------------- custom fields (F7) ---------------- */
+if (want('customfields')) {
+  console.log('== custom fields repositories on real D1 ==');
   const cf = await import('../src/domains/groupings/customfields.ts');
 
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
@@ -1471,33 +1469,6 @@ if (want('schedule')) {
   const U1 = await usersRepo.getUserIdByDiscordId(db, 'U1');
   const U2 = await usersRepo.getUserIdByDiscordId(db, 'U2');
   const U9 = await usersRepo.getUserIdByDiscordId(db, 'U9');
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U1, displayName: '甲', slots: [{ weekday: 5, startMinute: 1140, endMinute: 1320 }], updatedAt: 1760000000 });
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U1, displayName: '甲', slots: [{ weekday: 6, startMinute: 600, endMinute: 720 }], updatedAt: 1760000100 });
-  const avRow = await av.getMemberAvailability(db, alphaId, U1);
-  eq('availability upsert replaces the whole set', av.parseAvailabilitySlots(avRow?.slots_json), [{ weekday: 6, startMinute: 600, endMinute: 720 }]);
-  eq('availability is tenant-scoped', await av.getMemberAvailability(db, betaId, U1), null);
-  eq('guild availability list', (await av.listGuildAvailability(db, alphaId)).map((r) => r.user_id), [U1]);
-  eq('guild availability list is tenant-scoped', (await av.listGuildAvailability(db, betaId)).length, 0);
-
-  const p = await pl.insertTimePoll(db, { tenant: alphaId, title: '开荒时间', status: 'open', created_by_user_id: U1, created_at: 1760000000, closed_at: null });
-  const pid = p.last_row_id;
-  const po1 = await pl.insertTimePollOption(db, { pollId: pid, startsAtUtc: 1760100000 });
-  const po2 = await pl.insertTimePollOption(db, { pollId: pid, startsAtUtc: 1760200000 });
-  eq('poll options roundtrip sorted', (await pl.listTimePollOptions(db, pid)).map((o) => o.starts_at_utc), [1760100000, 1760200000]);
-  eq('poll list is tenant-scoped', (await pl.listTimePolls(db, betaId)).length, 0);
-  await pl.replaceTimePollVotes(db, { pollId: pid, userId: U2, displayName: '乙', optionIds: [po1.last_row_id, po2.last_row_id] });
-  eq('multi-select votes stored', (await pl.listTimePollVotes(db, pid)).map((v) => v.option_id), [po1.last_row_id, po2.last_row_id]);
-  await pl.replaceTimePollVotes(db, { pollId: pid, userId: U2, displayName: '乙', optionIds: [po2.last_row_id] });
-  eq('re-vote replaces the whole set', (await pl.listTimePollVotes(db, pid)).map((v) => v.option_id), [po2.last_row_id]);
-  let dupVoteThrew = false;
-  try {
-    await db.prepare('INSERT INTO time_poll_votes (poll_id, option_id, user_id, display_name) VALUES (?, ?, ?, ?)').bind(pid, po2.last_row_id, U2, '乙').run();
-  } catch { dupVoteThrew = true; }
-  check('duplicate vote for one option is rejected by the schema', dupVoteThrew);
-  await pl.closeTimePoll(db, pid, 1760300000);
-  const closedPoll = await pl.getTimePoll(db, pid);
-  eq('close persists status + time', closedPoll && [closedPoll.status, closedPoll.closed_at], ['closed', 1760300000]);
-
   // Custom fields + answers against a real event row (FK target).
   const evRepo = await import('../src/domains/groupings/events.ts');
   const evIns = await evRepo.insertEvent(db, { tenant: alphaId, title: '字段车', type: 'activity', starts_at_utc: 1760400000, max_slots: 10, status: 'open', origin: 'member', creator_user_id: U1 });
@@ -1573,16 +1544,14 @@ if (want('recruit')) {
   eq('pairings-for-user sees both sides', (await rec.listPairingsForUser(db, alphaId, M1)).map((r) => r.id), [p1]);
 
   // F24 derivation against real seats/events: no weapon yet, no completed run yet.
-  const av = await import('../src/domains/groupings/availability.ts');
   const evOpen = await ev.insertEvent(db, { tenant: alphaId, title: '新人车', type: 'activity', description: '', starts_at: null, starts_at_utc: null, dungeon: '', max_slots: 10, meet_info: '', status: 'open', origin: 'member' });
   await sg.insertSignup(db, { event_id: evOpen.last_row_id, nickname: '新人甲', uid: 'q-u9', role: '输出', weapon: '', discord_id: 'U9' });
   let facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: mentor item ticks from the active pairing alone', [facts.profileDone, facts.availabilityDone, facts.mentorDone, facts.firstRunDone, facts.doneCount], [false, false, true, false, 1]);
+  eq('checklist: mentor item ticks from the active pairing alone', [facts.profileDone, facts.mentorDone, facts.firstRunDone, facts.doneCount], [false, true, false, 1]);
   await sg.updateSignupWeaponRoleByUid(db, evOpen.last_row_id, 'q-u9', '破竹·樽', '输出');
   await ev.setEventStatus(db, evOpen.last_row_id, 'completed');
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U9, displayName: '新人甲', slots: [{ weekday: 5, startMinute: 1140, endMinute: 1320 }], updatedAt: 1760000650 });
   facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: weapon + completed seat + saved availability tick the other items', [facts.profileDone, facts.availabilityDone, facts.mentorDone, facts.firstRunDone, facts.allDone], [true, true, true, true, true]);
+  eq('checklist: weapon + completed seat tick the other items', [facts.profileDone, facts.mentorDone, facts.firstRunDone, facts.allDone], [true, true, true, true]);
 
   const ended = await rec.endPairing(db, p1, alphaId, 1760000700);
   eq('endPairing settles the active row', ended.changes, 1);

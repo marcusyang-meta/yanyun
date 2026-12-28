@@ -147,14 +147,6 @@
     "max": 1,
     "reason": "Hono handler context param at the framework boundary (Stripe webhook edge)"
   },
-  "src/domains/groupings/schedule-graphql.ts": {
-    "max": 53,
-    "reason": "resolver parent/args values: shell instances and computed result objects on the F5/F13 schedule surface; the context parameter is fully typed (Context), same pattern as groupings/graphql.ts; +1 for the GuildSchedulePage bestSlotsAdvice field resolver (Premium T2, 2026-10-28), same pattern"
-  },
-  "src/domains/groupings/availability.ts": {
-    "max": 1,
-    "reason": "the word appears once in a comment (no any types in this repository module)"
-  },
   "src/domains/guilds/recruit-graphql.ts": {
     "max": 61,
     "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the platform-home recruit section (directory / application-section / newcomer shells, raised when the recruit page dissolved into Viewer.homeRecruit) / application / pairing / checklist shells, the NewcomerProgress availabilityDone resolver, and the apply mutation in the established resolver pattern"

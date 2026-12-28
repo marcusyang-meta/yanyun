@@ -1,5 +1,7 @@
 /* ===================================================
- * Scheduling advice engine (Premium T2 — P3/P4/P5/P6/P13).
+ * Scheduling advice engine (Premium T2 — P3/P4/P5/P13; the P6
+ * best-slots advice went with the guild schedule tab, removed
+ * 2026-12-28 along with personal availability).
  *
  * Design law (DESIGN §8 + the four solution principles): ADVICE,
  * NEVER VERDICTS.
@@ -22,16 +24,13 @@
  * - gear readiness: the member owns at least one gear-library
  *   item (the gear domain's existing readiness proxy; the P9
  *   dashboard owns finer thresholds when it lands).
- * - availability: the event start instant falls inside one of
- *   the member's F5 weekly windows (UTC frame, as stored).
  * =================================================== */
 import { sql } from 'drizzle-orm';
 import { createDb } from '../../db/client.ts';
 import { rotationAdviceRecords } from './schema.ts';
 import { listEventsAdmin } from './events.ts';
 import { listSignupsByEvent } from './signups.ts';
-import { listGuildAvailability, parseAvailabilitySlots } from './availability.ts';
-import { listGuildMembers, listDiscordIdsByUserIds, listUserIdsByDiscordIds } from '../identity/index.ts';
+import { listGuildMembers, listUserIdsByDiscordIds } from '../identity/index.ts';
 import { mintPublicId } from '../platform/id-mint.ts';
 import { countGearItemRows } from '../gear/index.ts';
 import { roleOf } from '../platform/graphql-base.ts';
@@ -48,7 +47,6 @@ export interface MemberFacts {
   gearItemCount: number;
   participations: number;
   lastParticipatedAt: number | null;
-  availableAtEvent: boolean | null;
 }
 
 
@@ -59,11 +57,6 @@ function gearReasons(f: MemberFacts, out: AdviceReason[]) {
 function historyReasons(f: MemberFacts, out: AdviceReason[]) {
   if (f.participations <= 0) out.push({ key: 'noHistory', params: {} });
   else out.push({ key: 'history', params: { count: String(f.participations) } });
-}
-function availabilityReasons(f: MemberFacts, out: AdviceReason[]) {
-  if (f.availableAtEvent === true) out.push({ key: 'available', params: {} });
-  else if (f.availableAtEvent === false) out.push({ key: 'unavailable', params: {} });
-  else out.push({ key: 'availabilityUnknown', params: {} });
 }
 
 const byRank = (a: { score: number; facts: MemberFacts }, b: { score: number; facts: MemberFacts }) =>
@@ -93,9 +86,7 @@ export function scoreTeamCandidate(f: MemberFacts, uncovered: string[]): { score
   const gearScore = f.gearItemCount > 0 ? 20 : 5;
   gearReasons(f, reasons);
   historyReasons(f, reasons);
-  const availScore = f.availableAtEvent === true ? 15 : f.availableAtEvent === false ? 0 : 7;
-  availabilityReasons(f, reasons);
-  return { score: roleScore + gearScore + availScore, reasons };
+  return { score: roleScore + gearScore, reasons };
 }
 
 export interface DraftSeat { seatIndex: number; role: string; facts: MemberFacts; score: number; reasons: AdviceReason[]; }
@@ -120,8 +111,8 @@ export function buildTeamDraft(pool: MemberFacts[], maxSlots: number): DraftSeat
 }
 
 /* ---------------- P4: substitute ranking ----------------
- * For a vacated role: exact role match dominates, then event-time
- * availability and gear. Recommendation only — the
+ * For a vacated role: exact role match dominates, then gear.
+ * Recommendation only — the
  * leader taps to invite through the existing seat actions. */
 export function rankSubstitutes(pool: MemberFacts[], vacatedRole: string): { facts: MemberFacts; score: number; reasons: AdviceReason[] }[] {
   return pool.map((f) => {
@@ -131,12 +122,10 @@ export function rankSubstitutes(pool: MemberFacts[], vacatedRole: string): { fac
     else if (f.role === '随意') { roleScore = 20; reasons.push({ key: 'roleFlex', params: {} }); }
     else if (f.role) reasons.push({ key: 'roleOther', params: { role: f.role } });
     else reasons.push({ key: 'roleUnknown', params: {} });
-    const availScore = f.availableAtEvent === true ? 20 : f.availableAtEvent === false ? 0 : 8;
-    availabilityReasons(f, reasons);
     historyReasons(f, reasons);
     const gearScore = f.gearItemCount > 0 ? 15 : 4;
     gearReasons(f, reasons);
-    return { facts: f, score: roleScore + availScore + gearScore, reasons };
+    return { facts: f, score: roleScore + gearScore, reasons };
   }).sort(byRank);
 }
 
@@ -158,30 +147,6 @@ export function rankRotation(applicants: MemberFacts[], nowSec: number): { facts
   }).sort((a, b) => b.score - a.score
     || (a.facts.lastParticipatedAt ?? 0) - (b.facts.lastParticipatedAt ?? 0)
     || (a.facts.discordId < b.facts.discordId ? -1 : 1));
-}
-
-/* ---------------- P6: best time slots ----------------
- * Aggregate F5 weekly windows into 60-minute buckets; rank by
- * distinct-member coverage. Empty availability => empty list
- * (the surface renders the backend empty-state copy; nothing is
- * invented). */
-export interface BestSlot { weekday: number; startMinute: number; endMinute: number; coverCount: number; memberNames: string[]; }
-
-export function rankBestSlots(rows: { displayName: string; slots: { weekday: number; startMinute: number; endMinute: number }[] }[], limit = 3): BestSlot[] {
-  const buckets = new Map<string, { weekday: number; startMinute: number; names: Set<string> }>();
-  for (const row of rows) {
-    for (const s of row.slots) {
-      for (let m = Math.floor(s.startMinute / 60) * 60; m + 60 <= s.endMinute; m += 60) {
-        const key = s.weekday + ':' + m;
-        if (!buckets.has(key)) buckets.set(key, { weekday: s.weekday, startMinute: m, names: new Set() });
-        buckets.get(key)!.names.add(row.displayName);
-      }
-    }
-  }
-  return [...buckets.values()]
-    .map((b) => ({ weekday: b.weekday, startMinute: b.startMinute, endMinute: b.startMinute + 60, coverCount: b.names.size, memberNames: [...b.names].sort() }))
-    .sort((a, b) => b.coverCount - a.coverCount || a.weekday - b.weekday || a.startMinute - b.startMinute)
-    .slice(0, limit);
 }
 
 /* ---------------- P13: cross-car advice ----------------
@@ -235,26 +200,12 @@ export function crossCarMoves(cars: CarSnapshot[], facts: Map<string, MemberFact
 
 /* ---------------- facts builder (DB) ---------------- */
 
-export function availabilityCovers(slots: { weekday: number; startMinute: number; endMinute: number }[], startsAtUtc: number | null): boolean | null {
-  if (!slots.length) return null;
-  if (startsAtUtc == null) return null;
-  const d = new Date(startsAtUtc * 1000);
-  const minute = d.getUTCHours() * 60 + d.getUTCMinutes();
-  return slots.some((s) => s.weekday === d.getUTCDay() && minute >= s.startMinute && minute < s.endMinute);
-}
-
 /** Compose per-member facts for one guild from the underlying
- * records only (roster, past seats, gear library, F5 windows) —
- * deliberately NOT via a premium profile surface. */
-export async function buildMemberFacts(d1: D1Database, tenant: number, startsAtUtc: number | null): Promise<MemberFacts[]> {
+ * records only (roster, past seats, gear library) — deliberately
+ * NOT via a premium profile surface. */
+export async function buildMemberFacts(d1: D1Database, tenant: number): Promise<MemberFacts[]> {
   const roster = await listGuildMembers(d1, tenant).catch(() => []);
   const events = (await listEventsAdmin(d1, tenant).catch(() => [])).filter((e) => e.status !== 'draft');
-  const availRows = await listGuildAvailability(d1, tenant).catch(() => []);
-  // Availability rows are keyed by user ID; the facts (like the roster
-  // and the seats) are keyed by Discord ID, so resolve the bridge
-  // through the users rows — the only sanctioned conversion point.
-  const availDiscordByUser = await listDiscordIdsByUserIds(d1, availRows.map((r) => Number(r.user_id))).catch(() => new Map<number, string>());
-  const availById = new Map(availRows.map((r) => [availDiscordByUser.get(Number(r.user_id)) || '', parseAvailabilitySlots(r.slots_json)] as const));
   const agg = new Map<string, { participations: number; last: number | null; weapon: string; role: string }>();
   for (const ev of events) {
     const seats = await listSignupsByEvent(d1, ev.id).catch(() => []);
@@ -281,7 +232,6 @@ export async function buildMemberFacts(d1: D1Database, tenant: number, startsAtU
       gearItemCount,
       participations: a?.participations || 0,
       lastParticipatedAt: a?.last ?? null,
-      availableAtEvent: availabilityCovers(availById.get(did) || [], startsAtUtc),
     });
   }
   return out;
