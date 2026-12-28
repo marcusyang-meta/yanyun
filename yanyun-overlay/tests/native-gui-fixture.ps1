@@ -53,19 +53,7 @@ try{
   Write-Host ("GUI_SMOKE: fixture step "+($i+1)+" observed "+$response.after)
   if($response.fixtureCounts){Write-Host ('GUI_SMOKE: OCR counters '+$response.fixtureCounts.attempts+'; '+$response.fixtureCounts.opens)}
  }
- if($response.fixtureCounts -and $response.fixtureCounts.attempts -match '^Attempts:\s*4
- Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
-}finally{
- if($null -ne $target -and -not $target.HasExited){[void]$target.CloseMainWindow()}
- Remove-Item Env:YANYUN_DESKTOP_PAYLOAD -ErrorAction SilentlyContinue
-}
- -and $response.fixtureCounts.opens -match '^Opened:\s*4
- Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
-}finally{
- if($null -ne $target -and -not $target.HasExited){[void]$target.CloseMainWindow()}
- Remove-Item Env:YANYUN_DESKTOP_PAYLOAD -ErrorAction SilentlyContinue
-}
-){
+ if($response.fixtureCounts -and $response.fixtureCounts.attempts -match '^Attempts:\s*4$' -and $response.fixtureCounts.opens -match '^Opened:\s*4$'){
   Write-Host 'GUI_SMOKE: verified both counters by OCR'
  }else{
   Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
