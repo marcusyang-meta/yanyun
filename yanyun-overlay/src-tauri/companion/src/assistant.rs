@@ -332,6 +332,260 @@ const RULES: &[Rule] = &[
         "注意把箭引到边缘",
         "Bait arrows to the edge"
     ),
+    // Level-100 group modules: original concise Chinese/English alerts keyed by visible cue.
+    rule!(
+        "Halcyon",
+        "Magnetic Pole Spread",
+        "调整极性，准备落地",
+        "Change polarity"
+    ),
+    rule!(
+        "Halcyon",
+        "Magnetic Outburst",
+        "调整极性，避开高地伤害",
+        "Change polarity. Avoid damage"
+    ),
+    rule!(
+        "Halcyon",
+        "Azure Sword Shadow",
+        "用反向极性救援队友",
+        "Reverse polarity. Rescue allies"
+    ),
+    rule!(
+        "Halcyon",
+        "Iron Bull - Expel Mode",
+        "调整铁牛极性，使其碰撞",
+        "Reverse bull polarity"
+    ),
+    rule!(
+        "Halcyon",
+        "Polarity Shift - Anode",
+        "场地极性变化，及时调整",
+        "Polarity changed"
+    ),
+    rule!(
+        "Halcyon",
+        "Polarity Shift: Cathode",
+        "场地极性变化，及时调整",
+        "Polarity changed"
+    ),
+    rule!(
+        "Halcyon",
+        "Basic Algorithm",
+        "两边数值配平",
+        "Balance the numbers"
+    ),
+    rule!(
+        "Halcyon",
+        "Advanced Arithmetic",
+        "两边数值配平",
+        "Balance the numbers"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Illusion Gate Opens",
+        "幻境门开启，注意躲避",
+        "Illusion gate opening"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Trap Generation",
+        "按提示进入幻境",
+        "Vine traps. Enter illusion"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Twin Vines",
+        "协助点名队友分摊",
+        "Share damage with marked players"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Spawning Fire",
+        "按提示通过火区进入幻境",
+        "Fire zone. Enter illusion"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Ground Fire Eruption",
+        "分散离开地火",
+        "Spread out"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Finale Dual-Weapon Skill",
+        "狂暴阶段，准备爆发",
+        "Enrage. Finish the boss"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Dual-Weapon Skill - Colossal Blade",
+        "双武器机制，注意当前阶段提示",
+        "Colossal blade"
+    ),
+    rule!(
+        "Bai Chuyu",
+        "Dual-Weapon Skill - Hheng Blade",
+        "双武器机制，注意当前阶段提示",
+        "Dual blade mechanic"
+    ),
+    rule!(
+        "Lodestar Swordmaster",
+        "Wings Aflame",
+        "利用锁链拉下 Boss",
+        "Chains. Pull boss down"
+    ),
+    rule!(
+        "Lodestar Swordmaster",
+        "World Ablaze",
+        "用锁链拦截 Boss",
+        "Chains. Intercept boss"
+    ),
+    rule!(
+        "Lodestar Swordmaster",
+        "Charged Strike",
+        "前方锁链打断冲锋",
+        "Front chains. Interrupt charge"
+    ),
+    rule!(
+        "Lodestar Swordmaster",
+        "Flaming Flying Sword",
+        "远离队友，注意飞剑",
+        "Flying swords. Spread"
+    ),
+    rule!(
+        "Lodestar Swordmaster",
+        "Switch target to Mechanism Shell",
+        "转火剑壳，解锁机关",
+        "Focus mechanism shell"
+    ),
+    rule!(
+        "Bell Toller",
+        "Call of the Bell",
+        "注意位置与钟内被困队友",
+        "Watch bells. Rescue teammate"
+    ),
+    rule!(
+        "Bell Toller",
+        "Endless Echo",
+        "引导铜马撞钟，钟口朝向 Boss",
+        "Guide horse to bell"
+    ),
+    rule!(
+        "Bell Toller",
+        "Terrestrial Drumbeat",
+        "钟口朝向 Boss，破盾打断",
+        "Face bell at boss"
+    ),
+    rule!(
+        "Bell Toller",
+        "Resonant Toll",
+        "注意场上钟及共鸣机制",
+        "Bell resonance"
+    ),
+    rule!(
+        "Bell Toller",
+        "Resonant Toll Mechanic",
+        "按提示立钟、引导飞锤",
+        "Raise bells. Guide hammer"
+    ),
+    rule!(
+        "Bell Toller",
+        "Take My Hammer!",
+        "引导锤击命中钟",
+        "Guide hammer to bell"
+    ),
+    rule!(
+        "Bell Toller",
+        "I'm getting angry!Mechanic",
+        "推倒钟，规避共鸣",
+        "Kick bells over"
+    ),
+    rule!(
+        "Cat Emperor",
+        "Here it comes!",
+        "优先破盾",
+        "Break the shield"
+    ),
+    rule!(
+        "Cat Emperor",
+        "Continuous Torrent",
+        "用球引开小猫，跳跃躲水流",
+        "Distract kittens. Jump"
+    ),
+    rule!(
+        "Cat Emperor",
+        "Kitty Guards",
+        "用球引开小猫",
+        "Distract kittens"
+    ),
+    rule!(
+        "Cat Emperor",
+        "Brocade Carp Torrent",
+        "跳跃躲水流",
+        "Jump over water"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Suppression Attack",
+        "优先处理尾部",
+        "Destroy the tail"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Flame Breath",
+        "利用金身反射光束",
+        "Reflect the beam"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Flame Scatter",
+        "反射光束，叠易伤",
+        "Reflect the beam"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Flame Zone",
+        "反射光束，保持安全区域",
+        "Reflect. Keep ground clear"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Absolute Suppression",
+        "准备卸势，阻止上甲",
+        "Deflect. Stop armor"
+    ),
+    rule!(
+        "Inkpincer Scorpion",
+        "Backlash",
+        "易伤窗口，集火",
+        "Vulnerable. Focus fire"
+    ),
+    rule!("Murong Yuan", "Severance", "优先破盾", "Break the shield"),
+    rule!(
+        "Murong Yuan",
+        "Summon Firebird",
+        "优先击杀火鸟",
+        "Focus firebird"
+    ),
+    rule!(
+        "Murong Yuan",
+        "Sea of Fire - Command",
+        "准备处理爆炸桶",
+        "Prepare to move barrels"
+    ),
+    rule!(
+        "Murong Yuan",
+        "Blazing Edge",
+        "注意爆炸桶连锁",
+        "Watch explosive barrels"
+    ),
+    rule!(
+        "Murong Yuan",
+        "Sea of Fire",
+        "分开相连爆炸桶",
+        "Separate chained barrels"
+    ),
     rule!(
         "*",
         "Core Break",
@@ -369,13 +623,31 @@ fn canonical_boss(s: &str) -> &str {
         "睡道人" => "Sleeping Daoist",
         "容鸢" => "Murong Yuan",
         "叶万山" => "Ye Wanshan",
+        "柏楚玉" => "Bai Chuyu",
+        "司南剑客" => "Lodestar Swordmaster",
+        "打更人" => "Bell Toller",
         "桃靨劍姬" | "桃靥剑姬" => "Rosy-Faced Swordsworn",
         "耶律阿不里" => "Yelu A'buli",
         _ => s,
     }
 }
+pub fn group_pack(boss: &str) -> Option<&'static str> {
+    match canonical_boss(boss) {
+        "Rosy-Faced Swordsworn" | "Yelu A'buli" => Some("5 人剑试 · Rouge & Rite"),
+        "Lodestar Swordmaster" | "Bell Toller" => Some("5 人剑试 · Compass & Chime"),
+        "Cat Emperor" | "Inkpincer Scorpion" => Some("5 人剑试 · Pincer Paws"),
+        "Wayfarer" | "Peng" => Some("10 人侠境 · Horizon's Chart"),
+        "Halcyon" | "Bai Chuyu" => Some("10 人侠境 · Liminal Ascension"),
+        "Gilded Lament" | "Xiao Han" => Some("10 人侠境 · Gilded Wolf"),
+        "Sleeping Daoist" | "Murong Yuan" => Some("5 / 10 人 · Dream Jinming Pool"),
+        "Ye Wanshan" => Some("5 人剑试 · Ye Wanshan"),
+        _ => None,
+    }
+}
+
 fn get_rule(boss: &str, cue: &str) -> Option<&'static Rule> {
     let boss = canonical_boss(boss);
+    group_pack(boss)?;
     RULES
         .iter()
         .find(|r| (r.boss == boss || r.boss == "*") && r.cue == cue)
@@ -384,6 +656,7 @@ fn get_rule(boss: &str, cue: &str) -> Option<&'static Rule> {
 /// different boss's cue is not treated as an urgent warning.
 pub fn recognize_cue(boss: &str, text: &str) -> Option<&'static str> {
     let boss = canonical_boss(boss);
+    group_pack(boss)?;
     let mut found = None;
     for line in text.lines().take(60) {
         let mut key = compact(line);
@@ -425,6 +698,7 @@ pub struct Timer {
 pub struct View {
     pub active: bool,
     pub boss: Option<String>,
+    pub group_pack: Option<String>,
     pub observed_seconds: u64,
     pub warning: Option<Warning>,
     pub timers: Vec<Timer>,
@@ -638,6 +912,11 @@ impl Engine {
         View {
             active: self.started.is_some(),
             boss: self.boss.clone(),
+            group_pack: self
+                .boss
+                .as_deref()
+                .and_then(group_pack)
+                .map(str::to_string),
             observed_seconds: self.started.map_or(0, |s| t.saturating_sub(s) / 1000),
             warning: self.warning.clone(),
             timers,
@@ -650,6 +929,44 @@ mod tests {
     use super::*;
     fn sample(e: &mut Engine, t: u64, cue: Option<&str>) {
         e.sample(t, true, Some("Wayfarer"), Some("Wayfarer"), cue)
+    }
+    #[test]
+    fn group_modules_cover_priority_raids_and_exclude_unconfigured_world_bosses() {
+        for b in [
+            "Rosy-Faced Swordsworn",
+            "Yelu A'buli",
+            "Lodestar Swordmaster",
+            "Bell Toller",
+            "Cat Emperor",
+            "Inkpincer Scorpion",
+        ] {
+            assert!(group_pack(b).unwrap().starts_with("5 人"));
+        }
+        for b in [
+            "Wayfarer",
+            "Peng",
+            "Halcyon",
+            "Bai Chuyu",
+            "Gilded Lament",
+            "Xiao Han",
+        ] {
+            assert!(group_pack(b).unwrap().starts_with("10 人"));
+        }
+        assert!(group_pack("Sleeping Daoist").unwrap().starts_with("5 / 10"));
+        assert_eq!(recognize_cue("Unknown World Boss", "Core Break"), None);
+        assert_eq!(
+            recognize_cue("Lodestar Swordmaster", "Wings Aflame"),
+            Some("Wings Aflame")
+        );
+        assert_eq!(
+            recognize_cue("Halcyon", "Magnetic Pole Spread"),
+            Some("Magnetic Pole Spread")
+        );
+        assert_eq!(
+            recognize_cue("Cat Emperor", "Continuous Torrent"),
+            Some("Continuous Torrent")
+        );
+        assert_eq!(recognize_cue("Bai Chuyu", "Wings Aflame"), None);
     }
     #[test]
     fn exact_known_one_frame_alert_no_repeat() {

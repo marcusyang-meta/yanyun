@@ -664,6 +664,95 @@ impl LocalVoice {
         let _ = self.speak("");
     }
 }
+// Hosted QA only: synthesize a short original spoken phrase into a temp
+// WAV without needing an audio endpoint. This is not a speaker-output test.
+#[cfg(test)]
+fn speech_file_probe() -> Result<usize, String> {
+    use windows::Win32::{
+        Media::{
+            Audio::WAVEFORMATEX,
+            Speech::{ISpStream, ISpVoice, SpStream, SpVoice, SPFM_CREATE_ALWAYS, SPF_IS_NOT_XML},
+        },
+        System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER},
+    };
+    let path = std::env::temp_dir().join(format!(
+        "Yanyun-Voice-Probe-{}-{}.wav",
+        std::process::id(),
+        now_ms()
+    ));
+    let result = (|| -> windows::core::Result<()> {
+        let v: ISpVoice = unsafe { CoCreateInstance(&SpVoice, None, CLSCTX_INPROC_SERVER) }?;
+        let stream: ISpStream = unsafe { CoCreateInstance(&SpStream, None, CLSCTX_INPROC_SERVER) }?;
+        let name = wide(&path.to_string_lossy());
+        let guid = windows::core::GUID::from_u128(0xc31adbae_527f_4ff5_a230_f62bb61ff70c);
+        let fmt = WAVEFORMATEX {
+            wFormatTag: 1,
+            nChannels: 1,
+            nSamplesPerSec: 22050,
+            nAvgBytesPerSec: 44100,
+            nBlockAlign: 2,
+            wBitsPerSample: 16,
+            cbSize: 0,
+        };
+        unsafe {
+            stream.BindToFile(
+                windows::core::PCWSTR(name.as_ptr()),
+                SPFM_CREATE_ALWAYS,
+                Some(&guid),
+                Some(&fmt),
+                0,
+            )?;
+            v.SetOutput(&stream, false)?;
+            v.SetVolume(100)?;
+            let words = wide("Mechanic warning. Move to safety.");
+            v.Speak(
+                windows::core::PCWSTR(words.as_ptr()),
+                SPF_IS_NOT_XML.0 as u32,
+                None,
+            )?;
+            stream.Close()?;
+        }
+        Ok(())
+    })();
+    let out = if let Err(e) = result {
+        Err(e.to_string())
+    } else {
+        std::fs::read(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| {
+                if bytes.len() < 512 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+                    return Err("Missing WAV data".into());
+                }
+                let mut cursor = 12usize;
+                while cursor + 8 <= bytes.len() {
+                    let n = u32::from_le_bytes(bytes[cursor + 4..cursor + 8].try_into().unwrap())
+                        as usize;
+                    let start = cursor + 8;
+                    let Some(end) = start.checked_add(n) else {
+                        break;
+                    };
+                    if end > bytes.len() {
+                        break;
+                    }
+                    if &bytes[cursor..cursor + 4] == b"data" {
+                        let audible = bytes[start..end]
+                            .chunks_exact(2)
+                            .filter(|s| i16::from_le_bytes([s[0], s[1]]).unsigned_abs() > 50)
+                            .count();
+                        return if audible > 100 {
+                            Ok(n)
+                        } else {
+                            Err("Silent synthesized data".into())
+                        };
+                    }
+                    cursor = end + (n % 2);
+                }
+                Err("No PCM data chunk".into())
+            })
+    };
+    let _ = std::fs::remove_file(path);
+    out
+}
 const HUD_TITLE: &str = "Yanyun Companion HUD";
 const HUD_CLASS: &str = "YanyunCompanionHudV1";
 unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1661,6 +1750,13 @@ pub fn smoke() -> Result<(), String> {
             .as_ref()
             .is_some_and(|v| unsafe { v.SetVolume(0) }.is_ok() && speech.speak("Mechanic warning"));
         speech.cancel();
+        #[cfg(test)]
+        match speech_file_probe() {
+            Ok(bytes) => {
+                println!("DBM_GUI voice_synthesis_wav_bytes={bytes} non_silent=true (no playback)")
+            }
+            Err(e) => println!("DBM_GUI voice_synthesis_unavailable={e}"),
+        }
         println!(
             "DBM_GUI speech_api_available={} muted_queue_accepted={} (not audible test)",
             speech.0.is_some(),

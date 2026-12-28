@@ -492,6 +492,8 @@ const BOSSES: &[&str] = &[
     "Wucan",
     "Gilded Lament",
     "Xiao Han",
+    "Cat Emperor",
+    "Inkpincer Scorpion",
     "睡道人",
     "容鸢",
     "叶万山",
