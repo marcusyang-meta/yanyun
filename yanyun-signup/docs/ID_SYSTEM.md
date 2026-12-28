@@ -67,7 +67,7 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 52 | fill request | `fill_requests` |
 | 53 | fill invite | `fill_invites` |
 | 60 | lottery | `lotteries` |
-| 61 | time poll | `time_polls` |
+| 61 | time poll (retired 2026-12-28, code reserved) | `time_polls` |
 | 62 | time poll option | `time_poll_options` |
 | 70 | feedback | `feedback` |
 | 80 | ops nudge send | `ops_nudge_sends` |

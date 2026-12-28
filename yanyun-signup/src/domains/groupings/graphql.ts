@@ -45,7 +45,6 @@ import {
 } from './index.ts';
 import { carOgImageUrl, guildWeekOgImageUrl } from './reminder.ts';
 import { findWeekDuplicateCar } from './week-duplicate.ts';
-import { scheduleResolvers } from './schedule-graphql.ts';
 import { resolveSharedGrouping } from './shareview.ts';
 import { schedulingAdviceResolvers, composeGroupingSchedulingAdvice, composeCrossCarAdvice, renderAdviceReason, adviceRoleLabel } from './scheduling-graphql.ts';
 import { buildMemberFacts, buildTeamDraft, rankSubstitutes } from './scheduling.ts';
@@ -1511,7 +1510,7 @@ export class GroupingDetailPageShell extends ShellBase {
           if (adviceState === 'locked') {
             blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', text: this.t('schedulingAdvice_lockedBody') }));
           } else if (adviceState === 'open') {
-            const facts = await buildMemberFacts(this.db, ev.tenant, startsAtEpoch(ev));
+            const facts = await buildMemberFacts(this.db, ev.tenant);
             const seatedIds = new Set(rows.map((r: any) => String(r.discord_id || '')).filter(Boolean));
             const pool = facts.filter((f: any) => !seatedIds.has(f.discordId));
             const draft = buildTeamDraft(pool, ev.max_slots || 0);
@@ -1701,7 +1700,6 @@ export const DETAIL_TEXT_RESOLVERS = {
 
 export const groupingsResolvers = {
   Query: {
-    ...scheduleResolvers.Query,
     ...combatResolvers.Query,
     groupingListPage: async (_: any, { slug, tab }: any, ctx: Context) => {
       const db = ctx.env.DB;
@@ -1745,7 +1743,6 @@ export const groupingsResolvers = {
     // ===== Viewer hierarchy (root = user) =====
   },
   Mutation: {
-    ...scheduleResolvers.Mutation,
     ...schedulingAdviceResolvers.Mutation,
     ...recapResolvers.Mutation,
     ...combatResolvers.Mutation,
@@ -2787,7 +2784,6 @@ export const groupingsResolvers = {
 
   },
   types: {
-    ...scheduleResolvers.types,
     ...schedulingAdviceResolvers.types,
     CustomField: {
       id: (p: any) => p.id, label: (p: any) => p.label, fieldType: (p: any) => p.fieldType,

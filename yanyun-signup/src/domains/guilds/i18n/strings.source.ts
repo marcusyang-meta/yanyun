@@ -38,7 +38,6 @@ export abstract class GuildHomeFbtUtils {
   static tabDex(fbs: FbsAPI) { return fbs("攻略", "Tab label for the guild home page, used to switch to the guides tab."); }
   static tabSect(fbs: FbsAPI) { return fbs("流派攻略", "Tab label for the guild home page, used to switch to the sect guides tab."); }
   static adminLink(fbs: FbsAPI) { return fbs("管理", "Link label for the guild home page, used to open the guild admin area, shown only to viewers who pass the admin check."); }
-  static tabSchedule(fbs: FbsAPI) { return fbs("排期", "Tab label for the guild home page, used to switch to the schedule tab."); }
   static tabAllies(fbs: FbsAPI) { return fbs("盟友", "Tab label for the guild home page, used to switch to the allied guilds tab."); }
   static railProfile(fbs: FbsAPI) { return fbs("我的", "Navigation label for the guild home page's left rail, used for the profile entry at the end of the entry list (its icon is the viewer's own avatar); opens the personal settings dialog."); }
   static railMore(fbs: FbsAPI) { return fbs("更多", "Button label for the guild home page's left rail, used for the more menu at the bottom of the rail, which holds the appearance switch and sign-out."); }
@@ -303,8 +302,6 @@ export abstract class RecruitFbtUtils {
   static itemFirstRunLabel(fbs: FbsAPI) { return fbs("打完第一场", "Item label for the onboarding checklist, used for the first completed run item."); }
   static itemFirstRunHint(fbs: FbsAPI) { return fbs("在一辆已完成的车队里落座后自动完成。", "Hint text for the onboarding checklist, used for the first-run item to explain it completes after sitting in a completed squad."); }
   static myPairingsTitle(fbs: FbsAPI) { return fbs("我的导师配对", "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings."); }
-  static itemAvailabilityLabel(fbs: FbsAPI) { return fbs("填写可用时间", "Item label for the onboarding checklist, used for the availability entry item."); }
-  static itemAvailabilityHint(fbs: FbsAPI) { return fbs("在个人设置里填写你每周固定有空的时段，方便管理员与车头定档期；可以先跳过，之后随时补填。", "Hint text for the onboarding checklist, used for the availability item to explain it is filled in profile settings, can be skipped now and completed later."); }
   static pairingStatusActive(fbs: FbsAPI) { return fbs("进行中", "Status label for mentor pairings, used for a pairing in progress."); }
   static pairingStatusEnded(fbs: FbsAPI) { return fbs("已结束", "Status label for mentor pairings, used for an ended pairing."); }
   static mentorRoleLabel(fbs: FbsAPI) { return fbs("导师", "Role label for mentor pairings, used next to the mentor's name."); }

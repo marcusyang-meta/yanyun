@@ -185,14 +185,6 @@ export type PlatformStringKey =
   | 'errors_lotteryWinnerCountInvalid'
   | 'errors_lotteryWeightInvalid'
   | 'errors_lotteryMemberNotInGuild'
-  | 'errors_availabilitySlotInvalid'
-  | 'errors_availabilityTooManySlots'
-  | 'errors_pollTitleRequired'
-  | 'errors_pollOptionsInvalid'
-  | 'errors_pollNotFound'
-  | 'errors_pollClosed'
-  | 'errors_pollOptionInvalid'
-  | 'errors_pollForbidden'
   | 'errors_customFieldInvalid'
   | 'errors_groupingManageOnly'
   | 'errors_allianceSelf'
@@ -504,14 +496,6 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_lotteryWinnerCountInvalid',
   'errors_lotteryWeightInvalid',
   'errors_lotteryMemberNotInGuild',
-  'errors_availabilitySlotInvalid',
-  'errors_availabilityTooManySlots',
-  'errors_pollTitleRequired',
-  'errors_pollOptionsInvalid',
-  'errors_pollNotFound',
-  'errors_pollClosed',
-  'errors_pollOptionInvalid',
-  'errors_pollForbidden',
   'errors_customFieldInvalid',
   'errors_groupingManageOnly',
   'errors_allianceSelf',

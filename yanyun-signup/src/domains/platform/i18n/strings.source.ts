@@ -230,14 +230,6 @@ export abstract class ErrorsFbtUtils {
   static lotteryWinnerCountInvalid(fbs: FbsAPI) { return fbs("中奖人数必须在 1 与参与人数之间", "Error message for lotteries, used when the winner count falls outside the range from one to the participant count."); }
   static lotteryWeightInvalid(fbs: FbsAPI) { return fbs("权重必须是 1 到 1000 之间的整数", "Error message for lotteries, used when a participant weight is not an integer between one and one thousand."); }
   static lotteryMemberNotInGuild(fbs: FbsAPI) { return fbs("所选成员不在本百业名册中", "Error message for lotteries, used when a selected participant is not on the guild roster."); }
-  static availabilitySlotInvalid(fbs: FbsAPI) { return fbs("可用时段不合法", "Error message for availability settings, used when a submitted availability slot is invalid, such as a reversed or out-of-range window."); }
-  static availabilityTooManySlots(fbs: FbsAPI) { return fbs("可用时段太多（最多 21 个）", "Error message for availability settings, used when more than twenty-one availability slots are submitted."); }
-  static pollTitleRequired(fbs: FbsAPI) { return fbs("请填写投票标题", "Error message for time polls, used when a poll is created without a title."); }
-  static pollOptionsInvalid(fbs: FbsAPI) { return fbs("候选时间不合法（需 2–8 个不同的未来时间）", "Error message for time polls, used when the candidate times are not two to eight distinct future times."); }
-  static pollNotFound(fbs: FbsAPI) { return fbs("投票不存在", "Error message for time polls, used when an operation references a poll that does not exist."); }
-  static pollClosed(fbs: FbsAPI) { return fbs("该投票已关闭", "Error message for time polls, used when voting on or closing a poll that is already closed."); }
-  static pollOptionInvalid(fbs: FbsAPI) { return fbs("所选时间不属于该投票", "Error message for time polls, used when a vote targets a candidate time that is not part of the poll."); }
-  static pollForbidden(fbs: FbsAPI) { return fbs("只有发起人或百业管理员可以关闭投票", "Error message for time polls, used when someone other than the poll creator or a guild admin tries to close the poll."); }
   static customFieldInvalid(fbs: FbsAPI) { return fbs("自定义字段不合法", "Error message for signup form fields, used when a custom field definition is invalid."); }
   static groupingManageOnly(fbs: FbsAPI) { return fbs("只有该车队的车头或本百业管理员可以操作这辆车", "Error message for grouping management, used when someone other than the squad leader or a guild admin tries to change that squad's settings."); }
   static allianceSelf(fbs: FbsAPI) { return fbs("不能和自己的百业结盟", "Error message for alliances, used when a guild tries to ally with itself."); }

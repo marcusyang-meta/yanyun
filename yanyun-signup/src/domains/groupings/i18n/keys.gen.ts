@@ -210,42 +210,6 @@ export type GroupingsStringKey =
   | 'groupingTemplate_saveSubmit'
   | 'groupingTemplate_toastSavedFromCar'
   | 'groupingTemplate_metaTemplate'
-  | 'schedule_title'
-  | 'schedule_myTitle'
-  | 'schedule_myHint'
-  | 'schedule_slotRange'
-  | 'schedule_addSlotLabel'
-  | 'schedule_removeLabel'
-  | 'schedule_saveLabel'
-  | 'schedule_savedText'
-  | 'schedule_saveFailedTemplate'
-  | 'schedule_emptyMineText'
-  | 'schedule_summaryTitle'
-  | 'schedule_summaryHint'
-  | 'schedule_summaryEmptyText'
-  | 'schedule_pollsTitle'
-  | 'schedule_pollsHint'
-  | 'schedule_pollEmptyText'
-  | 'schedule_pollCreateLabel'
-  | 'schedule_pollTitleLabel'
-  | 'schedule_pollTitlePlaceholder'
-  | 'schedule_pollCandidatesLabel'
-  | 'schedule_pollAddCandidateLabel'
-  | 'schedule_pollSubmitLabel'
-  | 'schedule_pollVoteLabel'
-  | 'schedule_pollVotedText'
-  | 'schedule_pollStatusOpenText'
-  | 'schedule_pollStatusClosedText'
-  | 'schedule_pollCloseLabel'
-  | 'schedule_pollVoteCountTemplate'
-  | 'schedule_pollLaunchLabel'
-  | 'schedule_pollCancelLabel'
-  | 'schedule_toastPollCreated'
-  | 'schedule_toastVoted'
-  | 'schedule_toastClosed'
-  | 'schedule_toastFailedTemplate'
-  | 'schedule_settingsLinkLabel'
-  | 'schedule_noGuildsText'
   | 'carshare_kicker'
   | 'carshare_loginLabel'
   | 'carshare_openLabel'
@@ -264,10 +228,6 @@ export type GroupingsStringKey =
   | 'schedulingAdvice_rotationTitle'
   | 'schedulingAdvice_rotationSaveLabel'
   | 'schedulingAdvice_rotationSavedText'
-  | 'schedulingAdvice_bestSlotsTitle'
-  | 'schedulingAdvice_bestSlotsEmptyText'
-  | 'schedulingAdvice_bestSlotCoverTemplate'
-  | 'schedulingAdvice_bestSlotUseLabel'
   | 'schedulingAdvice_crossTitle'
   | 'schedulingAdvice_conflictTemplate'
   | 'schedulingAdvice_moveTemplate'
@@ -281,9 +241,6 @@ export type GroupingsStringKey =
   | 'schedulingAdvice_reasonGearUnknown'
   | 'schedulingAdvice_reasonHistory'
   | 'schedulingAdvice_reasonNoHistory'
-  | 'schedulingAdvice_reasonAvailable'
-  | 'schedulingAdvice_reasonUnavailable'
-  | 'schedulingAdvice_reasonAvailabilityUnknown'
   | 'schedulingAdvice_reasonLongestWaiting'
   | 'schedulingAdvice_reasonFewRecent'
   | 'schedulingAdvice_reasonNoConflict'
@@ -601,42 +558,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingTemplate_saveSubmit',
   'groupingTemplate_toastSavedFromCar',
   'groupingTemplate_metaTemplate',
-  'schedule_title',
-  'schedule_myTitle',
-  'schedule_myHint',
-  'schedule_slotRange',
-  'schedule_addSlotLabel',
-  'schedule_removeLabel',
-  'schedule_saveLabel',
-  'schedule_savedText',
-  'schedule_saveFailedTemplate',
-  'schedule_emptyMineText',
-  'schedule_summaryTitle',
-  'schedule_summaryHint',
-  'schedule_summaryEmptyText',
-  'schedule_pollsTitle',
-  'schedule_pollsHint',
-  'schedule_pollEmptyText',
-  'schedule_pollCreateLabel',
-  'schedule_pollTitleLabel',
-  'schedule_pollTitlePlaceholder',
-  'schedule_pollCandidatesLabel',
-  'schedule_pollAddCandidateLabel',
-  'schedule_pollSubmitLabel',
-  'schedule_pollVoteLabel',
-  'schedule_pollVotedText',
-  'schedule_pollStatusOpenText',
-  'schedule_pollStatusClosedText',
-  'schedule_pollCloseLabel',
-  'schedule_pollVoteCountTemplate',
-  'schedule_pollLaunchLabel',
-  'schedule_pollCancelLabel',
-  'schedule_toastPollCreated',
-  'schedule_toastVoted',
-  'schedule_toastClosed',
-  'schedule_toastFailedTemplate',
-  'schedule_settingsLinkLabel',
-  'schedule_noGuildsText',
   'carshare_kicker',
   'carshare_loginLabel',
   'carshare_openLabel',
@@ -655,10 +576,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'schedulingAdvice_rotationTitle',
   'schedulingAdvice_rotationSaveLabel',
   'schedulingAdvice_rotationSavedText',
-  'schedulingAdvice_bestSlotsTitle',
-  'schedulingAdvice_bestSlotsEmptyText',
-  'schedulingAdvice_bestSlotCoverTemplate',
-  'schedulingAdvice_bestSlotUseLabel',
   'schedulingAdvice_crossTitle',
   'schedulingAdvice_conflictTemplate',
   'schedulingAdvice_moveTemplate',
@@ -672,9 +589,6 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'schedulingAdvice_reasonGearUnknown',
   'schedulingAdvice_reasonHistory',
   'schedulingAdvice_reasonNoHistory',
-  'schedulingAdvice_reasonAvailable',
-  'schedulingAdvice_reasonUnavailable',
-  'schedulingAdvice_reasonAvailabilityUnknown',
   'schedulingAdvice_reasonLongestWaiting',
   'schedulingAdvice_reasonFewRecent',
   'schedulingAdvice_reasonNoConflict',

@@ -7,8 +7,6 @@ export * from './templates.ts';
 export * from './shortlinks.ts';
 export * from './shareview.ts';
 export * from './lotteries.ts';
-export * from './availability.ts';
-export * from './polls.ts';
 export * from './customfields.ts';
 export * from './signups.ts';
 export * from './results.ts';

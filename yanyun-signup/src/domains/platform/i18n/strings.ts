@@ -280,9 +280,6 @@ export abstract class GuildHomeFbtUtils {
 	static adminLink(fbs: FbsRuntime) {
 		return fbs._("管理", null, { hk: "2d78VF" });
 	}
-	static tabSchedule(fbs: FbsRuntime) {
-		return fbs._("排期", null, { hk: "1EEoyu" });
-	}
 	static tabAllies(fbs: FbsRuntime) {
 		return fbs._("盟友", null, { hk: "2c0jVq" });
 	}
@@ -2542,30 +2539,6 @@ export abstract class ErrorsFbtUtils {
 	static lotteryMemberNotInGuild(fbs: FbsRuntime) {
 		return fbs._("所选成员不在本百业名册中", null, { hk: "GI6NX" });
 	}
-	static availabilitySlotInvalid(fbs: FbsRuntime) {
-		return fbs._("可用时段不合法", null, { hk: "2JZVSE" });
-	}
-	static availabilityTooManySlots(fbs: FbsRuntime) {
-		return fbs._("可用时段太多（最多 21 个）", null, { hk: "2KgN3s" });
-	}
-	static pollTitleRequired(fbs: FbsRuntime) {
-		return fbs._("请填写投票标题", null, { hk: "UZ2Yt" });
-	}
-	static pollOptionsInvalid(fbs: FbsRuntime) {
-		return fbs._("候选时间不合法（需 2–8 个不同的未来时间）", null, { hk: "3YUbnT" });
-	}
-	static pollNotFound(fbs: FbsRuntime) {
-		return fbs._("投票不存在", null, { hk: "3cxDti" });
-	}
-	static pollClosed(fbs: FbsRuntime) {
-		return fbs._("该投票已关闭", null, { hk: "FESnS" });
-	}
-	static pollOptionInvalid(fbs: FbsRuntime) {
-		return fbs._("所选时间不属于该投票", null, { hk: "WkfTY" });
-	}
-	static pollForbidden(fbs: FbsRuntime) {
-		return fbs._("只有发起人或百业管理员可以关闭投票", null, { hk: "ZRp8J" });
-	}
 	static customFieldInvalid(fbs: FbsRuntime) {
 		return fbs._("自定义字段不合法", null, { hk: "36ve4H" });
 	}
@@ -3622,116 +3595,6 @@ export abstract class FeedbackFbtUtils {
 		return fbs._("已收到，感谢你的反馈。", null, { hk: "45W2e8" });
 	}
 }
-export abstract class ScheduleFbtUtils {
-	static title(fbs: FbsRuntime) {
-		return fbs._("排期", null, { hk: "4e5ZUH" });
-	}
-	static myTitle(fbs: FbsRuntime) {
-		return fbs._("我的可用时间", null, { hk: "Uql95" });
-	}
-	static myHint(fbs: FbsRuntime) {
-		return fbs._("填写你每周固定有空的时段，按你所在时区显示；管理员与车头据此定档期。", null, { hk: "43MWjk" });
-	}
-	static slotRange(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{start}–{end}", [fbs._param("start", pv(p, "start")), fbs._param("end", pv(p, "end"))], { hk: "3jIir5" });
-	}
-	static addSlotLabel(fbs: FbsRuntime) {
-		return fbs._("添加时段", null, { hk: "INGQV" });
-	}
-	static removeLabel(fbs: FbsRuntime) {
-		return fbs._("删除", null, { hk: "11g5IU" });
-	}
-	static saveLabel(fbs: FbsRuntime) {
-		return fbs._("保存", null, { hk: "3Uypjc" });
-	}
-	static savedText(fbs: FbsRuntime) {
-		return fbs._("可用时间已保存", null, { hk: "1Z2uaz" });
-	}
-	static saveFailedTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("保存失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "UYGoy" });
-	}
-	static emptyMineText(fbs: FbsRuntime) {
-		return fbs._("你还没有填写可用时间。", null, { hk: "SEZmJ" });
-	}
-	static summaryTitle(fbs: FbsRuntime) {
-		return fbs._("成员可用性汇总", null, { hk: "2gTYcM" });
-	}
-	static summaryHint(fbs: FbsRuntime) {
-		return fbs._("汇总仅百业管理员与发过车的车头可见，用于定档期。", null, { hk: "xBW3h" });
-	}
-	static summaryEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有成员填写可用时间。", null, { hk: "2fhz15" });
-	}
-	static pollsTitle(fbs: FbsRuntime) {
-		return fbs._("活动时间投票", null, { hk: "2rojqF" });
-	}
-	static pollsHint(fbs: FbsRuntime) {
-		return fbs._("给出几个候选时间，成员勾选所有能参加的时间；可参加人数最多的时段最适合定档。", null, { hk: "1Ve2jN" });
-	}
-	static pollEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有时间投票。", null, { hk: "4k1ML2" });
-	}
-	static pollCreateLabel(fbs: FbsRuntime) {
-		return fbs._("发起投票", null, { hk: "2FnrX" });
-	}
-	static pollTitleLabel(fbs: FbsRuntime) {
-		return fbs._("投票标题", null, { hk: "3KE6yQ" });
-	}
-	static pollTitlePlaceholder(fbs: FbsRuntime) {
-		return fbs._("如：本周开荒时间", null, { hk: "2ghRpZ" });
-	}
-	static pollCandidatesLabel(fbs: FbsRuntime) {
-		return fbs._("候选时间", null, { hk: "23sOCb" });
-	}
-	static pollAddCandidateLabel(fbs: FbsRuntime) {
-		return fbs._("添加候选", null, { hk: "4kjiG2" });
-	}
-	static pollSubmitLabel(fbs: FbsRuntime) {
-		return fbs._("发布投票", null, { hk: "1GgpjB" });
-	}
-	static pollVoteLabel(fbs: FbsRuntime) {
-		return fbs._("提交投票", null, { hk: "6K6lE" });
-	}
-	static pollVotedText(fbs: FbsRuntime) {
-		return fbs._("已投票，可修改后重新提交。", null, { hk: "3iBL6B" });
-	}
-	static pollStatusOpenText(fbs: FbsRuntime) {
-		return fbs._("进行中", null, { hk: "9To" });
-	}
-	static pollStatusClosedText(fbs: FbsRuntime) {
-		return fbs._("已关闭", null, { hk: "2mdTgu" });
-	}
-	static pollCloseLabel(fbs: FbsRuntime) {
-		return fbs._("关闭投票", null, { hk: "1kSf7U" });
-	}
-	static pollVoteCountTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{count} 人可参加", [fbs._param("count", pv(p, "count"))], { hk: "2AmVFV" });
-	}
-	static pollLaunchLabel(fbs: FbsRuntime) {
-		return fbs._("以此时间发车", null, { hk: "2DYm8y" });
-	}
-	static pollCancelLabel(fbs: FbsRuntime) {
-		return fbs._("取消", null, { hk: "13HkO0" });
-	}
-	static toastPollCreated(fbs: FbsRuntime) {
-		return fbs._("投票已发布", null, { hk: "4iUhhT" });
-	}
-	static toastVoted(fbs: FbsRuntime) {
-		return fbs._("已提交", null, { hk: "UUacF" });
-	}
-	static toastClosed(fbs: FbsRuntime) {
-		return fbs._("投票已关闭", null, { hk: "379JZw" });
-	}
-	static toastFailedTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("操作失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "Tiamx" });
-	}
-	static settingsLinkLabel(fbs: FbsRuntime) {
-		return fbs._("在个人设置中填写", null, { hk: "16JlsI" });
-	}
-	static noGuildsText(fbs: FbsRuntime) {
-		return fbs._("你还没有加入任何百业，加入后可在此填写可用时间。", null, { hk: "3ppXP0" });
-	}
-}
 export abstract class RecruitFbtUtils {
 	static title(fbs: FbsRuntime) {
 		return fbs._("招新与新人", null, { hk: "122QLo" });
@@ -3810,12 +3673,6 @@ export abstract class RecruitFbtUtils {
 	}
 	static myPairingsTitle(fbs: FbsRuntime) {
 		return fbs._("我的导师配对", null, { hk: "1tvO2V" });
-	}
-	static itemAvailabilityLabel(fbs: FbsRuntime) {
-		return fbs._("填写可用时间", null, { hk: "371i2H" });
-	}
-	static itemAvailabilityHint(fbs: FbsRuntime) {
-		return fbs._("在个人设置里填写你每周固定有空的时段，方便管理员与车头定档期；可以先跳过，之后随时补填。", null, { hk: "4lcT4a" });
 	}
 	static pairingStatusActive(fbs: FbsRuntime) {
 		return fbs._("进行中", null, { hk: "dJxf3" });
@@ -4740,7 +4597,7 @@ export abstract class SchedulingAdviceFbtUtils {
 		return fbs._("智能调度建议", null, { hk: "19hHvf" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档权益，升级后即可使用。", null, { hk: "G8kWx" });
+		return fbs._("智能配队、替补推荐、名额轮换与跨车调度建议属于执事档权益，升级后即可使用。", null, { hk: "2aFmZr" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("调度建议", null, { hk: "3sL0o1" });
@@ -4765,18 +4622,6 @@ export abstract class SchedulingAdviceFbtUtils {
 	}
 	static rotationSavedText(fbs: FbsRuntime) {
 		return fbs._("轮换依据已留痕保存", null, { hk: "46K2Mv" });
-	}
-	static bestSlotsTitle(fbs: FbsRuntime) {
-		return fbs._("最优档期推荐", null, { hk: "3HZZH0" });
-	}
-	static bestSlotsEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有成员填写可用时间，暂无法推荐档期。", null, { hk: "nGaox" });
-	}
-	static bestSlotCoverTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{count} 人有空", [fbs._param("count", pv(p, "count"))], { hk: "1WeV6" });
-	}
-	static bestSlotUseLabel(fbs: FbsRuntime) {
-		return fbs._("以此时段发车", null, { hk: "3xEpPL" });
 	}
 	static crossTitle(fbs: FbsRuntime) {
 		return fbs._("跨车调度建议", null, { hk: "rUpPE" });
@@ -4816,15 +4661,6 @@ export abstract class SchedulingAdviceFbtUtils {
 	}
 	static reasonNoHistory(fbs: FbsRuntime) {
 		return fbs._("暂无历史参与记录，按中性评估", null, { hk: "4qkPDf" });
-	}
-	static reasonAvailable(fbs: FbsRuntime) {
-		return fbs._("该时段在其可用时间内", null, { hk: "2e6aHT" });
-	}
-	static reasonUnavailable(fbs: FbsRuntime) {
-		return fbs._("该时段不在其可用时间内", null, { hk: "3EotBB" });
-	}
-	static reasonAvailabilityUnknown(fbs: FbsRuntime) {
-		return fbs._("未填写可用时间", null, { hk: "3B8zj3" });
 	}
 	static reasonLongestWaiting(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("距上次参与已 {days} 天", [fbs._param("days", pv(p, "days"))], { hk: "3S4R1H" });
@@ -5307,7 +5143,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildHome_tabDex": GuildHomeFbtUtils.tabDex,
 	"guildHome_tabSect": GuildHomeFbtUtils.tabSect,
 	"guildHome_adminLink": GuildHomeFbtUtils.adminLink,
-	"guildHome_tabSchedule": GuildHomeFbtUtils.tabSchedule,
 	"guildHome_tabAllies": GuildHomeFbtUtils.tabAllies,
 	"guildHome_railProfile": GuildHomeFbtUtils.railProfile,
 	"guildHome_railMore": GuildHomeFbtUtils.railMore,
@@ -6033,14 +5868,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_lotteryWinnerCountInvalid": ErrorsFbtUtils.lotteryWinnerCountInvalid,
 	"errors_lotteryWeightInvalid": ErrorsFbtUtils.lotteryWeightInvalid,
 	"errors_lotteryMemberNotInGuild": ErrorsFbtUtils.lotteryMemberNotInGuild,
-	"errors_availabilitySlotInvalid": ErrorsFbtUtils.availabilitySlotInvalid,
-	"errors_availabilityTooManySlots": ErrorsFbtUtils.availabilityTooManySlots,
-	"errors_pollTitleRequired": ErrorsFbtUtils.pollTitleRequired,
-	"errors_pollOptionsInvalid": ErrorsFbtUtils.pollOptionsInvalid,
-	"errors_pollNotFound": ErrorsFbtUtils.pollNotFound,
-	"errors_pollClosed": ErrorsFbtUtils.pollClosed,
-	"errors_pollOptionInvalid": ErrorsFbtUtils.pollOptionInvalid,
-	"errors_pollForbidden": ErrorsFbtUtils.pollForbidden,
 	"errors_customFieldInvalid": ErrorsFbtUtils.customFieldInvalid,
 	"errors_groupingManageOnly": ErrorsFbtUtils.groupingManageOnly,
 	"errors_allianceSelf": ErrorsFbtUtils.allianceSelf,
@@ -6386,42 +6213,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"feedback_submit": FeedbackFbtUtils.submit,
 	"feedback_submitting": FeedbackFbtUtils.submitting,
 	"feedback_success": FeedbackFbtUtils.success,
-	"schedule_title": ScheduleFbtUtils.title,
-	"schedule_myTitle": ScheduleFbtUtils.myTitle,
-	"schedule_myHint": ScheduleFbtUtils.myHint,
-	"schedule_slotRange": ScheduleFbtUtils.slotRange,
-	"schedule_addSlotLabel": ScheduleFbtUtils.addSlotLabel,
-	"schedule_removeLabel": ScheduleFbtUtils.removeLabel,
-	"schedule_saveLabel": ScheduleFbtUtils.saveLabel,
-	"schedule_savedText": ScheduleFbtUtils.savedText,
-	"schedule_saveFailedTemplate": ScheduleFbtUtils.saveFailedTemplate,
-	"schedule_emptyMineText": ScheduleFbtUtils.emptyMineText,
-	"schedule_summaryTitle": ScheduleFbtUtils.summaryTitle,
-	"schedule_summaryHint": ScheduleFbtUtils.summaryHint,
-	"schedule_summaryEmptyText": ScheduleFbtUtils.summaryEmptyText,
-	"schedule_pollsTitle": ScheduleFbtUtils.pollsTitle,
-	"schedule_pollsHint": ScheduleFbtUtils.pollsHint,
-	"schedule_pollEmptyText": ScheduleFbtUtils.pollEmptyText,
-	"schedule_pollCreateLabel": ScheduleFbtUtils.pollCreateLabel,
-	"schedule_pollTitleLabel": ScheduleFbtUtils.pollTitleLabel,
-	"schedule_pollTitlePlaceholder": ScheduleFbtUtils.pollTitlePlaceholder,
-	"schedule_pollCandidatesLabel": ScheduleFbtUtils.pollCandidatesLabel,
-	"schedule_pollAddCandidateLabel": ScheduleFbtUtils.pollAddCandidateLabel,
-	"schedule_pollSubmitLabel": ScheduleFbtUtils.pollSubmitLabel,
-	"schedule_pollVoteLabel": ScheduleFbtUtils.pollVoteLabel,
-	"schedule_pollVotedText": ScheduleFbtUtils.pollVotedText,
-	"schedule_pollStatusOpenText": ScheduleFbtUtils.pollStatusOpenText,
-	"schedule_pollStatusClosedText": ScheduleFbtUtils.pollStatusClosedText,
-	"schedule_pollCloseLabel": ScheduleFbtUtils.pollCloseLabel,
-	"schedule_pollVoteCountTemplate": ScheduleFbtUtils.pollVoteCountTemplate,
-	"schedule_pollLaunchLabel": ScheduleFbtUtils.pollLaunchLabel,
-	"schedule_pollCancelLabel": ScheduleFbtUtils.pollCancelLabel,
-	"schedule_toastPollCreated": ScheduleFbtUtils.toastPollCreated,
-	"schedule_toastVoted": ScheduleFbtUtils.toastVoted,
-	"schedule_toastClosed": ScheduleFbtUtils.toastClosed,
-	"schedule_toastFailedTemplate": ScheduleFbtUtils.toastFailedTemplate,
-	"schedule_settingsLinkLabel": ScheduleFbtUtils.settingsLinkLabel,
-	"schedule_noGuildsText": ScheduleFbtUtils.noGuildsText,
 	"recruit_title": RecruitFbtUtils.title,
 	"recruit_directoryTitle": RecruitFbtUtils.directoryTitle,
 	"recruit_newcomerTitle": RecruitFbtUtils.newcomerTitle,
@@ -6448,8 +6239,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recruit_itemFirstRunLabel": RecruitFbtUtils.itemFirstRunLabel,
 	"recruit_itemFirstRunHint": RecruitFbtUtils.itemFirstRunHint,
 	"recruit_myPairingsTitle": RecruitFbtUtils.myPairingsTitle,
-	"recruit_itemAvailabilityLabel": RecruitFbtUtils.itemAvailabilityLabel,
-	"recruit_itemAvailabilityHint": RecruitFbtUtils.itemAvailabilityHint,
 	"recruit_pairingStatusActive": RecruitFbtUtils.pairingStatusActive,
 	"recruit_pairingStatusEnded": RecruitFbtUtils.pairingStatusEnded,
 	"recruit_mentorRoleLabel": RecruitFbtUtils.mentorRoleLabel,
@@ -6759,10 +6548,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"schedulingAdvice_rotationTitle": SchedulingAdviceFbtUtils.rotationTitle,
 	"schedulingAdvice_rotationSaveLabel": SchedulingAdviceFbtUtils.rotationSaveLabel,
 	"schedulingAdvice_rotationSavedText": SchedulingAdviceFbtUtils.rotationSavedText,
-	"schedulingAdvice_bestSlotsTitle": SchedulingAdviceFbtUtils.bestSlotsTitle,
-	"schedulingAdvice_bestSlotsEmptyText": SchedulingAdviceFbtUtils.bestSlotsEmptyText,
-	"schedulingAdvice_bestSlotCoverTemplate": SchedulingAdviceFbtUtils.bestSlotCoverTemplate,
-	"schedulingAdvice_bestSlotUseLabel": SchedulingAdviceFbtUtils.bestSlotUseLabel,
 	"schedulingAdvice_crossTitle": SchedulingAdviceFbtUtils.crossTitle,
 	"schedulingAdvice_conflictTemplate": SchedulingAdviceFbtUtils.conflictTemplate,
 	"schedulingAdvice_moveTemplate": SchedulingAdviceFbtUtils.moveTemplate,
@@ -6776,9 +6561,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"schedulingAdvice_reasonGearUnknown": SchedulingAdviceFbtUtils.reasonGearUnknown,
 	"schedulingAdvice_reasonHistory": SchedulingAdviceFbtUtils.reasonHistory,
 	"schedulingAdvice_reasonNoHistory": SchedulingAdviceFbtUtils.reasonNoHistory,
-	"schedulingAdvice_reasonAvailable": SchedulingAdviceFbtUtils.reasonAvailable,
-	"schedulingAdvice_reasonUnavailable": SchedulingAdviceFbtUtils.reasonUnavailable,
-	"schedulingAdvice_reasonAvailabilityUnknown": SchedulingAdviceFbtUtils.reasonAvailabilityUnknown,
 	"schedulingAdvice_reasonLongestWaiting": SchedulingAdviceFbtUtils.reasonLongestWaiting,
 	"schedulingAdvice_reasonFewRecent": SchedulingAdviceFbtUtils.reasonFewRecent,
 	"schedulingAdvice_reasonNoConflict": SchedulingAdviceFbtUtils.reasonNoConflict,

@@ -562,11 +562,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Gérer",
       "zh-TW": "管理"
     },
-    "tabSchedule": {
-      "zh-CN": "排期",
-      "en": "Scheduling",
-      "zh-TW": "排期"
-    },
     "tabAllies": {
       "zh-CN": "盟友",
       "en": "Allies"
@@ -5169,46 +5164,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "A selected member is not on this guild's roster",
       "zh-TW": "所選成員不在本百業名冊中"
     },
-    "availabilitySlotInvalid": {
-      "zh-CN": "可用时段不合法",
-      "en": "That availability slot is invalid",
-      "zh-TW": "可用時段不合法"
-    },
-    "availabilityTooManySlots": {
-      "zh-CN": "可用时段太多（最多 21 个）",
-      "en": "Too many availability slots (max 21)",
-      "zh-TW": "可用時段太多（最多 21 個）"
-    },
-    "pollTitleRequired": {
-      "zh-CN": "请填写投票标题",
-      "en": "Enter a poll title",
-      "zh-TW": "請填寫投票標題"
-    },
-    "pollOptionsInvalid": {
-      "zh-CN": "候选时间不合法（需 2–8 个不同的未来时间）",
-      "en": "Candidate times are invalid (need 2–8 distinct future times)",
-      "zh-TW": "候選時間不合法（需 2–8 個不同的未來時間）"
-    },
-    "pollNotFound": {
-      "zh-CN": "投票不存在",
-      "en": "Poll not found",
-      "zh-TW": "投票不存在"
-    },
-    "pollClosed": {
-      "zh-CN": "该投票已关闭",
-      "en": "This poll is closed",
-      "zh-TW": "該投票已關閉"
-    },
-    "pollOptionInvalid": {
-      "zh-CN": "所选时间不属于该投票",
-      "en": "A picked time does not belong to this poll",
-      "zh-TW": "所選時間不屬於該投票"
-    },
-    "pollForbidden": {
-      "zh-CN": "只有发起人或百业管理员可以关闭投票",
-      "en": "Only the poll creator or a guild admin can close it",
-      "zh-TW": "只有發起人或百業管理員可以關閉投票"
-    },
     "customFieldInvalid": {
       "zh-CN": "自定义字段不合法",
       "en": "That custom field is invalid",
@@ -7128,188 +7083,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Received — thank you for your feedback."
     }
   },
-  "schedule": {
-    "title": {
-      "zh-CN": "排期",
-      "en": "Scheduling",
-      "zh-TW": "排期"
-    },
-    "myTitle": {
-      "zh-CN": "我的可用时间",
-      "en": "My availability",
-      "zh-TW": "我的可用時間"
-    },
-    "myHint": {
-      "zh-CN": "填写你每周固定有空的时段，按你所在时区显示；管理员与车头据此定档期。",
-      "en": "Enter the weekly times you are regularly free, shown in your own timezone; admins and grouping leaders use them to pick times.",
-      "zh-TW": "填寫你每週固定有空的時段，按你所在時區顯示；管理員與車頭據此定檔期。"
-    },
-    "slotRange": {
-      "zh-CN": "{start}–{end}",
-      "en": "{start}–{end}",
-      "zh-TW": "{start}–{end}"
-    },
-    "addSlotLabel": {
-      "zh-CN": "添加时段",
-      "en": "Add time slot",
-      "zh-TW": "新增時段"
-    },
-    "removeLabel": {
-      "zh-CN": "删除",
-      "en": "Remove",
-      "zh-TW": "刪除"
-    },
-    "saveLabel": {
-      "zh-CN": "保存",
-      "en": "Save",
-      "zh-TW": "儲存"
-    },
-    "savedText": {
-      "zh-CN": "可用时间已保存",
-      "en": "Availability saved",
-      "zh-TW": "可用時間已儲存"
-    },
-    "saveFailedTemplate": {
-      "zh-CN": "保存失败：{error}",
-      "en": "Save failed: {error}",
-      "zh-TW": "儲存失敗：{error}"
-    },
-    "emptyMineText": {
-      "zh-CN": "你还没有填写可用时间。",
-      "en": "You have not entered your availability yet.",
-      "zh-TW": "你還沒有填寫可用時間。"
-    },
-    "summaryTitle": {
-      "zh-CN": "成员可用性汇总",
-      "en": "Member availability summary",
-      "zh-TW": "成員可用性彙總"
-    },
-    "summaryHint": {
-      "zh-CN": "汇总仅百业管理员与发过车的车头可见，用于定档期。",
-      "en": "The summary is visible only to guild admins and members who have led a grouping, for scheduling.",
-      "zh-TW": "彙總僅百業管理員與發過車的車頭可見，用於定檔期。"
-    },
-    "summaryEmptyText": {
-      "zh-CN": "还没有成员填写可用时间。",
-      "en": "No member has entered availability yet.",
-      "zh-TW": "還沒有成員填寫可用時間。"
-    },
-    "pollsTitle": {
-      "zh-CN": "活动时间投票",
-      "en": "Activity time polls",
-      "zh-TW": "活動時間投票"
-    },
-    "pollsHint": {
-      "zh-CN": "给出几个候选时间，成员勾选所有能参加的时间；可参加人数最多的时段最适合定档。",
-      "en": "Offer a few candidate times and members tick every time they can make; the time with the most available members wins.",
-      "zh-TW": "給出幾個候選時間，成員勾選所有能參加的時間；可參加人數最多的時段最適合定檔。"
-    },
-    "pollEmptyText": {
-      "zh-CN": "还没有时间投票。",
-      "en": "No time polls yet.",
-      "zh-TW": "還沒有時間投票。"
-    },
-    "pollCreateLabel": {
-      "zh-CN": "发起投票",
-      "en": "Start a poll",
-      "zh-TW": "發起投票"
-    },
-    "pollTitleLabel": {
-      "zh-CN": "投票标题",
-      "en": "Poll title",
-      "zh-TW": "投票標題"
-    },
-    "pollTitlePlaceholder": {
-      "zh-CN": "如：本周开荒时间",
-      "en": "e.g. This week's raid time",
-      "zh-TW": "如：本週開荒時間"
-    },
-    "pollCandidatesLabel": {
-      "zh-CN": "候选时间",
-      "en": "Candidate times",
-      "zh-TW": "候選時間"
-    },
-    "pollAddCandidateLabel": {
-      "zh-CN": "添加候选",
-      "en": "Add candidate",
-      "zh-TW": "新增候選"
-    },
-    "pollSubmitLabel": {
-      "zh-CN": "发布投票",
-      "en": "Publish poll",
-      "zh-TW": "發布投票"
-    },
-    "pollVoteLabel": {
-      "zh-CN": "提交投票",
-      "en": "Submit vote",
-      "zh-TW": "提交投票"
-    },
-    "pollVotedText": {
-      "zh-CN": "已投票，可修改后重新提交。",
-      "en": "Voted — you can change your picks and resubmit.",
-      "zh-TW": "已投票，可修改後重新提交。"
-    },
-    "pollStatusOpenText": {
-      "zh-CN": "进行中",
-      "en": "Open",
-      "zh-TW": "進行中"
-    },
-    "pollStatusClosedText": {
-      "zh-CN": "已关闭",
-      "en": "Closed",
-      "zh-TW": "已關閉"
-    },
-    "pollCloseLabel": {
-      "zh-CN": "关闭投票",
-      "en": "Close poll",
-      "zh-TW": "關閉投票"
-    },
-    "pollVoteCountTemplate": {
-      "zh-CN": "{count} 人可参加",
-      "en": "{count} can make it",
-      "zh-TW": "{count} 人可參加"
-    },
-    "pollLaunchLabel": {
-      "zh-CN": "以此时间发车",
-      "en": "Create grouping at this time",
-      "zh-TW": "以此時間發車"
-    },
-    "pollCancelLabel": {
-      "zh-CN": "取消",
-      "en": "Cancel",
-      "zh-TW": "取消"
-    },
-    "toastPollCreated": {
-      "zh-CN": "投票已发布",
-      "en": "Poll published",
-      "zh-TW": "投票已發布"
-    },
-    "toastVoted": {
-      "zh-CN": "已提交",
-      "en": "Submitted",
-      "zh-TW": "已提交"
-    },
-    "toastClosed": {
-      "zh-CN": "投票已关闭",
-      "en": "Poll closed",
-      "zh-TW": "投票已關閉"
-    },
-    "toastFailedTemplate": {
-      "zh-CN": "操作失败：{error}",
-      "en": "Action failed: {error}",
-      "zh-TW": "操作失敗：{error}"
-    },
-    "settingsLinkLabel": {
-      "zh-CN": "在个人设置中填写",
-      "en": "Set it in your profile settings",
-      "zh-TW": "在個人設定中填寫"
-    },
-    "noGuildsText": {
-      "zh-CN": "你还没有加入任何百业，加入后可在此填写可用时间。",
-      "en": "You have not joined any guild yet — once you do, you can fill in your availability here.",
-      "zh-TW": "你還沒有加入任何百業，加入後可在此填寫可用時間。"
-    }
-  },
   "recruit": {
     "title": {
       "zh-CN": "招新与新人",
@@ -7440,16 +7213,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "我的导师配对",
       "en": "My mentor pairings",
       "zh-TW": "我的導師配對"
-    },
-    "itemAvailabilityLabel": {
-      "zh-CN": "填写可用时间",
-      "en": "Fill in your availability",
-      "zh-TW": "填寫可用時間"
-    },
-    "itemAvailabilityHint": {
-      "zh-CN": "在个人设置里填写你每周固定有空的时段，方便管理员与车头定档期；可以先跳过，之后随时补填。",
-      "en": "Fill in the times you are regularly free each week under your profile settings, so admins and squad leaders can schedule around you. You can skip this for now and add it any time.",
-      "zh-TW": "在個人設定裡填寫你每週固定有空的時段，方便管理員與車頭定檔期；可以先跳過，之後隨時補填。"
     },
     "pairingStatusActive": {
       "zh-CN": "进行中",
@@ -8823,8 +8586,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Smart Scheduling Advice"
     },
     "lockedBody": {
-      "zh-CN": "智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档权益，升级后即可使用。",
-      "en": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier benefits — upgrade to use them."
+      "zh-CN": "智能配队、替补推荐、名额轮换与跨车调度建议属于执事档权益，升级后即可使用。",
+      "en": "Smart team drafts, substitute recommendations, seat rotation and cross-squad scheduling advice are Steward tier benefits — upgrade to use them."
     },
     "title": {
       "zh-CN": "调度建议",
@@ -8857,22 +8620,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "rotationSavedText": {
       "zh-CN": "轮换依据已留痕保存",
       "en": "Rotation basis saved for the record"
-    },
-    "bestSlotsTitle": {
-      "zh-CN": "最优档期推荐",
-      "en": "Best Slot Recommendations"
-    },
-    "bestSlotsEmptyText": {
-      "zh-CN": "还没有成员填写可用时间，暂无法推荐档期。",
-      "en": "No members have filled in their availability yet, so no slot can be recommended."
-    },
-    "bestSlotCoverTemplate": {
-      "zh-CN": "{count} 人有空",
-      "en": "{count} members available"
-    },
-    "bestSlotUseLabel": {
-      "zh-CN": "以此时段发车",
-      "en": "Start a Squad in This Slot"
     },
     "crossTitle": {
       "zh-CN": "跨车调度建议",
@@ -8925,18 +8672,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "reasonNoHistory": {
       "zh-CN": "暂无历史参与记录，按中性评估",
       "en": "No participation history; scored neutrally"
-    },
-    "reasonAvailable": {
-      "zh-CN": "该时段在其可用时间内",
-      "en": "This slot falls within their availability"
-    },
-    "reasonUnavailable": {
-      "zh-CN": "该时段不在其可用时间内",
-      "en": "This slot is outside their availability"
-    },
-    "reasonAvailabilityUnknown": {
-      "zh-CN": "未填写可用时间",
-      "en": "Availability not filled in"
     },
     "reasonLongestWaiting": {
       "zh-CN": "距上次参与已 {days} 天",

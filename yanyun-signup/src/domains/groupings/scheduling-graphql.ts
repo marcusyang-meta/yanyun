@@ -1,8 +1,9 @@
 /* groupings domain GraphQL: Premium T2 scheduling advice surfaces
- * (P3 team draft / P4 substitutes / P5 rotation / P6 best slots /
- * P13 cross-car advice).
+ * (P3 team draft / P4 substitutes / P5 rotation / P13 cross-car
+ * advice; P6 best slots went with the guild schedule tab, removed
+ * 2026-12-28).
  *
- * Gating contract (all five): the composition verdict is
+ * Gating contract (all of them): the composition verdict is
  * tierSurfaceState(db, slug, 2) from the billing service —
  * entitled => the full shell; unentitled with the paygate ON =>
  * the Locked shell ONLY (title/body copy, zero advice data);
@@ -11,11 +12,10 @@
  * with premiumRequired in every paygate state.
  *
  * Audience: advice is a leader tool. Detail-page advice composes
- * only for viewers who pass the grouping manage verdict; schedule
- * best-slots and list cross-car advice compose only for guild
- * admins or members who lead a car in THIS guild (the schedule
- * summary verdict). Everyone else gets null — the data is never
- * read for them.
+ * only for viewers who pass the grouping manage verdict; list
+ * cross-car advice composes only for guild admins or members who
+ * lead a car in THIS guild. Everyone else gets null — the data is
+ * never read for them.
  *
  * Advice, never verdicts: no resolver here seats, invites, moves
  * or removes anyone. Applying a draft goes through the existing
@@ -33,12 +33,12 @@ import { fmtStartsAt } from '../platform/index.ts';
 import { tierLocked, tierSurfaceState } from '../platform/billing-service.ts';
 import {
   buildMemberFacts, buildTeamDraft, rankSubstitutes, rankRotation,
-  rankBestSlots, crossCarConflicts, crossCarMoves, neededRoles,
+  crossCarConflicts, crossCarMoves, neededRoles,
   insertRotationAdviceRecord, listRotationAdviceRecords,
   type MemberFacts, type AdviceReason, type CarSnapshot,
 } from './scheduling.ts';
 import { listSignupsByEvent, listEventsByTenantType } from './index.ts';
-import { listGuildAvailability, parseAvailabilitySlots, hasEventsByTenantCreator } from './index.ts';
+import { hasEventsByTenantCreator } from './index.ts';
 import { listDiscordIdsByUserIds } from '../identity/index.ts';
 
 export const SCHEDULING_REQUIRED_TIER = 2;
@@ -129,7 +129,7 @@ export async function composeGroupingSchedulingAdvice(ctx: Context, ev: any): Pr
   const tt = (k: string, p?: any) => (shell as any).t(k, p);
   const seats = await loadersOf(ctx).seatsByEvent.load(ev.id);
   const seatedIds = new Set((seats as any[]).map((x) => String(x.discord_id || '')).filter(Boolean));
-  const facts = await buildMemberFacts(db, ev.tenant, ev.starts_at_utc ?? null);
+  const facts = await buildMemberFacts(db, ev.tenant);
   const byId = new Map(facts.map((f) => [f.discordId, f]));
   const pool = facts.filter((f) => !seatedIds.has(f.discordId));
   // P3 draft: fill the car's seats from the non-seated pool.
@@ -160,43 +160,6 @@ export async function composeGroupingSchedulingAdvice(ctx: Context, ev: any): Pr
       id: String(r.id), createdBy: Number(r.created_by_user_id) === 0 ? 'omni' : (creatorDiscord.get(Number(r.created_by_user_id)) || ''),
       createdAtText: r.created_at ? fmtStartsAt(r.created_at, (shell as any).locale, ctx.tz) : '',
       entriesJson: r.advice_json,
-    })),
-  };
-  return shell;
-}
-
-/* ---------------- P6: schedule-page best slots ---------------- */
-
-export class SchedulingBestSlotsShell extends ShellBase {
-  __typename = 'SchedulingBestSlots';
-  genTitle(){ return this.t('schedulingAdvice_bestSlotsTitle'); }
-  genEmptyText(){ return this.t('schedulingAdvice_bestSlotsEmptyText'); }
-  genUseLabel(){ return this.t('schedulingAdvice_bestSlotUseLabel'); }
-  genSlots(){ return this.data.slots; }
-}
-
-export async function composeBestSlotsAdvice(ctx: Context, slug: string): Promise<any> {
-  const db = ctx.env.DB;
-  const user = ctx.user;
-  const admin = await getGuildAdminAccess(db, user, slug, ctx.request, vcOf(ctx), undefined, loadersOf(ctx));
-  const guildId = admin.tenant ? admin.tenant.id : 0;
-  let allowed = !!admin.isAdmin;
-  if (!allowed && user) allowed = await hasEventsByTenantCreator(db, guildId, Number(user.userId));
-  if (!allowed) return null;
-  const state = await tierSurfaceState(db, slug, SCHEDULING_REQUIRED_TIER, loadersOf(ctx));
-  if (state === 'absent') return null;
-  if (state === 'locked') {
-    return new SchedulingAdviceLockedShell(ctx, {});
-  }
-  const rows = await listGuildAvailability(db, guildId);
-  const slots = rankBestSlots(rows.map((r: any) => ({ displayName: r.display_name || '', slots: parseAvailabilitySlots(r.slots_json) })));
-  const shell = new SchedulingBestSlotsShell(ctx, {});
-  (shell as any).data = {
-    slots: slots.map((sl) => ({
-      __typename: 'SchedulingBestSlot',
-      weekday: sl.weekday, startMinute: sl.startMinute, endMinute: sl.endMinute,
-      coverCount: sl.coverCount, memberNames: sl.memberNames,
-      coverText: (shell as any).t('schedulingAdvice_bestSlotCoverTemplate', { count: String(sl.coverCount) }),
     })),
   };
   return shell;
@@ -239,7 +202,7 @@ export async function composeCrossCarAdvice(ctx: Context, slug: string): Promise
       });
     }
   }
-  const facts = await buildMemberFacts(db, guildId, null);
+  const facts = await buildMemberFacts(db, guildId);
   const factsById = new Map(facts.map((f) => [f.discordId, f]));
   const conflicts = crossCarConflicts(cars).map((c) => ({
     __typename: 'SchedulingCrossCarConflict',
@@ -285,7 +248,7 @@ export const schedulingAdviceResolvers = {
       if (!gate.canManage) return sFail(ctx, 'groupingForbidden');
       if (await tierLocked(db, ev.tenant, SCHEDULING_REQUIRED_TIER, loadersOf(ctx))) return sFail(ctx, 'premiumRequired');
       const seats = await listSignupsByEvent(db, ev.id);
-      const facts = await buildMemberFacts(db, ev.tenant, ev.starts_at_utc ?? null);
+      const facts = await buildMemberFacts(db, ev.tenant);
       const byId = new Map(facts.map((f) => [f.discordId, f]));
       const applicants = (seats as any[]).map((x) => (x.discord_id ? byId.get(String(x.discord_id)) : null)).filter(Boolean) as MemberFacts[];
       const now = Math.floor(Date.now() / 1000);
@@ -330,16 +293,6 @@ export const schedulingAdviceResolvers = {
     RotationAdviceRecord: {
       id: (p: any) => p.id, createdBy: (p: any) => p.createdBy,
       createdAtText: (p: any) => p.createdAtText, entriesJson: (p: any) => p.entriesJson,
-    },
-    SchedulingBestSlots: {
-      title: (p: any) => p.genTitle(),
-      emptyText: (p: any) => p.genEmptyText(),
-      useLabel: (p: any) => p.genUseLabel(),
-      slots: (p: any) => p.genSlots(),
-    },
-    SchedulingBestSlot: {
-      weekday: (p: any) => p.weekday, startMinute: (p: any) => p.startMinute, endMinute: (p: any) => p.endMinute,
-      coverCount: (p: any) => p.coverCount, memberNames: (p: any) => p.memberNames, coverText: (p: any) => p.coverText,
     },
     SchedulingCrossCarAdvice: {
       title: (p: any) => p.genTitle(),

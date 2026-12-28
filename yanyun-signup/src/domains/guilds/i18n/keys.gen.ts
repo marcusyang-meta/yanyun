@@ -7,7 +7,6 @@ export type GuildsStringKey =
   | 'guildHome_tabDex'
   | 'guildHome_tabSect'
   | 'guildHome_adminLink'
-  | 'guildHome_tabSchedule'
   | 'guildHome_tabAllies'
   | 'guildHome_railProfile'
   | 'guildHome_railMore'
@@ -266,8 +265,6 @@ export type GuildsStringKey =
   | 'recruit_itemFirstRunLabel'
   | 'recruit_itemFirstRunHint'
   | 'recruit_myPairingsTitle'
-  | 'recruit_itemAvailabilityLabel'
-  | 'recruit_itemAvailabilityHint'
   | 'recruit_pairingStatusActive'
   | 'recruit_pairingStatusEnded'
   | 'recruit_mentorRoleLabel'
@@ -486,7 +483,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildHome_tabDex',
   'guildHome_tabSect',
   'guildHome_adminLink',
-  'guildHome_tabSchedule',
   'guildHome_tabAllies',
   'guildHome_railProfile',
   'guildHome_railMore',
@@ -745,8 +741,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'recruit_itemFirstRunLabel',
   'recruit_itemFirstRunHint',
   'recruit_myPairingsTitle',
-  'recruit_itemAvailabilityLabel',
-  'recruit_itemAvailabilityHint',
   'recruit_pairingStatusActive',
   'recruit_pairingStatusEnded',
   'recruit_mentorRoleLabel',
