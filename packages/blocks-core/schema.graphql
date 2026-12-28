@@ -2147,6 +2147,7 @@ type Mutation {
   platformAdminBackfillReminderIdentity(dryRun: Boolean!): PlatformReminderIdentityBackfillPayload!
   platformAdminBackfillCreators(dryRun: Boolean!): PlatformCreatorBackfillPayload!
   platformAdminBackfillKunpengDex(dryRun: Boolean!): PlatformKunpengDexBackfillPayload!
+  platformAdminBackfillBaishangDushanDex(dryRun: Boolean!): PlatformBaishangDushanDexBackfillPayload!
   platformAdminMigrateBossGuides: PlatformGuideMigrationPayload!
 }
 
@@ -4392,6 +4393,7 @@ type PlatformAdmin {
   backfillReminderIdentityLabel: String!
   backfillCreatorsLabel: String!
   backfillKunpengDexLabel: String!
+  backfillBaishangDushanDexLabel: String!
   migrateBossGuidesLabel: String!
   statusOpenText: String!
   statusResolvedText: String!
@@ -4701,6 +4703,35 @@ type PlatformKunpengDexBackfillPayload {
 type PlatformKunpengDexBossEntry {
   id: Int
   name: String!
+  created: Boolean!
+  guideWritten: Boolean!
+  mechanics: Int!
+  talents: Int!
+  shouts: Int!
+}
+
+type PlatformBaishangDushanDexBackfillPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  dryRun: Boolean!
+  dungeonsCreated: Int!
+  bossesCreated: Int!
+  previousCurrentsCleared: Int!
+  dungeons: [PlatformDexBackfillDungeonEntry!]!
+  bosses: [PlatformDexBackfillBossEntry!]!
+}
+
+type PlatformDexBackfillDungeonEntry {
+  name: String!
+  created: Boolean!
+  previousCurrentCleared: Boolean!
+}
+
+type PlatformDexBackfillBossEntry {
+  id: Int
+  name: String!
+  dungeon: String!
   created: Boolean!
   guideWritten: Boolean!
   mechanics: Int!

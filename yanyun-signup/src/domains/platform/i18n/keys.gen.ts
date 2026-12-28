@@ -285,6 +285,7 @@ export type PlatformStringKey =
   | 'platformAdmin_backfillReminderIdentityLabel'
   | 'platformAdmin_backfillCreatorsLabel'
   | 'platformAdmin_backfillKunpengDexLabel'
+  | 'platformAdmin_backfillBaishangDushanDexLabel'
   | 'platformAdmin_migrateBossGuidesLabel'
   | 'platformAdmin_statusOpenText'
   | 'platformAdmin_statusResolvedText'
@@ -589,6 +590,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'platformAdmin_backfillReminderIdentityLabel',
   'platformAdmin_backfillCreatorsLabel',
   'platformAdmin_backfillKunpengDexLabel',
+  'platformAdmin_backfillBaishangDushanDexLabel',
   'platformAdmin_migrateBossGuidesLabel',
   'platformAdmin_statusOpenText',
   'platformAdmin_statusResolvedText',

@@ -19306,6 +19306,18 @@
         }
       ],
       "types": []
+    },
+    "0BsNfP+xhoUGrwwNRySevQ==": {
+      "description": "Button label for the Baishang and Dushan dex backfill on the platform admin page, used on the tool that inserts the Baishang Motianlang and Dushan Xianchan dungeons and their four bosses into the boss compendium.",
+      "id": "platform/platformAdmin_backfillBaishangDushanDexLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Backfill Baishang + Dushan Dex (two dungeons + four bosses)",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

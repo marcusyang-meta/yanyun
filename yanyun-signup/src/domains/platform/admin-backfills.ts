@@ -271,8 +271,12 @@ export async function runBossGuideStructuredMigration(
   return { migrated };
 }
 
-/* ---------- Kunpeng dex backfill ----------
- * One-off content insert: the 鲲鹏图千山 dungeon (10-player, 传薪
+/* ---------- Dex tier backfills (Kunpeng, then Baishang/Dushan) ----------
+ * The shared core is runDexTierBackfill below; each tier is a frozen
+ * definition list plus a thin wrapper. The Kunpeng notes that follow
+ * describe the original one-off and the semantics every tier keeps.
+ *
+ * Kunpeng: one-off content insert: the 鲲鹏图千山 dungeon (10-player, 传薪
  * season line) plus its two bosses with finalized guide text, which
  * the existing admin surface cannot create (there is no dungeon
  * create mutation, and the boss create mutation carries neither a
@@ -422,10 +426,125 @@ const PENG_GUIDE = `【说明】
 2-1：司南剑献祭流——带柳诗诗同行，她被点名时落点大概率固定，提前标好排剑点；其余人被点名都去同一点重合放剑，在 5 秒内打掉该点出现的剑，全程至少打掉过一把剑。
 2-3：司南·极四剑齐落——提前贴磁力球占位，被金圈吸住用位移技返回；全员笛子（百鬼）拉满，出剑前 1 秒开笛加百鬼，在 5 秒内齐爆四剑（或四名拳输出一人点掉一把）；打完剑立刻去磁力球旁的安全点集合由奶妈抬血，且不吃随后的黄圈伤害。（切游稿作者自注：其队伍 5 秒打完实测可行，但因吃到黄圈伤害未达成此条。）`;
 
-export interface KunpengDexBossEntry {
-  id: number | null; name: string; created: boolean; guideWritten: boolean;
-  mechanics: number; talents: number; shouts: number;
+export interface DexBackfillBossEntry {
+  id: number | null; name: string; dungeon: string; created: boolean;
+  guideWritten: boolean; mechanics: number; talents: number; shouts: number;
 }
+export interface DexBackfillDungeonEntry {
+  name: string; created: boolean; previousCurrentCleared: boolean;
+}
+export interface DexTierBackfillReport {
+  dryRun: boolean;
+  dungeonsCreated: number;
+  bossesCreated: number;
+  previousCurrentsCleared: number;
+  dungeons: DexBackfillDungeonEntry[];
+  bosses: DexBackfillBossEntry[];
+}
+
+interface DexTierBossDef {
+  name: string; talent: string; source: string; note: string;
+  sortOrder: number; guide: string;
+}
+interface DexTierDungeonDef {
+  name: string; size: number; season: string; category: string;
+  level: number; version: string; sortOrder: number;
+  previousCurrent: string; bosses: DexTierBossDef[];
+}
+
+/* Shared one-off dex content insert. Idempotent and dryRun-safe:
+ * dungeons and bosses are matched by name, missing pieces are
+ * filled in, present pieces (above all a non-empty guide) are never
+ * overwritten, and each size's is_current switch rides along in the
+ * same run. All writes go through the dex repositories. */
+async function runDexTierBackfill(
+  db: D1Database, dryRun: boolean, defs: DexTierDungeonDef[],
+): Promise<DexTierBackfillReport> {
+  const report: DexTierBackfillReport = {
+    dryRun, dungeonsCreated: 0, bossesCreated: 0,
+    previousCurrentsCleared: 0, dungeons: [], bosses: [],
+  };
+  for (const def of defs) {
+    // Dungeon: create when missing (the insert writes legacy
+    // defaults, so the real field values land through a follow-up
+    // field patch); when present, fill still-missing fields only
+    // and converge the current flag, which is the point of the
+    // backfill.
+    const existingDungeon = await getDungeonByName(db, def.name);
+    const dungeonCreated = !existingDungeon;
+    if (dungeonCreated) report.dungeonsCreated++;
+    if (!dryRun) {
+      let dungeonId: number;
+      if (existingDungeon) {
+        dungeonId = existingDungeon.id;
+        const patch: Record<string, unknown> = {};
+        if (!existingDungeon.season) patch.season = def.season;
+        if (!existingDungeon.category) patch.category = def.category;
+        if (!existingDungeon.level) patch.level = def.level;
+        if (!existingDungeon.version || existingDungeon.version === 'legacy') patch.version = def.version;
+        if (!existingDungeon.sort_order) patch.sort_order = def.sortOrder;
+        if (!existingDungeon.is_current) patch.is_current = 1;
+        if (Object.keys(patch).length) await updateDungeonFields(db, dungeonId, patch);
+      } else {
+        const meta = await insertDungeonDex(db, {
+          name: def.name, size: def.size, season: def.season,
+          category: def.category, level: def.level,
+        });
+        dungeonId = meta.last_row_id;
+        await updateDungeonFields(db, dungeonId, {
+          version: def.version, sort_order: def.sortOrder, is_current: 1,
+        });
+      }
+    }
+    // Previous current holder for this size loses the flag in the
+    // same run; the report says whether this run is the one
+    // clearing it.
+    const previous = await getDungeonByName(db, def.previousCurrent);
+    const previousCurrentCleared = !!(previous && previous.is_current);
+    if (previousCurrentCleared) report.previousCurrentsCleared++;
+    if (!dryRun && previousCurrentCleared && previous) {
+      await updateDungeonFields(db, previous.id, { is_current: 0 });
+    }
+    report.dungeons.push({
+      name: def.name, created: dungeonCreated, previousCurrentCleared,
+    });
+    // Bosses: create with the dungeon link when missing; write the
+    // guide only into a row whose guide is still empty.
+    for (const bossDef of def.bosses) {
+      const found = await getBossIdByNameAndDungeon(db, bossDef.name, def.name);
+      const created = !found;
+      let guideWritten = false;
+      let bossId: number | null = found ? found.id : null;
+      if (created) {
+        report.bossesCreated++;
+        guideWritten = true;
+        if (!dryRun) {
+          const meta = await insertBoss(db, {
+            name: bossDef.name, talent: bossDef.talent, source: bossDef.source,
+            note: bossDef.note, sortOrder: bossDef.sortOrder, dungeon: def.name,
+          });
+          bossId = meta.last_row_id;
+          await updateBossFields(db, meta.last_row_id, { guide: bossDef.guide });
+        }
+      } else if (found) {
+        const row = await getBossById(db, found.id);
+        if (row && !row.guide) {
+          guideWritten = true;
+          if (!dryRun) await updateBossFields(db, found.id, { guide: bossDef.guide });
+        }
+      }
+      const st = parseGuideStructured(bossDef.guide);
+      report.bosses.push({
+        id: bossId, name: bossDef.name, dungeon: def.name, created, guideWritten,
+        mechanics: st.mechanics.length, talents: st.talents.length,
+        shouts: st.shouts.length,
+      });
+    }
+  }
+  return report;
+}
+
+export type KunpengDexBossEntry = Omit<DexBackfillBossEntry, 'dungeon'>;
 export interface KunpengDexBackfillReport {
   dryRun: boolean;
   dungeonCreated: boolean;
@@ -435,82 +554,254 @@ export interface KunpengDexBackfillReport {
   bosses: KunpengDexBossEntry[];
 }
 
-const KUNPENG_BOSSES: Array<{ name: string; note: string; sortOrder: number; guide: string }> = [
-  { name: '天涯客', note: '伞与凌云踏机制对策（保伞/撞伞/分组卸势破盾）', sortOrder: 54, guide: TIANYA_KE_GUIDE },
-  { name: '鹏', note: '墨山道长老（剧情称谓「鹏长老」）；磁球感电连线救人/三角破盾机制对策', sortOrder: 55, guide: PENG_GUIDE },
-];
+const KUNPENG_DEFS: DexTierDungeonDef[] = [{
+  name: KUNPENG_DUNGEON_NAME, size: 10, season: 'S5', category: '传薪',
+  level: 100, version: 'intl-v2.3', sortOrder: 9,
+  previousCurrent: KUNPENG_PREVIOUS_CURRENT,
+  bosses: [
+    {
+      name: '天涯客', talent: KUNPENG_BOSS_TALENT, source: KUNPENG_BOSS_SOURCE,
+      note: '伞与凌云踏机制对策（保伞/撞伞/分组卸势破盾）', sortOrder: 54,
+      guide: TIANYA_KE_GUIDE,
+    },
+    {
+      name: '鹏', talent: KUNPENG_BOSS_TALENT, source: KUNPENG_BOSS_SOURCE,
+      note: '墨山道长老（剧情称谓「鹏长老」）；磁球感电连线救人/三角破盾机制对策',
+      sortOrder: 55, guide: PENG_GUIDE,
+    },
+  ],
+}];
 
 export async function runKunpengDexBackfill(
   db: D1Database, dryRun: boolean,
 ): Promise<KunpengDexBackfillReport> {
-  // Dungeon: create when missing (the insert writes legacy defaults,
-  // so the real field values land through a follow-up field patch);
-  // when present, fill still-missing fields only and converge the
-  // current flag, which is the point of this backfill.
-  const existingDungeon = await getDungeonByName(db, KUNPENG_DUNGEON_NAME);
-  const dungeonCreated = !existingDungeon;
-  if (!dryRun) {
-    let dungeonId: number;
-    if (existingDungeon) {
-      dungeonId = existingDungeon.id;
-      const patch: Record<string, unknown> = {};
-      if (!existingDungeon.season) patch.season = 'S5';
-      if (!existingDungeon.category) patch.category = '传薪';
-      if (!existingDungeon.level) patch.level = 100;
-      if (!existingDungeon.version || existingDungeon.version === 'legacy') patch.version = 'intl-v2.3';
-      if (!existingDungeon.sort_order) patch.sort_order = 9;
-      if (!existingDungeon.is_current) patch.is_current = 1;
-      if (Object.keys(patch).length) await updateDungeonFields(db, dungeonId, patch);
-    } else {
-      const meta = await insertDungeonDex(db, {
-        name: KUNPENG_DUNGEON_NAME, size: 10, season: 'S5', category: '传薪', level: 100,
-      });
-      dungeonId = meta.last_row_id;
-      await updateDungeonFields(db, dungeonId, { version: 'intl-v2.3', sort_order: 9, is_current: 1 });
-    }
-  }
-  // Previous current holder for this size loses the flag in the same
-  // run; the report says whether this run is the one clearing it.
-  const previous = await getDungeonByName(db, KUNPENG_PREVIOUS_CURRENT);
-  const previousCurrentCleared = !!(previous && previous.is_current);
-  if (!dryRun && previousCurrentCleared && previous) {
-    await updateDungeonFields(db, previous.id, { is_current: 0 });
-  }
-  // Bosses: create with the dungeon link when missing; write the
-  // guide only into a row whose guide is still empty.
-  const bosses: KunpengDexBossEntry[] = [];
-  let bossesCreated = 0;
-  for (const def of KUNPENG_BOSSES) {
-    const found = await getBossIdByNameAndDungeon(db, def.name, KUNPENG_DUNGEON_NAME);
-    const created = !found;
-    let guideWritten = false;
-    let bossId: number | null = found ? found.id : null;
-    if (created) {
-      bossesCreated++;
-      guideWritten = true;
-      if (!dryRun) {
-        const meta = await insertBoss(db, {
-          name: def.name, talent: KUNPENG_BOSS_TALENT, source: KUNPENG_BOSS_SOURCE,
-          note: def.note, sortOrder: def.sortOrder, dungeon: KUNPENG_DUNGEON_NAME,
-        });
-        bossId = meta.last_row_id;
-        await updateBossFields(db, meta.last_row_id, { guide: def.guide });
-      }
-    } else if (found) {
-      const row = await getBossById(db, found.id);
-      if (row && !row.guide) {
-        guideWritten = true;
-        if (!dryRun) await updateBossFields(db, found.id, { guide: def.guide });
-      }
-    }
-    const st = parseGuideStructured(def.guide);
-    bosses.push({
-      id: bossId, name: def.name, created, guideWritten,
-      mechanics: st.mechanics.length, talents: st.talents.length, shouts: st.shouts.length,
-    });
-  }
+  const report = await runDexTierBackfill(db, dryRun, KUNPENG_DEFS);
+  const dungeon = report.dungeons[0];
   return {
-    dryRun, dungeonCreated, dungeonName: KUNPENG_DUNGEON_NAME,
-    bossesCreated, previousCurrentCleared, bosses,
+    dryRun: report.dryRun,
+    dungeonCreated: dungeon.created,
+    dungeonName: dungeon.name,
+    bossesCreated: report.bossesCreated,
+    previousCurrentCleared: dungeon.previousCurrentCleared,
+    bosses: report.bosses.map(({ dungeon: _dungeon, ...boss }) => boss),
   };
+}
+
+/* ---------- Baishang / Dushan dex backfill (next tier) ----------
+ * The S6 tier: 白裳殁天狼 (10-player, 离思赋 / 萧翰） takes the
+ * size-10 current slot from 鲲鹏图千山， 笃山衔蝉 (5-player,
+ * 笃墨蝎 / 御猫大王） takes the size-5 slot from 霜催落月， both
+ * in the same run. Content rulings baked in:
+ * - version intl-v2.6, level 100, season S6 on both rows. The
+ *   in-game category name for the new season is not yet confirmed
+ *   from the client, and the dex page only renders the known
+ *   DEX_CATEGORY_ORDER categories, so both dungeons stay in the
+ *   传薪 category until the client confirms the new name (never
+ *   the CN-server season names — different cadence). Current/past
+ *   follows the version code, which derives from the newest
+ *   dungeon row, so the switch lands with the insert.
+ * - Guide text is frozen from the researched drafts (2026-11-22
+ *   Baishang, 2026-12-28 Dushan). No sourced talent rows exist for
+ *   the four bosses (the one wiki fragment for 离思赋 has
+ *   no confirmed slot mapping), so the talent sections are omitted
+ *   entirely and each guide's intro notes the pending client
+ *   check; a later top-up lands through the boss update mutation
+ *   plus the structured migration. The boss talent (three-line)
+ *   field is likewise left empty until the client confirms it for
+ *   this season.
+ * - Boss sort orders 68-71 and dungeon sort orders 10/12 continue
+ *   the production sequences as verified 2026-12-28. */
+
+const LISI_FU_GUIDE = `【说明】
+以下机制按三六攻略组机制详解（17173 转载）、16yanyun 开荒攻略与官方前瞻交叉整理，细节以游戏内为准。离思赋为侠境「白裳殁天狼」老一，全程绕"烛台明灭"打转。天赋条目未查到带编号的攻略口径，整段留空待游戏内天赋页核对，引用时请留意。
+
+【机制】
+1.核心：烛台对画屏
+看到什么：场上立着一排烛台，Boss 身后高悬画屏，屏上显示着这一阶段每台烛该亮还是该灭——那就是标准答案。
+怎么做：全场所有动作都只为一件事：把每台烛台的状态修正到和画屏一致。任何阶段先抬头看屏，再动手修烛，别凭上一阶段的惯性乱点乱灭。
+📢 喊话：先看屏！屏上是什么样，烛就修成什么样！
+
+2.冰晶/萤火→踩圈换状态
+看到什么：地上轮流出两种圆形伤害——冰晶圈和萤火圈，踩进去身上就带上对应状态。
+怎么做：记住一条：带萤火状态能点燃烛台，带冰晶状态能熄灭烛台。哪台烛要亮、哪台要灭，就派带对状态的人过去修；开打前先分好谁负责哪几台，别全团挤着踩同一个圈。
+📢 喊话：要点的拿萤火，要灭的拿冰晶，认准状态再去碰烛台！
+
+3.画屏操纵→目标一变全场重修
+看到什么：Boss 改写画屏，屏上的目标状态换了一套，同时场上的烛台被随机打乱，明暗全变。
+怎么做：立刻停手看新屏，按新目标从头逐台修正——带错状态的人先去踩圈换状态再回来。这个阶段拼的是全团反应速度，修得越快，后面尖啸吃得越少。
+📢 喊话：画屏换了！都停手看屏，按新目标重新修！
+
+4.冰莹飞弹→星要引、珠要挡
+看到什么：场上飞着两种冰晶萤火——冰莹-星和冰莹-珠，处置正好相反。
+怎么做：冰莹-星的攻击要引导去命中需要修正的烛台，借它的手改烛台状态；冰莹-珠冲着烛台去的攻击要按提示挡下来，别让它把修好的烛台打乱。认错一种，等于亲手把烛台修错。
+📢 喊话：星往烛台上引，珠给我挡下来，别搞反了！
+
+5.尖啸→按灭烛数量算伤害
+看到什么：Boss 蓄力尖啸，这一嗓子的伤害按场上熄灭烛台的数量算——灭得越多，全团掉血越狠。
+怎么做：没有花招：尖啸结算前把所有烛台全部点燃。听到尖啸前摇，全团优先点灯，输出先放一放。
+📢 喊话：尖啸要来了，先把烛全点亮，灭一台多吃一截伤害！
+
+6.左右互换→左灭右燃
+看到什么：左右两半场的人位置互换，这一轮的目标也反过来：左半场烛台全部熄灭、右半场全部点燃，做不到就吃全团伤害。
+怎么做：换位后第一时间看帷幕确认目标，左半场的人换冰晶状态逐台灭烛，右半场的人换萤火状态逐台点烛，判定前把状态全部修正到位。这个阶段千万别按"全点亮"的老习惯做。
+📢 喊话：换边了！左边全灭，右边全燃，看屏做，别做反！
+
+7.水袖舞→先破其盾，再救烛台
+看到什么：萤火冰晶涌向烛台把烛火浇灭，烛台还被水袖凝成的护盾缠住，Boss 自己同时套盾。
+怎么做：顺序别乱：先全员集火击破离思赋的护盾，再立刻转火被缠绕的烛台，打碎水袖盾让烛台重新点燃。先打烛台是白费力气，盾在顺序就在。
+📢 喊话：先破 Boss 的盾，再转火救烛台，顺序别反！
+
+8.拼字站位→持字对位拼残诗
+看到什么：点燃烛台能拿到文字，技能期间场上出现站位点，屏风上的残诗缺着字等拼。
+怎么做：拿到文字的人看好自己手里的字，站到对应的位置上，全员对位成功，完整诗句浮现在屏风上，对 Boss 造成巨额破防伤害——这是全场最大的输出窗口，对位时别贪刀乱跑。
+📢 喊话：拿到字的站到自己的位置上，拼齐了就是爆发窗口！
+
+9.狂怒→尖啸前重燃全部烛台
+看到什么：Boss 狂暴，冰晶风暴一卷，全场烛火瞬间全灭，致命尖啸开始蓄势。
+怎么做：全员立刻停输出，带萤火状态分头把所有烛台重新点燃——尖啸响起前必须全亮，差一台都是团灭。这是这场战斗的生死线，奶妈的减伤和加速提前交，别留。
+📢 喊话：狂暴了！全员点灯，尖啸之前必须全亮，差一台就灭！`;
+
+const XIAOHAN_GUIDE = `【说明】
+以下机制按三六攻略组机制详解（17173 转载）、官方前瞻与 16yanyun 开荒攻略交叉整理，细节以游戏内为准。萧翰为侠境「白裳殁天狼」老二，全程绕"御"与"疾"两个副本技能打转——注意与滹沱战役的中渡桥萧翰不是同一场战斗，勿混。天赋条目未查到带编号的攻略口径，整段留空待游戏内天赋页核对，引用时请留意。
+
+【机制】
+1.核心：御与疾
+看到什么：进场后技能栏多出两个副本专用技能——"御"和"疾"，整场战斗全靠它俩过机制。
+怎么做：先把操作记死：御是点按，身前竖盾，防拉拽防击退，还能正面挡箭；疾是长按，上马前冲提速，能穿火海、穿逆风风场，还能撞滚石改方向。后面每个机制只问一件事：这一拍该点按还是长按，按错就吃满。
+📢 喊话：御点按竖盾，疾长按上马，先把手感练熟再开打！
+
+2.沙暴→拉拽瞬间点御
+看到什么：萧翰扬起满场风沙，蓄上一段时间后，要把所有人一把拉到他身前打一套，被拉中的人输出还会被压低。
+怎么做：沙暴起来先往外拉开距离，躲出他的伤害范围；眼看要被拽走的那一瞬间点按御，盾一竖，这次位移就被挡下来。御交早了白交，卡在拉拽生效前那一下。
+📢 喊话：沙暴散开站，快被拉的时候点御，卡瞬间！
+
+3.浴火行→下避一段，疾穿火海
+看到什么：萧翰跳到场地上方蓄力，火海从场地外圈往中间蔓延，蓄力结束先炸一段；没完，他还要再蓄一次，对前方再炸一段。
+怎么做：第一段先跑到场地下方，躲开火海和爆炸；第一段一结束，立刻长按疾骑马穿过火海，绕到萧翰身后——第二段只打前方，站在他背后就是安全区。
+📢 喊话：第一段往下躲，炸完立刻疾穿火海，去他背后！
+
+4.箭雨→点名去边缘放残留
+看到什么：箭雨点名，被点到的人身上挂上需要处理的东西，留在人群里只会连累全团。
+怎么做：被点名的人第一时间脱离人群，到场地边缘去放置残留，放完再归队。别站中间放，全团跟着吃箭雨。
+📢 喊话：箭雨点名去边缘放，别在人群里处理！
+
+5.爆岩冲击→疾撞滚石改轨
+看到什么：萧翰回场中蓄力，场边随机刷出滚石，顺着往他所在的方向滚；他蓄力结束的范围伤害还会把范围内的滚石击碎。
+怎么做：先远离他的蓄力范围；骑马的人用疾去撞滚石，把滚石的轨迹撞偏，阻止它滚向 Boss。滚石不管，滚到跟前碎开就是全团的麻烦。
+📢 喊话：滚石出来了，骑马去撞偏它，别让它滚到 Boss 脚下！
+
+6.长虹贯日→御身挡箭
+看到什么：场边弓箭手沿着固定路径放箭，箭线穿过场地，没人挡就会射进人群。
+怎么做：安排专人提前站到弓箭手的射击路径上，箭来时点按御竖盾，把箭正面挡下来。一个挡箭位定好人，别临场乱站。
+📢 喊话：挡箭的人站到箭线上去，箭来了点御，替全团挡住！
+
+7.纵马追袭→分工过烽途
+看到什么：萧翰纵马遁逃，全团得追上去——追袭路上火海和逆风风场横在道上，陷阱和弓箭一起招呼。
+怎么做：分工走：机动的人散开探路躲陷阱，拿御的人横身替队友挡箭；火海和风场一律长按疾硬穿，别在火里步行磨蹭。追袭掉队的人没人等，先保命再跟上。
+📢 喊话：追！火海风场用疾穿，御的人替队友挡箭，别掉队！
+
+8.绝境·锁魂→反向疾拉断铁链
+看到什么：萧翰到了末路抄起战斧，滚石箭雨一起压过来；最狠的是锁魂——铁链把两个人两两绑在一起，紧接着就是索敌杀招。
+怎么做：被铁链绑住的两个人别慌、别往一处凑，朝相反方向同时长按疾，用马力把铁链生生拉断；要是已经被索敌锁定，按指挥口径两人齐御抱团共担这一刀。断链慢了，杀招就落在两个人头上。
+📢 喊话：锁魂绑人了，两个人反方向一起疾，把链拉断！`;
+
+const DUMO_XIE_GUIDE = `【说明】
+以下机制按国服官方前瞻与攻略整理，国际服实装后以游戏内为准。全队必带奇术无相金身。天赋条目未查到带编号的攻略口径，整段留空待游戏内天赋页核对，引用时请留意。
+
+【机制】
+1.重甲护甲
+看到什么：笃墨蝎重甲覆身，真气深锁，普攻刀剑难侵。
+怎么做：不要盲目输出。护甲只能靠无相金身反弹金光技能削减，反弹后集火削甲；角力得胜震裂甲胄进入输出窗口。
+注意：开局全场毒弹并召唤蝎尾，迅速击杀蝎尾获取强化无相金身能量。
+
+2.光焰喷射
+看到什么：朝前方喷射三道激光/光焰，矩形范围。
+怎么做：开无相金身反弹；一阶段反弹破甲，二阶段反弹叠加 Boss 易伤。
+
+3.光焰领域
+看到什么：Boss 跳至中场释放四道环绕激光，痕迹后续爆炸。
+怎么做：继续金身反弹留出安全区，尽量全部反弹减少地面痕迹。
+
+4.反噬
+看到什么：破甲后血条旁进度条。
+怎么做：继续反弹黄光积累易伤，进度满进入反噬，Boss 瘫痪，全队爆发。
+
+5.绝对压制/蝎尾刺落
+看到什么：蝎尾高举挟万钧刺落，指定地点卸势提示。
+怎么做：一人挺身卸势进入拼刀/QTE 与之相抗，其余全力破盾相援；破盾使 Boss 瘫痪。迟疑满盘皆覆。
+
+【喊话】
+📢 喊话：金身反弹金光，破甲集火
+📢 喊话：先清蝎尾拿充能
+📢 喊话：激光痕迹别站，反弹留安全区
+📢 喊话：蝎尾刺落一人卸势拼刀，其他人破盾`;
+
+const YUMAO_GUIDE = `【说明】
+以下机制按国服官方前瞻与攻略整理，国际服实装后以游戏内为准。天赋条目未查到带编号的攻略口径，整段留空待游戏内天赋页核对，引用时请留意。
+
+【机制】
+1.猫瘾
+看到什么：每人猫瘾进度条，被小猫撩拨/中红光长条/猫卫技能增长。
+怎么做：控制层数，及时卸势躲避；叠满化身猫形无法正常输出。变猫后远离藤球会被控。
+
+2.锦鲤夺鱼
+看到什么：御猫将锦鲤掷于场心，群猫蜂拥自附坚盾蓄力。
+怎么做：一人主动化猫速速夺鱼，其余卸势截猫拦开猫群；夺下锦鲤卷起旋风减弱猫攻势，打开输出窗口。
+
+3.藤球与水流
+看到什么：扔出数个藤球，高举锦鲤蓄水，汹涌水流扫场。
+怎么做：各引缠身之猫扑向藤球（猫卫扑击落点在藤球旁进玩耍状态，藤球爆炸范围降低），再腾跃而起躲水流；或躲 Boss 身后。藤球超时爆炸降低命中者伤害，可集火销毁。
+
+4.喵卫出击/冲锋
+看到什么：猫卫连续扑向玩家，被扑无法跳跃且持续涨猫瘾；冲锋可卸势打断。
+怎么做：卸势截猫/打断冲锋，引扑击落点到藤球旁。
+
+【喊话】
+📢 喊话：控猫瘾，别叠满变猫
+📢 喊话：锦鲤一人化猫抢鱼，其他人截猫
+📢 喊话：引猫扑藤球，跳起来躲水`;
+
+const BAISHANG_DUSHAN_DEFS: DexTierDungeonDef[] = [
+  {
+    name: '白裳殁天狼', size: 10, season: 'S6', category: '传薪',
+    level: 100, version: 'intl-v2.6', sortOrder: 10,
+    previousCurrent: '鲲鹏图千山',
+    bosses: [
+      {
+        name: '离思赋', talent: '', source: '侠境·白裳殁天狼(100级)',
+        note: '烛台明灭与画屏拼字机制对策（踩圈换冰晶/萤火状态修烛、尖啸前全点亮）',
+        sortOrder: 68, guide: LISI_FU_GUIDE,
+      },
+      {
+        name: '萧翰', talent: '', source: '侠境·白裳殁天狼(100级)',
+        note: '御（点按竖盾）/疾（长按骑乘）双术切换对策（沙暴御、火海疾、锁魂反向疾断链）；与中渡桥战役萧翰非同一战',
+        sortOrder: 69, guide: XIAOHAN_GUIDE,
+      },
+    ],
+  },
+  {
+    name: '笃山衔蝉', size: 5, season: 'S6', category: '传薪',
+    level: 100, version: 'intl-v2.6', sortOrder: 12,
+    previousCurrent: '霜催落月',
+    bosses: [
+      {
+        name: '笃墨蝎', talent: '', source: '侠境·笃山衔蝉(100级)',
+        note: '重甲破甲机制对策（无相金身反弹金光削甲、蝎尾刺落卸势拼刀）',
+        sortOrder: 70, guide: DUMO_XIE_GUIDE,
+      },
+      {
+        name: '御猫大王', talent: '', source: '侠境·笃山衔蝉(100级)',
+        note: '猫瘾与锦鲤夺鱼机制对策（一人化猫夺鱼、引猫扑藤球躲水流）',
+        sortOrder: 71, guide: YUMAO_GUIDE,
+      },
+    ],
+  },
+];
+
+export type BaishangDushanDexBackfillReport = DexTierBackfillReport;
+
+export async function runBaishangDushanDexBackfill(
+  db: D1Database, dryRun: boolean,
+): Promise<BaishangDushanDexBackfillReport> {
+  return runDexTierBackfill(db, dryRun, BAISHANG_DUSHAN_DEFS);
 }
