@@ -43,6 +43,9 @@ export abstract class LoginFbtUtils {
   static cardBody2(fbs: FbsAPI) { return fbs("登录后将按你所在的 Discord 服务器，展示你有权限访问的百业。", "Body text for the login card, used to explain that the guilds shown after login are determined by the Discord servers the user belongs to."); }
   static button(fbs: FbsAPI) { return fbs("用 Discord 登录", "Button label for the login card, used to start the Discord OAuth sign-in flow."); }
   static privacy(fbs: FbsAPI) { return fbs("我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策", "Privacy notice for the login card, used under the login button to summarize which Discord data is read and stored and to point to the privacy policy."); }
+  static sessionExpiredTitle(fbs: FbsAPI) { return fbs("登录已过期", "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid."); }
+  static sessionExpiredBody(fbs: FbsAPI) { return fbs("你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。", "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page."); }
+  static sessionExpiredStayLabel(fbs: FbsAPI) { return fbs("稍后再说", "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet."); }
 }
 
 export abstract class UserBarFbtUtils {

@@ -251,4 +251,19 @@ for (const loc of SUPPORTED_LOCALES) {
     }
   });
 
+  it('(j) session-expired prompt copy served on viewer x 5 locales', async () => {
+    for (const loc of SUPPORTED_LOCALES) {
+      const j = await gql(
+        `{ viewer { loginSessionExpiredTitle loginSessionExpiredBody loginSessionExpiredStayLabel } }`,
+        { locale: loc },
+      );
+      eq(`viewer.loginSessionExpiredTitle @${loc}`,
+        j.data?.viewer?.loginSessionExpiredTitle, CATALOG.login.sessionExpiredTitle[loc]);
+      eq(`viewer.loginSessionExpiredBody @${loc}`,
+        j.data?.viewer?.loginSessionExpiredBody, CATALOG.login.sessionExpiredBody[loc]);
+      eq(`viewer.loginSessionExpiredStayLabel @${loc}`,
+        j.data?.viewer?.loginSessionExpiredStayLabel, CATALOG.login.sessionExpiredStayLabel[loc]);
+    }
+  });
+
 });

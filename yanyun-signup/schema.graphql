@@ -3406,6 +3406,12 @@ type Viewer {
   loginCardBody2: String!
   loginButtonLabel: String!
   loginPrivacyText: String!
+  # In-page session expiry prompt: served with the shell so a page
+  # that was signed in can prompt for re-login in place (the login
+  # button label above is the prompt's primary action).
+  loginSessionExpiredTitle: String!
+  loginSessionExpiredBody: String!
+  loginSessionExpiredStayLabel: String!
   # 匿名落地页功能区文案 (根路径匿名态呈现; 登录卡沿用上面的 login* 字段)
   landingFeaturesTitle: String!
   landingGroupingTitle: String!

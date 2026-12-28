@@ -10,6 +10,9 @@ export type IdentityStringKey =
   | 'login_cardBody2'
   | 'login_button'
   | 'login_privacy'
+  | 'login_sessionExpiredTitle'
+  | 'login_sessionExpiredBody'
+  | 'login_sessionExpiredStayLabel'
   | 'userBar_logout'
   | 'userBar_loggingOut'
   | 'userBar_settings'
@@ -144,6 +147,9 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'login_cardBody2',
   'login_button',
   'login_privacy',
+  'login_sessionExpiredTitle',
+  'login_sessionExpiredBody',
+  'login_sessionExpiredStayLabel',
   'userBar_logout',
   'userBar_loggingOut',
   'userBar_settings',
