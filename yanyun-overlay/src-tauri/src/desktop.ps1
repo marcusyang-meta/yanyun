@@ -356,12 +356,100 @@ public static class Desktop {
   if(((Ocr $start $end) -replace '\s','') -cne [string]$payload.code){throw 'INPUT_NOT_VERIFIED'}
   Click $reference $confirm
   $deadline=(Get-Date).AddSeconds(10)
+  $debug=@()
   do {
    Start-Sleep -Milliseconds 350;$lines=@(ScreenLines $reference)
    $results=@(ExistingResult $lines|Select-Object -Unique)
+   if($payload.fixture -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and $reference.title -match '^Yanyun Offline Redemption Fixture' -and $debug.Count -lt 3){$debug+=((($lines|ForEach-Object {$_.text}) -join ' | '))}
    if($results.Count -gt 1){throw 'AMBIGUOUS_NEW_RESULT'}
-   if($results.Count -eq 1){return @{observed=$true;before='';after=$results[0];window=$reference}}
+   if($results.Count -eq 1){
+    $reply=@{observed=$true;before='';after=$results[0];window=$reference}
+    if($payload.fixture){
+     $a=FindLabel $lines '^Attempts:\s*[0-9]+
+ }
+ if($p.action -eq 'auto'){
+  Reply (AutoExchange $reference $p)
+  exit 0
+ }
+ # An existing toast must disappear before a new code may be submitted.
+ $before=Ocr $cal.resultStart $cal.resultEnd
+ function StopForRestriction($text) {
+ if($text -match 'captcha|verification|too many|try again|rate limit|network|failed|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7a0d\u540e|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'Existing restriction/error prompt; stopped'}
+ }
+ StopForRestriction $before
+ $deadline=(Get-Date).AddSeconds(8)
+ while($before -and (Get-Date) -lt $deadline){
+  Start-Sleep -Milliseconds 500;$before=Ocr $cal.resultStart $cal.resultEnd;StopForRestriction $before
+ }
+ if($before){throw 'Previous result did not clear'}
+ EnsureDialog $reference $cal
+ if(Ocr $cal.resultStart $cal.resultEnd){throw 'Result area not empty after opening the exchange dialog; stopped'}
+ $w=Guard $reference;GuardButton $w $cal.anchor
+ Click $reference $inputCenter
+ Chord $reference 65
+ [Windows.Forms.Clipboard]::SetText([string]$p.code)
+ Chord $reference 86
+ Start-Sleep -Milliseconds 300
+ $typed=Ocr $cal.inputStart $cal.inputEnd
+ if(($typed -replace '\s','') -cne [string]$p.code){throw 'Input OCR could not confirm the exact code; no submit'}
+ $w=Guard $reference;GuardButton $w $cal.anchor
+ Click $reference $cal.submit
+ $until=(Get-Date).AddSeconds(10)
+ do {
+  Start-Sleep -Milliseconds 350
+  $after=Ocr $cal.resultStart $cal.resultEnd
+  if($after -and $after -ne $before -and $after -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528|error|failed|verification|captcha|network|\u9891\u7e41|\u7f51\u7edc|\u9a8c\u8bc1\u7801'){
+   Reply @{observed=$true;before=$before;after=$after};exit 0
+  }
+ }while((Get-Date) -lt $until)
+ Reply @{observed=$false;reason='No new readable redemption result; check in-game status before continuing'}
+} catch {Reply @{observed=$false;reason=$_.Exception.Message};exit 0}
+;$o=FindLabel $lines '^Opened:\s*[0-9]+
+ }
+ if($p.action -eq 'auto'){
+  Reply (AutoExchange $reference $p)
+  exit 0
+ }
+ # An existing toast must disappear before a new code may be submitted.
+ $before=Ocr $cal.resultStart $cal.resultEnd
+ function StopForRestriction($text) {
+ if($text -match 'captcha|verification|too many|try again|rate limit|network|failed|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7a0d\u540e|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'Existing restriction/error prompt; stopped'}
+ }
+ StopForRestriction $before
+ $deadline=(Get-Date).AddSeconds(8)
+ while($before -and (Get-Date) -lt $deadline){
+  Start-Sleep -Milliseconds 500;$before=Ocr $cal.resultStart $cal.resultEnd;StopForRestriction $before
+ }
+ if($before){throw 'Previous result did not clear'}
+ EnsureDialog $reference $cal
+ if(Ocr $cal.resultStart $cal.resultEnd){throw 'Result area not empty after opening the exchange dialog; stopped'}
+ $w=Guard $reference;GuardButton $w $cal.anchor
+ Click $reference $inputCenter
+ Chord $reference 65
+ [Windows.Forms.Clipboard]::SetText([string]$p.code)
+ Chord $reference 86
+ Start-Sleep -Milliseconds 300
+ $typed=Ocr $cal.inputStart $cal.inputEnd
+ if(($typed -replace '\s','') -cne [string]$p.code){throw 'Input OCR could not confirm the exact code; no submit'}
+ $w=Guard $reference;GuardButton $w $cal.anchor
+ Click $reference $cal.submit
+ $until=(Get-Date).AddSeconds(10)
+ do {
+  Start-Sleep -Milliseconds 350
+  $after=Ocr $cal.resultStart $cal.resultEnd
+  if($after -and $after -ne $before -and $after -match 'redeem|expired|claimed|successful|invalid|\u5151\u6362|\u9886\u53d6|\u5df2\u4f7f\u7528|error|failed|verification|captcha|network|\u9891\u7e41|\u7f51\u7edc|\u9a8c\u8bc1\u7801'){
+   Reply @{observed=$true;before=$before;after=$after};exit 0
+  }
+ }while((Get-Date) -lt $until)
+ Reply @{observed=$false;reason='No new readable redemption result; check in-game status before continuing'}
+} catch {Reply @{observed=$false;reason=$_.Exception.Message};exit 0}
+
+     if($a -and $o){$reply.fixtureCounts=@{attempts=$a.text;opens=$o.text}}
+    }
+    return $reply
+   }
   }while((Get-Date) -lt $deadline)
+  if($debug.Count){throw ('RESULT_NOT_VERIFIED; synthetic OCR samples: '+($debug -join ' /// '))}
   throw 'RESULT_NOT_VERIFIED'
  }
  if($p.action -eq 'auto'){

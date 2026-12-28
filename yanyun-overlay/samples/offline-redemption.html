@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Yanyun Offline Redemption Fixture</title>
 <style>
-*{box-sizing:border-box}body{background:#17251f;color:#f6e5bb;font:18px system-ui;margin:36px auto;max-width:760px}main{padding:24px;background:#284538;border:1px solid #7d966b;border-radius:16px}
-header{display:flex;align-items:center;gap:16px}h1{font-size:26px;margin:0}.anchor{width:84px;height:84px;border-radius:12px;border:3px solid #e1c07f;background:repeating-conic-gradient(#314b3e 0% 25%,#d6b775 0% 50%) 50% / 22px 22px;display:grid;place-items:center;color:#fff;font:700 22px Consolas;text-shadow:1px 1px #111}.dialog .anchor{background:repeating-conic-gradient(#774046 0% 25%,#94bee7 0% 50%) 50% / 18px 18px}
+*{box-sizing:border-box}body{background:#17251f;color:#f6e5bb;font:18px system-ui;margin:12px auto;max-width:760px}main{padding:12px;background:#284538;border:1px solid #7d966b;border-radius:16px}
+header{display:flex;align-items:center;gap:16px}h1{font-size:26px;margin:0}.anchor{width:68px;height:68px;border-radius:12px;border:3px solid #e1c07f;background:repeating-conic-gradient(#314b3e 0% 25%,#d6b775 0% 50%) 50% / 22px 22px;display:grid;place-items:center;color:#fff;font:700 22px Consolas;text-shadow:1px 1px #111}.dialog .anchor{background:repeating-conic-gradient(#774046 0% 25%,#94bee7 0% 50%) 50% / 18px 18px}
 p{font-size:14px;color:#d8dfdc}button,input{font:24px Arial;padding:12px}input{width:400px;max-width:100%;background:white;color:#111}input::placeholder{color:#303030;opacity:1}button{background:#ead6a6;color:#111;border:1px solid #6d714d;border-radius:8px}
-.settings{flex-direction:column;align-items:flex-start!important;margin:12px 0;background:#17251f;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between}.stage{height:270px;background:#17251f;border-radius:8px;padding:12px}.dialog{padding:10px 20px;background:#233e37;border:1px solid #7d966b;border-radius:10px}.dialog[hidden]{display:none}.dialog h2{font-size:21px;margin:0}.dialog header{margin-bottom:10px}.prompt{font-size:13px}#status{height:58px;background:#0d1a15;margin-top:12px;padding:14px;font:24px system-ui;border-radius:6px;color:#fff}
+.settings{flex-direction:column;align-items:flex-start!important;margin:12px 0;background:#17251f;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between}.stage{height:218px;background:#17251f;border-radius:8px;padding:12px}.dialog{padding:5px 16px;background:#233e37;border:1px solid #7d966b;border-radius:10px}.dialog[hidden]{display:none}.dialog h2{font-size:21px;margin:0}.dialog header{margin-bottom:10px}.prompt{font-size:13px}#status{height:58px;background:#0d1a15;margin-top:12px;padding:14px;font:24px system-ui;border-radius:6px;color:#fff}
 </style>
 <main><header><div class="anchor" id="base-anchor" aria-label="Settings anchor">SET</div><div><h1>Offline Exchange Settings</h1><p>No game connection. Simulated Other → Account Info → Exchange Code.</p></div></header>
 <p>Start from this settings screen. One-click mode should discover the Exchange Code button and dialog automatically. Manual eight-point calibration is optional. Close the dialog or submit a synthetic code to reset. Only TESTSUCCESS, TESTALREADY, TESTEXPIRED, TESTUNKNOWN.</p>
 <section class="settings"><b>Account Info</b><span style="display:block;height:12px"></span><button id="open">Exchange Code</button></section>
-<div class="stage"><section class="dialog" id="dialog" hidden><header><div class="anchor" id="modal-anchor" aria-label="Dialog anchor">CODE</div><h2>Exchange Rewards</h2></header>
+<div id="status" role="status" aria-label="Result region"></div><p id="attempts">Attempts: 0</p><p id="opens">Opened: 0</p><div class="stage"><section class="dialog" id="dialog" hidden><header><div class="anchor" id="modal-anchor" aria-label="Dialog anchor">CODE</div><h2>Exchange Rewards</h2></header>
 <input id="code" placeholder="Enter redemption code" autocomplete="off" aria-label="Gift code"><div style="margin-top:8px"><button id="submit">Confirm</button> <button id="close" title="Cancel">×</button></div></section></div>
-<div id="status" role="status" aria-label="Result region"></div><p id="attempts">Attempts: 0</p><p id="opens">Opened: 0</p></main>
+</main>
 <script>
 const results={TESTSUCCESS:'Redeemed successfully',TESTALREADY:'Already redeemed',TESTEXPIRED:'Code has expired',TESTUNKNOWN:'Verification required'};
 const open=document.querySelector('#open'),dialog=document.querySelector('#dialog'),input=document.querySelector('#code'),status=document.querySelector('#status');
@@ -18,5 +18,5 @@ let timer,attempts=0,opens=0;
 function closeDialog(){dialog.hidden=true;open.disabled=false;input.value='';}
 open.onclick=()=>{if(!dialog.hidden)return;dialog.hidden=false;open.disabled=true;input.value='';document.querySelector('#opens').textContent='Opened: '+(++opens);};
 document.querySelector('#close').onclick=closeDialog;
-document.querySelector('#submit').onclick=()=>{if(dialog.hidden)return;const code=input.value;status.textContent=results[code]||'Unknown result';document.querySelector('#attempts').textContent='Attempts: '+(++attempts);closeDialog();clearTimeout(timer);timer=setTimeout(()=>status.textContent='',3000);};
+document.querySelector('#submit').onclick=()=>{if(dialog.hidden)return;const code=input.value;status.textContent=results[code]||'Unknown result';document.querySelector('#attempts').textContent='Attempts: '+(++attempts);closeDialog();clearTimeout(timer);timer=setTimeout(()=>status.textContent='',5000);};
 </script></html>
