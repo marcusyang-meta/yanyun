@@ -97,6 +97,9 @@ export interface Viewer {
   loginCardBody2: string;
   loginButtonLabel: string;
   loginPrivacyText: string;
+  loginSessionExpiredTitle: string;
+  loginSessionExpiredBody: string;
+  loginSessionExpiredStayLabel: string;
   landingFeaturesTitle: string;
   landingGroupingTitle: string;
   landingGroupingBody: string;
