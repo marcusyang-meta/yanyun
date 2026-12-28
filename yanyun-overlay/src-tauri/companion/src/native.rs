@@ -330,19 +330,21 @@ fn target(fixture: bool) -> Option<Window> {
 struct Capture {
     hwnd: usize,
     cancelled: Arc<AtomicBool>,
+    fixture: bool,
     last: Instant,
     engine: OcrEngine,
     scene: Scene,
 }
 type CaptureError = Box<dyn std::error::Error + Send + Sync>;
 impl GraphicsCaptureApiHandler for Capture {
-    type Flags = (usize, Arc<AtomicBool>);
+    type Flags = (usize, Arc<AtomicBool>, bool);
     type Error = CaptureError;
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
         let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
         Ok(Self {
             hwnd: ctx.flags.0,
             cancelled: ctx.flags.1,
+            fixture: ctx.flags.2,
             last: Instant::now() - Duration::from_secs(2),
             engine,
             scene: Scene::Unknown,
@@ -402,6 +404,10 @@ impl GraphicsCaptureApiHandler for Capture {
         {
             return Ok(());
         }
+        // Only the hosted test’s self-created fixture may print its known synthetic pixels as text.
+        if self.fixture {
+            println!("TIMELINE_FIXTURE_OCR {:?}", joined);
+        }
         let raw = classify(&joined);
         let readings = if raw == Scene::Combat {
             timeline::parse_metrics(&joined)
@@ -420,7 +426,7 @@ impl GraphicsCaptureApiHandler for Capture {
     }
 }
 type CaptureController = CaptureControl<Capture, CaptureError>;
-fn begin(w: Window) -> Result<(CaptureController, Arc<AtomicBool>), String> {
+fn begin(w: Window, fixture: bool) -> Result<(CaptureController, Arc<AtomicBool>), String> {
     let cancelled = Arc::new(AtomicBool::new(false));
     // 24H2+ supports an OS-side update throttle. Older installations use application pacing.
     let throttled=windows_capture::graphics_capture_api::GraphicsCaptureApi::is_minimum_update_interval_supported().unwrap_or(false);
@@ -436,7 +442,7 @@ fn begin(w: Window) -> Result<(CaptureController, Arc<AtomicBool>), String> {
         },
         DirtyRegionSettings::Default,
         ColorFormat::Bgra8,
-        (w.as_raw_hwnd() as usize, cancelled.clone()),
+        (w.as_raw_hwnd() as usize, cancelled.clone(), fixture),
     );
     Capture::start_free_threaded(settings)
         .map(|c| (c, cancelled))
@@ -680,7 +686,7 @@ fn supervise(fixture: bool) {
             if session.is_none() && retiring.is_none() && attempted != Some(w) {
                 attempted = Some(w);
                 phase("connecting");
-                match begin(w) {
+                match begin(w, fixture) {
                     Ok((c, cancelled)) => session = Some((w, c, cancelled)),
                     Err(e) => error(&e),
                 }
