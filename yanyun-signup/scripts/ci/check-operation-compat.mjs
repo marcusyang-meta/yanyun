@@ -28,16 +28,28 @@
 //      not shimmed. Remove the gate and every legacy failure — and
 //      every breaking SDL removal — turns this gate red again.
 //   3. SDL removal diff against the PR base (--base-schema): removing
-//      a type, field, input field, or enum value fails unless the
-//      removed name is pinned in the legacy set (evidence of exactly
-//      which shipped documents break and get force-updated) and the
-//      force-update gate is present. An unpinned removal fails even
-//      with the gate: nobody has shown which shipped client breaks.
+//      a type, field, input field, or enum value fails unless a
+//      pinned legacy document actually reaches it (evidence of
+//      exactly which shipped documents break and get force-updated)
+//      and the force-update gate is present. Reachability is computed
+//      by traversing the pinned documents against the base SDL type
+//      graph — a removed type counts as pinned when a pinned document
+//      selects a field returning it, spreads a fragment on it, or
+//      declares a variable of it (clients rarely name return types
+//      in their documents, so name search cannot see this). A removed
+//      input field counts as pinned when a pinned document declares
+//      a variable of that input type, because the old client may send
+//      the field inside its variables JSON. The one escape hatch is
+//      no-shipped-client.json in the legacy dir: removals listed
+//      there with proof that no shipped client can send them. An
+//      unpinned, unlisted removal fails even with the gate: nobody
+//      has shown which shipped client breaks.
 //
 // Usage:
 //   node scripts/ci/check-operation-compat.mjs
 //     [--schema <file>] [--base-schema <file>]
-//     [--legacy-dir <dir>] [--skip-current]
+//     [--legacy-dir <dir>] [--no-shipped-client <file>]
+//     [--skip-current]
 //     [--force-update-file <file>] [--worker-file <file>]
 //     [--strings-file <file>]
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -105,39 +117,161 @@ function webCatalog(file) {
 }
 
 /* Type/field/input-field/enum-value inventory of an SDL, for the
- * removal diff. Extensions fold into their base type. */
+ * removal diff and for legacy-document reachability. Extensions fold
+ * into their base type. Field entries carry the named return/input
+ * type so documents can be traversed through the base type graph. */
+function namedTypeOf(typeNode) {
+  let node = typeNode;
+  while (node.kind === Kind.NON_NULL_TYPE || node.kind === Kind.LIST_TYPE) {
+    node = node.type;
+  }
+  return node.name.value;
+}
+
 function sdlInventory(sdl) {
-  const types = new Map(); // name -> Set of member names
+  const types = new Map(); // name -> { kind, members: Map<name, namedType|null> }
+  const roots = { query: 'Query', mutation: 'Mutation', subscription: 'Subscription' };
   for (const def of parse(sdl).definitions) {
+    if (def.kind === Kind.SCHEMA_DEFINITION || def.kind === Kind.SCHEMA_EXTENSION) {
+      for (const op of def.operationTypes ?? []) {
+        roots[op.operation] = op.type.name.value;
+      }
+      continue;
+    }
     const isType = [
       Kind.OBJECT_TYPE_DEFINITION, Kind.OBJECT_TYPE_EXTENSION,
       Kind.INPUT_OBJECT_TYPE_DEFINITION, Kind.INPUT_OBJECT_TYPE_EXTENSION,
       Kind.INTERFACE_TYPE_DEFINITION, Kind.INTERFACE_TYPE_EXTENSION,
       Kind.ENUM_TYPE_DEFINITION, Kind.ENUM_TYPE_EXTENSION,
+      Kind.UNION_TYPE_DEFINITION, Kind.UNION_TYPE_EXTENSION,
+      Kind.SCALAR_TYPE_DEFINITION, Kind.SCALAR_TYPE_EXTENSION,
     ].includes(def.kind);
     if (!isType) continue;
-    if (!types.has(def.name.value)) types.set(def.name.value, new Set());
-    const members = types.get(def.name.value);
-    for (const f of def.fields ?? []) members.add(f.name.value);
-    for (const v of def.values ?? []) members.add(v.name.value);
+    if (!types.has(def.name.value)) {
+      types.set(def.name.value, { kind: def.kind, members: new Map() });
+    }
+    const entry = types.get(def.name.value);
+    for (const f of def.fields ?? []) entry.members.set(f.name.value, namedTypeOf(f.type));
+    for (const v of def.values ?? []) entry.members.set(v.name.value, null);
   }
-  return types;
+  return { types, roots };
 }
 
 function removedSurface(baseSdl, sdl) {
-  const base = sdlInventory(baseSdl);
-  const current = sdlInventory(sdl);
+  const base = sdlInventory(baseSdl).types;
+  const current = sdlInventory(sdl).types;
   const removed = [];
-  for (const [type, members] of base) {
+  for (const [type, entry] of base) {
     if (!current.has(type)) {
-      removed.push({ type, member: null });
+      removed.push({ type, member: null, kind: entry.kind });
       continue;
     }
-    for (const member of members) {
-      if (!current.get(type).has(member)) removed.push({ type, member });
+    for (const member of entry.members.keys()) {
+      if (!current.get(type).members.has(member)) {
+        removed.push({ type, member, kind: entry.kind });
+      }
     }
   }
   return removed;
+}
+
+const INPUT_KINDS = new Set([
+  Kind.INPUT_OBJECT_TYPE_DEFINITION, Kind.INPUT_OBJECT_TYPE_EXTENSION,
+]);
+const ENUM_KINDS = new Set([
+  Kind.ENUM_TYPE_DEFINITION, Kind.ENUM_TYPE_EXTENSION,
+]);
+
+/* What the pinned legacy documents reach in the base schema:
+ * selected fields as "Type.field", every type a selection, fragment
+ * condition, or variable declaration lands on, and the input types
+ * used as variables (transitively through nested input fields,
+ * because variables JSON may carry any of their fields). */
+function legacyReachability(baseSdl, legacyTexts) {
+  const { types, roots } = sdlInventory(baseSdl);
+  const selectedFields = new Set();
+  const reachedTypes = new Set();
+  const variableInputTypes = new Set();
+
+  const reachInput = (name) => {
+    if (variableInputTypes.has(name)) return;
+    variableInputTypes.add(name);
+    reachedTypes.add(name);
+    const entry = types.get(name);
+    if (!entry) return;
+    for (const memberType of entry.members.values()) {
+      if (memberType && INPUT_KINDS.has(types.get(memberType)?.kind)) {
+        reachInput(memberType);
+      } else if (memberType) {
+        reachedTypes.add(memberType);
+      }
+    }
+  };
+
+  for (const text of legacyTexts) {
+    let ast;
+    try {
+      ast = stripRelayDirectives(parse(text));
+    } catch {
+      continue; // unparsable pins already fail validation above
+    }
+    const fragments = new Map();
+    for (const def of ast.definitions) {
+      if (def.kind === Kind.FRAGMENT_DEFINITION) fragments.set(def.name.value, def);
+    }
+    const visitSelectionSet = (selectionSet, parentType, seenFragments) => {
+      if (!selectionSet || !parentType) return;
+      reachedTypes.add(parentType);
+      const parent = types.get(parentType);
+      for (const sel of selectionSet.selections) {
+        if (sel.kind === Kind.FIELD) {
+          const fieldName = sel.name.value;
+          selectedFields.add(`${parentType}.${fieldName}`);
+          const returnType = parent?.members.get(fieldName);
+          if (returnType) {
+            reachedTypes.add(returnType);
+            visitSelectionSet(sel.selectionSet, returnType, seenFragments);
+          }
+        } else if (sel.kind === Kind.INLINE_FRAGMENT) {
+          visitSelectionSet(
+            sel.selectionSet,
+            sel.typeCondition?.name.value ?? parentType,
+            seenFragments,
+          );
+        } else if (sel.kind === Kind.FRAGMENT_SPREAD) {
+          const frag = fragments.get(sel.name.value);
+          if (frag && !seenFragments.has(sel.name.value)) {
+            visitSelectionSet(
+              frag.selectionSet,
+              frag.typeCondition.name.value,
+              new Set([...seenFragments, sel.name.value]),
+            );
+          }
+        }
+      }
+    };
+    for (const def of ast.definitions) {
+      if (def.kind !== Kind.OPERATION_DEFINITION) continue;
+      for (const varDef of def.variableDefinitions ?? []) {
+        const varType = namedTypeOf(varDef.type);
+        reachedTypes.add(varType);
+        if (INPUT_KINDS.has(types.get(varType)?.kind)) reachInput(varType);
+      }
+      visitSelectionSet(def.selectionSet, roots[def.operation], new Set());
+    }
+  }
+  return { selectedFields, reachedTypes, variableInputTypes };
+}
+
+/* A removal is covered when a pinned document reaches it, or when
+ * the no-shipped-client manifest lists it with proof. */
+function removalCovered({ type, member, kind }, reach, manifest) {
+  const label = member ? `${type}.${member}` : type;
+  if (manifest.has(label)) return true;
+  if (!member) return reach.reachedTypes.has(type);
+  if (INPUT_KINDS.has(kind)) return reach.variableInputTypes.has(type);
+  if (ENUM_KINDS.has(kind)) return reach.reachedTypes.has(type);
+  return reach.selectedFields.has(label);
 }
 
 /* The force-update gate's load-bearing markers. A breaking removal
@@ -175,6 +309,7 @@ function main(argv) {
     if (argv[i] === '--schema') args.schema = argv[++i];
     else if (argv[i] === '--base-schema') args.baseSchema = argv[++i];
     else if (argv[i] === '--legacy-dir') args.legacyDir = argv[++i];
+    else if (argv[i] === '--no-shipped-client') args.noShippedClient = argv[++i];
     else if (argv[i] === '--force-update-file') args.forceUpdateFile = argv[++i];
     else if (argv[i] === '--worker-file') args.workerFile = argv[++i];
     else if (argv[i] === '--strings-file') args.stringsFile = argv[++i];
@@ -258,22 +393,35 @@ function main(argv) {
   const forceUpdatedRemovals = [];
   if (args.baseSchema) {
     const baseSdl = readFileSync(args.baseSchema, 'utf8');
-    const legacyCorpus = legacyTexts.join('\n');
-    for (const { type, member } of removedSurface(baseSdl, sdl)) {
-      const name = member ?? type;
-      const label = member ? `${type}.${member}` : type;
-      const pinned = new RegExp(`\\b${name}\\b`).test(legacyCorpus);
-      if (!pinned) {
+    const reach = legacyReachability(baseSdl, legacyTexts);
+    const manifestPath = args.noShippedClient
+      ?? path.join(legacyDir, 'no-shipped-client.json');
+    const manifest = new Set();
+    if (existsSync(manifestPath)) {
+      const entries = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      for (const entry of entries.removals ?? []) {
+        if (!entry.surface || !entry.proof) {
+          failures.push(
+            `no-shipped-client manifest entry without surface/proof: ${JSON.stringify(entry)}`,
+          );
+        } else {
+          manifest.add(entry.surface);
+        }
+      }
+    }
+    for (const removal of removedSurface(baseSdl, sdl)) {
+      const label = removal.member ? `${removal.type}.${removal.member}` : removal.type;
+      if (!removalCovered(removal, reach, manifest)) {
         failures.push(
           `schema removal without a pinned legacy document: ${label} `
-          + 'was removed but no document in packages/schema/legacy-operations/ selects it. '
+          + 'was removed but no document in packages/schema/legacy-operations/ reaches it. '
           + 'Pin the shipped operation that uses it (its clients will be force-updated), '
-          + 'or prove no shipped client can send it.',
+          + 'or list it in no-shipped-client.json with proof no shipped client can send it.',
         );
-      } else if (!gatePresent) {
+      } else if (!gatePresent && !manifest.has(label)) {
         failures.push(
           `breaking schema removal without the force-update gate: ${label} `
-          + 'is selected by a pinned legacy document, but the gate that would '
+          + 'is reached by a pinned legacy document, but the gate that would '
           + 'answer those clients with UPDATE_REQUIRED is missing.',
         );
       } else {

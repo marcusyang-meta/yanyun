@@ -112,4 +112,91 @@ describe('operation-compat gate', () => {
     expect(output).toContain('schema removal without a pinned legacy document');
     expect(output).toContain('weekShareText');
   });
+
+  it('covers a removed return type no pinned document names', () => {
+    // Clients select fields, not return type names: removing a type
+    // whose name appears in no pinned document still counts as pinned
+    // when a pinned document selects a field returning it. Synthetic
+    // SDL pair + legacy dir keep this independent of the live schema.
+    const legacyDir = mkdtempSync(path.join(tmpdir(), 'op-compat-legacy-'));
+    writeFileSync(
+      path.join(legacyDir, 'documentsSyntheticQuery.graphql'),
+      'query documentsSyntheticQuery { viewer { widget { label } } }\n',
+    );
+    const base = 'type Query { viewer: Viewer }\n'
+      + 'type Viewer { widget: Widget }\n'
+      + 'type Widget { label: String }\n';
+    const removed = 'type Query { viewer: Viewer }\n'
+      + 'type Viewer { other: String }\n';
+    const { status, output } = runGate([
+      '--skip-current',
+      '--legacy-dir', legacyDir,
+      '--schema', tempFile('schema.graphql', removed),
+      '--base-schema', tempFile('base.graphql', base),
+    ]);
+    expect(output).toContain('operation-compat: GREEN');
+    expect(output).toContain('Widget');
+    expect(status).toBe(0);
+  });
+
+  it('covers a removed input field via the variable type', () => {
+    // The old client may send the removed field inside its variables
+    // JSON even though the field name is absent from the document.
+    const legacyDir = mkdtempSync(path.join(tmpdir(), 'op-compat-legacy-'));
+    writeFileSync(
+      path.join(legacyDir, 'documentsSyntheticMutation.graphql'),
+      'mutation documentsSyntheticMutation($input: WidgetInput!) '
+      + '{ saveWidget(input: $input) { ok } }\n',
+    );
+    const base = 'type Query { viewer: Viewer }\n'
+      + 'type Viewer { name: String }\n'
+      + 'type Mutation { saveWidget(input: WidgetInput!): SaveResult }\n'
+      + 'type SaveResult { ok: Boolean }\n'
+      + 'input WidgetInput { name: String note: String }\n';
+    const removed = base.replace('input WidgetInput { name: String note: String }',
+      'input WidgetInput { name: String }');
+    const { status, output } = runGate([
+      '--skip-current',
+      '--legacy-dir', legacyDir,
+      '--schema', tempFile('schema.graphql', removed),
+      '--base-schema', tempFile('base.graphql', base),
+    ]);
+    expect(output).toContain('operation-compat: GREEN');
+    expect(output).toContain('WidgetInput.note');
+    expect(status).toBe(0);
+  });
+
+  it('accepts a manifest removal with proof, rejects one without', () => {
+    const legacyDir = mkdtempSync(path.join(tmpdir(), 'op-compat-legacy-'));
+    writeFileSync(
+      path.join(legacyDir, 'documentsSyntheticQuery.graphql'),
+      'query documentsSyntheticQuery { viewer { name } }\n',
+    );
+    const base = 'type Query { viewer: Viewer }\n'
+      + 'type Viewer { name: String secret: String }\n';
+    const removed = 'type Query { viewer: Viewer }\n'
+      + 'type Viewer { name: String }\n';
+    const args = [
+      '--skip-current',
+      '--legacy-dir', legacyDir,
+      '--schema', tempFile('schema.graphql', removed),
+      '--base-schema', tempFile('base.graphql', base),
+    ];
+    const noProof = runGate([
+      ...args,
+      '--no-shipped-client',
+      tempFile('manifest.json', JSON.stringify({ removals: [{ surface: 'Viewer.secret' }] })),
+    ]);
+    expect(noProof.status).toBe(1);
+    expect(noProof.output).toContain('without surface/proof');
+    const withProof = runGate([
+      ...args,
+      '--no-shipped-client',
+      tempFile('manifest.json', JSON.stringify({
+        removals: [{ surface: 'Viewer.secret', proof: 'zero selections in shipped documents' }],
+      })),
+    ]);
+    expect(withProof.output).toContain('operation-compat: GREEN');
+    expect(withProof.status).toBe(0);
+  });
 });

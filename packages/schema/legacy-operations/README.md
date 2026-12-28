@@ -1,7 +1,9 @@
 # Pinned legacy operations
 
-Operation documents shipped in previous mobile OTA releases. Clients
-that have not updated keep sending these exact documents.
+Operation documents shipped in previous mobile OTA releases and web
+bundles (`documents*.graphql` from mobile Relay artifacts, `web-*.graphql`
+from the web operation catalog). Clients that have not updated — and
+stale web tabs — keep sending these exact documents.
 
 Policy (marcus, 2026-12-28): no compatibility shims for retired
 schema surface — 改成最新的. A pinned document that no longer
@@ -27,10 +29,15 @@ removal diff against the PR base:
   point, worker wiring, and catalog copy). Remove the gate and
   every legacy failure turns CI red.
 - Removing a type, field, input field, or enum value fails unless
-  the removed name is pinned here — evidence of exactly which
-  shipped documents break and get force-updated — and the
+  a pinned document actually reaches it — the gate traverses the
+  pinned documents against the base SDL type graph, so a removed
+  return type counts when a pinned document selects a field
+  returning it, and a removed input field counts when a pinned
+  document declares a variable of that input type — and the
   force-update gate is present. An unpinned removal fails even
-  with the gate.
+  with the gate. The one escape hatch is `no-shipped-client.json`
+  in this directory: a removal listed there with proof that no
+  shipped client can send it needs no pin.
 
 Rules:
 
