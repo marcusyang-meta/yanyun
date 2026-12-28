@@ -269,7 +269,13 @@ export class GradPageShell extends ShellBase {
   }
   async genGearUsageLimit(){
     const user = this.ctx.user;
-    const limits = await getEffectiveLimits(this.db, { userId: user ? user.userId : 0 });
+    // P25 attribution: the personal library's capacity follows
+    // the highest tier among the guilds the viewer belongs to
+    // (bound-server membership from the session snapshot).
+    const limits = await getEffectiveLimits(this.db, {
+      userId: user ? user.userId : 0,
+      serverIds: user ? user.guilds : null,
+    });
     return limits.gearItemCapacity;
   }
   /* The caller's gear library, pre-translated into graduation
@@ -718,7 +724,7 @@ export const gearResolvers = {
       if (!rateLimit('mut:gearitem:' + getClientIp(ctx.request), 60)) {
         return { ok: false, item: null, error: errText(ctx, 'rateLimited'), errorCode: 'rateLimited' };
       }
-      const limits = await getEffectiveLimits(ctx.env.DB, { userId: ctx.user.userId });
+      const limits = await getEffectiveLimits(ctx.env.DB, { userId: ctx.user.userId, serverIds: ctx.user.guilds });
       const capacityError = () => ({ ok: false, item: null, error: errTextP(ctx, 'gearCapacityReached', { limit: limits.gearItemCapacity }), errorCode: 'gearCapacityReached' });
       if (await countGearItemRows(ctx.env.DB, ctx.user.userId) >= limits.gearItemCapacity) return capacityError();
       const gear = gpSanitizeGearData({
@@ -767,7 +773,7 @@ export const gearResolvers = {
       }
       const db = ctx.env.DB, did = ctx.user.userId;
       const list: Parameters<typeof gpSanitizeGearData>[0][] = items || [];
-      const limits = await getEffectiveLimits(db, { userId: did });
+      const limits = await getEffectiveLimits(db, { userId: did, serverIds: ctx.user.guilds });
       const isOcr = source === 'ocr';
       const now = Date.now();
       const dailyLimitError = () => ({ ok: false, items: [], autoSelect: [], error: errTextP(ctx, 'gearOcrDailyLimit', { limit: limits.ocrBatchesPerDay }), errorCode: 'gearOcrDailyLimit' });
