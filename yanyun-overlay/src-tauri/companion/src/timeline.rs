@@ -1,5 +1,5 @@
 //! Local, bounded timeline of *observations*. Events are not reconstructed combat packets.
-use crate::{Scene, SceneFilter};
+use crate::{vision, Scene, SceneFilter};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, io::Write, path::Path, sync::OnceLock};
@@ -11,6 +11,8 @@ pub const GAP_MS: u64 = 5_000;
 #[serde(rename_all = "snake_case")]
 pub enum Metric {
     BossHpTenths,
+    BossBarFillTenths,
+    VisibleTimerSeconds,
     VisibleDamageTotal,
     BattleClockSeconds,
 }
@@ -54,6 +56,14 @@ pub enum EventKind {
     MetricUnavailable {
         metric: Metric,
     },
+    BossIdentified {
+        boss: String,
+    },
+    BossNameUnavailable,
+    PromptObserved {
+        prompt: String,
+    },
+    PromptUnavailable,
     SessionStopped,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,6 +99,7 @@ pub struct View {
     pub readings: Vec<Reading>,
     pub scene: Option<Scene>,
     pub scene_ms: u64,
+    pub context: vision::Context,
 }
 
 // Strictly anchored, same-line, explicitly labelled observations. Never infer from free-floating numerals.
@@ -145,6 +156,28 @@ pub fn parse_metrics(lines: &str) -> Vec<Reading> {
         .collect()
 }
 
+#[derive(Default)]
+struct LabelFilter {
+    current: Option<String>,
+    candidate: Option<String>,
+    count: u8,
+}
+impl LabelFilter {
+    fn update(&mut self, value: Option<String>) -> Option<Option<String>> {
+        if self.candidate == value {
+            self.count = self.count.saturating_add(1)
+        } else {
+            self.candidate = value;
+            self.count = 1
+        }
+        if self.count >= 2 && self.current != self.candidate {
+            self.current = self.candidate.clone();
+            Some(self.current.clone())
+        } else {
+            None
+        }
+    }
+}
 pub struct Recorder {
     pub session: Session,
     active: bool,
@@ -156,6 +189,8 @@ pub struct Recorder {
     last_metrics: BTreeMap<Metric, (u64, u8)>,
     latest: Vec<Reading>,
     seq: u64,
+    boss: LabelFilter,
+    prompt: LabelFilter,
 }
 impl Recorder {
     pub fn new(id: String, at_ms: u64) -> Self {
@@ -184,6 +219,8 @@ impl Recorder {
             last_metrics: BTreeMap::new(),
             latest: vec![],
             seq: 0,
+            boss: LabelFilter::default(),
+            prompt: LabelFilter::default(),
         };
         r.push(at_ms, 0, EventKind::SessionStarted);
         r
@@ -230,6 +267,8 @@ impl Recorder {
         self.scene_last = None;
         self.last_metrics.clear();
         self.latest.clear();
+        self.boss = LabelFilter::default();
+        self.prompt = LabelFilter::default();
     }
     pub fn pause(&mut self, at: u64, t: u64, reason: Reason) {
         let t = self.elapsed(t);
@@ -339,7 +378,7 @@ impl Recorder {
             for metric in absent {
                 let n = self.last_metrics.get_mut(&metric).unwrap();
                 n.1 += 1;
-                if n.1 >= 2 {
+                if n.1 >= 2 || metric == Metric::BossBarFillTenths {
                     self.last_metrics.remove(&metric);
                     self.push(at, t, EventKind::MetricUnavailable { metric })
                 }
@@ -347,6 +386,51 @@ impl Recorder {
         }
         self.session.summary.samples += 1;
         self.last_sample = Some(t);
+    }
+    pub fn observe_hud(
+        &mut self,
+        at: u64,
+        t: u64,
+        raw: Scene,
+        readings: &[Reading],
+        context: vision::Context,
+    ) {
+        self.observe(at, t, raw, readings);
+        if self.session.summary.ended_at_ms.is_some() {
+            return;
+        }
+        let t = self.session.summary.elapsed_ms;
+        if self.scene == Scene::Combat && raw == Scene::Combat {
+            if let Some(value) = self.boss.update(context.boss) {
+                self.push(
+                    at,
+                    t,
+                    match value {
+                        Some(boss) => EventKind::BossIdentified { boss },
+                        None => EventKind::BossNameUnavailable,
+                    },
+                );
+            }
+            if let Some(value) = self.prompt.update(context.prompt) {
+                self.push(
+                    at,
+                    t,
+                    match value {
+                        Some(prompt) => EventKind::PromptObserved { prompt },
+                        None => EventKind::PromptUnavailable,
+                    },
+                );
+            }
+        } else if raw != Scene::Combat {
+            if self.boss.current.is_some() {
+                self.push(at, t, EventKind::BossNameUnavailable)
+            }
+            if self.prompt.current.is_some() {
+                self.push(at, t, EventKind::PromptUnavailable)
+            }
+            self.boss = LabelFilter::default();
+            self.prompt = LabelFilter::default();
+        }
     }
     pub fn finish(&mut self, at: u64, t: u64) {
         if self.session.summary.ended_at_ms.is_some() {
@@ -370,6 +454,10 @@ impl Recorder {
                 .cloned()
                 .collect(),
             readings: self.latest.clone(),
+            context: vision::Context {
+                boss: self.boss.current.clone(),
+                prompt: self.prompt.current.clone(),
+            },
             scene: Some(self.scene),
             scene_ms: self
                 .scene_last
@@ -441,7 +529,7 @@ pub fn list(dir: &Path) -> Result<Vec<Summary>, String> {
 }
 pub fn csv(session: &Session) -> String {
     let mut out = String::from(
-        "sequence,utc_ms,elapsed_ms,event,scene,metric,value,previous,observed_ms,reason\r\n",
+        "sequence,utc_ms,elapsed_ms,event,scene,metric,value,previous,observed_ms,reason,boss,prompt\r\n",
     );
     for e in &session.events {
         let mut row = vec![
@@ -483,6 +571,10 @@ pub fn csv(session: &Session) -> String {
             .as_u64()
             .map(|x| x.to_string())
             .unwrap_or_default();
+        for k in ["boss", "prompt"] {
+            let v = read(k);
+            row.push(format!("\"{}\"", v.replace('"', "\"\"")));
+        }
         out.push_str(&row.join(","));
         out.push_str("\r\n")
     }
@@ -610,6 +702,54 @@ mod tests {
             r.session.events.last().unwrap().data,
             EventKind::MetricObserved { previous: None, .. }
         ));
+    }
+    #[test]
+    fn vision_context_and_gap_are_recorded() {
+        let mut r = Recorder::new("100-4".into(), 100);
+        let context = vision::Context {
+            boss: Some("Sleeping Daoist".into()),
+            prompt: Some("Illusion Donkey".into()),
+        };
+        let readings = [
+            Reading {
+                metric: Metric::BossBarFillTenths,
+                value: 656,
+            },
+            Reading {
+                metric: Metric::VisibleTimerSeconds,
+                value: 3471,
+            },
+        ];
+        for t in [0, 1000, 2000, 3000] {
+            r.observe_hud(t + 100, t, Scene::Combat, &readings, context.clone())
+        }
+        assert_eq!(r.view().context, context);
+        assert_eq!(
+            r.session
+                .events
+                .iter()
+                .filter(
+                    |e| matches!(&e.data,EventKind::BossIdentified{boss} if boss=="Sleeping Daoist")
+                )
+                .count(),
+            1
+        );
+        assert_eq!(r.session.events.iter().filter(|e|matches!(&e.data,EventKind::PromptObserved{prompt} if prompt=="Illusion Donkey")).count(),1);
+        r.observe_hud(4100, 4000, Scene::Combat, &[], vision::Context::default());
+        assert!(r.session.events.iter().any(|e| matches!(
+            e.data,
+            EventKind::MetricUnavailable {
+                metric: Metric::BossBarFillTenths
+            }
+        )));
+        r.pause(5100, 5000, Reason::FocusLost);
+        assert!(r.view().context.boss.is_none());
+        let csv = csv(&r.session);
+        assert!(
+            csv.contains("Sleeping Daoist")
+                && csv.contains("Illusion Donkey")
+                && csv.contains("boss_bar_fill_tenths")
+        );
     }
     #[test]
     fn persistence_and_export() {

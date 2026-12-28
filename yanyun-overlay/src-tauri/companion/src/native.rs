@@ -55,6 +55,8 @@ fn sync_view(v: timeline::View) {
         s.session = v.summary;
         s.recent_events = v.recent;
         s.readings = v.readings;
+        s.boss_name = v.context.boss;
+        s.mechanic_prompt = v.context.prompt;
         s.observed_seconds = v.scene_ms / 1000;
         if let Some(scene) = v.scene {
             s.scene = scene;
@@ -63,13 +65,13 @@ fn sync_view(v: timeline::View) {
         }
     })
 }
-fn observe(raw: Scene, readings: &[timeline::Reading]) -> Scene {
+fn observe(raw: Scene, readings: &[timeline::Reading], context: vision::Context) -> Scene {
     let mut g = live().lock().unwrap();
     let Some(l) = g.as_mut() else {
         return Scene::Unknown;
     };
     let t = elapsed(l);
-    l.recorder.observe(now_ms(), t, raw, readings);
+    l.recorder.observe_hud(now_ms(), t, raw, readings, context);
     let v = l.recorder.view();
     let scene = v.scene.unwrap_or(Scene::Unknown);
     drop(g);
@@ -193,6 +195,8 @@ fn reset_scene(s: &mut Status) {
     s.last_sample_ms = None;
     s.processing_ms = None;
     s.readings.clear();
+    s.boss_name = None;
+    s.mechanic_prompt = None;
 }
 fn phase(p: &str) {
     modify(|s| {
@@ -331,6 +335,7 @@ struct Capture {
     hwnd: usize,
     cancelled: Arc<AtomicBool>,
     fixture: bool,
+    visual: vision::Tracker,
     last: Instant,
     engine: OcrEngine,
     scene: Scene,
@@ -345,6 +350,7 @@ impl GraphicsCaptureApiHandler for Capture {
             hwnd: ctx.flags.0,
             cancelled: ctx.flags.1,
             fixture: ctx.flags.2,
+            visual: vision::Tracker::default(),
             last: Instant::now() - Duration::from_secs(2),
             engine,
             scene: Scene::Unknown,
@@ -372,8 +378,23 @@ impl GraphicsCaptureApiHandler for Capture {
         }
         self.last = Instant::now();
         let begin = Instant::now();
+        let (width, height) = (frame.width(), frame.height());
+        // Read a narrow top-centre rectangle before OCR. No frame queues or full-screen readback.
+        let candidate = if let Some(roi) = vision::boss_roi(width, height) {
+            let mut crop = frame.buffer_crop(roi.x, roi.y, roi.x + roi.w, roi.y + roi.h)?;
+            let stride = crop.row_pitch() as usize;
+            vision::detect_boss_bar(crop.as_raw_buffer(), stride, roi, width, height)
+        } else {
+            None
+        };
+        let confirmed = self.visual.update(candidate, width, height);
         let mut joined = String::new();
-        for (x, y, r, b) in regions(frame.width(), frame.height()) {
+        let mut top = String::new();
+        let mut timer_text = String::new();
+        for (index, (x, y, r, b)) in regions(width, height).into_iter().enumerate() {
+            if candidate.is_some() && index != 1 && index != 2 {
+                continue;
+            } // real boss HUD: visual plus two targeted OCR crops
             if self.cancelled.load(Ordering::Acquire)
                 || STOP.load(Ordering::Acquire)
                 || unsafe { GetForegroundWindow() as usize } != self.hwnd
@@ -392,11 +413,18 @@ impl GraphicsCaptureApiHandler for Capture {
                 BitmapAlphaMode::Ignore,
             )?;
             let result = self.engine.RecognizeAsync(&bitmap)?.join()?;
-            // Preserve OCR line boundaries; never associate unrelated nearby numbers.
+            let mut lines = String::new();
             for line in result.Lines()? {
-                joined.push_str(&line.Text()?.to_string());
-                joined.push('\n');
+                lines.push_str(&line.Text()?.to_string());
+                lines.push('\n');
             }
+            if index == 1 {
+                top = lines.clone()
+            }
+            if index == 2 {
+                timer_text = lines.clone()
+            }
+            joined.push_str(&lines);
         }
         if self.cancelled.load(Ordering::Acquire)
             || STOP.load(Ordering::Acquire)
@@ -404,17 +432,50 @@ impl GraphicsCaptureApiHandler for Capture {
         {
             return Ok(());
         }
-        // Only the hosted test’s self-created fixture may print its known synthetic pixels as text.
         if self.fixture {
-            println!("TIMELINE_FIXTURE_OCR {:?}", joined);
+            println!(
+                "VISION_FIXTURE candidate={:?} confirmed={} OCR {:?}",
+                candidate,
+                confirmed.is_some(),
+                joined
+            );
         }
-        let raw = classify(&joined);
-        let readings = if raw == Scene::Combat {
+        let textual = classify(&joined);
+        let raw = if confirmed.is_some() && matches!(textual, Scene::Unknown | Scene::Combat) {
+            Scene::Combat
+        } else {
+            textual
+        };
+        let mut readings = if raw == Scene::Combat {
             timeline::parse_metrics(&joined)
         } else {
             vec![]
         };
-        self.scene = observe(raw, &readings);
+        let mut context = vision::Context::default();
+        if raw == Scene::Combat && confirmed.is_some() {
+            let bar = confirmed.unwrap();
+            if !readings
+                .iter()
+                .any(|x| x.metric == timeline::Metric::BossHpTenths)
+            {
+                readings.insert(
+                    0,
+                    timeline::Reading {
+                        metric: timeline::Metric::BossBarFillTenths,
+                        value: bar.fill_tenths,
+                    },
+                );
+            }
+            if let Some(value) = vision::visible_timer(&timer_text) {
+                readings.push(timeline::Reading {
+                    metric: timeline::Metric::VisibleTimerSeconds,
+                    value,
+                });
+            }
+            context.boss = vision::boss_name(&top).map(str::to_string);
+            context.prompt = vision::prompt(&top).map(str::to_string);
+        }
+        self.scene = observe(raw, &readings, context);
         modify(|s| {
             s.phase = "observing".into();
             s.error = None;
@@ -516,6 +577,12 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         .iter()
                         .take(2)
                         .map(|r| match r.metric {
+                            timeline::Metric::BossBarFillTenths => {
+                                format!("血条 ≈{:.1}%", r.value as f64 / 10.0)
+                            }
+                            timeline::Metric::VisibleTimerSeconds => {
+                                format!("画面 {}:{:02}", r.value / 60, r.value % 60)
+                            }
                             timeline::Metric::BossHpTenths => {
                                 format!("HP {:.1}%", r.value as f64 / 10.0)
                             }
@@ -527,13 +594,17 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         .collect::<Vec<_>>()
                         .join(" · ");
                     format!(
-                        "燕云 Companion  ·  {}\n{}",
-                        s.label,
+                        "燕云 Companion  ·  {}\n{}{}",
+                        s.boss_name.as_deref().unwrap_or(&s.label),
                         if metrics.is_empty() {
                             s.hint.clone()
                         } else {
                             metrics
-                        }
+                        },
+                        s.mechanic_prompt
+                            .as_ref()
+                            .map(|p| format!("\n提示：{p}"))
+                            .unwrap_or_default()
                     )
                 }
             } else if s.phase == "error" {
@@ -606,7 +677,7 @@ fn place_hud(hwnd: HWND, target: Window) {
         }
         let dpi = GetDpiForWindow(target.as_raw_hwnd()).max(96);
         let w = (330 * dpi / 96) as i32;
-        let h = (68 * dpi / 96) as i32;
+        let h = (88 * dpi / 96) as i32;
         SetWindowPos(
             hwnd,
             HWND_TOPMOST,
@@ -702,7 +773,10 @@ fn supervise(fixture: bool) {
             let fresh = s
                 .last_sample_ms
                 .is_some_and(|t| now_ms().saturating_sub(t) < 5000);
-            let key = format!("{}:{}:{}:{:?}", s.phase, s.label, fresh, s.readings);
+            let key = format!(
+                "{}:{}:{}:{:?}:{:?}:{:?}",
+                s.phase, s.label, fresh, s.readings, s.boss_name, s.mechanic_prompt
+            );
             if key != last_label {
                 unsafe { InvalidateRect(hud, null(), 0) };
                 last_label = key;
@@ -748,10 +822,11 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
         let dc = BeginPaint(hwnd, &mut ps);
         let mut r: RECT = std::mem::zeroed();
         GetClientRect(hwnd, &mut r);
-        let bg = CreateSolidBrush(0xFFFFFF);
+        let stage = FIXTURE_STAGE.load(Ordering::Relaxed);
+        let bg = CreateSolidBrush(if stage == 0 { 0xFFFFFF } else { 0x696969 });
         FillRect(dc, &r, bg);
         DeleteObject(bg);
-        SetTextColor(dc, 0);
+        SetTextColor(dc, if stage == 0 { 0 } else { 0xFFFFFF });
         SetBkMode(dc, TRANSPARENT as i32);
         let font = CreateFontW(
             -28,
@@ -770,24 +845,87 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
             wide("Arial").as_ptr(),
         );
         let prev = SelectObject(dc, font);
-        let mut s = wide(match FIXTURE_STAGE.load(Ordering::Relaxed) {
-            0 => "GEAR ATTRIBUTES",
-            1 => "BOSS HP: 75%",
-            _ => "BOSS HP: 50%",
-        });
-        let mut t = RECT {
-            left: 25,
-            top: 20,
-            right: 400,
-            bottom: 90,
-        };
-        DrawTextW(
-            dc,
-            s.as_mut_ptr(),
-            -1,
-            &mut t,
-            DT_LEFT | DT_TOP | DT_SINGLELINE,
-        );
+        if stage == 0 {
+            let mut label = wide("GEAR ATTRIBUTES");
+            let mut t = RECT {
+                left: 25,
+                top: 20,
+                right: 400,
+                bottom: 90,
+            };
+            DrawTextW(
+                dc,
+                label.as_mut_ptr(),
+                -1,
+                &mut t,
+                DT_LEFT | DT_TOP | DT_SINGLELINE,
+            );
+        } else {
+            // Game-shaped synthetic UI: no labelled HP or percentage. Actual red fill on dark track.
+            let width = r.right - r.left;
+            let left = width * 325 / 1000;
+            let bw = width * 365 / 1000;
+            let bar = RECT {
+                left,
+                top: 12,
+                right: left + bw,
+                bottom: 21,
+            };
+            let track = CreateSolidBrush(0x333335);
+            FillRect(dc, &bar, track);
+            DeleteObject(track);
+            let fill = RECT {
+                left,
+                top: 12,
+                right: left + bw * (if stage == 1 { 75 } else { 50 }) / 100,
+                bottom: 21,
+            };
+            let red = CreateSolidBrush(0x6469BF);
+            FillRect(dc, &fill, red);
+            DeleteObject(red);
+            let mut name = wide("Sleeping Daoist");
+            let mut name_rect = RECT {
+                left: width / 3,
+                top: 28,
+                right: width * 2 / 3,
+                bottom: 65,
+            };
+            DrawTextW(
+                dc,
+                name.as_mut_ptr(),
+                -1,
+                &mut name_rect,
+                DT_CENTER | DT_TOP | DT_SINGLELINE,
+            );
+            let mut mechanic = wide("Illusion Donkey");
+            let mut prompt_rect = RECT {
+                left: width / 3,
+                top: 68,
+                right: width * 2 / 3,
+                bottom: 110,
+            };
+            DrawTextW(
+                dc,
+                mechanic.as_mut_ptr(),
+                -1,
+                &mut prompt_rect,
+                DT_CENTER | DT_TOP | DT_SINGLELINE,
+            );
+            let mut clock = wide("57:51");
+            let mut timer_rect = RECT {
+                left: width * 8 / 10,
+                top: 25,
+                right: width - 10,
+                bottom: 65,
+            };
+            DrawTextW(
+                dc,
+                clock.as_mut_ptr(),
+                -1,
+                &mut timer_rect,
+                DT_RIGHT | DT_TOP | DT_SINGLELINE,
+            );
+        }
         let color = if FIXTURE_PAINT.fetch_xor(true, Ordering::Relaxed) {
             0x444444
         } else {
@@ -882,20 +1020,28 @@ pub fn smoke() -> Result<(), String> {
             println!("TIMELINE_GUI gear_confirmed samples={}", s.samples);
         } else if stage == 1
             && s.scene == Scene::Combat
-            && s.readings
-                .iter()
-                .any(|r| r.metric == timeline::Metric::BossHpTenths && r.value == 750)
+            && s.readings.iter().any(|r| {
+                r.metric == timeline::Metric::BossBarFillTenths && r.value.abs_diff(750) <= 18
+            })
         {
             stage = 2;
             FIXTURE_STAGE.store(2, Ordering::Relaxed);
-            println!("TIMELINE_GUI boss_hp=75% samples={}", s.samples);
+            println!("VISION_GUI boss_bar≈75% samples={}", s.samples);
         } else if stage == 2
+            && s.readings.iter().any(|r| {
+                r.metric == timeline::Metric::BossBarFillTenths && r.value.abs_diff(500) <= 18
+            })
+            && s.boss_name.as_deref() == Some("Sleeping Daoist")
+            && s.mechanic_prompt.as_deref() == Some("Illusion Donkey")
             && s.readings
                 .iter()
-                .any(|r| r.metric == timeline::Metric::BossHpTenths && r.value == 500)
+                .any(|r| r.metric == timeline::Metric::VisibleTimerSeconds && r.value == 3471)
         {
             stage = 3;
-            println!("TIMELINE_GUI boss_hp=50% samples={}", s.samples);
+            println!(
+                "VISION_GUI boss_bar≈50% name={:?} prompt={:?} timer=57:51 samples={}",
+                s.boss_name, s.mechanic_prompt, s.samples
+            );
             break;
         }
         if s.phase == "error" {
@@ -993,16 +1139,16 @@ pub fn smoke() -> Result<(), String> {
                     e.data,
                     timeline::EventKind::MetricObserved {
                         reading: timeline::Reading {
-                            metric: timeline::Metric::BossHpTenths,
-                            value: 500
+                            metric: timeline::Metric::BossBarFillTenths,
+                            value
                         },
                         ..
-                    }
+                    } if value.abs_diff(500)<=18
                 )
             })
-            && s.events
-                .iter()
-                .any(|e| matches!(e.data, timeline::EventKind::SessionStopped))
+            && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::BossIdentified{boss} if boss=="Sleeping Daoist"))
+            && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::PromptObserved{prompt} if prompt=="Illusion Donkey"))
+            && s.events.iter().any(|e|matches!(e.data,timeline::EventKind::SessionStopped))
     });
     if persisted_ok {
         let _ = std::fs::remove_dir_all(&dir);
