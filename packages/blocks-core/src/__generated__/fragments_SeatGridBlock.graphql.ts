@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c78581436979b2cea4c0f9e53a5c9619>>
+ * @generated SignedSource<<d42c53be02f2524f0fbdba3b447e6803>>
  * @lightSyntaxTransform
  */
 
@@ -10,6 +10,10 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type fragments_SeatGridBlock$data = {
+  readonly emptyInviteTemplate: string | null | undefined;
+  readonly emptyJoinLabel: string | null | undefined;
+  readonly emptyLabel: string | null | undefined;
+  readonly leaderLabel: string | null | undefined;
   readonly seats: ReadonlyArray<{
     readonly action: {
       readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
@@ -35,6 +39,34 @@ const node: ReaderFragment = {
   "metadata": null,
   "name": "fragments_SeatGridBlock",
   "selections": [
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyJoinLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyInviteTemplate",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaderLabel",
+      "storageKey": null
+    },
     {
       "alias": null,
       "args": null,
@@ -116,6 +148,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "9b8faf9240ea39909a633fdf3e2fc932";
+(node as any).hash = "59c911bb4516c8da77ec5514b64df9be";
 
 export default node;

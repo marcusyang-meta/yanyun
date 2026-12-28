@@ -97,6 +97,19 @@ export function dispatchAction(
     case 'CopyTextAction':
       handlers.copyText?.({ text: action.text ?? '' });
       break;
+    case 'LocalStateAction':
+      handlers.localState?.({ key: action.key ?? '', value: action.value ?? '' });
+      break;
+    case 'ShareImageAction':
+      handlers.shareImage?.({
+        imageUrl: action.imageUrl ?? '',
+        linkUrl: action.linkUrl ?? null,
+        title: action.title ?? null,
+      });
+      break;
+    case 'ApplyTemplateAction':
+      handlers.applyTemplate?.({ templateId: action.templateId ?? '' });
+      break;
     default:
       // Unknown action type: ignore safely (version negotiation is server-side; this is only a fallback)
       break;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<dd8feeca2f6c01b09f772060dfff3b0d>>
+ * @generated SignedSource<<73aaabe35080f851f251421719154057>>
  * @lightSyntaxTransform
  */
 
@@ -10,6 +10,10 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type fragments_BlockAction$data = {
+  readonly __typename: "ApplyTemplateAction";
+  readonly templateId: string;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
   readonly __typename: "CloseDialogAction";
   readonly actionType: string;
   readonly " $fragmentType": "fragments_BlockAction";
@@ -53,6 +57,11 @@ export type fragments_BlockAction$data = {
   readonly uid: string;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
+  readonly __typename: "LocalStateAction";
+  readonly key: string;
+  readonly value: string;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
   readonly __typename: "NavigateAction";
   readonly groupingId: string;
   readonly name: string;
@@ -79,6 +88,12 @@ export type fragments_BlockAction$data = {
   readonly __typename: "ShareAction";
   readonly text: string;
   readonly url: string | null | undefined;
+  readonly " $fragmentType": "fragments_BlockAction";
+} | {
+  readonly __typename: "ShareImageAction";
+  readonly imageUrl: string;
+  readonly linkUrl: string | null | undefined;
+  readonly title: string | null | undefined;
   readonly " $fragmentType": "fragments_BlockAction";
 } | {
   readonly __typename: "UncompleteAction";
@@ -149,6 +164,13 @@ v7 = [
   (v0/*:: as any*/)
 ],
 v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "title",
+  "storageKey": null
+},
+v9 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -303,13 +325,7 @@ return {
           "name": "dialogId",
           "storageKey": null
         },
-        {
-          "alias": null,
-          "args": null,
-          "kind": "ScalarField",
-          "name": "title",
-          "storageKey": null
-        }
+        (v8/*:: as any*/)
       ],
       "type": "OpenDialogAction",
       "abstractKey": null
@@ -331,7 +347,7 @@ return {
     {
       "kind": "InlineFragment",
       "selections": [
-        (v8/*:: as any*/),
+        (v9/*:: as any*/),
         {
           "alias": null,
           "args": null,
@@ -346,9 +362,66 @@ return {
     {
       "kind": "InlineFragment",
       "selections": [
-        (v8/*:: as any*/)
+        (v9/*:: as any*/)
       ],
       "type": "CopyTextAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "key",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "value",
+          "storageKey": null
+        }
+      ],
+      "type": "LocalStateAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "imageUrl",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "linkUrl",
+          "storageKey": null
+        },
+        (v8/*:: as any*/)
+      ],
+      "type": "ShareImageAction",
+      "abstractKey": null
+    },
+    {
+      "kind": "InlineFragment",
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "templateId",
+          "storageKey": null
+        }
+      ],
+      "type": "ApplyTemplateAction",
       "abstractKey": null
     }
   ],
@@ -357,6 +430,6 @@ return {
 };
 })();
 
-(node as any).hash = "01b46bd43bbc7af8625e71d4c76281b1";
+(node as any).hash = "12c6db82686893760b18b8f21bd51d8f";
 
 export default node;

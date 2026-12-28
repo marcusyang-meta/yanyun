@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8dc8267e74649f6af7cc516e32a10074>>
+ * @generated SignedSource<<0ca0d3db94feec1c3ecde03b2e4057c8>>
  * @lightSyntaxTransform
  */
 
@@ -67,10 +67,17 @@ v8 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
+  "name": "title",
+  "storageKey": null
+},
+v9 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
   "name": "text",
   "storageKey": null
 },
-v9 = [
+v10 = [
   {
     "alias": null,
     "args": null,
@@ -217,13 +224,7 @@ v9 = [
         "name": "dialogId",
         "storageKey": null
       },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "title",
-        "storageKey": null
-      }
+      (v8/*:: as any*/)
     ],
     "type": "OpenDialogAction",
     "abstractKey": null
@@ -245,7 +246,7 @@ v9 = [
   {
     "kind": "InlineFragment",
     "selections": [
-      (v8/*:: as any*/),
+      (v9/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -260,9 +261,66 @@ v9 = [
   {
     "kind": "InlineFragment",
     "selections": [
-      (v8/*:: as any*/)
+      (v9/*:: as any*/)
     ],
     "type": "CopyTextAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "key",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "value",
+        "storageKey": null
+      }
+    ],
+    "type": "LocalStateAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "imageUrl",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "linkUrl",
+        "storageKey": null
+      },
+      (v8/*:: as any*/)
+    ],
+    "type": "ShareImageAction",
+    "abstractKey": null
+  },
+  {
+    "kind": "InlineFragment",
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "templateId",
+        "storageKey": null
+      }
+    ],
+    "type": "ApplyTemplateAction",
     "abstractKey": null
   }
 ];
@@ -331,11 +389,46 @@ return {
     {
       "alias": null,
       "args": null,
+      "kind": "ScalarField",
+      "name": "sealText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "joinLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "proxyLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaveLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "fullLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
       "concreteType": null,
       "kind": "LinkedField",
       "name": "action",
       "plural": false,
-      "selections": (v9/*:: as any*/),
+      "selections": (v10/*:: as any*/),
       "storageKey": null
     },
     {
@@ -345,7 +438,7 @@ return {
       "kind": "LinkedField",
       "name": "joinAction",
       "plural": false,
-      "selections": (v9/*:: as any*/),
+      "selections": (v10/*:: as any*/),
       "storageKey": null
     },
     {
@@ -355,7 +448,7 @@ return {
       "kind": "LinkedField",
       "name": "leaveAction",
       "plural": false,
-      "selections": (v9/*:: as any*/),
+      "selections": (v10/*:: as any*/),
       "storageKey": null
     },
     {
@@ -365,13 +458,13 @@ return {
       "kind": "LinkedField",
       "name": "proxyAction",
       "plural": false,
-      "selections": (v9/*:: as any*/),
+      "selections": (v10/*:: as any*/),
       "storageKey": null
     }
   ]
 };
 })();
 
-(node as any).hash = "53aae874e562e92de2cb0d094b6f07d6";
+(node as any).hash = "15f55fab5b12c34a450b2e759e488f91";
 
 export default node;

@@ -86,6 +86,18 @@ export const BlockActionFragment = graphql`
     ... on CopyTextAction {
       text
     }
+    ... on LocalStateAction {
+      key
+      value
+    }
+    ... on ShareImageAction {
+      imageUrl
+      linkUrl
+      title
+    }
+    ... on ApplyTemplateAction {
+      templateId
+    }
   }
 `;
 
@@ -143,6 +155,11 @@ export const GroupingCardBlockFragment = graphql`
     statusText
     occupiedCount
     maxSlots
+    sealText
+    joinLabel
+    proxyLabel
+    leaveLabel
+    fullLabel
     action {
       ...fragments_BlockAction
     }
@@ -160,6 +177,10 @@ export const GroupingCardBlockFragment = graphql`
 
 export const SeatGridBlockFragment = graphql`
   fragment fragments_SeatGridBlock on SeatGridBlock {
+    emptyJoinLabel
+    emptyLabel
+    emptyInviteTemplate
+    leaderLabel
     seats {
       index
       occupied
@@ -311,6 +332,102 @@ export const ColumnNode1Fragment = graphql`
   }
 `;
 
+// Vocabulary v6 form fields (mobile rewrite Phase 1). Each field
+// declares its key, label, options/initial value, and visibility
+// rule; the host form engine holds values (mechanism), the tree
+// holds everything user-visible.
+export const TextInputBlockFragment = graphql`
+  fragment fragments_TextInputBlock on TextInputBlock {
+    fieldKey
+    label
+    placeholder
+    initialValue
+    required
+    requiredMessage
+    visibleWhenField
+    visibleWhenValues
+  }
+`;
+export const SegmentedBlockFragment = graphql`
+  fragment fragments_SegmentedBlock on SegmentedBlock {
+    fieldKey
+    label
+    options { value label }
+    initialValue
+    visibleWhenField
+    visibleWhenValues
+  }
+`;
+export const SelectBlockFragment = graphql`
+  fragment fragments_SelectBlock on SelectBlock {
+    fieldKey
+    label
+    options { value label }
+    initialValue
+    required
+    requiredMessage
+    visibleWhenField
+    visibleWhenValues
+  }
+`;
+export const ToggleBlockFragment = graphql`
+  fragment fragments_ToggleBlock on ToggleBlock {
+    fieldKey
+    label
+    hint
+    initialOn
+    visibleWhenField
+    visibleWhenValues
+  }
+`;
+export const WheelPickerBlockFragment = graphql`
+  fragment fragments_WheelPickerBlock on WheelPickerBlock {
+    fieldKey
+    label
+    kind
+    initialValue
+    visibleWhenField
+    visibleWhenValues
+  }
+`;
+
+// FormBlock containers follow the Section layering. The inline field
+// descriptors let the host build its form engine (keys, initials,
+// required rules) without unmasking child fragments; children still
+// render through the next layer's match.
+export const FormNode2Fragment = graphql`
+  fragment fragments_FormNode2 on FormBlock {
+    formId
+    title
+    submitLabel
+    cancelLabel
+    children {
+      ...fragments_BlockLeafMatch
+      ... on TextInputBlock { fieldKey initialValue required requiredMessage }
+      ... on SegmentedBlock { fieldKey initialValue }
+      ... on SelectBlock { fieldKey initialValue required requiredMessage }
+      ... on ToggleBlock { fieldKey initialOn }
+      ... on WheelPickerBlock { fieldKey kind initialValue }
+    }
+  }
+`;
+export const FormNode1Fragment = graphql`
+  fragment fragments_FormNode1 on FormBlock {
+    formId
+    title
+    submitLabel
+    cancelLabel
+    children {
+      ...fragments_BlockNode2Match
+      ... on TextInputBlock { fieldKey initialValue required requiredMessage }
+      ... on SegmentedBlock { fieldKey initialValue }
+      ... on SelectBlock { fieldKey initialValue required requiredMessage }
+      ... on ToggleBlock { fieldKey initialOn }
+      ... on WheelPickerBlock { fieldKey kind initialValue }
+    }
+  }
+`;
+
 // Leaf-layer match: every leaf type gets an @module arm; containers have none here.
 // @module(name:) is the component reference the server returns, matching the host loader registry keys.
 export const BlockLeafMatchFragment = graphql`
@@ -330,6 +447,11 @@ export const BlockLeafMatchFragment = graphql`
     ...fragments_ImageBlock @module(name: "ImageBlock")
     ...fragments_AvatarBlock @module(name: "AvatarBlock")
     ...fragments_ListRowBlock @module(name: "ListRowBlock")
+    ...fragments_TextInputBlock @module(name: "TextInputBlock")
+    ...fragments_SegmentedBlock @module(name: "SegmentedBlock")
+    ...fragments_SelectBlock @module(name: "SelectBlock")
+    ...fragments_ToggleBlock @module(name: "ToggleBlock")
+    ...fragments_WheelPickerBlock @module(name: "WheelPickerBlock")
   }
 `;
 
@@ -355,6 +477,12 @@ export const BlockNode2MatchFragment = graphql`
     ...fragments_CardNode2 @module(name: "CardNode2")
     ...fragments_RowNode2 @module(name: "RowNode2")
     ...fragments_ColumnNode2 @module(name: "ColumnNode2")
+    ...fragments_TextInputBlock @module(name: "TextInputBlock")
+    ...fragments_SegmentedBlock @module(name: "SegmentedBlock")
+    ...fragments_SelectBlock @module(name: "SelectBlock")
+    ...fragments_ToggleBlock @module(name: "ToggleBlock")
+    ...fragments_WheelPickerBlock @module(name: "WheelPickerBlock")
+    ...fragments_FormNode2 @module(name: "FormNode2")
   }
 `;
 
@@ -380,5 +508,11 @@ export const BlockNode1MatchFragment = graphql`
     ...fragments_CardNode1 @module(name: "CardNode1")
     ...fragments_RowNode1 @module(name: "RowNode1")
     ...fragments_ColumnNode1 @module(name: "ColumnNode1")
+    ...fragments_TextInputBlock @module(name: "TextInputBlock")
+    ...fragments_SegmentedBlock @module(name: "SegmentedBlock")
+    ...fragments_SelectBlock @module(name: "SelectBlock")
+    ...fragments_ToggleBlock @module(name: "ToggleBlock")
+    ...fragments_WheelPickerBlock @module(name: "WheelPickerBlock")
+    ...fragments_FormNode1 @module(name: "FormNode1")
   }
 `;

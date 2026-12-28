@@ -20,7 +20,8 @@ export interface DialogPage {
 }
 
 type Listener = (stack: readonly DialogPage[]) => void;
-type PageFactory = (title: string | null) => ReactNode;
+export type DialogParams = Record<string, string | number | boolean | null>;
+type PageFactory = (title: string | null, params?: DialogParams) => ReactNode;
 
 let stack: DialogPage[] = [];
 const listeners = new Set<Listener>();
@@ -40,8 +41,12 @@ export function subscribeDialog(listener: Listener): () => void {
 }
 
 // Register the content factory for a server-named dialogPage.
-export function registerDialogPage(id: string, factory: PageFactory): void {
+// Returns an unregister function for screen unmount.
+export function registerDialogPage(id: string, factory: PageFactory): () => void {
   pageFactories.set(id, factory);
+  return () => {
+    if (pageFactories.get(id) === factory) pageFactories.delete(id);
+  };
 }
 
 export function hasDialogPage(id: string): boolean {
@@ -54,10 +59,16 @@ export function openDialogPage(page: DialogPage): void {
   emit();
 }
 
-// Open by server dialogId (OpenDialogAction landing).
-export function openDialogById(dialogId: string, title: string | null): void {
+// Open by server dialogId (OpenDialogAction landing). Params carry
+// host-side context the tree cannot (e.g. the seat a JoinAction
+// named); the factory decides what to render from them.
+export function openDialogById(
+  dialogId: string,
+  title: string | null,
+  params?: DialogParams,
+): void {
   const factory = pageFactories.get(dialogId);
-  openDialogPage({ id: dialogId, title, content: factory ? factory(title) : null });
+  openDialogPage({ id: dialogId, title, content: factory ? factory(title, params) : null });
 }
 
 // Pop one page; popping the last page closes the dialog.
