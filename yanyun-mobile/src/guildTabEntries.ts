@@ -10,13 +10,11 @@
 //   dex + sect    -> 攻略 (one capsule entry covering both guide
 //                    sections; the dex/sect switch itself stays an
 //                    in-section control, see GroupingListScreen)
-//   announcements -> 公告 (only when the shell carries its label)
-//   schedule      -> 排期 (only when the shell carries its label)
 //   insights      -> the race-season board (only when the shell
 //                    composed the full board variant for this guild)
 //   profile       -> 我的 (always last; routes to the Profile page,
 //                    labelled with the shell's settings label)
-export type GuildTabIcon = 'team' | 'dex' | 'announcements' | 'schedule' | 'insights' | 'profile';
+export type GuildTabIcon = 'team' | 'dex' | 'insights' | 'profile';
 
 export type GuildTabEntry = {
   // Section key the entry activates ('profile' routes instead).
@@ -47,10 +45,6 @@ export function buildGuildTabEntries(args: {
       entries.push({ key: 'dex', label, icon: 'dex', active: section === 'dex' || section === 'sect' });
     } else if (key === 'sect') {
       // Folded into the 攻略 entry above.
-    } else if (key === 'announcements') {
-      entries.push({ key: 'announcements', label, icon: 'announcements', active: section === 'announcements' });
-    } else if (key === 'schedule') {
-      entries.push({ key: 'schedule', label, icon: 'schedule', active: section === 'schedule' });
     } else if (key === 'insights') {
       entries.push({ key: 'insights', label, icon: 'insights', active: section === 'insights' });
     }

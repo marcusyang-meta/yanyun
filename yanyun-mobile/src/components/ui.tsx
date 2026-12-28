@@ -221,7 +221,7 @@ export function Seal({ char, size, brush = true }: { char: string; size: number;
 // anywhere in the app (marcus ruling 2026-11-17) — the one personal
 // entry is the guild home capsule's profile line icon, routing to
 // the Profile page, which holds every account option (identity,
-// language, gear library, availability, feedback, account,
+// language, gear library, feedback, account,
 // sign-out). Signed out — guild pages are reachable by deep link
 // without a session — the entry is one compact login button routing
 // to the entry gate, which renders the login screen.

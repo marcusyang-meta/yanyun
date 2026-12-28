@@ -48,8 +48,6 @@ export const ViewerQuery = graphql`
         homeTabTeamLabel
         homeTabDexLabel
         homeTabSectLabel
-        homeTabAnnouncementsLabel
-        homeTabScheduleLabel
         homeInsightsRaceTitle
         raceSeasonBoard { __typename }
         pageBackLabel
@@ -805,7 +803,6 @@ export const ProfilePageQuery = graphql`
       settingsThemeClassicLabel
       settingsThemeGlassLabel
       feedbackEntryLabel
-      availabilityTitle
       localePref
       effectiveLocale
       themePref
@@ -884,202 +881,6 @@ export const SubmitFeedbackMutation = graphql`
   }
 `;
 
-/* Availability editor (a dialog page under Profile, also opened from
-   the newcomer checklist): the settingsPage shell composes the copy
-   plus one slot set per guild the viewer belongs to; the write is
-   the same setMyAvailability mutation the web editor uses. */
-
-export const AvailabilityPageQuery = graphql`
-  query documentsAvailabilityPageQuery {
-    viewer {
-      commonUnknownErrorText
-    }
-    settingsPage {
-      availabilityTitle
-      availabilityHint
-      availabilityWeekdayNames
-      availabilityAddSlotLabel
-      availabilityRemoveLabel
-      availabilitySaveLabel
-      availabilitySavedText
-      availabilitySaveFailedTemplate
-      availabilityEmptyText
-      availabilityNoGuildsText
-      availabilityGuilds {
-        slug
-        guildName
-        slots { weekday startMinute endMinute }
-      }
-    }
-  }
-`;
-
-export const SetMyAvailabilityMutation = graphql`
-  mutation documentsSetMyAvailabilityMutation($input: SetAvailabilityInput!) {
-    setMyAvailability(input: $input) {
-      ok
-      error
-      errorCode
-      slots { weekday startMinute endMinute }
-    }
-  }
-`;
-
-/* Guild schedule tab (F5 summary + F13 time polls; same shell and
-   copy pack as Web GuildSchedule): the availability editor itself
-   lives under Profile — this surface carries the guild-level tools
-   (member availability summary for admins/leaders, time polls for
-   everyone in the guild) plus the form* copy the poll-launch create
-   form reuses as its prefill form. */
-
-export const SchedulePageQuery = graphql`
-  query documentsSchedulePageQuery($slug: String!) {
-    viewer {
-      commonUnknownErrorText
-    }
-    guildSchedulePage(slug: $slug) {
-      slug
-      weekdayNames
-      availabilitySummary {
-        discordId
-        displayName
-        slots { weekday startMinute endMinute }
-      }
-      polls {
-        id
-        title
-        status
-        creatorName
-        createdAtText
-        myOptionIds
-        options { id startsAtUtc startsAtText voteCount voterNames votedByMe }
-        closeActions { closeLabel }
-        launchActions { launchLabel }
-      }
-      formCreateTitle
-      formEditTitle
-      formTypeLabel
-      formTypeActivityLabel
-      formTypeTalentLabel
-      formTypeRaceLabel
-      formTypeTowerLabel
-      formTypeExploreLabel
-      formCapacityTemplate
-      formHintActivity
-      formHintDungeonTemplate
-      formHintTalent
-      formHintRace
-      formHintTower
-      formHintExplore
-      formSizeLabel
-      formSizeOptionTemplate
-      formTitleLabel
-      formTitlePlaceholder
-      formStartsLabel
-      formMonthTemplate
-      formDayTemplate
-      formHourTemplate
-      formMinuteTemplate
-      formDungeonLabel
-      formDungeonNoneLabel
-      formNicknameLabel
-      formNicknamePlaceholder
-      formSectLabel
-      formCancelLabel
-      formSubmitCreateLabel
-      formSubmitEditLabel
-      formSubmittingLabel
-      formToastSect
-      formToastSaved
-      formToastSaveFailedTemplate
-      formToastPosted
-      formToastCreateFailedTemplate
-      formTitleTemplate
-      formWeeklyLabel
-      formWeeklyHint
-      formCustomFieldsTitle
-      formCustomFieldAddLabel
-      formCustomFieldLabelPlaceholder
-      formCustomFieldTypeText
-      formCustomFieldTypeChoice
-      formCustomFieldOptionsPlaceholder
-      formCustomFieldRequiredLabel
-      formCustomFieldRemoveLabel
-      formCustomFieldEmptyText
-      typeShortActivity
-      typeShortTalent
-      typeShortRace
-      typeShortTower
-      typeShortCoopExplore
-      scheduleTitle
-      scheduleMyTitle
-      scheduleSlotRangeTemplate
-      scheduleRemoveLabel
-      scheduleSettingsLinkLabel
-      scheduleSummaryTitle
-      scheduleSummaryHint
-      scheduleSummaryEmptyText
-      schedulePollsTitle
-      schedulePollsHint
-      schedulePollEmptyText
-      schedulePollCreateLabel
-      schedulePollTitleLabel
-      schedulePollTitlePlaceholder
-      schedulePollCandidatesLabel
-      schedulePollAddCandidateLabel
-      schedulePollSubmitLabel
-      schedulePollVoteLabel
-      schedulePollVotedText
-      schedulePollStatusOpenText
-      schedulePollStatusClosedText
-      schedulePollCloseLabel
-      schedulePollVoteCountTemplate
-      schedulePollLaunchLabel
-      schedulePollCancelLabel
-      scheduleToastPollCreated
-      scheduleToastVoted
-      scheduleToastClosed
-      scheduleToastFailedTemplate
-    }
-  }
-`;
-
-export const CreateTimePollMutation = graphql`
-  mutation documentsCreateTimePollMutation($input: CreateTimePollInput!) {
-    createTimePoll(input: $input) {
-      ok
-      error
-      errorCode
-      poll { id }
-    }
-  }
-`;
-
-export const VoteTimePollMutation = graphql`
-  mutation documentsVoteTimePollMutation($input: VoteTimePollInput!) {
-    voteTimePoll(input: $input) {
-      ok
-      error
-      errorCode
-      poll {
-        id
-        myOptionIds
-        options { id voteCount voterNames votedByMe }
-      }
-    }
-  }
-`;
-
-export const CloseTimePollMutation = graphql`
-  mutation documentsCloseTimePollMutation($id: ID!) {
-    closeTimePoll(id: $id) {
-      ok
-      error
-      errorCode
-      poll { id status }
-    }
-  }
-`;
 
 /* Gear library page (standalone push page; the library left Profile) */
 
@@ -2109,7 +1910,6 @@ export const GuildAdminQuery = graphql`
           adminBackLinkLabel
           adminProfileTitle
           adminNameLabel
-          adminAnnouncementLabel
           adminSloganLabel
           adminMasterLabel: adminMasterNameLabel
           adminLogoLabel: adminLogoUrlLabel
@@ -2195,7 +1995,6 @@ export const GuildAdminQuery = graphql`
           adminTypeTowerText
           adminTypeExploreText
           name
-          announcement
           slogan
           masterName
           logoUrl
@@ -2228,7 +2027,6 @@ export const GuildAdminQuery = graphql`
           adminTabDiscordLabel
           adminTabEventsLabel
           adminTabGuidesLabel
-          adminTabAnnouncementsLabel
           events {
             id
             title
@@ -2646,167 +2444,6 @@ export const UpdateSchoolGuideAdminMutation = graphql`
   }
 `;
 
-/* Guild announcements (communication line F9/F10/F18): same page
- * shell as Web — every label arrives on GuildAnnouncementPage; the
- * member query reads the member variant off Guild, the
- * admin query reads the compose/receipts variant off GuildAdmin. */
-
-export const AnnouncementsPageQuery = graphql`
-  query documentsAnnouncementsPageQuery($slug: String!) {
-    viewer {
-      guild(slug: $slug) {
-        __typename
-        ... on Guild {
-          announcements {
-            title
-            emptyText
-            canPost
-            announcements {
-              id
-              kind
-              urgent
-              urgentLabel
-              kindLabel
-              title
-              body
-              displayTitle
-              displayBody
-              isTranslated
-              contentSourceLabel
-              authorText
-              createdAtText
-              viewerHasRead
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const AnnouncementsAdminQuery = graphql`
-  query documentsAnnouncementsAdminQuery($slug: String!) {
-    viewer {
-      commonUnknownErrorText
-      guildAdmin(slug: $slug) {
-        __typename
-        ... on GuildAdmin {
-          announcements {
-            title
-            emptyText
-            composeTitle
-            kindLabel
-            kindStandardLabel
-            kindUrgentLabel
-            titleLabel
-            titlePlaceholder
-            bodyLabel
-            bodyPlaceholder
-            postLabel
-            postingLabel
-            postedText
-            deleteLabel
-            receiptsTitle
-            readListLabel
-            unreadListLabel
-            pushNote
-            urgentNote
-            dailyLimitText
-            canGenerateTranslations
-            generateTranslationsLabel
-            generatingTranslationsLabel
-            translationsGeneratedText
-            translationsPartialText
-            translationUnavailableText
-            canPost
-            announcements {
-              id
-              kind
-              urgent
-              urgentLabel
-              kindLabel
-              title
-              body
-              displayTitle
-              displayBody
-              isTranslated
-              contentSourceLabel
-              translationStatusText
-              translations {
-                locale
-                localeLabel
-                status
-                statusLabel
-              }
-              authorText
-              createdAtText
-              readCountText
-              deleteLabel
-              deleteConfirmTitle
-              receipts {
-                discordId
-                displayName
-                read
-                readAtText
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const PostGuildAnnouncementMutation = graphql`
-  mutation documentsPostGuildAnnouncementMutation($slug: String!, $kind: AnnouncementKind!, $title: String!, $body: String!) {
-    postGuildAnnouncement(slug: $slug, kind: $kind, title: $title, body: $body) {
-      ok
-      error
-      errorCode
-      announcement {
-        id
-      }
-    }
-  }
-`;
-
-export const GenerateGuildAnnouncementTranslationsMutation = graphql`
-  mutation documentsGenerateGuildAnnouncementTranslationsMutation($slug: String!, $id: ID!) {
-    generateGuildAnnouncementTranslations(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-      announcement {
-        id
-        translationStatusText
-        translations {
-          locale
-          status
-        }
-      }
-    }
-  }
-`;
-
-export const MarkGuildAnnouncementReadMutation = graphql`
-  mutation documentsMarkGuildAnnouncementReadMutation($slug: String!, $id: ID!) {
-    markGuildAnnouncementRead(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-    }
-  }
-`;
-
-export const DeleteGuildAnnouncementMutation = graphql`
-  mutation documentsDeleteGuildAnnouncementMutation($slug: String!, $id: ID!) {
-    deleteGuildAnnouncement(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-    }
-  }
-`;
 export const SetSeasonChecklistItemAdminMutation = graphql`
   mutation documentsSetSeasonChecklistItemAdminMutation($slug: String!, $itemKey: String!, $checked: Boolean!) {
     setSeasonChecklistItem(slug: $slug, itemKey: $itemKey, checked: $checked) { ok error }

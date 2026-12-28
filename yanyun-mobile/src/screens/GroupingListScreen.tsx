@@ -17,8 +17,6 @@ import { prefillForm } from '../blocks/formContext';
 import { registerDialogPage } from '../infra/dialog';
 import DexView from './DexView';
 import SectView from './SectView';
-import AnnouncementsView from './AnnouncementsView';
-import ScheduleView from './ScheduleView';
 import GuildInsightsSection from './GuildInsightsSection';
 import { useSession } from '../session';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
@@ -44,7 +42,7 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 // icon is this screen's one personal entry) -> guild name
 // (calligraphy 42) + version row -> the active
 // section panel. Section switching lives in the floating bottom
-// capsule (GuildTabBar, IG-style): 组队/攻略/公告/排期/我的, built
+// capsule (GuildTabBar, IG-style): 组队/攻略/我的, built
 // from the Guild shell's homeTab*Label fields (same source as Web);
 // 攻略 covers both guide sections, with an opaque in-section switch
 // between DexView and SectView. Grouping panel = new-grouping gold
@@ -58,7 +56,7 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 type TabKey = 'ALL' | 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
 type Props = { slug: string; name: string; nick: string; gameVersion?: string; avatarUrl?: string };
 
-type SectionKey = 'team' | 'dex' | 'sect' | 'announcements' | 'schedule' | 'insights';
+type SectionKey = 'team' | 'dex' | 'sect' | 'insights';
 
 export default function GroupingListScreen({ slug, name, nick, gameVersion, avatarUrl }: Props) {
   const router = useRouter();
@@ -117,16 +115,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         ['team', guildItem.homeTabTeamLabel],
         ['dex', guildItem.homeTabDexLabel],
         ['sect', guildItem.homeTabSectLabel],
-        // Announcements tab: label is backend-supplied like the other
-        // three; a guild payload without it simply omits the tab.
-        ...(guildItem.homeTabAnnouncementsLabel
-          ? [['announcements', guildItem.homeTabAnnouncementsLabel] as [SectionKey, string]]
-          : []),
-        // Schedule tab (F5 summary + F13 polls): the label is carried
-        // only by the member shell, so its presence is the gate.
-        ...(guildItem.homeTabScheduleLabel
-          ? [['schedule', guildItem.homeTabScheduleLabel] as [SectionKey, string]]
-          : []),
         // Insights tab (P15 board + own P9 status): exists only when
         // the session payload's board composed the full variant —
         // the tier verdict is the type, exactly like Web's home tab.
@@ -214,16 +202,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
           <Suspense fallback={<LoadingView />}>
             <SectView />
           </Suspense>
-        </AsyncBoundary>
-      )}
-
-      {section === 'announcements' && (
-        <AnnouncementsView key={`announcements:${epoch}`} slug={slug} />
-      )}
-
-      {section === 'schedule' && (
-        <AsyncBoundary key={`schedule:${epoch}`} onRetry={retry}>
-          <ScheduleView slug={slug} defaultNickname={nick} refreshTick={refreshTick} />
         </AsyncBoundary>
       )}
 
