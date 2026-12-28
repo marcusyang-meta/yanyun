@@ -36,7 +36,19 @@ try{
   $raw=& powershell.exe -NoProfile -NonInteractive -STA -File $scriptPath
   if($LASTEXITCODE -ne 0){throw 'Unexpected native exit'}
   $response=$raw|ConvertFrom-Json
-  if(-not $response.observed -or $response.after -ne $expected[$i]){throw ("Synthetic step "+($i+1)+" failed: "+$response.reason)}
+  if(-not $response.observed -or $response.after -ne $expected[$i]){
+   try{
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $fixtureRoot=[System.Windows.Automation.AutomationElement]::FromHandle($target.MainWindowHandle)
+    $inputCondition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,'Gift code')
+    $edit=$fixtureRoot.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$inputCondition)
+    if($null -ne $edit){
+     $value=$edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+     Write-Host ('GUI_SMOKE: fixture field exact synthetic value=' + ($value -ceq $codes[$i]) + '; length=' + $value.Length)
+    }else{Write-Host 'GUI_SMOKE: fixture field not accessible'}
+   }catch{Write-Host 'GUI_SMOKE: fixture value check unavailable'}
+   throw ("Synthetic step "+($i+1)+" failed: "+$response.reason)
+  }
   $reference=$response.window
   Write-Host ("GUI_SMOKE: fixture step "+($i+1)+" observed "+$response.after)
  }

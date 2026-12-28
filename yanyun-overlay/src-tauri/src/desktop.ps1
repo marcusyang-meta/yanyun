@@ -177,6 +177,14 @@ public static class Desktop {
   $width=[int]($end.x-$start.x);$height=[int]($end.y-$start.y)
   if($width -lt 40 -or $height -lt 16 -or $width*$height -gt 2000000){throw 'Invalid OCR area'}
   $img=Snapshot $a.X $a.Y $width $height
+  # Enlarge small OCR crops for clearer glyphs. This does not change click coordinates.
+  if($height -le 80 -and $width*2 -le [Windows.Media.Ocr.OcrEngine]::MaxImageDimension -and $height*2 -le [Windows.Media.Ocr.OcrEngine]::MaxImageDimension){
+   $larger=New-Object Drawing.Bitmap(($width*2),($height*2))
+   $g=[Drawing.Graphics]::FromImage($larger)
+   try{$g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;$g.DrawImage($img,0,0,$larger.Width,$larger.Height)}
+   finally{$g.Dispose();$img.Dispose()}
+   $img=$larger
+  }
   return (ReadBitmap $img).Text.Trim()
  }
  function ReadBitmap($img) {
@@ -328,8 +336,19 @@ public static class Desktop {
   Click $reference $target.point
   FillCode $reference $payload.code
   Start-Sleep -Milliseconds 350
-  $typed=Ocr $start $end
-  if(($typed -replace '\s','') -cne [string]$payload.code){throw 'INPUT_NOT_VERIFIED'}
+  $typed=''
+  for($read=0;$read -lt 4;$read++){
+   $typed=Ocr $start $end
+   if(($typed -replace '\s','') -ceq [string]$payload.code){break}
+   Start-Sleep -Milliseconds 250
+  }
+  if(($typed -replace '\s','') -cne [string]$payload.code){
+   $reason='INPUT_NOT_VERIFIED'
+   if($payload.fixture -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and $reference.title -match '^Yanyun Offline Redemption Fixture'){
+    $reason+='; synthetic input OCR=['+$typed+']; crop='+($start.x)+','+($start.y)+'-'+($end.x)+','+($end.y)
+   }
+   throw $reason
+  }
   $lines=@(ScreenLines $reference)
   $confirm=DiscoverConfirm $lines $field
   if($null -eq $confirm){throw 'CONFIRM_NOT_IDENTIFIED'}
