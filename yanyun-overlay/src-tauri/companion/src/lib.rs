@@ -1,4 +1,6 @@
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
+mod replay_fixture;
 pub mod timeline;
 pub mod vision;
 
@@ -142,6 +144,16 @@ impl Default for Status {
         }
     }
 }
+/// A currently confirmed pixel measurement is evidence of combat only when
+/// OCR does not identify a different, known scene.
+pub fn scene_with_bar(textual: Scene, confirmed: Option<vision::Bar>) -> Scene {
+    if confirmed.is_some() && matches!(textual, Scene::Unknown | Scene::Combat) {
+        Scene::Combat
+    } else {
+        textual
+    }
+}
+
 #[derive(Default)]
 pub struct SceneFilter {
     last: Option<Scene>,

@@ -236,28 +236,227 @@ pub fn detect_boss_bar(pixels: &[u8], stride: usize, roi: Rect, fw: u32, fh: u32
     }
     candidates.pop()
 }
+/// Re-measure a previously confirmed horizontal bar from the current pixels.
+/// The geometry is an anchor, never a cached fill estimate. This is useful when
+/// a dark/translucent remainder merges with the background and cold detection
+/// cannot find its right edge. Require multiple corroborating current rows.
+pub fn detect_anchored_bar(
+    pixels: &[u8],
+    stride: usize,
+    roi: Rect,
+    fw: u32,
+    fh: u32,
+    anchor: Rect,
+) -> Option<Bar> {
+    if fw < 480
+        || fh < 270
+        || roi.w == 0
+        || roi.h == 0
+        || roi.x.checked_add(roi.w)? > fw
+        || roi.y.checked_add(roi.h)? > fh
+        || stride < roi.w as usize * 4
+        || pixels.len()
+            < stride
+                .checked_mul(roi.h.saturating_sub(1) as usize)?
+                .checked_add(roi.w as usize * 4)?
+        || anchor.w * 100 < fw * 27
+        || anchor.w * 100 > fw * 49
+        || anchor.h == 0
+        || anchor.h > (fh * 26 / 1000).max(6)
+        || anchor.x * 100 < fw * 24
+        || anchor.x * 100 > fw * 43
+        || anchor.y * 1000 < fh * 19
+        || anchor.y * 1000 > fh * 105
+    {
+        return None;
+    }
+    let left = anchor.x.checked_sub(roi.x)?;
+    let top = anchor.y.checked_sub(roi.y)?;
+    let right = left.checked_add(anchor.w)?.checked_sub(1)?;
+    let wiggle = (fw / 110).clamp(5, 32);
+    let gap = (fw / 260).clamp(3, 15);
+    let ypad = (fh / 250).max(2);
+    let endpoint_tol = (fw / 175).clamp(5, 22);
+    if left < wiggle + 1
+        || right.checked_add(wiggle + 1)? >= roi.w
+        || top < ypad
+        || top.checked_add(anchor.h + 2 * ypad)? >= roi.h
+    {
+        return None;
+    }
+    let get = |y: u32, x: u32| {
+        let o = y as usize * stride + x as usize * 4;
+        (pixels[o + 2] as i32, pixels[o + 1] as i32, pixels[o] as i32)
+    };
+    let red = |y, x| {
+        let (r, g, b) = get(y, x);
+        is_red(r, g, b)
+    };
+    let mut groups: Vec<Vec<(u32, u32)>> = Vec::new();
+    for y in top - ypad..top + anchor.h + 2 * ypad {
+        let Some(mut lo) = (left - wiggle..=left + wiggle).find(|&x| red(y, x)) else {
+            continue;
+        };
+        // The background may be red on the left; the known anchor bounds the fill.
+        if (left - wiggle - 1..left - wiggle / 2).all(|x| red(y, x)) {
+            lo = left;
+        }
+        let mut end = lo;
+        let mut count = 1u32;
+        for x in lo + 1..=right {
+            if x - end > gap + 1 {
+                break;
+            }
+            if red(y, x) {
+                end = x;
+                count += 1;
+            }
+        }
+        let len = end - lo + 1;
+        if end < left || len < (anchor.w / 70).max(6) || count * 100 < len * 90 {
+            continue;
+        }
+        // Check the current darker remainder, including mildly red tracks.
+        let rem_start = (end + gap.saturating_sub(1)).min(right + 1);
+        let rem_len = right + 1 - rem_start;
+        if rem_len >= 6 {
+            let mut dark = 0;
+            let mut red_count = 0;
+            for x in rem_start..=right {
+                let (r, g, b) = get(y, x);
+                if r + g + b < 350 {
+                    dark += 1;
+                }
+                if is_red(r, g, b) {
+                    red_count += 1;
+                }
+            }
+            if dark * 100 < rem_len * 75 || red_count * 100 > rem_len * 8 {
+                continue;
+            }
+        } else {
+            // A bright strip flowing past the old right edge is not a full bar.
+            let beyond = (right + 2..right + wiggle).filter(|&x| red(y, x)).count() as u32;
+            if beyond * 100 > (wiggle - 2) * 60 {
+                continue;
+            }
+        }
+        if let Some(last) = groups.last_mut() {
+            let (prev_y, prev_end) = *last.last().unwrap();
+            if y == prev_y + 1 && near(end, prev_end, endpoint_tol) {
+                last.push((y, end));
+                continue;
+            }
+        }
+        groups.push(vec![(y, end)]);
+    }
+    let min_rows = (fh * 4 / 1000).max(3) as usize;
+    let max_rows = (fh * 26 / 1000).max(6) as usize;
+    let mut valid = groups
+        .iter()
+        .filter(|g| g.len() >= min_rows && g.len() <= max_rows);
+    let g = valid.next()?;
+    if valid.next().is_some() {
+        return None;
+    }
+    let end = med(g.iter().map(|&(_, e)| e).collect());
+    let fill = ((end - left + 1) as u64 * 1000 + anchor.w as u64 / 2) / anchor.w as u64;
+    Some(Bar {
+        rect: anchor,
+        fill_tenths: fill.min(1000),
+        rows: g.len() as u32,
+    })
+}
+
+fn same_geometry(a: Rect, b: Rect, w: u32, h: u32) -> bool {
+    near(a.x, b.x, (w / 75).max(5))
+        && near(a.w, b.w, (w / 55).max(7))
+        && near(a.y, b.y, (h / 70).max(5))
+}
+
 #[derive(Default)]
 pub struct Tracker {
     prior: Option<Bar>,
     size: Option<(u32, u32)>,
     hits: u8,
+    missed: bool,
+    anchor: Option<Rect>,
+    width_conflict: bool,
 }
 impl Tracker {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+    /// Reuse an anchor only after two compatible cold measurements. An anchor
+    /// expires after two misses, on resize, or when the capture source resets.
+    pub fn anchor(&self, w: u32, h: u32) -> Option<Rect> {
+        if self.size == Some((w, h)) && self.hits >= 2 {
+            self.anchor
+        } else {
+            None
+        }
+    }
+    /// Cold detection is unchanged for acquisition. While locked, re-measure
+    /// using the current pixels; do not overwrite an incompatible new candidate.
+    pub fn candidate(
+        &mut self,
+        pixels: &[u8],
+        stride: usize,
+        roi: Rect,
+        w: u32,
+        h: u32,
+    ) -> Option<Bar> {
+        let cold = detect_boss_bar(pixels, stride, roi, w, h);
+        if let Some(a) = self.anchor(w, h) {
+            if cold.is_none_or(|b| same_geometry(a, b.rect, w, h)) {
+                self.width_conflict = false;
+                return detect_anchored_bar(pixels, stride, roi, w, h, a).or(cold);
+            }
+            // One contradictory width can be a partly invisible right edge.
+            // Only tolerate it if the left and vertical positions agree and
+            // current anchored rows independently corroborate the old track.
+            // A repeated contradictory geometry forces cold reacquisition.
+            let b = cold.unwrap();
+            if !self.width_conflict
+                && near(a.x, b.rect.x, (w / 75).max(5))
+                && near(a.y, b.rect.y, (h / 70).max(5))
+            {
+                self.width_conflict = true;
+                if let Some(current) = detect_anchored_bar(pixels, stride, roi, w, h, a) {
+                    return Some(current);
+                }
+            }
+        }
+        self.width_conflict = false;
+        cold
+    }
     pub fn update(&mut self, bar: Option<Bar>, w: u32, h: u32) -> Option<Bar> {
+        // A single invisible bar is an absence of measurement, not evidence for
+        // a new fight. Retain a previously confirmed geometry for one sample only.
+        if self.size != Some((w, h)) {
+            self.reset();
+        }
         let Some(b) = bar else {
-            self.prior = None;
-            self.hits = 0;
+            if self.hits >= 2 && !self.missed {
+                self.missed = true;
+            } else {
+                self.reset();
+            }
             return None;
         };
-        let same = self.size == Some((w, h))
-            && self.prior.is_some_and(|p| {
-                near(p.rect.x, b.rect.x, (w / 75).max(5))
-                    && near(p.rect.w, b.rect.w, (w / 55).max(7))
-                    && near(p.rect.y, b.rect.y, (h / 70).max(5))
-            });
+        let basis = self.anchor.or(self.prior.map(|p| p.rect));
+        let same =
+            self.size == Some((w, h)) && basis.is_some_and(|a| same_geometry(a, b.rect, w, h));
+        if !same {
+            self.anchor = None;
+        }
         self.hits = if same { self.hits.saturating_add(1) } else { 1 };
+        if self.hits >= 2 && self.anchor.is_none() {
+            self.anchor = Some(b.rect);
+        }
         self.prior = Some(b);
         self.size = Some((w, h));
+        self.missed = false;
         (self.hits >= 2).then_some(b)
     }
 }
@@ -457,6 +656,109 @@ mod tests {
         assert!(detect_boss_bar(&[0; 8], d, roi, w, h).is_none());
     }
     #[test]
+    fn locked_geometry_reads_fresh_pixels_in_dark_remainder() {
+        for (w, h) in [(890, 500), (1920, 1080), (3840, 2160)] {
+            let (roi, first) = sample(w, h, 75, [105, 105, 105, 255], [51, 51, 53, 255]);
+            let stride = roi.w as usize * 4;
+            let mut t = Tracker::default();
+            let cold = t.candidate(&first, stride, roi, w, h);
+            assert!(cold.is_some());
+            assert_eq!(t.anchor(w, h), None);
+            assert!(t.update(cold, w, h).is_none());
+            assert!(t.update(cold, w, h).is_some());
+            let a = t.anchor(w, h).unwrap();
+            for hp in [55, 30, 8] {
+                let (_, px) = sample(w, h, hp, [45, 45, 95, 255], [45, 45, 95, 255]);
+                let b = detect_anchored_bar(&px, stride, roi, w, h, a)
+                    .expect("red fill remains visible");
+                assert!(
+                    b.fill_tenths.abs_diff(hp as u64 * 10) <= 20,
+                    "{w}x{h}: {b:?} vs {hp}"
+                );
+                let b = t.candidate(&px, stride, roi, w, h);
+                assert!(t.update(b, w, h).is_some());
+            }
+            let (_, empty) = sample(w, h, 0, [45, 45, 95, 255], [45, 45, 95, 255]);
+            assert!(detect_anchored_bar(&empty, stride, roi, w, h, a).is_none());
+            assert!(t.update(None, w, h).is_none());
+            assert!(t.anchor(w, h).is_some());
+            assert!(t.update(None, w, h).is_none());
+            assert!(t.anchor(w, h).is_none());
+            assert!(t.anchor(w, h + 100).is_none());
+        }
+    }
+    #[test]
+    fn repeated_width_conflict_does_not_keep_old_anchor() {
+        let (w, h) = (890, 500);
+        let (roi, first) = sample(w, h, 70, [105, 105, 105, 255], [51, 51, 53, 255]);
+        let stride = roi.w as usize * 4;
+        let mut t = Tracker::default();
+        let b = detect_boss_bar(&first, stride, roi, w, h).unwrap();
+        assert!(t.update(Some(b), w, h).is_none());
+        assert!(t.update(Some(b), w, h).is_some());
+        let original = t.anchor(w, h).unwrap();
+        // Render a genuinely narrower bar at the same left/vertical position,
+        // with a dark backdrop that could support an old anchored width once.
+        let mut px = vec![0; first.len()];
+        for c in px.chunks_exact_mut(4) {
+            c.copy_from_slice(&[90, 90, 90, 255]);
+        }
+        let left = original.x - roi.x;
+        let top = original.y - roi.y;
+        let width = original.w - 32;
+        for y in top..top + original.h {
+            for x in left..left + width {
+                let o = (y * roi.w + x) as usize * 4;
+                px[o..o + 4].copy_from_slice(if x - left < width * 7 / 10 {
+                    &[100, 105, 191, 255]
+                } else {
+                    &[51, 51, 53, 255]
+                });
+            }
+        }
+        let cold =
+            detect_boss_bar(&px, stride, roi, w, h).expect("new width is independently visible");
+        assert!(!same_geometry(original, cold.rect, w, h));
+        let a = t.candidate(&px, stride, roi, w, h);
+        assert!(
+            t.update(a, w, h).is_some(),
+            "one transient conflict may be corroborated by current pixels"
+        );
+        let a = t.candidate(&px, stride, roi, w, h);
+        assert!(
+            t.update(a, w, h).is_none(),
+            "repeated contradictory geometry must reacquire"
+        );
+        assert!(t.anchor(w, h).is_none());
+        let a = t.candidate(&px, stride, roi, w, h);
+        assert!(t.update(a, w, h).is_some());
+        assert_eq!(t.anchor(w, h), Some(cold.rect));
+    }
+
+    #[test]
+    fn locked_geometry_rejects_clipped_or_incompatible_rows() {
+        let (w, h) = (890, 500);
+        let (roi, first) = sample(w, h, 75, [105, 105, 105, 255], [51, 51, 53, 255]);
+        let stride = roi.w as usize * 4;
+        let a = detect_boss_bar(&first, stride, roi, w, h).unwrap().rect;
+        assert!(detect_anchored_bar(&first[..64], stride, roi, w, h, a).is_none());
+        assert!(detect_anchored_bar(&first, stride, roi, w, h, Rect { x: roi.x, ..a }).is_none());
+        let mut px = vec![0; first.len()];
+        let lo = a.x - roi.x;
+        let y = a.y - roi.y;
+        // One red line in the correct area is not enough.
+        for x in lo..lo + a.w / 2 {
+            let off = (y * roi.w + x) as usize * 4;
+            px[off..off + 4].copy_from_slice(&[80, 80, 210, 255]);
+        }
+        assert!(detect_anchored_bar(&px, stride, roi, w, h, a).is_none());
+        // An unrelated wide red surface is not bounded at the right.
+        for chunk in px.chunks_exact_mut(4) {
+            chunk.copy_from_slice(&[75, 80, 210, 255]);
+        }
+        assert!(detect_anchored_bar(&px, stride, roi, w, h, a).is_none());
+    }
+    #[test]
     fn track_requires_two_and_clears() {
         let (w, h) = (886, 498);
         let (roi, px) = sample(w, h, 66, [105, 105, 105, 255], [51, 51, 53, 255]);
@@ -465,7 +767,23 @@ mod tests {
         assert!(t.update(b, w, h).is_none());
         assert!(t.update(b, w, h).is_some());
         assert!(t.update(None, w, h).is_none());
+        assert!(t.update(b, w, h).is_some());
+        assert!(t.update(None, w, h).is_none());
+        assert!(t.update(None, w, h).is_none());
         assert!(t.update(b, w, h).is_none());
+        assert!(t.update(b, w, h).is_some());
+        let shifted = b.map(|mut bar| {
+            bar.rect.x += w / 10;
+            bar
+        });
+        assert!(t.update(None, w, h).is_none());
+        assert!(t.update(shifted, w, h).is_none());
+        assert!(t.update(shifted, w, h).is_some());
+        assert!(t.update(None, w, h).is_none());
+        assert!(t.update(shifted, w + 100, h).is_none());
+        assert!(t.update(shifted, w + 100, h).is_some());
+        t.reset();
+        assert!(t.update(shifted, w + 100, h).is_none());
     }
     #[test]
     fn only_known_context_and_bounded_timer() {
