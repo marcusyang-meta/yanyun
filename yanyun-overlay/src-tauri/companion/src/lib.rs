@@ -1,6 +1,7 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+pub mod timeline;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scene {
     Unknown,
@@ -48,6 +49,13 @@ pub fn classify(text: &str) -> Scene {
         "boss hp",
         "combat statistics",
         "damage statistics",
+        "battle time",
+        "combat time",
+        "total damage",
+        "战斗时间",
+        "戰鬥時間",
+        "总伤害",
+        "總傷害",
         "首领血量",
         "首領血量",
         "伤害统计",
@@ -103,6 +111,10 @@ pub struct Status {
     pub observed_seconds: u64,
     pub error: Option<String>,
     pub recent: Vec<SceneEvent>,
+    pub session: Option<timeline::Summary>,
+    pub recent_events: Vec<timeline::Event>,
+    pub readings: Vec<timeline::Reading>,
+    pub storage_error: Option<String>,
 }
 impl Default for Status {
     fn default() -> Self {
@@ -118,6 +130,10 @@ impl Default for Status {
             observed_seconds: 0,
             error: None,
             recent: Vec::new(),
+            session: None,
+            recent_events: vec![],
+            readings: vec![],
+            storage_error: None,
         }
     }
 }
@@ -163,14 +179,22 @@ pub fn regions(w: u32, h: u32) -> Vec<(u32, u32, u32, u32)> {
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
-pub use native::{smoke, start, status, stop};
+pub use native::{history, session, smoke, start, status, stop};
 #[cfg(not(windows))]
-pub fn start() -> Result<(), String> {
+pub fn start(_dir: std::path::PathBuf) -> Result<(), String> {
     Err("Windows only".into())
 }
 #[cfg(not(windows))]
 pub fn stop() -> Result<(), String> {
     Ok(())
+}
+#[cfg(not(windows))]
+pub fn session(dir: &std::path::Path, id: &str) -> Result<timeline::Session, String> {
+    timeline::load(dir, id)
+}
+#[cfg(not(windows))]
+pub fn history(dir: &std::path::Path) -> Result<Vec<timeline::Summary>, String> {
+    timeline::list(dir)
 }
 #[cfg(not(windows))]
 pub fn status() -> Status {

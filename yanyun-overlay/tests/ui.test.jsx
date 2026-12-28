@@ -58,3 +58,11 @@ it('uses only fixture codes, keeps real state untouched and disables import/sync
 });
 
 describe('Companion landing',()=>{it('defaults to read-only companion and retains access to codes',()=>{render(<App/>);expect(screen.getByText('燕云游戏助手')).toBeTruthy();expect(screen.getByRole('button',{name:'开启游戏 Companion'}).disabled).toBe(true);fireEvent.click(screen.getByRole('button',{name:'兑换码助手',exact:true}));expect(screen.getByRole('button',{name:'＋ 导入'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'游戏 Companion'}));expect(screen.getByText('燕云游戏助手')).toBeTruthy()})});
+
+import {TimelinePanel,hpSegments,eventLabel} from '../src/timeline.jsx';
+describe('timeline replay',()=>{
+ const e=(seq,kind,fields={})=>({seq,kind,at_ms:1000+seq*1000,elapsed_ms:seq*1000,...fields});
+ const events=[e(1,'session_started'),e(2,'scene_entered',{scene:'combat'}),e(3,'metric_observed',{reading:{metric:'boss_hp_tenths',value:750}}),e(4,'capture_paused',{reason:'focus_lost'}),e(5,'capture_resumed'),e(6,'metric_observed',{reading:{metric:'boss_hp_tenths',value:500}})];
+ it('never connects HP observations across a capture gap',()=>{expect(hpSegments(events)).toEqual([[[3000,75]],[[6000,50]]]);expect(eventLabel(events[3])).toContain('游戏切到后台')});
+ it('shows timeline, explicit gap, and filters metrics',()=>{render(<TimelinePanel native={false} status={{session:{id:'1-1',elapsed_ms:6000,sampled_ms:4000,combat_observed_ms:2000,samples:5,event_count:6},recent_events:events}}/>);expect(screen.getByRole('img',{name:'Boss 血量观察曲线'})).toBeTruthy();expect(screen.getByText(/采集中断 · 游戏切到后台/)).toBeTruthy();fireEvent.change(screen.getByRole('combobox',{name:'时间轴筛选'}),{target:{value:'metric'}});expect(screen.queryByText(/采集中断 · 游戏切到后台/)).toBeNull();expect(screen.getByText(/Boss 血量（可见）：50.0%/)).toBeTruthy()});
+});

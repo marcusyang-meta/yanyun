@@ -1,8 +1,9 @@
 use super::*;
 use std::{
+    path::{Path, PathBuf},
     ptr::{null, null_mut},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Mutex, OnceLock,
     },
     thread,
@@ -33,6 +34,133 @@ use windows_sys::Win32::{
 static STATE: OnceLock<Mutex<Status>> = OnceLock::new();
 static TASK: OnceLock<Mutex<Option<thread::JoinHandle<()>>>> = OnceLock::new();
 static STOP: AtomicBool = AtomicBool::new(false);
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+struct Live {
+    recorder: timeline::Recorder,
+    start: Instant,
+    dir: Option<PathBuf>,
+    last_saved: Instant,
+    last_flushed: Option<(u64, u64)>,
+}
+static LIVE: OnceLock<Mutex<Option<Live>>> = OnceLock::new();
+fn live() -> &'static Mutex<Option<Live>> {
+    LIVE.get_or_init(|| Mutex::new(None))
+}
+fn elapsed(l: &Live) -> u64 {
+    l.start.elapsed().as_millis() as u64
+}
+fn sync_view(v: timeline::View) {
+    modify(|s| {
+        s.session = v.summary;
+        s.recent_events = v.recent;
+        s.readings = v.readings;
+        s.observed_seconds = v.scene_ms / 1000;
+        if let Some(scene) = v.scene {
+            s.scene = scene;
+            s.label = scene.label().into();
+            s.hint = scene.hint().into();
+        }
+    })
+}
+fn observe(raw: Scene, readings: &[timeline::Reading]) -> Scene {
+    let mut g = live().lock().unwrap();
+    let Some(l) = g.as_mut() else {
+        return Scene::Unknown;
+    };
+    let t = elapsed(l);
+    l.recorder.observe(now_ms(), t, raw, readings);
+    let v = l.recorder.view();
+    let scene = v.scene.unwrap_or(Scene::Unknown);
+    drop(g);
+    sync_view(v);
+    scene
+}
+fn record_pause(reason: timeline::Reason) {
+    let mut g = live().lock().unwrap();
+    if let Some(l) = g.as_mut() {
+        let t = elapsed(l);
+        l.recorder.pause(now_ms(), t, reason);
+        let v = l.recorder.view();
+        drop(g);
+        sync_view(v);
+    }
+}
+fn record_tick() -> bool {
+    let mut g = live().lock().unwrap();
+    if let Some(l) = g.as_mut() {
+        let t = elapsed(l);
+        if l.recorder.tick(now_ms(), t) {
+            let v = l.recorder.view();
+            drop(g);
+            sync_view(v);
+            return true;
+        }
+    }
+    false
+}
+fn flush(force: bool) {
+    let pending = {
+        let mut g = live().lock().unwrap();
+        let Some(l) = g.as_mut() else { return };
+        let counts = (
+            l.recorder.session.summary.event_count,
+            l.recorder.session.summary.samples,
+        );
+        if !force
+            && (l.last_saved.elapsed() < Duration::from_secs(5) || l.last_flushed == Some(counts))
+        {
+            return;
+        }
+        l.last_saved = Instant::now();
+        l.dir.clone().map(|dir| (dir, l.recorder.session.clone()))
+    };
+    if let Some((dir, record)) = pending {
+        let result = timeline::save(&dir, &record);
+        if result.is_ok() {
+            if let Some(l) = live().lock().unwrap().as_mut() {
+                if l.recorder.session.summary.id == record.summary.id {
+                    l.last_flushed = Some((record.summary.event_count, record.summary.samples));
+                }
+            }
+        }
+        modify(|s| s.storage_error = result.err());
+    }
+}
+fn finish() {
+    let mut g = live().lock().unwrap();
+    if let Some(l) = g.as_mut() {
+        let t = elapsed(l);
+        l.recorder.finish(now_ms(), t);
+        let v = l.recorder.view();
+        drop(g);
+        sync_view(v);
+        flush(true);
+    }
+}
+pub fn session(dir: &Path, id: &str) -> Result<timeline::Session, String> {
+    let g = live().lock().map_err(|_| "Timeline unavailable")?;
+    if let Some(l) = g.as_ref() {
+        if l.recorder.session.summary.id == id && l.dir.as_deref() == Some(dir) {
+            return Ok(l.recorder.session.clone());
+        }
+    }
+    drop(g);
+    timeline::load(dir, id)
+}
+pub fn history(dir: &Path) -> Result<Vec<timeline::Summary>, String> {
+    let mut all = timeline::list(dir)?;
+    let g = live().lock().map_err(|_| "Timeline unavailable")?;
+    if let Some(l) = g.as_ref() {
+        if l.dir.as_deref() == Some(dir) {
+            let summary = &l.recorder.session.summary;
+            all.retain(|s| s.id != summary.id);
+            all.insert(0, summary.clone());
+            all.truncate(100)
+        }
+    }
+    Ok(all)
+}
+
 fn state() -> &'static Mutex<Status> {
     STATE.get_or_init(|| Mutex::new(Status::default()))
 }
@@ -63,6 +191,7 @@ fn reset_scene(s: &mut Status) {
     s.observed_seconds = 0;
     s.last_sample_ms = None;
     s.processing_ms = None;
+    s.readings.clear();
 }
 fn phase(p: &str) {
     modify(|s| {
@@ -72,6 +201,16 @@ fn phase(p: &str) {
     })
 }
 fn error(s: &str) {
+    {
+        let mut g = live().lock().unwrap();
+        if let Some(l) = g.as_mut() {
+            let t = elapsed(l);
+            l.recorder.failure(now_ms(), t);
+            let v = l.recorder.view();
+            drop(g);
+            sync_view(v);
+        }
+    }
     modify(|x| {
         x.phase = "error".into();
         reset_scene(x);
@@ -79,10 +218,10 @@ fn error(s: &str) {
     })
 }
 
-pub fn start() -> Result<(), String> {
-    start_inner(false)
+pub fn start(dir: PathBuf) -> Result<(), String> {
+    start_inner(false, Some(dir))
 }
-fn start_inner(fixture: bool) -> Result<(), String> {
+fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
     let mut guard = task().lock().map_err(|_| "Companion worker unavailable")?;
     if guard.as_ref().is_some_and(|h| !h.is_finished()) {
         return Ok(());
@@ -96,11 +235,30 @@ fn start_inner(fixture: bool) -> Result<(), String> {
         s.enabled = true;
         s.phase = "waiting".into()
     });
+    let now = now_ms();
+    let id = format!(
+        "{}-{}-{}",
+        now,
+        std::process::id(),
+        NEXT_ID.fetch_add(1, Ordering::Relaxed)
+    );
+    let l = Live {
+        recorder: timeline::Recorder::new(id, now),
+        start: Instant::now(),
+        dir,
+        last_saved: Instant::now() - Duration::from_secs(6),
+        last_flushed: None,
+    };
+    let v = l.recorder.view();
+    *live().lock().unwrap() = Some(l);
+    sync_view(v);
+    flush(true);
     *guard = Some(
         thread::Builder::new()
             .name("yanyun-companion".into())
             .spawn(move || supervise(fixture))
             .map_err(|e| {
+                finish();
                 modify(|s| s.enabled = false);
                 e.to_string()
             })?,
@@ -168,10 +326,8 @@ fn target(fixture: bool) -> Option<Window> {
 struct Capture {
     hwnd: usize,
     last: Instant,
-    filter: SceneFilter,
     engine: OcrEngine,
     scene: Scene,
-    scene_start: Instant,
 }
 type CaptureError = Box<dyn std::error::Error + Send + Sync>;
 impl GraphicsCaptureApiHandler for Capture {
@@ -182,10 +338,8 @@ impl GraphicsCaptureApiHandler for Capture {
         Ok(Self {
             hwnd: ctx.flags,
             last: Instant::now() - Duration::from_secs(2),
-            filter: SceneFilter::default(),
             engine,
             scene: Scene::Unknown,
-            scene_start: Instant::now(),
         })
     }
     fn on_frame_arrived(
@@ -227,42 +381,28 @@ impl GraphicsCaptureApiHandler for Capture {
                 BitmapAlphaMode::Ignore,
             )?;
             let result = self.engine.RecognizeAsync(&bitmap)?.join()?;
-            let txt = result.Text()?.to_string();
-            joined.push_str(&txt);
-            joined.push('\n');
+            // Preserve OCR line boundaries; never associate unrelated nearby numbers.
+            for line in result.Lines()? {
+                joined.push_str(&line.Text()?.to_string());
+                joined.push('\n');
+            }
         }
         if STOP.load(Ordering::Acquire) || unsafe { GetForegroundWindow() as usize } != self.hwnd {
             return Ok(());
         }
-        let next = self.filter.update(classify(&joined));
-        let changed = next != self.scene;
-        if changed {
-            self.scene = next;
-            self.scene_start = Instant::now()
-        }
+        let raw = classify(&joined);
+        let readings = if raw == Scene::Combat {
+            timeline::parse_metrics(&joined)
+        } else {
+            vec![]
+        };
+        self.scene = observe(raw, &readings);
         modify(|s| {
             s.phase = "observing".into();
             s.error = None;
-            s.scene = self.scene;
-            s.label = self.scene.label().into();
-            s.hint = self.scene.hint().into();
             s.samples = s.samples.saturating_add(1);
             s.last_sample_ms = Some(now_ms());
             s.processing_ms = Some(begin.elapsed().as_millis() as u64);
-            s.observed_seconds = if self.scene == Scene::Unknown {
-                0
-            } else {
-                self.scene_start.elapsed().as_secs()
-            };
-            if changed {
-                if s.recent.len() >= 50 {
-                    s.recent.remove(0);
-                }
-                s.recent.push(SceneEvent {
-                    scene: self.scene,
-                    at_ms: now_ms(),
-                });
-            }
         });
         Ok(())
     }
@@ -349,7 +489,32 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 && s.last_sample_ms
                     .is_some_and(|t| now_ms().saturating_sub(t) < 5000)
             {
-                format!("燕云 Companion  ·  {}\n{}", s.label, s.hint)
+                {
+                    let metrics = s
+                        .readings
+                        .iter()
+                        .take(2)
+                        .map(|r| match r.metric {
+                            timeline::Metric::BossHpTenths => {
+                                format!("HP {:.1}%", r.value as f64 / 10.0)
+                            }
+                            timeline::Metric::VisibleDamageTotal => format!("总伤害 {}", r.value),
+                            timeline::Metric::BattleClockSeconds => {
+                                format!("计时 {}:{:02}", r.value / 60, r.value % 60)
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" · ");
+                    format!(
+                        "燕云 Companion  ·  {}\n{}",
+                        s.label,
+                        if metrics.is_empty() {
+                            s.hint.clone()
+                        } else {
+                            metrics
+                        }
+                    )
+                }
             } else if s.phase == "error" {
                 "燕云 Companion\n采集不可用 · 查看设置".into()
             } else {
@@ -437,6 +602,7 @@ fn supervise(fixture: bool) {
     let _rt = WinRt::new();
     let Some(hud) = create_hud() else {
         error("无法创建原生悬浮窗");
+        finish();
         modify(|s| s.enabled = false);
         return;
     };
@@ -446,6 +612,10 @@ fn supervise(fixture: bool) {
     let mut last_rect: Option<(i32, i32, i32, i32)> = None;
     while !STOP.load(Ordering::Acquire) {
         pump();
+        if record_tick() {
+            phase("stale");
+        }
+        flush(false);
         let current = target(fixture);
         if let Some((w, c)) = session.as_ref() {
             if Some(*w) != current || c.is_finished() {
@@ -454,6 +624,7 @@ fn supervise(fixture: bool) {
                 if Some(w) == current {
                     error("画面采集已停止；切回游戏或重新启用 Companion。");
                 } else {
+                    record_pause(timeline::Reason::FocusLost);
                     phase("waiting");
                 }
             }
@@ -483,7 +654,7 @@ fn supervise(fixture: bool) {
             let fresh = s
                 .last_sample_ms
                 .is_some_and(|t| now_ms().saturating_sub(t) < 5000);
-            let key = format!("{}:{}:{}", s.phase, s.label, fresh);
+            let key = format!("{}:{}:{}:{:?}", s.phase, s.label, fresh, s.readings);
             if key != last_label {
                 unsafe { InvalidateRect(hud, null(), 0) };
                 last_label = key;
@@ -499,6 +670,7 @@ fn supervise(fixture: bool) {
     unsafe {
         DestroyWindow(hud);
     };
+    finish();
     modify(|s| {
         s.enabled = false;
         s.phase = "off".into();
@@ -509,6 +681,7 @@ fn supervise(fixture: bool) {
 
 // Native fixture runs only in this process and targets a window we create ourselves. Never uses the real game.
 static FIXTURE_PAINT: AtomicBool = AtomicBool::new(false);
+static FIXTURE_STAGE: AtomicU64 = AtomicU64::new(0);
 unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if msg == WM_PAINT {
         let mut ps: PAINTSTRUCT = std::mem::zeroed();
@@ -537,7 +710,11 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
             wide("Arial").as_ptr(),
         );
         let prev = SelectObject(dc, font);
-        let mut s = wide("GEAR ATTRIBUTES");
+        let mut s = wide(match FIXTURE_STAGE.load(Ordering::Relaxed) {
+            0 => "GEAR ATTRIBUTES",
+            1 => "BOSS HP: 75%",
+            _ => "BOSS HP: 50%",
+        });
         let mut t = RECT {
             left: 25,
             top: 20,
@@ -611,12 +788,18 @@ pub fn smoke() -> Result<(), String> {
         SetForegroundWindow(hwnd);
         UpdateWindow(hwnd);
     }
-    start_inner(true)?;
+    let dir = std::env::temp_dir().join(format!(
+        "Yanyun-Timeline-Gui-{}-{}",
+        std::process::id(),
+        now_ms()
+    ));
+    FIXTURE_STAGE.store(0, Ordering::Relaxed);
+    start_inner(true, Some(dir.clone()))?;
     let started = Instant::now();
-    let mut ok = false;
     let mut seen_hud = false;
     let mut lost = 0;
-    while started.elapsed() < Duration::from_secs(25) {
+    let mut stage = 0;
+    while started.elapsed() < Duration::from_secs(38) {
         unsafe { InvalidateRect(hwnd, null(), 0) };
         pump();
         let s = status();
@@ -633,8 +816,26 @@ pub fn smoke() -> Result<(), String> {
         if unsafe { GetForegroundWindow() } != hwnd {
             lost += 1;
         }
-        if s.scene == Scene::Gear && s.samples >= 2 && seen_hud && lost == 0 {
-            ok = true;
+        if stage == 0 && s.scene == Scene::Gear && s.samples >= 2 && seen_hud && lost == 0 {
+            stage = 1;
+            FIXTURE_STAGE.store(1, Ordering::Relaxed);
+            println!("TIMELINE_GUI gear_confirmed samples={}", s.samples);
+        } else if stage == 1
+            && s.scene == Scene::Combat
+            && s.readings
+                .iter()
+                .any(|r| r.metric == timeline::Metric::BossHpTenths && r.value == 750)
+        {
+            stage = 2;
+            FIXTURE_STAGE.store(2, Ordering::Relaxed);
+            println!("TIMELINE_GUI boss_hp=75% samples={}", s.samples);
+        } else if stage == 2
+            && s.readings
+                .iter()
+                .any(|r| r.metric == timeline::Metric::BossHpTenths && r.value == 500)
+        {
+            stage = 3;
+            println!("TIMELINE_GUI boss_hp=50% samples={}", s.samples);
             break;
         }
         if s.phase == "error" {
@@ -643,21 +844,105 @@ pub fn smoke() -> Result<(), String> {
         thread::sleep(Duration::from_millis(150));
     }
     let result = status();
+    let mut pause_seen = false;
+    let mut resumed = false;
+    if stage == 3 && lost == 0 {
+        // Deliberately switch only between two isolated, self-created test windows. Never real game input.
+        let other = unsafe {
+            CreateWindowExW(
+                0,
+                wide("YanyunCompanionFixtureV1").as_ptr(),
+                wide("Yanyun Companion NonTarget Fixture").as_ptr(),
+                WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                90,
+                90,
+                700,
+                450,
+                null_mut(),
+                null_mut(),
+                GetModuleHandleW(null()),
+                null(),
+            )
+        };
+        if !other.is_null() {
+            unsafe {
+                ShowWindow(other, SW_SHOW);
+                SetForegroundWindow(other);
+            }
+            let p = Instant::now();
+            while p.elapsed() < Duration::from_secs(8) {
+                pump();
+                let s = status();
+                if s.recent_events.iter().any(|e| {
+                    matches!(
+                        e.data,
+                        timeline::EventKind::CapturePaused {
+                            reason: timeline::Reason::FocusLost
+                        }
+                    )
+                }) {
+                    pause_seen = true;
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
+            unsafe {
+                DestroyWindow(other);
+                SetForegroundWindow(hwnd);
+            };
+            let p = Instant::now();
+            while p.elapsed() < Duration::from_secs(12) {
+                unsafe { InvalidateRect(hwnd, null(), 0) };
+                pump();
+                if status()
+                    .recent_events
+                    .iter()
+                    .filter(|e| matches!(e.data, timeline::EventKind::CaptureResumed))
+                    .count()
+                    >= 2
+                {
+                    resumed = true;
+                    break;
+                }
+                thread::sleep(Duration::from_millis(150));
+            }
+        }
+    }
+    let id = result.session.as_ref().map(|x| x.id.clone());
     let _ = stop();
     unsafe {
         DestroyWindow(hwnd);
     }
-    if ok {
+    let persisted = id.as_deref().and_then(|id| timeline::load(&dir, id).ok());
+    let persisted_ok = persisted.as_ref().is_some_and(|s| {
+        s.summary.ended_at_ms.is_some()
+            && s.events.iter().any(|e| {
+                matches!(
+                    e.data,
+                    timeline::EventKind::MetricObserved {
+                        reading: timeline::Reading {
+                            metric: timeline::Metric::BossHpTenths,
+                            value: 500
+                        },
+                        ..
+                    }
+                )
+            })
+            && s.events
+                .iter()
+                .any(|e| matches!(e.data, timeline::EventKind::SessionStopped))
+    });
+    if persisted_ok {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    if stage == 3 && seen_hud && lost == 0 && pause_seen && resumed && persisted_ok {
         println!(
-            "COMPANION_GUI PASS samples={} scene={:?} hud={} focus_losses={}",
-            result.samples, result.scene, seen_hud, lost
+            "COMPANION_GUI PASS stage={} hud={} focus_losses={} pause={} resumed={} persisted={}",
+            stage, seen_hud, lost, pause_seen, resumed, persisted_ok
         );
         Ok(())
     } else {
-        Err(format!(
-            "COMPANION_GUI FAIL phase={} samples={} scene={:?} hud={} focus_losses={} error={:?}",
-            result.phase, result.samples, result.scene, seen_hud, lost, result.error
-        ))
+        Err(format!("COMPANION_GUI FAIL stage={} phase={} samples={} scene={:?} hud={} focus_losses={} pause={} resumed={} persisted={} error={:?}",stage,result.phase,result.samples,result.scene,seen_hud,lost,pause_seen,resumed,persisted_ok,result.error))
     }
 }
 
