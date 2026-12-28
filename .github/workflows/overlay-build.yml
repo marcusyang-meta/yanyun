@@ -104,3 +104,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Capture only a disposable synthetic game window and verify HUD focus
         run: cargo test --manifest-path src-tauri/companion/Cargo.toml --locked actual_window_capture_and_focus -- --ignored --nocapture
+      - name: Exercise native local-picture replay on synthetic source pixels
+        shell: powershell
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP 'yanyun-picture-fixture'
+          python scripts/create-replay-smoke.py $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic picture creation failed' }
+          $env:YANYUN_PICTURE_REPLAY_MANIFEST = Join-Path $fixture 'manifest.json'
+          cargo test --manifest-path src-tauri/companion/Cargo.toml --locked actual_picture_replay -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native replay test failed' }

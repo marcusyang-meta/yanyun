@@ -365,25 +365,47 @@ impl GraphicsCaptureApiHandler for Capture {
             || STOP.load(Ordering::Acquire)
             || unsafe { GetForegroundWindow() as usize } != self.hwnd
         {
+            self.visual.reset();
             return Ok(());
         }
-        // WGC supplies GPU textures; only 4 capped rectangles are ever copied to CPU. No full-frame readback or queue.
+        // WGC supplies GPU textures; one vision rectangle plus at most four capped OCR rectangles are copied. No full-frame readback or queue.
         let period = if self.scene == Scene::Combat {
             Duration::from_millis(750)
         } else {
             Duration::from_millis(1200)
         };
-        if self.last.elapsed() < period {
+        let since_sample = self.last.elapsed();
+        if since_sample < period {
             return Ok(());
+        }
+        // Do not carry confirmed geometry across a long frame gap. Focus loss
+        // cancels this capture instance as before.
+        if since_sample >= Duration::from_millis(timeline::GAP_MS) {
+            self.visual.reset();
         }
         self.last = Instant::now();
         let begin = Instant::now();
         let (width, height) = (frame.width(), frame.height());
+        #[cfg(test)]
+        let replay_picture_active = {
+            let state = replay_paint().lock().unwrap();
+            if let Some(state) = state.as_ref() {
+                if state.size != (width, height) {
+                    return Err("Picture replay WGC geometry differs from source".into());
+                }
+                state
+                    .current_index
+                    .is_some_and(|i| state.painted.contains(&i))
+            } else {
+                false
+            }
+        };
         // Read a narrow top-centre rectangle before OCR. No frame queues or full-screen readback.
         let candidate = if let Some(roi) = vision::boss_roi(width, height) {
             let mut crop = frame.buffer_crop(roi.x, roi.y, roi.x + roi.w, roi.y + roi.h)?;
             let stride = crop.row_pitch() as usize;
-            vision::detect_boss_bar(crop.as_raw_buffer(), stride, roi, width, height)
+            self.visual
+                .candidate(crop.as_raw_buffer(), stride, roi, width, height)
         } else {
             None
         };
@@ -408,6 +430,7 @@ impl GraphicsCaptureApiHandler for Capture {
                 || STOP.load(Ordering::Acquire)
                 || unsafe { GetForegroundWindow() as usize } != self.hwnd
             {
+                self.visual.reset();
                 return Ok(());
             }
             let crop = frame.buffer_crop(x, y, r, b)?;
@@ -439,6 +462,7 @@ impl GraphicsCaptureApiHandler for Capture {
             || STOP.load(Ordering::Acquire)
             || unsafe { GetForegroundWindow() as usize } != self.hwnd
         {
+            self.visual.reset();
             return Ok(());
         }
         if self.fixture {
@@ -451,11 +475,7 @@ impl GraphicsCaptureApiHandler for Capture {
             );
         }
         let textual = classify(&joined);
-        let raw = if confirmed.is_some() && matches!(textual, Scene::Unknown | Scene::Combat) {
-            Scene::Combat
-        } else {
-            textual
-        };
+        let raw = crate::scene_with_bar(textual, confirmed);
         let mut readings = if raw == Scene::Combat {
             timeline::parse_metrics(&joined)
         } else {
@@ -486,6 +506,14 @@ impl GraphicsCaptureApiHandler for Capture {
             context.prompt = vision::prompt(&top).map(str::to_string);
         }
         self.scene = observe(raw, &readings, context);
+        #[cfg(test)]
+        if replay_picture_active {
+            if let Some(state) = replay_paint().lock().unwrap().as_mut() {
+                // The callback started while a picture was painted. This is not
+                // a claim that its pixels match that exact DWM frame index.
+                state.capture_samples_during_picture += 1;
+            }
+        }
         modify(|s| {
             s.phase = "observing".into();
             s.error = None;
@@ -823,6 +851,84 @@ fn supervise(fixture: bool) {
     });
 }
 
+// Real-picture replay is test-only. The installed binary cannot request it,
+// and it still uses the existing same-process fixture target checks.
+#[cfg(test)]
+struct ReplayPaint {
+    size: (u32, u32),
+    pixels: Option<Vec<u8>>,
+    current_index: Option<usize>,
+    painted: std::collections::BTreeSet<usize>,
+    paint_error: bool,
+    capture_samples_during_picture: u64,
+}
+#[cfg(test)]
+static REPLAY_PAINT: OnceLock<Mutex<Option<ReplayPaint>>> = OnceLock::new();
+#[cfg(test)]
+fn replay_paint() -> &'static Mutex<Option<ReplayPaint>> {
+    REPLAY_PAINT.get_or_init(|| Mutex::new(None))
+}
+#[cfg(test)]
+unsafe fn paint_replay(hwnd: HWND, dc: HDC) -> bool {
+    let mut lock = replay_paint().lock().unwrap();
+    let Some(data) = lock.as_mut() else {
+        return false;
+    };
+    let (width, height) = data.size;
+    let mut client: RECT = std::mem::zeroed();
+    GetClientRect(hwnd, &mut client);
+    // Blank frame for gaps; never stretch or silently hold the preceding frame.
+    let black = CreateSolidBrush(0);
+    FillRect(dc, &client, black);
+    DeleteObject(black);
+    if let Some(bytes) = &data.pixels {
+        let mut bmi: BITMAPINFO = std::mem::zeroed();
+        bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bmi.bmiHeader.biWidth = width as i32;
+        bmi.bmiHeader.biHeight = -(height as i32); // top-down BGRA
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        let lines = SetDIBitsToDevice(
+            dc,
+            0,
+            0,
+            width,
+            height,
+            0,
+            0,
+            0,
+            height,
+            bytes.as_ptr().cast(),
+            &bmi,
+            DIB_RGB_COLORS,
+        );
+        if lines != height as i32 {
+            data.paint_error = true;
+        } else if let Some(index) = data.current_index {
+            data.painted.insert(index);
+        }
+    } else {
+        // A 2x2 marker outside all recognition ROIs lets WGC see fresh blank
+        // frames during preroll and gaps without fabricating game pixels.
+        let color = if FIXTURE_PAINT.fetch_xor(true, Ordering::Relaxed) {
+            0x222222
+        } else {
+            0x444444
+        };
+        let brush = CreateSolidBrush(color);
+        let corner = RECT {
+            left: client.right - 2,
+            top: client.bottom - 2,
+            right: client.right,
+            bottom: client.bottom,
+        };
+        FillRect(dc, &corner, brush);
+        DeleteObject(brush);
+    }
+    true
+}
+
 // Native fixture runs only in this process and targets a window we create ourselves. Never uses the real game.
 static FIXTURE_PAINT: AtomicBool = AtomicBool::new(false);
 static FIXTURE_STAGE: AtomicU64 = AtomicU64::new(0);
@@ -830,10 +936,21 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
     if msg == WM_PAINT {
         let mut ps: PAINTSTRUCT = std::mem::zeroed();
         let dc = BeginPaint(hwnd, &mut ps);
+        #[cfg(test)]
+        if paint_replay(hwnd, dc) {
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
         let mut r: RECT = std::mem::zeroed();
         GetClientRect(hwnd, &mut r);
         let stage = FIXTURE_STAGE.load(Ordering::Relaxed);
-        let bg = CreateSolidBrush(if stage == 0 { 0xFFFFFF } else { 0x696969 });
+        let bg = CreateSolidBrush(if stage == 0 {
+            0xFFFFFF
+        } else if stage >= 3 {
+            0x2D2D5F
+        } else {
+            0x696969
+        });
         FillRect(dc, &r, bg);
         DeleteObject(bg);
         SetTextColor(dc, if stage == 0 { 0 } else { 0xFFFFFF });
@@ -881,18 +998,30 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
                 right: left + bw,
                 bottom: 21,
             };
-            let track = CreateSolidBrush(0x333335);
-            FillRect(dc, &bar, track);
-            DeleteObject(track);
-            let fill = RECT {
-                left,
-                top: 12,
-                right: left + bw * (if stage == 1 { 75 } else { 50 }) / 100,
-                bottom: 21,
-            };
-            let red = CreateSolidBrush(0x6469BF);
-            FillRect(dc, &fill, red);
-            DeleteObject(red);
+            if stage < 3 {
+                let track = CreateSolidBrush(0x333335);
+                FillRect(dc, &bar, track);
+                DeleteObject(track);
+            }
+            if stage != 4 {
+                // Stage 3/5: dark red track merges with the background.
+                // Stage 4: entirely absent red fill, exactly one sampled miss.
+                let percent = match stage {
+                    1 => 75,
+                    2 => 50,
+                    3 => 8,
+                    _ => 35,
+                };
+                let fill = RECT {
+                    left,
+                    top: 12,
+                    right: left + bw * percent / 100,
+                    bottom: 21,
+                };
+                let red = CreateSolidBrush(0x6469BF);
+                FillRect(dc, &fill, red);
+                DeleteObject(red);
+            }
             let mut name = wide("Sleeping Daoist");
             let mut name_rect = RECT {
                 left: width / 3,
@@ -1007,7 +1136,9 @@ pub fn smoke() -> Result<(), String> {
     let mut seen_hud = false;
     let mut lost = 0;
     let mut stage = 0;
-    while started.elapsed() < Duration::from_secs(38) {
+    let mut miss_after_sample = 0;
+    let mut recovered_without_split = false;
+    while started.elapsed() < Duration::from_secs(60) {
         unsafe { InvalidateRect(hwnd, null(), 0) };
         pump();
         let s = status();
@@ -1048,10 +1179,68 @@ pub fn smoke() -> Result<(), String> {
                 .any(|r| r.metric == timeline::Metric::VisibleTimerSeconds && r.value == 3471)
         {
             stage = 3;
+            FIXTURE_STAGE.store(3, Ordering::Relaxed);
             println!(
                 "VISION_GUI boss_bar≈50% name={:?} prompt={:?} timer=57:51 samples={}",
                 s.boss_name, s.mechanic_prompt, s.samples
             );
+        } else if stage == 3
+            && s.scene == Scene::Combat
+            && s.readings.iter().any(|r| {
+                r.metric == timeline::Metric::BossBarFillTenths && r.value.abs_diff(80) <= 20
+            })
+        {
+            println!("VISION_GUI tracked_dark_bar≈8% samples={}", s.samples);
+            miss_after_sample = s.samples;
+            stage = 4;
+            FIXTURE_STAGE.store(4, Ordering::Relaxed);
+        } else if stage == 4
+            && s.samples > miss_after_sample
+            && s.scene == Scene::Combat
+            && !s
+                .readings
+                .iter()
+                .any(|r| r.metric == timeline::Metric::BossBarFillTenths)
+        {
+            println!(
+                "VISION_GUI missing_bar_no_stale_value samples={}",
+                s.samples
+            );
+            stage = 5;
+            FIXTURE_STAGE.store(5, Ordering::Relaxed);
+        } else if stage == 5
+            && s.scene == Scene::Combat
+            && s.readings.iter().any(|r| {
+                r.metric == timeline::Metric::BossBarFillTenths && r.value.abs_diff(350) <= 20
+            })
+        {
+            recovered_without_split = s
+                .recent_events
+                .iter()
+                .filter(|e| {
+                    matches!(
+                        e.data,
+                        timeline::EventKind::SceneEntered {
+                            scene: Scene::Combat
+                        }
+                    )
+                })
+                .count()
+                == 1
+                && !s.recent_events.iter().any(|e| {
+                    matches!(
+                        e.data,
+                        timeline::EventKind::SceneLeft {
+                            scene: Scene::Combat,
+                            ..
+                        }
+                    )
+                });
+            println!(
+                "VISION_GUI recovered_bar≈35% no_split={} samples={}",
+                recovered_without_split, s.samples
+            );
+            stage = 6;
             break;
         }
         if s.phase == "error" {
@@ -1062,7 +1251,7 @@ pub fn smoke() -> Result<(), String> {
     let result = status();
     let mut pause_seen = false;
     let mut resumed = false;
-    if stage == 3 && lost == 0 {
+    if stage == 6 && recovered_without_split && lost == 0 {
         // Deliberately switch only between two isolated, self-created test windows. Never real game input.
         let other = unsafe {
             CreateWindowExW(
@@ -1156,6 +1345,9 @@ pub fn smoke() -> Result<(), String> {
                     } if value.abs_diff(500)<=18
                 )
             })
+            && [80,350].into_iter().all(|expected|s.events.iter().any(|e| matches!(e.data,
+                timeline::EventKind::MetricObserved{reading:timeline::Reading{metric:timeline::Metric::BossBarFillTenths,value},..} if value.abs_diff(expected)<=20)))
+            && s.events.iter().any(|e|matches!(e.data,timeline::EventKind::MetricUnavailable{metric:timeline::Metric::BossBarFillTenths}))
             && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::BossIdentified{boss} if boss=="Sleeping Daoist"))
             && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::PromptObserved{prompt} if prompt=="Illusion Donkey"))
             && s.events.iter().any(|e|matches!(e.data,timeline::EventKind::SessionStopped))
@@ -1163,7 +1355,14 @@ pub fn smoke() -> Result<(), String> {
     if persisted_ok {
         let _ = std::fs::remove_dir_all(&dir);
     }
-    if stage == 3 && seen_hud && lost == 0 && pause_seen && resumed && persisted_ok {
+    if stage == 6
+        && recovered_without_split
+        && seen_hud
+        && lost == 0
+        && pause_seen
+        && resumed
+        && persisted_ok
+    {
         println!(
             "COMPANION_GUI PASS stage={} hud={} focus_losses={} pause={} resumed={} persisted={}",
             stage, seen_hud, lost, pause_seen, resumed, persisted_ok
@@ -1175,7 +1374,254 @@ pub fn smoke() -> Result<(), String> {
 }
 
 #[cfg(test)]
+fn run_picture_replay(manifest: &Path) -> Result<(), String> {
+    use crate::replay_fixture::Replay;
+    if std::env::var("GITHUB_ACTIONS").as_deref() != Ok("true")
+        || std::env::var("RUNNER_ENVIRONMENT").as_deref() != Ok("github-hosted")
+    {
+        return Err("Picture replay requires a disposable hosted Windows runner".into());
+    }
+    if task()
+        .lock()
+        .map_err(|_| "Companion worker unavailable")?
+        .as_ref()
+        .is_some_and(|h| !h.is_finished())
+    {
+        return Err("A capture is already running".into());
+    }
+    let replay = Replay::open(manifest)?;
+    let (width, height) = replay.size();
+    if unsafe { GetSystemMetrics(SM_CXSCREEN) } < width as i32 + 10
+        || unsafe { GetSystemMetrics(SM_CYSCREEN) } < height as i32 + 10
+    {
+        return Err("Source geometry cannot fit the hosted display at 1:1 scale".into());
+    }
+    let hwnd = unsafe {
+        let name = wide("YanyunCompanionPictureReplayFixtureV1");
+        let title = wide("Yanyun Companion Fixture"); // existing same-process fixture allowlist
+        let instance = GetModuleHandleW(null());
+        let mut wc: WNDCLASSW = std::mem::zeroed();
+        wc.lpfnWndProc = Some(fixture_proc);
+        wc.hInstance = instance;
+        wc.lpszClassName = name.as_ptr();
+        RegisterClassW(&wc);
+        // Borderless so window crop and source pixels have the same geometry.
+        CreateWindowExW(
+            0,
+            name.as_ptr(),
+            title.as_ptr(),
+            WS_POPUP | WS_VISIBLE,
+            10,
+            10,
+            width as i32,
+            height as i32,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        )
+    };
+    if hwnd.is_null() {
+        return Err("Could not create picture replay window".into());
+    }
+    let mut client: RECT = unsafe { std::mem::zeroed() };
+    unsafe {
+        GetClientRect(hwnd, &mut client);
+        ShowWindow(hwnd, SW_SHOW);
+        SetForegroundWindow(hwnd);
+    }
+    if client.right - client.left != width as i32
+        || client.bottom - client.top != height as i32
+        || unsafe { GetForegroundWindow() } != hwnd
+    {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        return Err("Picture replay viewport or foreground could not be verified".into());
+    }
+    *replay_paint().lock().unwrap() = Some(ReplayPaint {
+        size: (width, height),
+        pixels: None,
+        current_index: None,
+        painted: std::collections::BTreeSet::new(),
+        paint_error: false,
+        capture_samples_during_picture: 0,
+    });
+    let dir = std::env::temp_dir().join(format!(
+        "Yanyun-Picture-Replay-{}-{}",
+        std::process::id(),
+        now_ms()
+    ));
+    if let Err(e) = start_inner(true, Some(dir.clone())) {
+        *replay_paint().lock().unwrap() = None;
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        return Err(e);
+    }
+    let outcome = (|| -> Result<serde_json::Value, String> {
+        let ready = Instant::now();
+        loop {
+            unsafe {
+                InvalidateRect(hwnd, null(), 0);
+            }
+            pump();
+            let s = status();
+            if s.phase == "error" {
+                return Err(format!("Capture error {:?}", s.error));
+            }
+            if unsafe { GetForegroundWindow() } != hwnd {
+                return Err("Fixture lost foreground during preroll".into());
+            }
+            if s.samples >= 2 {
+                break;
+            }
+            if ready.elapsed() >= Duration::from_secs(15) {
+                return Err("No fresh capture samples during preroll".into());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        let start_elapsed = live()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(elapsed)
+            .ok_or("Missing replay session")?;
+        let start = Instant::now();
+        let mut active_frame = None;
+        let mut rendered = std::collections::BTreeSet::new();
+        let mut max_lateness = 0u64;
+        let mut unexpected_focus = 0u64;
+        let end_ms = replay.duration_ms().saturating_add(1800); // observe the trailing gap
+        while start.elapsed().as_millis() < (end_ms as u128) {
+            if unsafe { GetForegroundWindow() } != hwnd {
+                unexpected_focus += 1;
+            }
+            let at = start.elapsed().as_millis() as u64;
+            let wanted = replay.frame_at(at);
+            if wanted != active_frame {
+                let pixels = match wanted {
+                    Some(index) => Some(replay.read_frame(index)?),
+                    None => None,
+                };
+                {
+                    let mut state = replay_paint().lock().unwrap();
+                    let state = state.as_mut().ok_or("Replay state lost")?;
+                    state.pixels = pixels;
+                    state.current_index = wanted;
+                }
+                active_frame = wanted;
+                if let Some(index) = wanted {
+                    rendered.insert(index);
+                    max_lateness = max_lateness.max(
+                        (start.elapsed().as_millis() as u64)
+                            .saturating_sub(replay.offset_ms(index)),
+                    );
+                }
+            }
+            unsafe {
+                InvalidateRect(hwnd, null(), 0);
+            }
+            pump();
+            let s = status();
+            if s.phase == "error" {
+                return Err(format!("Capture error {:?}", s.error));
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        let s = status();
+        let (painted, paint_error, picture_samples) = {
+            let state = replay_paint().lock().unwrap();
+            let state = state.as_ref().ok_or("Replay state lost")?;
+            (
+                state.painted.clone(),
+                state.paint_error,
+                state.capture_samples_during_picture,
+            )
+        };
+        let id = s
+            .session
+            .as_ref()
+            .map(|s| s.id.clone())
+            .ok_or("No replay session")?;
+        Ok(serde_json::json!({
+            "mode":format!("{:?}", replay.mode()),"width":width,"height":height,
+            "source_zero_session_elapsed_ms":start_elapsed,"source_duration_ms":replay.duration_ms(),
+            "scheduled_frames":replay.frame_count(),"submitted_frame_indices":rendered,"painted_frame_indices":painted,
+            "gdi_paint_error":paint_error,"capture_samples_started_while_picture_painted":picture_samples,
+            "max_submit_lateness_ms":max_lateness,"unexpected_focus_losses":unexpected_focus,
+            "capture_samples_including_preroll":s.samples,"session_id":id
+        }))
+    })();
+    // Run cleanup even when loading pixels or the capture fails.
+    let cleanup = thread::spawn(stop);
+    let deadline = Instant::now();
+    while !cleanup.is_finished() && deadline.elapsed() < Duration::from_secs(10) {
+        pump();
+        thread::sleep(Duration::from_millis(25));
+    }
+    let cleanup_ok = cleanup.is_finished();
+    let cleanup_result = if cleanup_ok {
+        cleanup
+            .join()
+            .map_err(|_| "Replay stop worker panicked".to_owned())
+            .and_then(|r| r)
+    } else {
+        Err("Replay stop timed out".into())
+    };
+    *replay_paint().lock().unwrap() = None;
+    unsafe {
+        DestroyWindow(hwnd);
+    }
+    cleanup_result?;
+    let report = outcome?;
+    let id = report["session_id"].as_str().ok_or("No session ID")?;
+    let session = timeline::load(&dir, id)?;
+    if session.summary.ended_at_ms.is_none() {
+        return Err("Replay timeline did not finish".into());
+    }
+    let output = dir.join("report.json");
+    std::fs::write(
+        &output,
+        serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("timeline.csv"), timeline::csv(&session)).map_err(|e| e.to_string())?;
+    println!(
+        "PICTURE_REPLAY result={} report={}",
+        report,
+        output.display()
+    );
+    // This validates the test transport, not the correctness of cues or pixels.
+    // Those are compared against source-relative manually annotated references.
+    if report["unexpected_focus_losses"].as_u64() != Some(0)
+        || report["gdi_paint_error"].as_bool() != Some(false)
+        || report["capture_samples_started_while_picture_painted"]
+            .as_u64()
+            .unwrap_or(0)
+            == 0
+        || report["painted_frame_indices"]
+            .as_array()
+            .is_none_or(|a| a.len() != replay.frame_count())
+        || report["capture_samples_including_preroll"]
+            .as_u64()
+            .unwrap_or(0)
+            <= 2
+    {
+        return Err("Picture replay transport was incomplete; inspect report".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
 mod tests {
+    #[test]
+    #[ignore = "requires a hosted Windows runner and local silent visual fixture"]
+    fn actual_picture_replay() {
+        let manifest = std::env::var_os("YANYUN_PICTURE_REPLAY_MANIFEST")
+            .expect("Supply a local bounded replay manifest");
+        super::run_picture_replay(std::path::Path::new(&manifest)).unwrap();
+    }
     #[test]
     #[ignore = "requires a visible disposable Windows desktop"]
     fn actual_window_capture_and_focus() {

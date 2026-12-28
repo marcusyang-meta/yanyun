@@ -633,6 +633,163 @@ mod tests {
         assert!(parse_metrics("Boss HP: 70%\nBoss HP: 75%").is_empty());
         assert!(parse_metrics("Boss HP\n50%\nrandom 99999").is_empty());
     }
+    fn visual_frame(
+        r: &mut Recorder,
+        tracker: &mut vision::Tracker,
+        t: u64,
+        candidate: Option<vision::Bar>,
+        size: (u32, u32),
+    ) {
+        let confirmed = tracker.update(candidate, size.0, size.1);
+        let raw = crate::scene_with_bar(Scene::Unknown, confirmed);
+        let readings: Vec<_> = confirmed
+            .into_iter()
+            .map(|bar| Reading {
+                metric: Metric::BossBarFillTenths,
+                value: bar.fill_tenths,
+            })
+            .collect();
+        r.observe_hud(100 + t, t, raw, &readings, vision::Context::default());
+    }
+
+    #[test]
+    fn one_missed_bar_does_not_split_a_confirmed_fight() {
+        let mut r = Recorder::new("100-1".into(), 100);
+        let mut tracker = vision::Tracker::default();
+        let size = (890, 500);
+        let b = vision::Bar {
+            rect: vision::Rect {
+                x: 289,
+                y: 23,
+                w: 321,
+                h: 5,
+            },
+            fill_tenths: 750,
+            rows: 5,
+        };
+        for i in 0..3 {
+            visual_frame(&mut r, &mut tracker, i * 750, Some(b), size);
+        }
+        assert_eq!(r.view().scene, Some(Scene::Combat));
+        assert_eq!(r.view().readings[0].value, 750);
+        visual_frame(&mut r, &mut tracker, 2250, None, size);
+        assert_eq!(r.view().scene, Some(Scene::Combat));
+        assert!(r.view().readings.is_empty());
+        let b2 = vision::Bar {
+            fill_tenths: 600,
+            ..b
+        };
+        visual_frame(&mut r, &mut tracker, 3000, Some(b2), size);
+        assert_eq!(r.view().scene, Some(Scene::Combat));
+        assert_eq!(r.view().readings[0].value, 600);
+        assert!(r.session.events.iter().any(|event| matches!(
+            event.data,
+            EventKind::MetricUnavailable {
+                metric: Metric::BossBarFillTenths
+            }
+        )));
+        assert!(r.session.events.iter().any(|event| matches!(
+            event.data,
+            EventKind::MetricObserved {
+                reading: Reading {
+                    metric: Metric::BossBarFillTenths,
+                    value: 600
+                },
+                previous: None,
+            }
+        )));
+        assert!(!r
+            .session
+            .events
+            .iter()
+            .any(|event| matches!(event.data, EventKind::SceneLeft { .. })));
+        assert_eq!(
+            r.session.summary.combat_observed_ms, 0,
+            "missing samples must not count as observed combat"
+        );
+        visual_frame(&mut r, &mut tracker, 3750, Some(b2), size);
+        assert_eq!(r.session.summary.combat_observed_ms, 750);
+        visual_frame(&mut r, &mut tracker, 4500, None, size);
+        visual_frame(&mut r, &mut tracker, 5250, None, size);
+        assert_eq!(r.view().scene, Some(Scene::Unknown));
+        assert_eq!(
+            r.session
+                .events
+                .iter()
+                .filter(|event| matches!(
+                    event.data,
+                    EventKind::SceneEntered {
+                        scene: Scene::Combat
+                    }
+                ))
+                .count(),
+            1
+        );
+        assert_eq!(
+            r.session
+                .events
+                .iter()
+                .filter(|event| matches!(
+                    event.data,
+                    EventKind::SceneLeft {
+                        scene: Scene::Combat,
+                        ..
+                    }
+                ))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn focus_or_frame_gap_reacquires_geometry_and_combat() {
+        for reason in [Reason::FocusLost, Reason::NoRecentFrame] {
+            let mut r = Recorder::new("100-1".into(), 100);
+            let mut tracker = vision::Tracker::default();
+            let size = (890, 500);
+            let b = vision::Bar {
+                rect: vision::Rect {
+                    x: 289,
+                    y: 23,
+                    w: 321,
+                    h: 5,
+                },
+                fill_tenths: 750,
+                rows: 5,
+            };
+            for i in 0..3 {
+                visual_frame(&mut r, &mut tracker, i * 750, Some(b), size);
+            }
+            assert_eq!(r.view().scene, Some(Scene::Combat));
+            if reason == Reason::NoRecentFrame {
+                assert!(r.tick(8100, 8000));
+            } else {
+                r.pause(8100, 8000, reason);
+            }
+            tracker.reset();
+            visual_frame(&mut r, &mut tracker, 8750, Some(b), size);
+            assert_eq!(r.view().scene, Some(Scene::Unknown));
+            assert!(r.view().readings.is_empty());
+            visual_frame(&mut r, &mut tracker, 9500, Some(b), size);
+            assert_eq!(r.view().scene, Some(Scene::Unknown));
+            visual_frame(&mut r, &mut tracker, 10250, Some(b), size);
+            assert_eq!(r.view().scene, Some(Scene::Combat));
+            assert_eq!(
+                r.session
+                    .events
+                    .iter()
+                    .filter(|event| matches!(
+                        event.data,
+                        EventKind::SceneEntered {
+                            scene: Scene::Combat
+                        }
+                    ))
+                    .count(),
+                2
+            );
+        }
+    }
+
     #[test]
     fn lifecycle_and_gap() {
         let mut r = Recorder::new("100-1".into(), 100);
@@ -703,6 +860,34 @@ mod tests {
             EventKind::MetricObserved { previous: None, .. }
         ));
     }
+    // This is an idealized cadence characterization, not a game cue-duration claim.
+    // Feed the actual Recorder only already-recognized labels, at exactly 750 ms.
+    #[test]
+    fn prompt_recall_phase_sweep_exposes_two_sample_limit() {
+        for (duration, expected) in [(750, 0), (1000, 250), (1200, 450), (1500, 750)] {
+            let mut recorded = 0;
+            for phase in 0..750u64 {
+                let mut r = Recorder::new("100-1".into(), 100);
+                let start = 3000 + phase;
+                for t in (0..6750u64).step_by(750) {
+                    let prompt =
+                        (start <= t && t < start + duration).then(|| "Illusion Donkey".to_owned());
+                    r.observe_hud(
+                        100 + t,
+                        t,
+                        Scene::Combat,
+                        &[],
+                        vision::Context { boss: None, prompt },
+                    );
+                }
+                let hits=r.session.events.iter().filter(|event|matches!(&event.data,EventKind::PromptObserved{prompt} if prompt=="Illusion Donkey")).count();
+                assert!(hits <= 1);
+                recorded += hits;
+            }
+            assert_eq!(recorded, expected, "duration={duration} ms");
+        }
+    }
+
     #[test]
     fn vision_context_and_gap_are_recorded() {
         let mut r = Recorder::new("100-4".into(), 100);

@@ -1,6 +1,6 @@
 [package]
 name = "yanyun-code-overlay"
-version = "0.3.2"
+version = "0.3.3"
 description = "Where Winds Meet game companion and redemption tools"
 edition = "2021"
 [build-dependencies]
