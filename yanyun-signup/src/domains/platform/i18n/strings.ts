@@ -277,9 +277,6 @@ export abstract class GuildHomeFbtUtils {
 	static tabSect(fbs: FbsRuntime) {
 		return fbs._("流派攻略", null, { hk: "4c8Ifh" });
 	}
-	static tabAnnouncements(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "2atzxz" });
-	}
 	static adminLink(fbs: FbsRuntime) {
 		return fbs._("管理", null, { hk: "2d78VF" });
 	}
@@ -2527,30 +2524,6 @@ export abstract class ErrorsFbtUtils {
 	static feedbackRateLimited(fbs: FbsRuntime) {
 		return fbs._("今天提交的反馈已达上限，请明天再来", null, { hk: "42gbR4" });
 	}
-	static announcementTitleRequired(fbs: FbsRuntime) {
-		return fbs._("请填写公告标题", null, { hk: "2PyyXK" });
-	}
-	static announcementTitleTooLong(fbs: FbsRuntime) {
-		return fbs._("公告标题太长，请精简到 80 字以内", null, { hk: "1qURcq" });
-	}
-	static announcementBodyTooLong(fbs: FbsRuntime) {
-		return fbs._("公告正文太长，请精简到 2000 字以内", null, { hk: "1idQ5j" });
-	}
-	static announcementNotFound(fbs: FbsRuntime) {
-		return fbs._("公告不存在", null, { hk: "Dt2z1" });
-	}
-	static translationNotConfigured(fbs: FbsRuntime) {
-		return fbs._("多语翻译尚未配置", null, { hk: "E71Jo" });
-	}
-	static translationTierLocked(fbs: FbsRuntime) {
-		return fbs._("多语公告需要更高的百业档位", null, { hk: "2yvLrR" });
-	}
-	static announcementDailyLimit(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今天的公告已达上限（每天 {limit} 条），明天再发", [fbs._param("limit", pv(p, "limit"))], { hk: "2OFzHt" });
-	}
-	static urgentCallDailyLimit(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今天的紧急集合呼叫已达上限（每天 {limit} 次），明天再试", [fbs._param("limit", pv(p, "limit"))], { hk: "1lFShV" });
-	}
 	static lotteryTitleRequired(fbs: FbsRuntime) {
 		return fbs._("请填写抽奖标题", null, { hk: "317GDK" });
 	}
@@ -2807,9 +2780,6 @@ export abstract class GuildAdminFbtUtils {
 	}
 	static nameLabel(fbs: FbsRuntime) {
 		return fbs._("百业名称", null, { hk: "43S8K0" });
-	}
-	static announcementLabel(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "SQMdb" });
 	}
 	static sloganLabel(fbs: FbsRuntime) {
 		return fbs._("标语", null, { hk: "3J9jrh" });
@@ -3385,9 +3355,6 @@ export abstract class GuildAdminFbtUtils {
 	static billingCanceled(fbs: FbsRuntime) {
 		return fbs._("已取消开通，未产生扣费。", null, { hk: "Auyqu" });
 	}
-	static tabAnnouncements(fbs: FbsRuntime) {
-		return fbs._("公告广播", null, { hk: "1cEu26" });
-	}
 	static tabTools(fbs: FbsRuntime) {
 		return fbs._("活动工具", null, { hk: "BRJC" });
 	}
@@ -3689,134 +3656,6 @@ export abstract class FeedbackFbtUtils {
 	}
 	static success(fbs: FbsRuntime) {
 		return fbs._("已收到，感谢你的反馈。", null, { hk: "45W2e8" });
-	}
-}
-export abstract class AnnouncementsFbtUtils {
-	static title(fbs: FbsRuntime) {
-		return fbs._("百业公告", null, { hk: "33c879" });
-	}
-	static emptyText(fbs: FbsRuntime) {
-		return fbs._("暂无公告", null, { hk: "1Atxtc" });
-	}
-	static urgentLabel(fbs: FbsRuntime) {
-		return fbs._("紧急集合", null, { hk: "3s3ns6" });
-	}
-	static standardLabel(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "Eo2As" });
-	}
-	static unreadLabel(fbs: FbsRuntime) {
-		return fbs._("未读", null, { hk: "1XQ8rO" });
-	}
-	static readLabel(fbs: FbsRuntime) {
-		return fbs._("已读", null, { hk: "46MbrS" });
-	}
-	static composeTitle(fbs: FbsRuntime) {
-		return fbs._("发布公告", null, { hk: "3NEVMc" });
-	}
-	static kindLabel(fbs: FbsRuntime) {
-		return fbs._("类型", null, { hk: "35GUJL" });
-	}
-	static kindStandardLabel(fbs: FbsRuntime) {
-		return fbs._("普通公告", null, { hk: "4j2o9T" });
-	}
-	static kindUrgentLabel(fbs: FbsRuntime) {
-		return fbs._("紧急集合呼叫", null, { hk: "24MNbU" });
-	}
-	static titleLabel(fbs: FbsRuntime) {
-		return fbs._("标题", null, { hk: "OPlrd" });
-	}
-	static titlePlaceholder(fbs: FbsRuntime) {
-		return fbs._("公告标题", null, { hk: "2pxwvH" });
-	}
-	static bodyLabel(fbs: FbsRuntime) {
-		return fbs._("正文", null, { hk: "KxBat" });
-	}
-	static bodyPlaceholder(fbs: FbsRuntime) {
-		return fbs._("公告正文", null, { hk: "1LfFJr" });
-	}
-	static postLabel(fbs: FbsRuntime) {
-		return fbs._("发布并推送", null, { hk: "4Dhpf9" });
-	}
-	static postingLabel(fbs: FbsRuntime) {
-		return fbs._("发布中…", null, { hk: "1R3tPu" });
-	}
-	static postedText(fbs: FbsRuntime) {
-		return fbs._("公告已发布", null, { hk: "2C0QYr" });
-	}
-	static deleteLabel(fbs: FbsRuntime) {
-		return fbs._("删除", null, { hk: "30tkbE" });
-	}
-	static deleteConfirmTitle(fbs: FbsRuntime) {
-		return fbs._("删除这条公告？", null, { hk: "19UFOH" });
-	}
-	static deleteConfirmMessage(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("确定要删除公告「{title}」吗？已读记录会一并删除。", [fbs._param("title", pv(p, "title"))], { hk: "PRY4B" });
-	}
-	static deletedText(fbs: FbsRuntime) {
-		return fbs._("公告已删除", null, { hk: "18kD5o" });
-	}
-	static receiptsTitle(fbs: FbsRuntime) {
-		return fbs._("阅读情况", null, { hk: "1LwIZ1" });
-	}
-	static readCountTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("已读 {read} / {total}", [fbs._param("read", pv(p, "read")), fbs._param("total", pv(p, "total"))], { hk: "OPt2y" });
-	}
-	static readListLabel(fbs: FbsRuntime) {
-		return fbs._("已读成员", null, { hk: "2BJqen" });
-	}
-	static unreadListLabel(fbs: FbsRuntime) {
-		return fbs._("未读成员", null, { hk: "2aMZIi" });
-	}
-	static authorTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{name} 发布", [fbs._param("name", pv(p, "name"))], { hk: "3ipTDA" });
-	}
-	static pushNote(fbs: FbsRuntime) {
-		return fbs._("发布后会向全体成员推送通知；没有开启推送的成员也能在这里看到。", null, { hk: "JBSZr" });
-	}
-	static urgentNote(fbs: FbsRuntime) {
-		return fbs._("紧急集合呼叫请只用于临时集合等紧急情况，每天最多 2 次。", null, { hk: "4ku8la" });
-	}
-	static dailyLimitTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今日还可发布 {remaining} 条", [fbs._param("remaining", pv(p, "remaining"))], { hk: "4bcg3p" });
-	}
-	static translatedSourceLabel(fbs: FbsRuntime) {
-		return fbs._("译文", null, { hk: "13D96T" });
-	}
-	static originalSourceLabel(fbs: FbsRuntime) {
-		return fbs._("原文", null, { hk: "1l4VJb" });
-	}
-	static generateTranslationsLabel(fbs: FbsRuntime) {
-		return fbs._("生成多语版", null, { hk: "THc3" });
-	}
-	static generatingTranslationsLabel(fbs: FbsRuntime) {
-		return fbs._("生成中…", null, { hk: "3Kga1a" });
-	}
-	static translationsGeneratedText(fbs: FbsRuntime) {
-		return fbs._("多语版已生成", null, { hk: "49CmnK" });
-	}
-	static translationsPartialText(fbs: FbsRuntime) {
-		return fbs._("多语版部分生成失败，可重试", null, { hk: "3wTbHs" });
-	}
-	static translationUnavailableText(fbs: FbsRuntime) {
-		return fbs._("多语翻译尚未配置，配置完成后可生成多语版公告。", null, { hk: "4xJzYh" });
-	}
-	static translationStatusNone(fbs: FbsRuntime) {
-		return fbs._("多语版：未生成", null, { hk: "2jMP5F" });
-	}
-	static translationStatusDoneTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("多语版：已生成 {done} / {total}", [fbs._param("done", pv(p, "done")), fbs._param("total", pv(p, "total"))], { hk: "2lGkDS" });
-	}
-	static translationStatusFailed(fbs: FbsRuntime) {
-		return fbs._("多语版：生成失败", null, { hk: "nWrjs" });
-	}
-	static translationLocaleDoneLabel(fbs: FbsRuntime) {
-		return fbs._("已生成", null, { hk: "29eGCe" });
-	}
-	static translationLocaleFailedLabel(fbs: FbsRuntime) {
-		return fbs._("生成失败", null, { hk: "4cwlBJ" });
-	}
-	static translationLocalePendingLabel(fbs: FbsRuntime) {
-		return fbs._("未生成", null, { hk: "2y8c5X" });
 	}
 }
 export abstract class ScheduleFbtUtils {
@@ -4702,9 +4541,6 @@ export abstract class GovernanceFbtUtils {
 	static capGuides(fbs: FbsRuntime) {
 		return fbs._("攻略数据", null, { hk: "2OG0a" });
 	}
-	static capAnnounce(fbs: FbsRuntime) {
-		return fbs._("公告发布", null, { hk: "3CGBiC" });
-	}
 	static capStats(fbs: FbsRuntime) {
 		return fbs._("数据查看", null, { hk: "2mwnmZ" });
 	}
@@ -4788,12 +4624,6 @@ export abstract class GovernanceFbtUtils {
 	}
 	static actionGuideUpdate(fbs: FbsRuntime) {
 		return fbs._("修改攻略数据", null, { hk: "3FTAHd" });
-	}
-	static actionAnnouncementPost(fbs: FbsRuntime) {
-		return fbs._("发布公告", null, { hk: "1SKRu3" });
-	}
-	static actionAnnouncementDelete(fbs: FbsRuntime) {
-		return fbs._("删除公告", null, { hk: "rYpmp" });
 	}
 	static actionApplicationApprove(fbs: FbsRuntime) {
 		return fbs._("通过入业申请", null, { hk: "28tEEU" });
@@ -5689,7 +5519,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildHome_tabTeam": GuildHomeFbtUtils.tabTeam,
 	"guildHome_tabDex": GuildHomeFbtUtils.tabDex,
 	"guildHome_tabSect": GuildHomeFbtUtils.tabSect,
-	"guildHome_tabAnnouncements": GuildHomeFbtUtils.tabAnnouncements,
 	"guildHome_adminLink": GuildHomeFbtUtils.adminLink,
 	"guildHome_tabSchedule": GuildHomeFbtUtils.tabSchedule,
 	"guildHome_tabMarket": GuildHomeFbtUtils.tabMarket,
@@ -6411,14 +6240,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_feedbackEmpty": ErrorsFbtUtils.feedbackEmpty,
 	"errors_feedbackTooLong": ErrorsFbtUtils.feedbackTooLong,
 	"errors_feedbackRateLimited": ErrorsFbtUtils.feedbackRateLimited,
-	"errors_announcementTitleRequired": ErrorsFbtUtils.announcementTitleRequired,
-	"errors_announcementTitleTooLong": ErrorsFbtUtils.announcementTitleTooLong,
-	"errors_announcementBodyTooLong": ErrorsFbtUtils.announcementBodyTooLong,
-	"errors_announcementNotFound": ErrorsFbtUtils.announcementNotFound,
-	"errors_translationNotConfigured": ErrorsFbtUtils.translationNotConfigured,
-	"errors_translationTierLocked": ErrorsFbtUtils.translationTierLocked,
-	"errors_announcementDailyLimit": ErrorsFbtUtils.announcementDailyLimit,
-	"errors_urgentCallDailyLimit": ErrorsFbtUtils.urgentCallDailyLimit,
 	"errors_lotteryTitleRequired": ErrorsFbtUtils.lotteryTitleRequired,
 	"errors_lotteryEntriesEmpty": ErrorsFbtUtils.lotteryEntriesEmpty,
 	"errors_lotteryNotFound": ErrorsFbtUtils.lotteryNotFound,
@@ -6504,7 +6325,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_addButton": GuildAdminFbtUtils.addButton,
 	"guildAdmin_profileTitle": GuildAdminFbtUtils.profileTitle,
 	"guildAdmin_nameLabel": GuildAdminFbtUtils.nameLabel,
-	"guildAdmin_announcementLabel": GuildAdminFbtUtils.announcementLabel,
 	"guildAdmin_sloganLabel": GuildAdminFbtUtils.sloganLabel,
 	"guildAdmin_masterNameLabel": GuildAdminFbtUtils.masterNameLabel,
 	"guildAdmin_logoUrlLabel": GuildAdminFbtUtils.logoUrlLabel,
@@ -6695,7 +6515,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_customDomainDisabledNote": GuildAdminFbtUtils.customDomainDisabledNote,
 	"guildAdmin_billingSuccess": GuildAdminFbtUtils.billingSuccess,
 	"guildAdmin_billingCanceled": GuildAdminFbtUtils.billingCanceled,
-	"guildAdmin_tabAnnouncements": GuildAdminFbtUtils.tabAnnouncements,
 	"guildAdmin_tabTools": GuildAdminFbtUtils.tabTools,
 	"guildAdmin_lotteryTitle": GuildAdminFbtUtils.lotteryTitle,
 	"guildAdmin_lotteryHint": GuildAdminFbtUtils.lotteryHint,
@@ -6792,48 +6611,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"feedback_submit": FeedbackFbtUtils.submit,
 	"feedback_submitting": FeedbackFbtUtils.submitting,
 	"feedback_success": FeedbackFbtUtils.success,
-	"announcements_title": AnnouncementsFbtUtils.title,
-	"announcements_emptyText": AnnouncementsFbtUtils.emptyText,
-	"announcements_urgentLabel": AnnouncementsFbtUtils.urgentLabel,
-	"announcements_standardLabel": AnnouncementsFbtUtils.standardLabel,
-	"announcements_unreadLabel": AnnouncementsFbtUtils.unreadLabel,
-	"announcements_readLabel": AnnouncementsFbtUtils.readLabel,
-	"announcements_composeTitle": AnnouncementsFbtUtils.composeTitle,
-	"announcements_kindLabel": AnnouncementsFbtUtils.kindLabel,
-	"announcements_kindStandardLabel": AnnouncementsFbtUtils.kindStandardLabel,
-	"announcements_kindUrgentLabel": AnnouncementsFbtUtils.kindUrgentLabel,
-	"announcements_titleLabel": AnnouncementsFbtUtils.titleLabel,
-	"announcements_titlePlaceholder": AnnouncementsFbtUtils.titlePlaceholder,
-	"announcements_bodyLabel": AnnouncementsFbtUtils.bodyLabel,
-	"announcements_bodyPlaceholder": AnnouncementsFbtUtils.bodyPlaceholder,
-	"announcements_postLabel": AnnouncementsFbtUtils.postLabel,
-	"announcements_postingLabel": AnnouncementsFbtUtils.postingLabel,
-	"announcements_postedText": AnnouncementsFbtUtils.postedText,
-	"announcements_deleteLabel": AnnouncementsFbtUtils.deleteLabel,
-	"announcements_deleteConfirmTitle": AnnouncementsFbtUtils.deleteConfirmTitle,
-	"announcements_deleteConfirmMessage": AnnouncementsFbtUtils.deleteConfirmMessage,
-	"announcements_deletedText": AnnouncementsFbtUtils.deletedText,
-	"announcements_receiptsTitle": AnnouncementsFbtUtils.receiptsTitle,
-	"announcements_readCountTemplate": AnnouncementsFbtUtils.readCountTemplate,
-	"announcements_readListLabel": AnnouncementsFbtUtils.readListLabel,
-	"announcements_unreadListLabel": AnnouncementsFbtUtils.unreadListLabel,
-	"announcements_authorTemplate": AnnouncementsFbtUtils.authorTemplate,
-	"announcements_pushNote": AnnouncementsFbtUtils.pushNote,
-	"announcements_urgentNote": AnnouncementsFbtUtils.urgentNote,
-	"announcements_dailyLimitTemplate": AnnouncementsFbtUtils.dailyLimitTemplate,
-	"announcements_translatedSourceLabel": AnnouncementsFbtUtils.translatedSourceLabel,
-	"announcements_originalSourceLabel": AnnouncementsFbtUtils.originalSourceLabel,
-	"announcements_generateTranslationsLabel": AnnouncementsFbtUtils.generateTranslationsLabel,
-	"announcements_generatingTranslationsLabel": AnnouncementsFbtUtils.generatingTranslationsLabel,
-	"announcements_translationsGeneratedText": AnnouncementsFbtUtils.translationsGeneratedText,
-	"announcements_translationsPartialText": AnnouncementsFbtUtils.translationsPartialText,
-	"announcements_translationUnavailableText": AnnouncementsFbtUtils.translationUnavailableText,
-	"announcements_translationStatusNone": AnnouncementsFbtUtils.translationStatusNone,
-	"announcements_translationStatusDoneTemplate": AnnouncementsFbtUtils.translationStatusDoneTemplate,
-	"announcements_translationStatusFailed": AnnouncementsFbtUtils.translationStatusFailed,
-	"announcements_translationLocaleDoneLabel": AnnouncementsFbtUtils.translationLocaleDoneLabel,
-	"announcements_translationLocaleFailedLabel": AnnouncementsFbtUtils.translationLocaleFailedLabel,
-	"announcements_translationLocalePendingLabel": AnnouncementsFbtUtils.translationLocalePendingLabel,
 	"schedule_title": ScheduleFbtUtils.title,
 	"schedule_myTitle": ScheduleFbtUtils.myTitle,
 	"schedule_myHint": ScheduleFbtUtils.myHint,
@@ -7120,7 +6897,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"governance_capDiscord": GovernanceFbtUtils.capDiscord,
 	"governance_capEvents": GovernanceFbtUtils.capEvents,
 	"governance_capGuides": GovernanceFbtUtils.capGuides,
-	"governance_capAnnounce": GovernanceFbtUtils.capAnnounce,
 	"governance_capStats": GovernanceFbtUtils.capStats,
 	"governance_capTools": GovernanceFbtUtils.capTools,
 	"governance_capSeason": GovernanceFbtUtils.capSeason,
@@ -7149,8 +6925,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"governance_actionLotteryCreate": GovernanceFbtUtils.actionLotteryCreate,
 	"governance_actionLotteryDraw": GovernanceFbtUtils.actionLotteryDraw,
 	"governance_actionGuideUpdate": GovernanceFbtUtils.actionGuideUpdate,
-	"governance_actionAnnouncementPost": GovernanceFbtUtils.actionAnnouncementPost,
-	"governance_actionAnnouncementDelete": GovernanceFbtUtils.actionAnnouncementDelete,
 	"governance_actionApplicationApprove": GovernanceFbtUtils.actionApplicationApprove,
 	"governance_actionApplicationReject": GovernanceFbtUtils.actionApplicationReject,
 	"governance_actionMentorSet": GovernanceFbtUtils.actionMentorSet,

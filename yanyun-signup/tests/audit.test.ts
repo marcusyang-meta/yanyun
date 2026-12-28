@@ -59,8 +59,8 @@ function makeDb({ failAudit = false } = {}) {
   const state = {
     // Key order mirrors the tenants entity column order (SELECT * mapping).
     tenants: [
-      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'h1', announcement: '', created_at: '2026-01-01', discord_webhook: '', slogan: null, master_name: null, logo_url: null, bg_image_url: null, },
-      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'h2', announcement: '', created_at: '2026-01-02', discord_webhook: '', slogan: null, master_name: null, logo_url: null, bg_image_url: null, },
+      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'h1', created_at: '2026-01-01', discord_webhook: '', slogan: null, master_name: null, logo_url: null, bg_image_url: null, },
+      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'h2', created_at: '2026-01-02', discord_webhook: '', slogan: null, master_name: null, logo_url: null, bg_image_url: null, },
     ],
     settings: [], // {tenant, key, value}
     audit: [],    // {id, at, actor, action, tenant, summary, ip}

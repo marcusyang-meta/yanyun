@@ -70,7 +70,7 @@ async function makeMember(discordId: string, username: string, nick: string) {
   return { userId, discordId, name: username, guilds: [DGID] as string[] };
 }
 
-const GID = await guilds.insertTenant(db, { slug: 'autotest', guildName: '自动报名百业', passwordHash: 'x', announcement: '' });
+const GID = await guilds.insertTenant(db, { slug: 'autotest', guildName: '自动报名百业', passwordHash: 'x' });
 await guilds.setSettingValue(db, GID, 'discord_guild_id', DGID);
 
 const leader = await makeMember('700000000000000201', 'LeaderUser', '甲队长');

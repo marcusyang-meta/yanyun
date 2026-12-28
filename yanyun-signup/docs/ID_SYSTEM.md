@@ -49,7 +49,7 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 17 | combat encounter | `combat_encounters` |
 | 18 | grouping recurrence | `grouping_recurrences` |
 | 19 | grouping recurrence auto-signup opt-in | `grouping_recurrence_auto_signups` |
-| 20 | guild announcement | `guild_announcements` |
+| 20 | guild announcement (retired 2026-12-28 with the feature; code reserved, never reused) | `guild_announcements` |
 | 30 | gear item | `user_gear_items` |
 | 31 | gear build | `user_gear_builds` |
 | 32 | gear standard | `guild_gear_standards` |

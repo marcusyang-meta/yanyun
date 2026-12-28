@@ -12,11 +12,11 @@
  * construction.
  *
  * Usage: node scripts/verify-repositories-d1.mjs [section]
- *   Omitting section = all; currently thirty-one sections: tenants /
+ *   Omitting section = all; currently twenty-nine sections: tenants /
  *   events / users / gear / members / results / dex / reference /
  *   state / ddl / guard / stamp / membercount / atomic / audit /
  *   shortlinks / beats / templates / usage / buildshares /
- *   announcements / announcement-i18n / billing / feedback /
+ *   billing / feedback /
  *   activitytools / season / officer / schedule / recruit / network /
  *   governance, extended as the data-layer migration progresses.
  *   Non-zero exit = an assertion failed.
@@ -66,8 +66,8 @@ if (want('tenants')) {
   console.log('== tenants repository on real D1 ==');
   const repo = await import('../src/domains/guilds/tenants.ts');
 
-  const alphaId = await repo.insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'h1', announcement: '' });
-  const betaId = await repo.insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'h2', announcement: '公告乙' });
+  const alphaId = await repo.insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'h1' });
+  const betaId = await repo.insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'h2' });
 
   const row = await repo.getTenantRow(db, 'alpha');
   check('insert+getTenantRow roundtrip', !!row && row.slug === 'alpha' && row.guild_name === '甲百业' && row.password_hash === 'h1');
@@ -99,10 +99,10 @@ if (want('tenants')) {
   eq('updateTenantWebhook', (await repo.getTenantRow(db, 'alpha'))?.discord_webhook, 'https://discord.com/api/webhooks/1/x');
 
   await repo.updateTenantProfile(db, 'alpha', {
-    guildName: '甲改', announcement: '新公告', slogan: '口号', masterName: '掌门', logoUrl: 'http://l', bgImageUrl: 'http://b',
+    guildName: '甲改', slogan: '口号', masterName: '掌门', logoUrl: 'http://l', bgImageUrl: 'http://b',
   });
   const prof = await repo.getTenantRow(db, 'alpha');
-  check('updateTenantProfile writes the real profile fields', !!prof && prof.guild_name === '甲改' && prof.announcement === '新公告'
+  check('updateTenantProfile writes the real profile fields', !!prof && prof.guild_name === '甲改'
     && prof.slogan === '口号');
   eq('updateTenantProfile writes master_name', prof && prof.master_name, '掌门');
   eq('updateTenantProfile writes logo_url', prof && prof.logo_url, 'http://l');
@@ -140,7 +140,7 @@ if (want('events')) {
   // references are user IDs (111 stands for a seeded user row's key
   // space — the column carries the opaque numeric key).
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const gammaId = await tenantIdOf('gamma');
   const alphaId = await tenantIdOf('alpha');
 
@@ -472,8 +472,8 @@ if (want('results')) {
   const evRepo = await import('../src/domains/groupings/events.ts');
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
 
-  const rOneId = await tnRepo.insertTenant(db, { slug: 'r-one', guildName: '丙百业', passwordHash: 'h3', announcement: '' });
-  const rTwoId = await tnRepo.insertTenant(db, { slug: 'r-two', guildName: '丁百业', passwordHash: 'h4', announcement: '' });
+  const rOneId = await tnRepo.insertTenant(db, { slug: 'r-one', guildName: '丙百业', passwordHash: 'h3' });
+  const rTwoId = await tnRepo.insertTenant(db, { slug: 'r-two', guildName: '丁百业', passwordHash: 'h4' });
   const ev1 = await evRepo.insertEvent(db, {
     tenant: rOneId, title: '丙车', type: 'race', description: '', starts_at: '', starts_at_utc: 1700000000,
     max_slots: 5, status: 'open', origin: 'admin', created_by: 't', creator_user_id: null,
@@ -588,7 +588,7 @@ if (want('state')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const g1Id = await tenantIdOf('g1');
   await usersRepo.upsertUserOnLogin(db, { discordId: 'U1', username: 'U1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
   const u1Id = await usersRepo.getUserIdByDiscordId(db, 'U1');
@@ -706,7 +706,7 @@ if (want('atomic')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
 
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const atomId = await tenantIdOf('atom');
   // Batch seating: the second row violates the (event_id, uid) unique
   // index, so the whole batch must roll back — no half-seated rows.
@@ -792,7 +792,7 @@ if (want('beats')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const NOWB = 1_800_100_000;
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const beatsId = await tenantIdOf('beats');
   const bEv = await evRepo.insertEvent(db, {
     tenant: beatsId, title: '拍车', type: 'activity', description: '', starts_at: '', starts_at_utc: NOWB + 1800,
@@ -840,7 +840,7 @@ if (want('audit')) {
   // The stored audit tenant is the guild's typed ID since the ID
   // reform; the service resolves the slug at its seam.
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
 
   const okWrite = await svc.auditHub(db, { action: 'reminder.update', tenant: 'alpha', summary: { webhook: 'replaced', enabled: true }, ip: '203.0.113.7' });
@@ -932,7 +932,7 @@ if (want('templates')) {
   const repo = await import('../src/domains/groupings/templates.ts');
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
 
@@ -1120,7 +1120,7 @@ if (want('billing')) {
 
   // Entitlements are keyed by guild ID since the ID reform.
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   const gammaId = await tenantIdOf('gamma');
@@ -1207,9 +1207,9 @@ if (want('billing')) {
   eq('tier matrix: plan token t2 -> T2 table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ plan: 't2' }))), [2000, 100, 50]);
   eq('tier matrix: legacy premium plan -> T3 table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ plan: 'premium' }))), [5000, 100, 100]);
   eq('tier matrix: unrecognized tier -> free table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ tier: 'gold' }))), [200, 20, 10]);
-  eq('tier matrix: communication ceilings identical on every tier',
-    [0, 1, 2, 3].map((t) => { const l = limitsSvc.limitsForTier(t); return [l.announcementsPerDay, l.urgentCallsPerDay]; }),
-    [[5, 2], [5, 2], [5, 2], [5, 2]]);
+  eq('tier matrix: cost ceilings identical on every tier',
+    [0, 1, 2, 3].map((t) => { const l = limitsSvc.limitsForTier(t); return [l.aiRecapsPerDay, l.combatImportsPerDay]; }),
+    [[10, 20], [10, 20], [10, 20], [10, 20]]);
 
   // End-to-end on real D1 rows, paygate OFF first: the tier table
   // applies anyway (the switch is not consulted), and flipping the
@@ -1288,108 +1288,6 @@ if (want('feedback')) {
   eq('status flip on unknown id -> false', await repo.setFeedbackStatus(db, 99999, 'resolved', T0), false);
 }
 
-/* ---------------- guild announcements (F9/F10/F18) ---------------- */
-if (want('announcements')) {
-  console.log('== guild announcements repository on real D1 ==');
-  const repo = await import('../src/domains/guilds/announcements.ts');
-  const tnRepo = await import('../src/domains/guilds/tenants.ts');
-  const usersRepo = await import('../src/domains/identity/users.ts');
-  const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
-  const alphaId = await tenantIdOf('alpha');
-  const betaId = await tenantIdOf('beta');
-  for (const did of ['A1', 'B1', 'M1']) {
-    await usersRepo.upsertUserOnLogin(db, { discordId: did, username: did, avatar: '', guildsJson: '[]', checkedAtSec: 1 });
-  }
-  const A1 = await usersRepo.getUserIdByDiscordId(db, 'A1');
-  const B1 = await usersRepo.getUserIdByDiscordId(db, 'B1');
-  const M1 = await usersRepo.getUserIdByDiscordId(db, 'M1');
-
-  eq('list on empty table -> []', await repo.listAnnouncements(db, alphaId, 50), []);
-  eq('get on empty table -> null', await repo.getAnnouncement(db, alphaId, 1), null);
-
-  const T0 = 1760000000; // epoch seconds
-  const id1 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 });
-  const id2 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'urgent', title: '今晚集合', body: '看到请上线', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 60 });
-  const idB = await repo.insertAnnouncement(db, { tenant: betaId, kind: 'standard', title: '乙公告', body: '', authorUserId: B1, authorName: '乙管理员', createdAt: T0 + 120 });
-  check('insert returns increasing ids', id1 > 0 && id2 > id1 && idB > id2, `${id1},${id2},${idB}`);
-
-  const list = await repo.listAnnouncements(db, alphaId, 50);
-  eq('list returns guild rows newest first', list.map((r) => r.id), [id2, id1]);
-  eq('row shape round-trips', list[1] && [list[1].tenant, list[1].kind, list[1].title, list[1].body, list[1].author_user_id, list[1].author_name, list[1].created_at],
-    [alphaId, 'standard', '周六活动安排', '晚八点集合', A1, '管理员甲', T0]);
-  eq('list is guild-scoped', (await repo.listAnnouncements(db, betaId, 50)).map((r) => r.id), [idB]);
-  eq('get inside the guild', (await repo.getAnnouncement(db, alphaId, id1))?.title, '周六活动安排');
-  eq('get with a foreign guild -> null', await repo.getAnnouncement(db, betaId, id1), null);
-
-  eq('read ids on empty receipts -> []', await repo.listReadAnnouncementIds(db, alphaId, M1), []);
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: M1, readAt: T0 + 300 });
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: A1, readAt: T0 + 200 });
-  eq('read ids after marks', (await repo.listReadAnnouncementIds(db, alphaId, M1)).map(Number), [id1]);
-  eq('receipts oldest-read first', (await repo.listAnnouncementReads(db, alphaId, id1)).map((r) => r.user_id), [A1, M1]);
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: M1, readAt: T0 + 999 });
-  eq('re-mark keeps the first read_at (DO NOTHING)', (await repo.listAnnouncementReads(db, alphaId, id1)).find((r) => r.user_id === M1)?.read_at, T0 + 300);
-  eq('receipts are guild-scoped', await repo.listAnnouncementReads(db, betaId, id1), []);
-
-  eq('delete foreign-guild id -> false', await repo.deleteAnnouncement(db, betaId, id1), false);
-  eq('delete own announcement -> true', await repo.deleteAnnouncement(db, alphaId, id1), true);
-  eq('deleted row is gone', await repo.getAnnouncement(db, alphaId, id1), null);
-  eq('delete cascades the receipts', await repo.listAnnouncementReads(db, alphaId, id1), []);
-  eq('other announcements survive the delete', (await repo.listAnnouncements(db, alphaId, 50)).map((r) => r.id), [id2]);
-}
-
-/* ---------------- announcement translations (P26) ---------------- */
-if (want('announcement-i18n')) {
-  console.log('== announcement translations repository on real D1 ==');
-  const repo = await import('../src/domains/guilds/announcements.ts');
-  const i18n = await import('../src/domains/guilds/announcement-i18n.ts');
-  const tnRepo = await import('../src/domains/guilds/tenants.ts');
-  const usersRepo = await import('../src/domains/identity/users.ts');
-  const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
-  const alphaId = await tenantIdOf('alpha');
-  const betaId = await tenantIdOf('beta');
-  await usersRepo.upsertUserOnLogin(db, { discordId: 'A1', username: 'A1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
-  const A1 = await usersRepo.getUserIdByDiscordId(db, 'A1');
-  const T0 = 1760000000;
-  const aid = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 });
-  const row = await repo.getAnnouncement(db, alphaId, aid);
-  const hash = await i18n.announcementSourceHash(row);
-  check('source hash is a sha256 hex', /^[0-9a-f]{64}$/.test(hash), hash);
-
-  eq('translations on empty table -> empty map', (await i18n.listAnnouncementTranslations(db, alphaId, [aid])).size, 0);
-  await i18n.upsertAnnouncementTranslation(db, { announcementId: aid, tenant: alphaId, locale: 'en', title: 'T', body: 'B', status: 'done', sourceHash: hash, nowSec: T0 });
-  let map = await i18n.listAnnouncementTranslations(db, alphaId, [aid]);
-  eq('upsert lands one row', map.size, 1);
-  eq('row round-trips', map.get(`${aid}|en`)?.title, 'T');
-  await i18n.upsertAnnouncementTranslation(db, { announcementId: aid, tenant: alphaId, locale: 'en', title: 'T2', body: 'B2', status: 'failed', sourceHash: hash, nowSec: T0 + 10 });
-  map = await i18n.listAnnouncementTranslations(db, alphaId, [aid]);
-  eq('upsert overwrites in place (no duplicate)', map.size, 1);
-  eq('overwrite persisted', [map.get(`${aid}|en`)?.title, map.get(`${aid}|en`)?.status], ['T2', 'failed']);
-  eq('list is tenant-scoped', (await i18n.listAnnouncementTranslations(db, betaId, [aid])).size, 0);
-
-  /* Generation over a fake translator: cache dedupes across rows. */
-  let calls = 0;
-  const fake = { async translate(text, { targetLocale }) { calls++; return `[${targetLocale}] ${text}`; } };
-  const outcomes = await i18n.generateAnnouncementTranslations(db, fake, row, T0 + 20);
-  eq('generation covers all target locales', outcomes.map((o) => o.locale), i18n.ANNOUNCEMENT_TARGET_LOCALES);
-  check('generation all done', outcomes.every((o) => o.status === 'done'));
-  eq('provider calls = locales x 2 units', calls, i18n.ANNOUNCEMENT_TARGET_LOCALES.length * 2);
-  const aid2 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 30 });
-  const row2 = await repo.getAnnouncement(db, alphaId, aid2);
-  await i18n.generateAnnouncementTranslations(db, fake, row2, T0 + 40);
-  eq('identical text generates from cache (no new calls)', calls, i18n.ANNOUNCEMENT_TARGET_LOCALES.length * 2);
-  const failing = { async translate() { throw new Error('provider down'); } };
-  const aid3 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '另一条', body: '别的正文', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 50 });
-  const row3 = await repo.getAnnouncement(db, alphaId, aid3);
-  const failOutcomes = await i18n.generateAnnouncementTranslations(db, failing, row3, T0 + 60);
-  check('provider failure records failed, never throws', failOutcomes.every((o) => o.status === 'failed'));
-  eq('state of failed announcement', i18n.translationStateOf([...(await i18n.listAnnouncementTranslations(db, alphaId, [aid3])).values()], await i18n.announcementSourceHash(row3)), 'failed');
-
-  await i18n.deleteAnnouncementTranslations(db, alphaId, aid);
-  eq('delete drops the translations', (await i18n.listAnnouncementTranslations(db, alphaId, [aid])).size, 0);
-}
-
 /* ---------------- lotteries (F21) ---------------- */
 if (want('activitytools')) {
   console.log('== lotteries repositories on real D1 ==');
@@ -1397,7 +1295,7 @@ if (want('activitytools')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   await usersRepo.upsertUserOnLogin(db, { discordId: 'U1', username: 'U1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
@@ -1450,7 +1348,7 @@ if (want('season')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2']) {
@@ -1508,7 +1406,7 @@ if (want('officer')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'A1']) {
@@ -1564,7 +1462,7 @@ if (want('schedule')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'U9']) {
@@ -1632,7 +1530,7 @@ if (want('recruit')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U9', 'M1', 'UA']) {
@@ -1705,7 +1603,7 @@ if (want('network')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['US', 'UL', 'UA', 'UD']) {
@@ -1798,7 +1696,7 @@ if (want('governance')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'A1']) {

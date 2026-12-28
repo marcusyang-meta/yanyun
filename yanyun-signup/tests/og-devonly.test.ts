@@ -46,11 +46,11 @@ const GID = { devonly: 1030200001, normal: 1030200002, cleared: 1030200003 };
 function makeDb() {
   const state = {
     tenants: [
-      { id: GID.devonly, slug: 'devonlytest', guild_name: '仅开发百业', slogan: '', announcement: '', created_at: '2026-01-01', recruit_open: 0 },
-      { id: GID.normal, slug: 'normaltest', guild_name: '普通百业', slogan: '', announcement: '', created_at: '2026-01-02', recruit_open: 0 },
+      { id: GID.devonly, slug: 'devonlytest', guild_name: '仅开发百业', slogan: '', created_at: '2026-01-01', recruit_open: 0 },
+      { id: GID.normal, slug: 'normaltest', guild_name: '普通百业', slogan: '', created_at: '2026-01-02', recruit_open: 0 },
       // dev_only toggled back off: the setting row stays with an
       // empty value and must not filter the guild out.
-      { id: GID.cleared, slug: 'clearedtest', guild_name: '已恢复百业', slogan: '', announcement: '', created_at: '2026-01-03', recruit_open: 0 },
+      { id: GID.cleared, slug: 'clearedtest', guild_name: '已恢复百业', slogan: '', created_at: '2026-01-03', recruit_open: 0 },
     ],
     settings: [
       { tenant: GID.devonly, key: 'dev_only', value: '1' },

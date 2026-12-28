@@ -85,9 +85,9 @@ async function makeMember(discordId: string, username: string, nick: string, ser
   return userId;
 }
 
-GID = await guilds.insertTenant(db, { slug: 'mcpguild', guildName: 'MCP测试百业', passwordHash: 'x', announcement: '' });
+GID = await guilds.insertTenant(db, { slug: 'mcpguild', guildName: 'MCP测试百业', passwordHash: 'x' });
 await guilds.setSettingValue(db, GID, 'discord_guild_id', DGID);
-GID2 = await guilds.insertTenant(db, { slug: 'otherguild', guildName: '别人百业', passwordHash: 'x', announcement: '' });
+GID2 = await guilds.insertTenant(db, { slug: 'otherguild', guildName: '别人百业', passwordHash: 'x' });
 await guilds.setSettingValue(db, GID2, 'discord_guild_id', DGID2);
 
 const DISCORD_A = '700000000000000001';

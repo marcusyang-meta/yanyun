@@ -7,7 +7,7 @@
  *   - creating a grouping returns an 11-digit ID with prefix 10
  *     that parsePublicId reads as a grouping;
  *   - the grouping reads back by that ID;
- *   - an announcement's ID (prefix 20) used as a grouping ID
+ *   - a gear item's ID (prefix 30) used as a grouping ID
  *     resolves to nothing — types are not interchangeable.
  */
 import { DatabaseSync } from 'node:sqlite';
@@ -26,7 +26,7 @@ import {
   upsertUserOnLogin, upsertOAuthOnLogin, upsertGuildMember, upsertNick,
 } from '../src/domains/identity/index.ts';
 import { signJwt, getSessionUserChecked, SESSION_COOKIE } from '../src/domains/identity/auth.ts';
-import { insertAnnouncement } from '../src/domains/guilds/announcements.ts';
+import { mintPublicId } from '../src/domains/platform/id-mint.ts';
 import { getShortLinkByCode } from '../src/domains/groupings/shortlinks.ts';
 import { setUserLocalePref } from '../src/domains/identity/users.ts';
 
@@ -92,7 +92,7 @@ async function bootRig() {
   const db = makeFakeD1(sqlite);
   const now = Math.floor(Date.now() / 1000);
   const guildId = await insertTenant(db, {
-    slug: SLUG, guildName: 'Rig Guild', passwordHash: 'x', announcement: '',
+    slug: SLUG, guildName: 'Rig Guild', passwordHash: 'x',
   });
   await setSettingValue(db, guildId, 'discord_guild_id', DGID);
   const userId = await upsertUserOnLogin(db, {
@@ -188,19 +188,15 @@ describe('GraphQL surface on typed public IDs', () => {
     expect(detail.data.groupingDetailPage.grouping.title).toBe('Rig Car');
   });
 
-  it('an announcement ID used as a grouping ID resolves to nothing', async () => {
-    const { db, guildId, userId, call } = await bootRig();
-    const announcementId = await insertAnnouncement(db, {
-      tenant: guildId, kind: 'standard', title: 'Rig Notice', body: 'body',
-      authorUserId: userId, authorName: 'RigUser',
-      createdAt: Math.floor(Date.now() / 1000),
-    });
-    expect(parsePublicId(announcementId).type).toBe('announcement');
+  it('a gear item ID used as a grouping ID resolves to nothing', async () => {
+    const { db, call } = await bootRig();
+    const gearItemId = await mintPublicId(db, 'gearItem');
+    expect(parsePublicId(gearItemId).type).toBe('gearItem');
     const detail: any = await call(
       `query($slug: String, $id: ID!) {
         groupingDetailPage(slug: $slug, id: $id) { grouping { id } }
       }`,
-      { slug: SLUG, id: String(announcementId) },
+      { slug: SLUG, id: String(gearItemId) },
     );
     // The detail query throws its not-found catalog error for a
     // foreign-type ID: no grouping leaks across types.

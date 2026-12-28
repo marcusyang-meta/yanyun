@@ -67,7 +67,7 @@ const db = await mf.getD1Database('DB');
 }
 
 const SLUG = 'billguild';
-const GID = await insertTenant(db, { slug: SLUG, guildName: '计费测试百业', passwordHash: '', announcement: '' });
+const GID = await insertTenant(db, { slug: SLUG, guildName: '计费测试百业', passwordHash: '' });
 await setSettingValue(db, GID, 'whitelabel_hide_branding', '0');
 await setSettingValue(db, GID, 'whitelabel_og_suffix', '专属后缀');
 
@@ -163,9 +163,9 @@ let h: any;
 let eff: any;
 let nowS: number = Math.floor(Date.now() / 1000);
 const TSLUG = 'tierguild';
-const GID_T = await insertTenant(db, { slug: TSLUG, guildName: '档位测试百业', passwordHash: '', announcement: '' });
+const GID_T = await insertTenant(db, { slug: TSLUG, guildName: '档位测试百业', passwordHash: '' });
 const GSLUG = 'graceguild';
-const GID_G = await insertTenant(db, { slug: GSLUG, guildName: '宽限测试百业', passwordHash: '', announcement: '' });
+const GID_G = await insertTenant(db, { slug: GSLUG, guildName: '宽限测试百业', passwordHash: '' });
 const FUTURE = nowS + 30 * 86400;
 const PAST = nowS - 100;
 async function setStoredPlan(plan, periodEnd, extra = {}) {
@@ -620,7 +620,7 @@ eq('grace: manual lapsed at period end, no window', [eff.plan, eff.tier, eff.lap
   it('L. trial grant + persistence-card verdict', async () => {
 /* ---------------- L. trial grant + persistence-card verdict ---------------- */
 const RSLUG = 'trialguild';
-const GID_R = await insertTenant(db, { slug: RSLUG, guildName: '试用测试百业', passwordHash: '', announcement: '' });
+const GID_R = await insertTenant(db, { slug: RSLUG, guildName: '试用测试百业', passwordHash: '' });
 {
   const row = await grantTrialEntitlement(db, GID_R);
   eq('trial: granted plan/source', [row?.plan, row?.source], ['t2', 'trial']);
@@ -649,7 +649,7 @@ eq('card matrix: stripe (past_due, live) -> not required', await persistenceCard
 await setStoredPlan('t2', FUTURE);
 eq('card matrix: manual live -> not required', await persistenceCardRequired(db, GID_T), false);
 eq('card matrix: lapsed guild -> required', await persistenceCardRequired(db, GID), true);
-const GID_EMPTY = await insertTenant(db, { slug: 'emptyguild', guildName: '空权益百业', passwordHash: '', announcement: '' });
+const GID_EMPTY = await insertTenant(db, { slug: 'emptyguild', guildName: '空权益百业', passwordHash: '' });
 eq('card matrix: no entitlement row -> required', await persistenceCardRequired(db, GID_EMPTY), true);
 eq('trial: live manual entitlement blocks a trial grant', await grantTrialEntitlement(db, GID_T), null);
 eq('trial: manual entitlement untouched by the attempt', (await getEffectiveEntitlement(db, GID_T)).source, 'manual');
@@ -663,7 +663,7 @@ eq('trial: consumed trial never re-arms after expiry', await grantTrialEntitleme
 
 /* platform-admin subdomain enable: the persistence-card verdict at the admin seam */
 const HSLUG = 'hubtrial';
-const GID_H = await insertTenant(db, { slug: HSLUG, guildName: '子域试用百业', passwordHash: '', announcement: '' });
+const GID_H = await insertTenant(db, { slug: HSLUG, guildName: '子域试用百业', passwordHash: '' });
 await grantTrialEntitlement(db, GID_H);
 h = await hub('/api/hub/billing/subdomain', 'PUT', { slug: HSLUG, enabled: true });
 eq('admin subdomain: trial without card refused', h.status, 400);
@@ -742,7 +742,7 @@ const envTierPartial = {
   eq('price map: unknown price is not a tier', stripeTierForPriceId(envTierFull, 'price_unknown'), null);
 }
 const SSLUG = 'stripeguild';
-const GID_S = await insertTenant(db, { slug: SSLUG, guildName: '映射测试百业', passwordHash: '', announcement: '' });
+const GID_S = await insertTenant(db, { slug: SSLUG, guildName: '映射测试百业', passwordHash: '' });
 const subObj = (priceId) => ({
   id: 'sub_map', status: 'active', customer: 'cus_map',
   current_period_end: nowS + 30 * 86400, metadata: { guild_slug: SSLUG },

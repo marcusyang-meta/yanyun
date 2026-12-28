@@ -60,9 +60,6 @@ import { guildAdminTypes, guildAdminMutations, guildAdminPayloadResolvers } from
 import { opsTypes, opsMutations, targetedNudgePreviewResult, myContributionResult } from './ops-graphql.ts';
 import { homeRecruitTypes, recruitTypes, recruitMutations } from './recruit-graphql.ts';
 import { networkTypes, networkMutations } from './network-graphql.ts';
-import {
-  announcementPageForMember, guildAnnouncementMutations, guildAnnouncementTypes,
-} from './announcements-graphql.ts';
 import { seasonAdminTypes, seasonAdminMutations } from './season-graphql.ts';
 import { guildOfficerMutations, guildOfficerTypes } from './officer-graphql.ts';
 import {
@@ -141,12 +138,6 @@ export class GuildShell extends ShellBase {
   // groupings resolve null).
   genGrouping({ id }: { id: string }){
     return groupingDetailPageForGuild(this.ctx, this.genSlug(), id, this.access);
-  }
-  /* Announcements (F9/F10/F18): the member variant of the
-   * announcement page — declared on Guild only. Compose and
-   * receipts live only on the admin variant (GuildAdmin shell). */
-  genAnnouncements(){
-    return announcementPageForMember(this.ctx, this.genSlug());
   }
   /* Premium insights member reads (T1): the race season board is a
    * showcase surface members may read, and gear self status shows a
@@ -278,7 +269,6 @@ export const GUILD_HOME_TEXT_SPEC = [
   ['homeTabTeamLabel', 'guildHome_tabTeam'],
   ['homeTabDexLabel', 'guildHome_tabDex'],
   ['homeTabSectLabel', 'guildHome_tabSect'],
-  ['homeTabAnnouncementsLabel', 'guildHome_tabAnnouncements'],
   ['homeTabScheduleLabel', 'guildHome_tabSchedule'],
   ['homeTabMarketLabel', 'guildHome_tabMarket'],
   // Left-rail convergence (IG web shape): the profile entry at the
@@ -326,7 +316,6 @@ export function guildContentResolvers() {
     avatarUrl: (p: any) => p.genAvatarUrl(),
     groupings: (p: any, { tab }: any) => p.genGroupings({ tab }),
     grouping: (p: GuildShell, { id }: { id: string }) => p.genGrouping({ id }),
-    announcements: (p: any) => p.genAnnouncements(),
     raceSeasonBoard: (p: any) => p.genRaceSeasonBoard(),
     gearSelfStatus: (p: any) => p.genGearSelfStatus(),
     viewerNick: (p: any) => p.genViewerNick(),
@@ -480,7 +469,7 @@ export const guildsResolvers = {
       // on 2026-10-25 (audit A4); this mutation is the only creation
       // path.
       const hash = await sha256hexLocal(crypto.randomUUID() + ':' + user.discordId + ':' + Date.now());
-      const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash, announcement: '' });
+      const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash });
       await setTenantSetting(db, newGuildId, 'discord_guild_id', dgid, loadersOf(ctx));
       // Stamp the bound server's icon now so the guild has its
       // mark from birth (login refresh keeps it current after).
@@ -506,8 +495,6 @@ export const guildsResolvers = {
     ...guildAdminMutations,
     ...opsMutations,
     ...seasonAdminMutations,
-
-    ...guildAnnouncementMutations,
 
     ...recruitMutations,
 
@@ -558,7 +545,6 @@ export const guildsResolvers = {
   },
   ...guildAdminTypes,
   ...guildAdminPayloadResolvers,
-  ...guildAnnouncementTypes,
   ...seasonAdminTypes,
   ...recruitTypes,
   ...homeRecruitTypes,

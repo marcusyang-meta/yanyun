@@ -104,7 +104,7 @@ function makeDb({ tenants = [], throwOnTenantsList = false } = {}) {
     if (/INSERT INTO tenants/.test(sql)) {
       state.tenantInserts++;
       // Binds follow the column list: the minted guild id leads.
-      state.tenants.push({ id: b[0], slug: b[1], guild_name: b[2], password_hash: b[3], announcement: b[4] });
+      state.tenants.push({ id: b[0], slug: b[1], guild_name: b[2], password_hash: b[3] });
       return { meta: {} };
     }
     if (/FROM tenants/.test(sql)) {

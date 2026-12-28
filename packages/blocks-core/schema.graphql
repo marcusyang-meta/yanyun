@@ -2267,10 +2267,6 @@ type Mutation {
   createTimePoll(input: CreateTimePollInput!): TimePollPayload!
   voteTimePoll(input: VoteTimePollInput!): TimePollPayload!
   closeTimePoll(id: ID!): TimePollPayload!
-  postGuildAnnouncement(slug: String!, kind: AnnouncementKind!, title: String!, body: String!): GuildAnnouncementPayload!
-  markGuildAnnouncementRead(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  deleteGuildAnnouncement(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  generateGuildAnnouncementTranslations(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
   addGuildMemberNote(slug: String!, memberDiscordId: ID!, body: String!): GuildMemberNotePayload!
   updateGuildMemberNote(slug: String!, noteId: ID!, body: String!): GuildMemberNotePayload!
   deleteGuildMemberNote(slug: String!, noteId: ID!): GuildMemberNotePayload!
@@ -2493,93 +2489,6 @@ type TiaolvRow {
 
 type TiaolvResult {
   rows: [TiaolvRow!]!
-}
-
-enum AnnouncementKind {
-  STANDARD
-  URGENT
-}
-
-type GuildAnnouncement {
-  id: ID!
-  kind: AnnouncementKind!
-  urgent: Boolean!
-  urgentLabel: String
-  kindLabel: String!
-  title: String!
-  body: String!
-  authorName: String!
-  authorText: String
-  createdAtText: String!
-  viewerHasRead: Boolean
-  displayTitle: String!
-  displayBody: String!
-  isTranslated: Boolean!
-  contentSourceLabel: String!
-  translationStatusText: String
-  translations: [GuildAnnouncementTranslation!]
-  readCount: Int
-  memberCount: Int
-  readCountText: String
-  receipts: [GuildAnnouncementReceipt!]
-  deleteLabel: String!
-  deleteConfirmTitle: String!
-  deleteConfirmMessage: String!
-}
-
-type GuildAnnouncementTranslation {
-  locale: String!
-  localeLabel: String!
-  status: String!
-  statusLabel: String!
-}
-
-type GuildAnnouncementReceipt {
-  discordId: ID!
-  displayName: String!
-  read: Boolean!
-  readAtText: String
-}
-
-type GuildAnnouncementPage {
-  title: String!
-  emptyText: String!
-  urgentLabel: String!
-  composeTitle: String!
-  kindLabel: String!
-  kindStandardLabel: String!
-  kindUrgentLabel: String!
-  titleLabel: String!
-  titlePlaceholder: String!
-  bodyLabel: String!
-  bodyPlaceholder: String!
-  postLabel: String!
-  postingLabel: String!
-  postedText: String!
-  deleteLabel: String!
-  receiptsTitle: String!
-  readListLabel: String!
-  unreadListLabel: String!
-  pushNote: String!
-  urgentNote: String!
-  dailyLimitText: String
-  canPost: Boolean!
-  standardRemaining: Int
-  urgentRemaining: Int
-  announcements: [GuildAnnouncement!]!
-  canGenerateTranslations: Boolean!
-  generateTranslationsLabel: String
-  generatingTranslationsLabel: String
-  translationsGeneratedText: String
-  translationsPartialText: String
-  translationUnavailableText: String
-}
-
-type GuildAnnouncementPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  announcement: GuildAnnouncement
 }
 
 enum SeasonGoalStatus {
@@ -2831,7 +2740,6 @@ type Guild {
   grouping(id: ID!): GroupingDetailPage
   viewerNick: String
   memberRoster: [GuildRosterMember!]!
-  announcements: GuildAnnouncementPage!
   raceSeasonBoard: RaceSeasonBoardResult
   gearSelfStatus: GuildGearSelfResult
   homeInsightsRaceTitle: String!
@@ -2847,7 +2755,6 @@ type Guild {
   homeTabTeamLabel: String!
   homeTabDexLabel: String!
   homeTabSectLabel: String!
-  homeTabAnnouncementsLabel: String!
   homeTabScheduleLabel: String!
   homeTabMarketLabel: String!
   homeTabAlliesLabel: String
@@ -2969,7 +2876,6 @@ type GuildAdminLocked {
 type GuildAdmin {
   slug: String!
   name: String
-  announcement: String!
   slogan: String
   masterName: String!
   logoUrl: String!
@@ -2990,7 +2896,6 @@ type GuildAdmin {
   gameVersion: String!
   events: [GuildAdminEvent!]!
   schoolGuides: GuildAdminSchoolGuides!
-  announcements: GuildAnnouncementPage!
   officer: GuildOfficerPage!
   ops: GuildAdminOpsResult
   seasonRollover: GuildAdminSeasonRollover!
@@ -3041,7 +2946,6 @@ type GuildAdmin {
   adminTabDiscordLabel: String!
   adminTabEventsLabel: String!
   adminTabGuidesLabel: String!
-  adminTabAnnouncementsLabel: String!
   adminSaveLabel: String!
   adminSavedText: String!
   adminDeleteLabel: String!
@@ -3049,7 +2953,6 @@ type GuildAdmin {
   adminAddLabel: String!
   adminProfileTitle: String!
   adminNameLabel: String!
-  adminAnnouncementLabel: String!
   adminSloganLabel: String!
   adminMasterNameLabel: String!
   adminLogoUrlLabel: String!
@@ -4012,7 +3915,6 @@ type GuildAdminPayload {
 
 input UpdateGuildProfileInput {
   name: String
-  announcement: String
   slogan: String
   masterName: String
   logoUrl: String
@@ -4963,7 +4865,6 @@ type PlatformAdmin {
 type PlatformAdminTenant {
   slug: String!
   guildName: String!
-  announcement: String!
   createdAt: String!
   eventCount: Int!
 }

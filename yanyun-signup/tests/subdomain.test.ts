@@ -159,7 +159,7 @@ function makeDb(fx = {}) {
       // listTenantsHubAdmin: shaped rows in SELECT order (the raw-row
       // fallback in stmt.raw() maps values positionally).
       return all(tables.tenants.map((x) => ({
-        id: x.id, slug: x.slug, guild_name: x.guild_name, announcement: x.announcement,
+        id: x.id, slug: x.slug, guild_name: x.guild_name,
         created_at: x.created_at,
         event_count: tables.events.filter((e) => e.tenant === x.id).length,
       })));
@@ -280,7 +280,7 @@ const NOW = Math.floor(Date.now() / 1000);
 const GID_BY_SLUG = { subtest: GID.subtest, offtest: GID.offtest, paytest: GID.paytest, stripetest: GID.stripetest } as Record<string, number>;
 function tenantRow(slug, guildName) {
   return {
-    id: GID_BY_SLUG[slug], slug, guild_name: guildName, password_hash: 'x', announcement: '', slogan: '同舟共济',
+    id: GID_BY_SLUG[slug], slug, guild_name: guildName, password_hash: 'x', slogan: '同舟共济',
     master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '',
     created_at: '2026-01-01 00:00:00',
   };

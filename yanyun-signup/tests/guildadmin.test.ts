@@ -328,8 +328,7 @@ const WEEK_FROM = 1_700_000_000, WEEK_TO = WEEK_FROM + 7 * 86400;
 function tenantRow(over = {}) {
   return {
     id: GID[over.slug || 'admintest'],
-    slug: 'admintest', guild_name: '管理测试百业', password_hash: 'x', announcement: '本周六晚八点集合',
-    slogan: '同舟共济', master_name: '老船长', logo_url: '', bg_image_url: '',
+    slug: 'admintest', guild_name: '管理测试百业', password_hash: 'x', slogan: '同舟共济', master_name: '老船长', logo_url: '', bg_image_url: '',
     discord_webhook: '', created_at: '2026-01-01 00:00:00', ...over,
   };
 }
@@ -544,7 +543,7 @@ describe('guildadmin', () => {
 
   /* ---------------- verdict matrix ---------------- */
   it('verdict matrix', async () => {
-    adminQ = `{ viewer { guildAdmin(slug: "admintest") { __typename ... on GuildAdmin { slug name announcement slogan masterName logoUrl bgImageUrl discordGuildId reminderWebhookSet reminderWebhookId devOnly adminTitle } ... on GuildAdminLocked { slug adminLockedTitle } } } }`;
+    adminQ = `{ viewer { guildAdmin(slug: "admintest") { __typename ... on GuildAdmin { slug name slogan masterName logoUrl bgImageUrl discordGuildId reminderWebhookSet reminderWebhookId devOnly adminTitle } ... on GuildAdminLocked { slug adminLockedTitle } } } }`;
     r = await gql(adminQ, { user: null });
     eq('匿名 -> GuildAdminLocked', r.data?.viewer?.guildAdmin?.__typename, 'GuildAdminLocked');
     r = await gql(adminQ, { user: MEMBER });
@@ -578,10 +577,9 @@ describe('guildadmin', () => {
     eq('成员改资料 -> adminOnly', r.data?.updateGuildProfile?.errorCode, 'adminOnly');
     r = await gql(profMut, { user: null, variables: { input: { name: '改名尝试' } } });
     eq('匿名改资料 -> adminOnly', r.data?.updateGuildProfile?.errorCode, 'adminOnly');
-    r = await gql(profMut, { user: ADMIN, variables: { input: { name: '新名字', announcement: '新公告' } } });
+    r = await gql(profMut, { user: ADMIN, variables: { input: { name: '新名字' } } });
     eq('服主改资料 ok', r.data?.updateGuildProfile?.ok, true);
     eq('资料已落库 (name)', A.tables.tenants[0].guild_name, '新名字');
-    eq('资料已落库 (announcement)', A.tables.tenants[0].announcement, '新公告');
     eq('未提交字段保持 (slogan)', A.tables.tenants[0].slogan, '同舟共济');
     r = await gql(profMut, { user: ADMIN, variables: { input: { masterName: '新掌门', logoUrl: 'https://img/logo.png', bgImageUrl: 'https://img/bg.png' } } });
     eq('服主改掌门名/logo/背景图 ok', r.data?.updateGuildProfile?.ok, true);

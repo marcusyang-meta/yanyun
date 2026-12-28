@@ -6,7 +6,6 @@ export type GuildsStringKey =
   | 'guildHome_tabTeam'
   | 'guildHome_tabDex'
   | 'guildHome_tabSect'
-  | 'guildHome_tabAnnouncements'
   | 'guildHome_adminLink'
   | 'guildHome_tabSchedule'
   | 'guildHome_tabMarket'
@@ -29,7 +28,6 @@ export type GuildsStringKey =
   | 'guildAdmin_addButton'
   | 'guildAdmin_profileTitle'
   | 'guildAdmin_nameLabel'
-  | 'guildAdmin_announcementLabel'
   | 'guildAdmin_sloganLabel'
   | 'guildAdmin_masterNameLabel'
   | 'guildAdmin_logoUrlLabel'
@@ -220,7 +218,6 @@ export type GuildsStringKey =
   | 'guildAdmin_customDomainDisabledNote'
   | 'guildAdmin_billingSuccess'
   | 'guildAdmin_billingCanceled'
-  | 'guildAdmin_tabAnnouncements'
   | 'guildAdmin_tabTools'
   | 'guildAdmin_lotteryTitle'
   | 'guildAdmin_lotteryHint'
@@ -244,48 +241,6 @@ export type GuildsStringKey =
   | 'guildAdmin_tabRecruit'
   | 'guildAdmin_tabOfficer'
   | 'guildAdmin_tabGovernance'
-  | 'announcements_title'
-  | 'announcements_emptyText'
-  | 'announcements_urgentLabel'
-  | 'announcements_standardLabel'
-  | 'announcements_unreadLabel'
-  | 'announcements_readLabel'
-  | 'announcements_composeTitle'
-  | 'announcements_kindLabel'
-  | 'announcements_kindStandardLabel'
-  | 'announcements_kindUrgentLabel'
-  | 'announcements_titleLabel'
-  | 'announcements_titlePlaceholder'
-  | 'announcements_bodyLabel'
-  | 'announcements_bodyPlaceholder'
-  | 'announcements_postLabel'
-  | 'announcements_postingLabel'
-  | 'announcements_postedText'
-  | 'announcements_deleteLabel'
-  | 'announcements_deleteConfirmTitle'
-  | 'announcements_deleteConfirmMessage'
-  | 'announcements_deletedText'
-  | 'announcements_receiptsTitle'
-  | 'announcements_readCountTemplate'
-  | 'announcements_readListLabel'
-  | 'announcements_unreadListLabel'
-  | 'announcements_authorTemplate'
-  | 'announcements_pushNote'
-  | 'announcements_urgentNote'
-  | 'announcements_dailyLimitTemplate'
-  | 'announcements_translatedSourceLabel'
-  | 'announcements_originalSourceLabel'
-  | 'announcements_generateTranslationsLabel'
-  | 'announcements_generatingTranslationsLabel'
-  | 'announcements_translationsGeneratedText'
-  | 'announcements_translationsPartialText'
-  | 'announcements_translationUnavailableText'
-  | 'announcements_translationStatusNone'
-  | 'announcements_translationStatusDoneTemplate'
-  | 'announcements_translationStatusFailed'
-  | 'announcements_translationLocaleDoneLabel'
-  | 'announcements_translationLocaleFailedLabel'
-  | 'announcements_translationLocalePendingLabel'
   | 'recruit_title'
   | 'recruit_directoryTitle'
   | 'recruit_newcomerTitle'
@@ -536,7 +491,6 @@ export type GuildsStringKey =
   | 'governance_capDiscord'
   | 'governance_capEvents'
   | 'governance_capGuides'
-  | 'governance_capAnnounce'
   | 'governance_capStats'
   | 'governance_capTools'
   | 'governance_capSeason'
@@ -565,8 +519,6 @@ export type GuildsStringKey =
   | 'governance_actionLotteryCreate'
   | 'governance_actionLotteryDraw'
   | 'governance_actionGuideUpdate'
-  | 'governance_actionAnnouncementPost'
-  | 'governance_actionAnnouncementDelete'
   | 'governance_actionApplicationApprove'
   | 'governance_actionApplicationReject'
   | 'governance_actionMentorSet'
@@ -591,7 +543,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildHome_tabTeam',
   'guildHome_tabDex',
   'guildHome_tabSect',
-  'guildHome_tabAnnouncements',
   'guildHome_adminLink',
   'guildHome_tabSchedule',
   'guildHome_tabMarket',
@@ -614,7 +565,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_addButton',
   'guildAdmin_profileTitle',
   'guildAdmin_nameLabel',
-  'guildAdmin_announcementLabel',
   'guildAdmin_sloganLabel',
   'guildAdmin_masterNameLabel',
   'guildAdmin_logoUrlLabel',
@@ -805,7 +755,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_customDomainDisabledNote',
   'guildAdmin_billingSuccess',
   'guildAdmin_billingCanceled',
-  'guildAdmin_tabAnnouncements',
   'guildAdmin_tabTools',
   'guildAdmin_lotteryTitle',
   'guildAdmin_lotteryHint',
@@ -829,48 +778,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_tabRecruit',
   'guildAdmin_tabOfficer',
   'guildAdmin_tabGovernance',
-  'announcements_title',
-  'announcements_emptyText',
-  'announcements_urgentLabel',
-  'announcements_standardLabel',
-  'announcements_unreadLabel',
-  'announcements_readLabel',
-  'announcements_composeTitle',
-  'announcements_kindLabel',
-  'announcements_kindStandardLabel',
-  'announcements_kindUrgentLabel',
-  'announcements_titleLabel',
-  'announcements_titlePlaceholder',
-  'announcements_bodyLabel',
-  'announcements_bodyPlaceholder',
-  'announcements_postLabel',
-  'announcements_postingLabel',
-  'announcements_postedText',
-  'announcements_deleteLabel',
-  'announcements_deleteConfirmTitle',
-  'announcements_deleteConfirmMessage',
-  'announcements_deletedText',
-  'announcements_receiptsTitle',
-  'announcements_readCountTemplate',
-  'announcements_readListLabel',
-  'announcements_unreadListLabel',
-  'announcements_authorTemplate',
-  'announcements_pushNote',
-  'announcements_urgentNote',
-  'announcements_dailyLimitTemplate',
-  'announcements_translatedSourceLabel',
-  'announcements_originalSourceLabel',
-  'announcements_generateTranslationsLabel',
-  'announcements_generatingTranslationsLabel',
-  'announcements_translationsGeneratedText',
-  'announcements_translationsPartialText',
-  'announcements_translationUnavailableText',
-  'announcements_translationStatusNone',
-  'announcements_translationStatusDoneTemplate',
-  'announcements_translationStatusFailed',
-  'announcements_translationLocaleDoneLabel',
-  'announcements_translationLocaleFailedLabel',
-  'announcements_translationLocalePendingLabel',
   'recruit_title',
   'recruit_directoryTitle',
   'recruit_newcomerTitle',
@@ -1121,7 +1028,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_capDiscord',
   'governance_capEvents',
   'governance_capGuides',
-  'governance_capAnnounce',
   'governance_capStats',
   'governance_capTools',
   'governance_capSeason',
@@ -1150,8 +1056,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_actionLotteryCreate',
   'governance_actionLotteryDraw',
   'governance_actionGuideUpdate',
-  'governance_actionAnnouncementPost',
-  'governance_actionAnnouncementDelete',
   'governance_actionApplicationApprove',
   'governance_actionApplicationReject',
   'governance_actionMentorSet',

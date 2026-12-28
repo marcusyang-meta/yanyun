@@ -50,7 +50,7 @@ const GID = 1030100001;
 const users = new Map(); // user id (string form) -> { locale_pref }
 users.set(String(UID.U2001), { locale_pref: null });
 users.set(String(UID.U2002), { locale_pref: 'zh-CN' });
-const tenants = [{ id: GID, slug: 'livetest', guild_name: '测试百业', slogan: '', announcement: '', discord_guild_id: '', created_at: 1 }];
+const tenants = [{ id: GID, slug: 'livetest', guild_name: '测试百业', slogan: '', discord_guild_id: '', created_at: 1 }];
 function stmt(sql) {
   // Data-layer (Drizzle) SQL normalization: strip quotes (routing match only; same rule as the identity suite).
   sql = sql.replace(/"/g, '');

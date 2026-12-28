@@ -81,7 +81,6 @@ import { computeGuildStats } from './stats.ts';
 import {
   reliabilityForAdmin, heatmapForAdmin, gearBoardForAdmin, raceBoardForViewer,
 } from './insights-graphql.ts';
-import { announcementPageForAdmin, announcementPageForMember } from './announcements-graphql.ts';
 import { adminRecapsForGuild, adminCombatReportsForGuild } from '../groupings/index.ts';
 import { SeasonChecklistShell, GuildRosterShell } from './season-graphql.ts';
 import { officerPageForAdmin } from './officer-graphql.ts';
@@ -517,7 +516,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminTabDiscordLabel', 'guildAdmin_tabDiscord'],
   ['adminTabEventsLabel', 'guildAdmin_tabEvents'],
   ['adminTabGuidesLabel', 'guildAdmin_tabGuides'],
-  ['adminTabAnnouncementsLabel', 'guildAdmin_tabAnnouncements'],
   ['adminTabOfficerLabel', 'guildAdmin_tabOfficer'],
   ['adminTabOpsLabel', 'ops_tabOps'],
   ['adminTabRecapsLabel', 'recap_adminTabLabel'],
@@ -529,7 +527,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminAddLabel', 'guildAdmin_addButton'],
   ['adminProfileTitle', 'guildAdmin_profileTitle'],
   ['adminNameLabel', 'guildAdmin_nameLabel'],
-  ['adminAnnouncementLabel', 'guildAdmin_announcementLabel'],
   ['adminSloganLabel', 'guildAdmin_sloganLabel'],
   ['adminMasterNameLabel', 'guildAdmin_masterNameLabel'],
   ['adminLogoUrlLabel', 'guildAdmin_logoUrlLabel'],
@@ -734,7 +731,6 @@ export class GuildAdminShell extends ShellBase {
   /* Profile settings values are the 'profile' capability's surface:
    * an officer without it receives the neutral composition (the
    * guild name itself is public card data and stays). */
-  genAnnouncement(){ return this.hasCap('profile') ? (this.access.tenant.announcement || '') : ''; }
   genSlogan(){ return this.hasCap('profile') ? (this.access.tenant.slogan || '') : ''; }
   genMasterName(){ return this.hasCap('profile') ? (this.access.tenant.master_name || '') : ''; }
   genLogoUrl(){ return this.hasCap('profile') ? (this.access.tenant.logo_url || '') : ''; }
@@ -790,17 +786,6 @@ export class GuildAdminShell extends ShellBase {
     });
   }
   genSchoolGuides(){ return new GuildAdminSchoolGuidesShell(this.ctx, { denied: !this.hasCap('guides') }); }
-  /* Announcements (F9/F10/F18): the admin variant of the announcement
-   * page — compose form copy, remaining daily quota and per-post read
-   * receipts. Only on the GuildAdmin type: GuildAdminLocked never
-   * resolves it, the verdict is the type. */
-  genAnnouncements(){
-    // Without the announce capability the admin variant (compose +
-    // receipts + quota) must not compose: the member variant is the
-    // zero composition — the same list members see, nothing more.
-    if (!this.hasCap('announce')) return announcementPageForMember(this.ctx, this.genSlug());
-    return announcementPageForAdmin(this.ctx, this.genSlug());
-  }
   /* Season surface (F23 checklist + F25 roster): free features,
    * composed in season-graphql.ts; shells are lazy like every other
    * admin field, so unselected season data costs nothing. */
@@ -808,7 +793,7 @@ export class GuildAdminShell extends ShellBase {
   genRoster(){ return new GuildRosterShell(this.ctx, { slug: this.genSlug(), denied: !this.hasCap('season') }); }
   /* Officer tools (F12/F11/F19, free — no gate): member notes, the
    * guild data export and the season-goal overview, composed as one
-   * page object. Only on the GuildAdmin type, like announcements. */
+   * page object. Only on the GuildAdmin type. */
   /* Ops engine (P8/P11/P14, T2): the surface state picks the
    * full shell vs the Locked shell vs absence inside
    * opsPageForAdmin — below tier the engines are never computed. */
@@ -1065,7 +1050,6 @@ function contentResolvers() {
   return {
     slug: (p: any) => p.genSlug(),
     name: (p: any) => p.genName(),
-    announcement: (p: any) => p.genAnnouncement(),
     slogan: (p: any) => p.genSlogan(),
     masterName: (p: any) => p.genMasterName(),
     logoUrl: (p: any) => p.genLogoUrl(),
@@ -1082,7 +1066,6 @@ function contentResolvers() {
     gameVersion: (p: any) => p.genGameVersion(),
     events: (p: any) => p.genEvents(),
     schoolGuides: (p: any) => p.genSchoolGuides(),
-    announcements: (p: any) => p.genAnnouncements(),
     officer: (p: any) => p.genOfficer(),
     ops: (p: GuildAdminShell) => p.genOps(),
     seasonRollover: (p: GuildAdminShell) => p.genSeasonRollover(),
@@ -1349,7 +1332,6 @@ export const guildAdminMutations = {
     if (String(name).trim().length < 2) return aFail(ctx, 'guildNameShort');
     await updateTenantProfile(ctx.env.DB, g.access.slug, {
       guildName: name,
-      announcement: input.announcement != null ? s(input.announcement, 200) : (t.announcement || ''),
       slogan: input.slogan != null ? s(input.slogan, 50) : (t.slogan || ''),
       masterName: input.masterName != null ? s(input.masterName, 20) : (t.master_name || ''),
       logoUrl: input.logoUrl != null ? s(input.logoUrl, 300) : (t.logo_url || ''),

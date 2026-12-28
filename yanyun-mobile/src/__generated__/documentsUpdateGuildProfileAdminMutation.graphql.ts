@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ee2b84fa1793f3ad95fc1c17a0269e52>>
+ * @generated SignedSource<<dfa0cddf985bc72fe3849798667970e0>>
  * @lightSyntaxTransform
  */
 
@@ -9,7 +9,6 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type UpdateGuildProfileInput = {
-  announcement?: string | null | undefined;
   bgImageUrl?: string | null | undefined;
   logoUrl?: string | null | undefined;
   masterName?: string | null | undefined;

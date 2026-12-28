@@ -14,9 +14,8 @@
  *    .discord_webhook), one message per materialization,
  *    mentioning only the skipped members, grouped by reason;
  *  - Expo push to each skipped member who registered a token.
- * There is no per-user in-app inbox to write to, and guild
- * announcements are an admin broadcast surface, so neither
- * is used for a personal outcome. A guild with no webhook
+ * There is no per-user in-app inbox to write to, so none is
+ * used for a personal outcome. A guild with no webhook
  * configured and members with no push token simply receive
  * nothing — coverage is never faked.
  *

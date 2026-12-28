@@ -123,13 +123,11 @@ export interface Env {
   STATSIG_KV?: KVNamespace;
   STATSIG_SERVER_SECRET?: string;
   STATSIG_PROJECT_ID?: string;
-  /* Workers AI (premium P26 translation, platform/translator.ts;
-   * premium P18 AI recaps, platform/recap-provider.ts): the AI
-   * binding from wrangler.toml ([ai] section) — no key, no
-   * external account. Absent binding = neither feature is
-   * configured: announcement surfaces compose exactly as before
-   * P26, and every recap surface composes its not-enabled
-   * variant. */
+  /* Workers AI (premium P18 AI recaps,
+   * platform/recap-provider.ts): the AI binding from wrangler.toml
+   * ([ai] section) — no key, no external account. Absent binding =
+   * the feature is not configured: every recap surface composes
+   * its not-enabled variant. */
   AI?: Ai;
 }
 

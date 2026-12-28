@@ -120,7 +120,7 @@ let migrationFiles: string[] = [];
 
 const SLUG = 'schedguild';
 const DGID = '434343434343434343';
-const GID = await insertTenant(db, { slug: SLUG, guildName: '调度测试百业', passwordHash: '', announcement: '' });
+const GID = await insertTenant(db, { slug: SLUG, guildName: '调度测试百业', passwordHash: '' });
 // Bound to a Discord server: the converged write gate refuses
 // writes for unbound guilds (guildUnboundWrite) before any tier
 // verdict runs, and premium flows live on bound guilds.

@@ -295,7 +295,7 @@ export async function getGuildAdminAccess(db: any, user: any, slug: any, request
  * capability-gated surface asks this one verdict — do not re-derive
  * grant checks per call site. */
 export const OFFICER_CAPABILITIES = [
-  'profile', 'discord', 'events', 'guides', 'announce',
+  'profile', 'discord', 'events', 'guides',
   'stats', 'tools', 'season', 'recruit', 'officer',
 ] as const;
 export type OfficerCapability = (typeof OFFICER_CAPABILITIES)[number];

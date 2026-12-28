@@ -69,8 +69,8 @@ const db = await mf.getD1Database('DB');
 
 const SLUG = 'insguild';
 const OTHER = 'otherguild';
-const GID = await insertTenant(db, { slug: SLUG, guildName: '洞察测试百业', passwordHash: '', announcement: '' });
-const GID_OTHER = await insertTenant(db, { slug: OTHER, guildName: '邻居百业', passwordHash: '', announcement: '' });
+const GID = await insertTenant(db, { slug: SLUG, guildName: '洞察测试百业', passwordHash: '' });
+const GID_OTHER = await insertTenant(db, { slug: OTHER, guildName: '邻居百业', passwordHash: '' });
 // Users are seeded through the login path so gear rows (keyed by
 // user ID) and event creators resolve to typed user IDs; roster rows
 // and seat stamps stay keyed by Discord ID by design.

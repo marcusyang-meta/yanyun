@@ -369,8 +369,8 @@ const ADMIN_B = { userId: UID.UD, discordId: 'UD', name: '乙业管理员', guil
 
 const { db, tables, unknownSql } = makeDb({
   tenants: [
-    { id: GID.schedtest, slug: 'schedtest', guild_name: '排期测试百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
-    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.schedtest, slug: 'schedtest', guild_name: '排期测试百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
+    { id: GID.othertest, slug: 'othertest', guild_name: '乙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00' },
   ],
   settings: [
     [`${GID.schedtest}|discord_guild_id`, DGID_A],

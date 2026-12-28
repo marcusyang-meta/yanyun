@@ -266,7 +266,7 @@ function makeDb(fx = {}) {
 const NOW = Math.floor(Date.now() / 1000);
 function tenantRow(id, slug, guildName) {
   return {
-    id, slug, guild_name: guildName, password_hash: 'x', announcement: '', slogan: '同舟共济',
+    id, slug, guild_name: guildName, password_hash: 'x', slogan: '同舟共济',
     master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '',
     created_at: '2026-01-01 00:00:00',
   };

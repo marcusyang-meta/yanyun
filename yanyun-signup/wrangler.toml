@@ -56,14 +56,6 @@ migrations_dir = "migrations"
 binding = "BACKUPS"
 bucket_name = "yanyun-backups"
 
-# Workers AI (premium P26 multilingual announcements,
-# platform/translator.ts): m2m100 runs over the AI binding — no
-# external account or key. The free allocation is 10,000
-# neurons/day (m2m100 is priced at 31,050 neurons per M input and
-# output tokens; one full announcement generation costs roughly
-# 60 neurons); over-allocation calls fail and are recorded as
-# per-locale failed rows — never enable Workers Paid for this
-# without marcus's approval.
 # Workers AI (P18 AI recaps): the env.AI binding, no key needed;
 # the model is pinned in platform/recap-provider.ts. Free
 # allocation is 10,000 neurons/day (account-wide) and one recap
