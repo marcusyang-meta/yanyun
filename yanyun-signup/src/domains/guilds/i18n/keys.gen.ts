@@ -452,6 +452,7 @@ export type GuildsStringKey =
   | 'governance_actionAgentLeave'
   | 'governance_actionAgentReady'
   | 'governance_actionAgentCreate'
+  | 'governance_actionAgentProxy'
   | 'governance_actionSignupRemove'
   | 'governance_actionResultAdd'
   | 'governance_actionResultDelete'
@@ -928,6 +929,7 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_actionAgentLeave',
   'governance_actionAgentReady',
   'governance_actionAgentCreate',
+  'governance_actionAgentProxy',
   'governance_actionSignupRemove',
   'governance_actionResultAdd',
   'governance_actionResultDelete',

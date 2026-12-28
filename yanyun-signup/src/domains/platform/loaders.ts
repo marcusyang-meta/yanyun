@@ -345,7 +345,7 @@ export function createLoaders(db: D1Database): Loaders {
 }
 
 /** The request's loader registry. Materialized on the Context at the
- * assembly edge (worker / MCP) so batched operations — whose context
+ * assembly edge (worker) so batched operations — whose context
  * is an Object.create child of the request Context — inherit the one
  * registry instead of forking it per operation. Plain-object test
  * contexts get a registry attached on first use. */

@@ -19594,6 +19594,54 @@
         }
       ],
       "types": []
+    },
+    "lpxmd8Bp9CeULoG4byJ+lA==": {
+      "description": "Scope bullet for the agent OAuth consent page, used to describe the proxy tier: signing fellow guild members up, with the seat landing on their identity and the member recorded as the proxy signer.",
+      "id": "identity/agent_consentScopeProxy",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sign fellow guild members up on their behalf — the seat lands on their identity, with you recorded as the proxy signer",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pEhgkC1skSXefYkezDgPDQ==": {
+      "description": "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up and proxy sign up.",
+      "id": "identity/agent_scopesProxyLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read + sign-up + proxy",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RYnJBlCWO7TUUyKMTm76aA==": {
+      "description": "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up, proxy sign up and create squads.",
+      "id": "identity/agent_scopesProxyCreateLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read + sign-up + proxy + create",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Yg8X3powDHdGw3tBwJuJuA==": {
+      "description": "Audit action label for the guild audit log, used when a member's authorized agent proxy-signs a fellow guild member up for a squad.",
+      "id": "guilds/governance_actionAgentProxy",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Proxy signup via agent",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -2735,7 +2735,7 @@ export const groupingsResolvers = {
       // owner, the proxy signer, or a platform admin may cancel
       // a seat (the shared seat-modify gate: membership write
       // gate + verdict, re-verified here regardless of what the
-      // clients rendered from Seat.actions). MCP leave rides
+      // clients rendered from Seat.actions). Agent (CLI) leave rides
       // this same mutation with the caller's own seat uid, so it
       // passes on the owner lane by construction.
       const seat = await getSignupByEventUid(db, gid, s(input.uid, 30));

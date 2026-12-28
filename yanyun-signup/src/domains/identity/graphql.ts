@@ -565,7 +565,10 @@ export class AgentGrantShell extends ShellBase {
   genScopesLabel(){
     const scopes = parseScopes(this.row().scopes);
     const hasSignup = scopes.has('signup');
+    const hasProxy = scopes.has('proxy');
     const hasCreate = scopes.has('create');
+    if (hasProxy && hasCreate) return this.t('agent_scopesProxyCreateLabel');
+    if (hasProxy) return this.t('agent_scopesProxyLabel');
     if (hasSignup && hasCreate) return this.t('agent_scopesSignupCreateLabel');
     if (hasCreate) return this.t('agent_scopesCreateLabel');
     if (hasSignup) return this.t('agent_scopesSignupLabel');

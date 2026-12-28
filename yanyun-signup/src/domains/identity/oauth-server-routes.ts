@@ -1,10 +1,11 @@
-/* The OAuth 2.1 authorization server for the MCP endpoint
- * (agent-native v1, ruling of 2026-11-10): the platform authorizes
- * agents itself — no binding codes, no bot. Discovery metadata,
- * dynamic client registration (RFC 7591), the authorization
- * endpoint, and the token endpoint live here; the data layer is
- * identity/agent-oauth.ts and the MCP resource server is
- * platform/mcp-routes.ts.
+/* The OAuth 2.1 authorization server for agent access
+ * (agent-native v1, ruling of 2026-11-10; MCP removed in favor of
+ * the yanyun CLI, 2026-12-28): the platform authorizes agents
+ * itself — no binding codes, no bot. Discovery metadata, dynamic
+ * client registration (RFC 7591), the authorization endpoint, and
+ * the token endpoint live here; the data layer is
+ * identity/agent-oauth.ts and the resource server is the GraphQL
+ * endpoint under the agent scope gate (platform/agent-graphql.ts).
  *
  * Identity model (marcus): /oauth/authorize sits BEHIND the
  * existing Discord OAuth login — whoever completes the Discord
@@ -82,9 +83,9 @@ async function consentLocale(c: any, userId: number): Promise<string> {
  * that upserts the grant row, so a JWT issued inside the ceremony
  * window is itself proof the round trip just completed: trust it
  * and skip the grant read. Older sessions keep the checked
- * behavior byte-for-byte. Nothing downstream weakens: every MCP
- * call re-checks the grant before resolving the viewer
- * (platform/mcp-routes), so a grant that is genuinely dead still
+ * behavior byte-for-byte. Nothing downstream weakens: every agent
+ * GraphQL call re-checks the grant before resolving the viewer
+ * (platform/agent-graphql), so a grant that is genuinely dead still
  * yields only tokens the resource server refuses. */
 const CEREMONY_FRESH_SEC = 600;
 
@@ -108,7 +109,7 @@ function authorizationServerMetadata(origin: string) {
     authorization_endpoint: `${origin}/oauth/authorize`,
     token_endpoint: `${origin}/oauth/token`,
     registration_endpoint: `${origin}/oauth/register`,
-    scopes_supported: ['read', 'signup', 'create'],
+    scopes_supported: ['read', 'signup', 'proxy', 'create'],
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     token_endpoint_auth_methods_supported: ['none'],
@@ -125,17 +126,14 @@ oauthRoutes.get('/.well-known/openid-configuration', (c) => {
 
 function protectedResourceMetadata(origin: string) {
   return {
-    resource: `${origin}/mcp`,
+    resource: `${origin}/graphql`,
     authorization_servers: [origin],
-    scopes_supported: ['read', 'signup', 'create'],
+    scopes_supported: ['read', 'signup', 'proxy', 'create'],
     bearer_methods_supported: ['header'],
   };
 }
 
 oauthRoutes.get('/.well-known/oauth-protected-resource', (c) => {
-  return c.json(protectedResourceMetadata(new URL(c.req.url).origin));
-});
-oauthRoutes.get('/.well-known/oauth-protected-resource/mcp', (c) => {
   return c.json(protectedResourceMetadata(new URL(c.req.url).origin));
 });
 
@@ -176,7 +174,7 @@ oauthRoutes.post('/oauth/register', async (c) => {
   const rawScope = typeof body?.scope === 'string' && body.scope.trim() ? body.scope : null;
   const scopes = canonicalAgentScopes(rawScope ?? AGENT_REGISTRATION_DEFAULT_SCOPES);
   if (scopes === null) {
-    return oauthError('invalid_client_metadata', 'scope must stay within the read / signup / create atoms.');
+    return oauthError('invalid_client_metadata', 'scope must stay within the read / signup / proxy / create atoms.');
   }
   const clientName = String(body?.client_name || '').slice(0, 100);
   const client = await registerOAuthClient(c.env.DB, {
@@ -289,6 +287,7 @@ oauthRoutes.get('/oauth/authorize', async (c) => {
     st: facts.state,
   }, LOGIN_STATE_TTL_SEC);
   const wantsSignup = parseScopes(facts.scopes).has('signup');
+  const wantsProxy = parseScopes(facts.scopes).has('proxy');
   const wantsCreate = parseScopes(facts.scopes).has('create');
   const body = `
 <p>${esc(t('agent_consentIntro', { clientName: client?.client_name || facts.clientId }))}</p>
@@ -297,6 +296,7 @@ oauthRoutes.get('/oauth/authorize', async (c) => {
 <ul style="text-align:left;line-height:1.7;margin:0 0 8px;padding-left:20px">
 <li>${esc(t('agent_consentScopeRead'))}</li>
 ${wantsSignup ? `<li>${esc(t('agent_consentScopeSignup'))}</li>` : ''}
+${wantsProxy ? `<li>${esc(t('agent_consentScopeProxy'))}</li>` : ''}
 ${wantsCreate ? `<li>${esc(t('agent_consentScopeCreate'))}</li>` : ''}
 </ul>
 <form method="post" action="/oauth/authorize" style="margin-top:20px;display:flex;gap:12px;justify-content:center">

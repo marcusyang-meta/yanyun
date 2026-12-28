@@ -8080,6 +8080,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "经 Agent 建车",
       "en": "Created via agent"
     },
+    "actionAgentProxy": {
+      "zh-CN": "经 Agent 代报",
+      "en": "Proxy signup via agent"
+    },
     "actionSignupRemove": {
       "zh-CN": "移除报名",
       "en": "Remove signup",
@@ -9127,6 +9131,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队",
       "en": "Sign you up and withdraw you — it can only touch your own seats, cannot sign up other members, and cannot manage groupings"
     },
+    "consentScopeProxy": {
+      "zh-CN": "代本百业成员报名——座位落在对方身份上，你是代报名者",
+      "en": "Sign fellow guild members up on their behalf — the seat lands on their identity, with you recorded as the proxy signer"
+    },
     "consentScopeCreate": {
       "zh-CN": "以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队",
       "en": "Create new squads led by you — you can only create your own squads; you cannot edit, merge, disband, or complete other members' squads"
@@ -9174,6 +9182,14 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "scopesSignupCreateLabel": {
       "zh-CN": "只读 + 报名 + 建车",
       "en": "Read + sign-up + create"
+    },
+    "scopesProxyLabel": {
+      "zh-CN": "只读 + 报名 + 代报",
+      "en": "Read + sign-up + proxy"
+    },
+    "scopesProxyCreateLabel": {
+      "zh-CN": "只读 + 报名 + 代报 + 建车",
+      "en": "Read + sign-up + proxy + create"
     },
     "sourceOauthLabel": {
       "zh-CN": "OAuth 授权",

@@ -54,6 +54,7 @@ export const GUILD_AUDIT_ACTIONS = [
   'agent.leave',
   'agent.ready',
   'agent.create',
+  'agent.proxy',
   'signup.remove',
   'result.add',
   'result.delete',
