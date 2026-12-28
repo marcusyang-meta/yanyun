@@ -33,6 +33,8 @@ import {
 } from '../src/domains/guilds/whitelabel.ts';
 import { isGuildSubdomainEnabled } from '../src/domains/guilds/subdomain.ts';
 import { getReminderConfig } from '../src/domains/groupings/reminder.ts';
+import { getEffectiveLimits, quotaTierForServerIds } from '../src/domains/platform/limits.ts';
+import { upsertUserOnLogin } from '../src/domains/identity/users.ts';
 
 function check(name: string, ok: boolean, extra = '') {
   expect(ok, extra ? `${name} — ${extra}` : name).toBe(true);
@@ -69,15 +71,15 @@ await setSettingValue(db, GID, 'reminder_offsets', '60,30,10');
 await setSettingValue(db, GID, 'reminder_custom_text', '记得就位');
 
 const env = { DB: db, SITE_URL: 'http://local' };
-async function gql(query: string) {
+async function gql(query: string, user: unknown = null, variables?: unknown) {
   const ctx = {
-    env, request: new Request('http://local/graphql'), user: null,
-    vc: OMNISCIENT_VIEWER, locale: 'zh-CN', browserLocale: 'zh-CN',
+    env, request: new Request('http://local/graphql'), user,
+    vc: user ? undefined : OMNISCIENT_VIEWER, locale: 'zh-CN', browserLocale: 'zh-CN',
     tz: 'Asia/Shanghai', executionCtx: undefined,
   };
   const res = await yoga.fetch(new Request('http://local/graphql', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query }),
+    body: JSON.stringify({ query, variables }),
   }), ctx);
   return res.json();
 }
@@ -102,8 +104,9 @@ const reminderCfg = async () => {
   return [cfg.offsets, cfg.customText];
 };
 
+afterAll(async () => { await mf.dispose(); });
+
 describe('tier gating alignment (P1/P7/P21/P22/P24)', () => {
-  afterAll(async () => { await mf.dispose(); });
 
   it('paygate OFF: free guild keeps today\u2019s full behavior', async () => {
     await setPaygateEnabled(db, false);
@@ -192,5 +195,65 @@ describe('tier gating alignment (P1/P7/P21/P22/P24)', () => {
     eq('ON revoked: subdomain dark again', await isGuildSubdomainEnabled(db, SLUG), false);
     eq('ON revoked: explicit no-beats is not resurrected by the basic fallback',
       await reminderCfg(), [[], '']);
+  });
+});
+
+describe('P25 personal gear quota attribution', () => {
+  it('capacity follows the highest tier among the member\u2019s guilds', async () => {
+    // Two guilds bound to two Discord servers; the viewer is a
+    // member of both (session snapshot server list).
+    await setSettingValue(db, GID, 'discord_guild_id', 'server-a');
+    const gid2 = await insertTenant(db, { slug: 'tiergate2', guildName: '第二百业', passwordHash: '', announcement: '' });
+    await setSettingValue(db, gid2, 'discord_guild_id', 'server-b');
+    const uid = await upsertUserOnLogin(db, {
+      discordId: 'quota-user', username: 'quota user', avatar: '',
+      guildsJson: '[]', checkedAtSec: 1760000000,
+    });
+    const asMember = (guilds: string[]) => ({ userId: uid, discordId: 'quota-user', name: 'quota user', guilds });
+    const usageLimit = async (guilds: string[]) => {
+      const r = await gql('{ gradPage { gearUsageLimit } }', asMember(guilds));
+      return r.data?.gradPage?.gearUsageLimit;
+    };
+
+    await revokePremium(db, GID);
+    eq('P25: no guild membership reads the free capacity', await usageLimit([]), 200);
+    eq('P25: member of a free guild reads the free capacity', await usageLimit(['server-a']), 200);
+    eq('P25: unknown server confers nothing', await usageLimit(['server-x']), 200);
+
+    await grantTierManual(db, GID, 1, 30);
+    eq('P25: T1 guild member capacity 1000', await usageLimit(['server-a']), 1000);
+    await grantTierManual(db, GID, 2, 30);
+    eq('P25: T2 guild member capacity 2000', await usageLimit(['server-a']), 2000);
+    await setPaygateEnabled(db, false);
+    eq('P25: granted capacity holds with the paygate OFF', await usageLimit(['server-a']), 2000);
+    await setPaygateEnabled(db, true);
+    await grantTierManual(db, gid2, 3, 30);
+    eq('P25: highest member tier wins across guilds', await usageLimit(['server-a', 'server-b']), 5000);
+    eq('P25: quota tier resolver agrees',
+      [await quotaTierForServerIds(db, ['server-a']), await quotaTierForServerIds(db, ['server-b']),
+       await quotaTierForServerIds(db, [])],
+      [2, 3, 0]);
+    eq('P25: OCR quotas ride the same attributed table',
+      (await getEffectiveLimits(db, { userId: uid, serverIds: ['server-a'] })).ocrBatchesPerDay, 50);
+
+    // Enforcement, not just display: a T2 member imports past
+    // the free 200 cap; the same library without the membership
+    // then refuses to grow (freeze-not-delete).
+    const items = Array.from({ length: 201 }, (_, i) => (
+      { slot: '环', name: 'quota' + i, lines: [{ key: 'jin', val: 50 }] }));
+    const importQ = 'mutation($items: [GearItemCreateInput!]!) { importGearItems(items: $items, loadout: []) { ok errorCode } }';
+    let r = await gql(importQ, asMember(['server-a']), { items });
+    eq('P25: T2 member imports 201 items past the free cap',
+      [r.data?.importGearItems?.ok, r.data?.importGearItems?.errorCode ?? null], [true, null]);
+    r = await gql(importQ, asMember([]), { items: [items[0]] });
+    eq('P25: without the membership the over-cap library refuses to grow',
+      [r.data?.importGearItems?.ok, r.data?.importGearItems?.errorCode],
+      [false, 'gearImportOverflow']);
+    r = await gql('{ gradPage { gearUsageCount } }', asMember([]));
+    eq('P25: stored items survive the quota drop', r.data?.gradPage?.gearUsageCount, 201);
+
+    await revokePremium(db, gid2);
+    eq('P25: revoked T3 guild drops back to the T2 capacity',
+      await usageLimit(['server-a', 'server-b']), 2000);
   });
 });

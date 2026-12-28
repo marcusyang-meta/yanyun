@@ -13,11 +13,23 @@
  * EffectiveEntitlement.tier, with read-time expiry already applied
  * there, and the legacy 'premium' plan reading as tier 3 — selects
  * the table (DESIGN §8 values). Tier 0 (no entitlement, a lapsed
- * entitlement, an unrecognized tier) is the free table. Guild-less
- * contexts always read the free table: the personal gear library is
- * the standing example — its call sites pass no guild slug, so gear
- * capacity carries no guild attribution and stays on the free table
- * exactly as before.
+ * entitlement, an unrecognized tier) is the free table.
+ *
+ * Personal contexts (the gear library and its OCR import, which
+ * belong to a user, not a guild) attribute by MEMBERSHIP: the
+ * caller passes the Discord server IDs from the viewer's session
+ * snapshot — the same membership fact the write gate and the hub
+ * directory judge by — and the quota tier is the highest
+ * effective tier among the guilds bound to those servers. A
+ * member of a T2 guild therefore carries the T2 gear capacity
+ * (2000) into their personal library wherever they open it, and
+ * leaving the guild (visible at the next login snapshot) drops
+ * the quota back, freeze-not-delete: stored items stay, new
+ * ones refuse past the lower cap. An unbound guild confers no
+ * personal quota — it has no membership verdict to attribute
+ * by — and a context with neither guild nor servers (anonymous,
+ * guild-less service calls) reads the free table exactly as
+ * before.
  *
  * CONTRACT CHANGE (P25, superseding the binary plan resolution):
  * quota resolution is a pure entitlement read. It does NOT consult
@@ -33,6 +45,7 @@
  * =================================================== */
 import { getUsageCount, incrementUsage } from './usageCounters.ts';
 import { getEffectiveEntitlement } from './billing-service.ts';
+import { listNonEmptySettingsByKey } from '../guilds/settings.ts';
 
 export type LimitKey =
   | 'gearItemCapacity'    // stored gear items per user (gear library)
@@ -45,7 +58,13 @@ export type LimitKey =
 
 export interface LimitContext {
   userId?: number;
+  /** Guild-scoped context: this guild's tier selects the table. */
   guildId?: number | null;
+  /** Personal context: the viewer's Discord server IDs (session
+   *  snapshot). The quota tier is the highest effective tier
+   *  among guilds bound to those servers; see the header. Only
+   *  consulted when guildId is absent. */
+  serverIds?: readonly string[] | null;
 }
 
 export const FREE_LIMITS: Record<LimitKey, number> = {
@@ -199,9 +218,40 @@ export async function getEffectiveLimits(
   db: D1Database,
   ctx: LimitContext,
 ): Promise<Record<LimitKey, number>> {
-  if (ctx.guildId == null) return { ...FREE_LIMITS };
-  const eff = await getEffectiveEntitlement(db, ctx.guildId);
-  return limitsForTier(quotaTierOfEntitlement(eff));
+  if (ctx.guildId != null) {
+    const eff = await getEffectiveEntitlement(db, ctx.guildId);
+    return limitsForTier(quotaTierOfEntitlement(eff));
+  }
+  if (ctx.serverIds && ctx.serverIds.length) {
+    return limitsForTier(await quotaTierForServerIds(db, ctx.serverIds));
+  }
+  return { ...FREE_LIMITS };
+}
+
+/** Personal quota attribution: the highest effective tier among
+ *  the guilds bound to these Discord servers (the
+ *  discord_guild_id binding is the membership seam — a viewer
+ *  whose session snapshot lists the server is a member of the
+ *  guild bound to it, the same verdict requireWrite applies).
+ *  No bound guild, or only free/lapsed ones, resolves tier 0.
+ *  Read failures degrade to the free table: a quota read must
+ *  never break the library page, and free is the safe floor. */
+export async function quotaTierForServerIds(
+  db: D1Database,
+  serverIds: readonly string[],
+): Promise<QuotaTier> {
+  const wanted = new Set(serverIds.map((id) => String(id)).filter(Boolean));
+  if (!wanted.size) return 0;
+  const bindings = await listNonEmptySettingsByKey(db, 'discord_guild_id').catch(() => []);
+  const guildIds = [...new Set(
+    bindings.filter((r) => wanted.has(String(r.value))).map((r) => Number(r.tenant)),
+  )].filter((id) => id > 0);
+  if (!guildIds.length) return 0;
+  const tiers = await Promise.all(guildIds.map(async (guildId) => {
+    const eff = await getEffectiveEntitlement(db, guildId).catch(() => null);
+    return quotaTierOfEntitlement(eff);
+  }));
+  return Math.max(...tiers) as QuotaTier;
 }
 
 /* ---------- daily metering (metric keys + the day rule) ---------- */
