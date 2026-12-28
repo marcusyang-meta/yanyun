@@ -39,6 +39,14 @@ const MODULE_LOADERS: Record<string, () => ComponentType<any>> = {
   RowNode2: () => require('./modules/RowNode2View').default,
   ColumnNode1: () => require('./modules/ColumnNode1View').default,
   ColumnNode2: () => require('./modules/ColumnNode2View').default,
+  // Vocabulary v6 form container and field leaves (Phase 1).
+  FormNode1: () => require('./modules/FormBlockView').FormNode1View,
+  FormNode2: () => require('./modules/FormBlockView').FormNode2View,
+  TextInputBlock: () => require('./modules/FormFieldViews').TextInputBlockView,
+  SegmentedBlock: () => require('./modules/FormFieldViews').SegmentedBlockView,
+  SelectBlock: () => require('./modules/FormFieldViews').SelectBlockView,
+  ToggleBlock: () => require('./modules/FormFieldViews').ToggleBlockView,
+  WheelPickerBlock: () => require('./modules/FormFieldViews').WheelPickerBlockView,
 };
 
 const moduleCache = new Map<string, ComponentType<any>>();

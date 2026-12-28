@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<994bf1ced290b1efeff2e34238bbd6e4>>
+ * @generated SignedSource<<8d338f2c8218a20daaad471e9273fa45>>
  * @lightSyntaxTransform
  */
 
@@ -16,19 +16,24 @@ export type fragments_GroupingCardBlock$data = {
   readonly badgeText: string;
   readonly cardTitle: string;
   readonly dungeonName: string | null | undefined;
+  readonly fullLabel: string | null | undefined;
   readonly groupingId: string;
   readonly joinAction: {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
+  readonly joinLabel: string | null | undefined;
   readonly leaveAction: {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
+  readonly leaveLabel: string | null | undefined;
   readonly maxSlots: number;
   readonly occupiedCount: number;
   readonly peopleText: string;
   readonly proxyAction: {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
+  readonly proxyLabel: string | null | undefined;
+  readonly sealText: string | null | undefined;
   readonly statusText: string;
   readonly timeText: string;
   readonly " $fragmentType": "fragments_GroupingCardBlock";
@@ -118,6 +123,41 @@ return {
     {
       "alias": null,
       "args": null,
+      "kind": "ScalarField",
+      "name": "sealText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "joinLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "proxyLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaveLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "fullLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
       "concreteType": null,
       "kind": "LinkedField",
       "name": "action",
@@ -161,6 +201,6 @@ return {
 };
 })();
 
-(node as any).hash = "53aae874e562e92de2cb0d094b6f07d6";
+(node as any).hash = "15f55fab5b12c34a450b2e759e488f91";
 
 export default node;

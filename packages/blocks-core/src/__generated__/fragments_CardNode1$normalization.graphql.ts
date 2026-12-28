@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5a634c44bad99d7e796b756d7c6f7907>>
+ * @generated SignedSource<<e906b5d253288d0736d735acd0cdfbc2>>
  * @lightSyntaxTransform
  */
 
@@ -312,6 +312,90 @@ const node: NormalizationSplitOperation = {
             }
           ],
           "type": "ColumnBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_TextInputBlock",
+              "fragmentPropName": "TextInputBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "TextInputBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_SegmentedBlock",
+              "fragmentPropName": "SegmentedBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "SegmentedBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_SelectBlock",
+              "fragmentPropName": "SelectBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "SelectBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_ToggleBlock",
+              "fragmentPropName": "ToggleBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "ToggleBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_WheelPickerBlock",
+              "fragmentPropName": "WheelPickerBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "WheelPickerBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_FormNode2",
+              "fragmentPropName": "FormNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "FormBlock",
           "abstractKey": null
         }
       ],

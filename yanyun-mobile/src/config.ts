@@ -19,7 +19,8 @@ export const APP_AUTH_REDIRECT = 'yanyun://auth-callback';
 // BLOCK_TYPE_SINCE). Bump when a new vocabulary ships.
 // v3: EditAction (edit grouping; only in the leader's detail tree).
 // v4: CompleteAction / UncompleteAction (complete/restore grouping; leader's detail tree only).
-// v5: generic basic elements + generic actions (mobile rewrite Phase 0);
+// v5: generic basic elements + generic actions (mobile rewrite Phase 0).
+// v6: form elements + chrome/form actions (Phase 1);
 // the value itself lives in blocks-core so every host declares the same.
 export const BLOCKS_VERSION = BLOCKS_VOCAB_VERSION;
 

@@ -31,6 +31,7 @@ export function RowView({ align, gap, children }: {
   return (
     <View style={{
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: ALIGN_TIERS[align] ?? 'center',
       gap: GAP_TIERS[gap] ?? GAP_TIERS.md,
     }}>

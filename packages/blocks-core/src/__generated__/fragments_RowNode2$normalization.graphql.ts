@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a43cbe591377ab2ec078a3771adf5946>>
+ * @generated SignedSource<<f82796499279c11f96cc08a0c50beb73>>
  * @lightSyntaxTransform
  */
 
@@ -256,6 +256,76 @@ const node: NormalizationSplitOperation = {
             }
           ],
           "type": "ListRowBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockLeafMatch",
+              "fragmentName": "fragments_TextInputBlock",
+              "fragmentPropName": "TextInputBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "TextInputBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockLeafMatch",
+              "fragmentName": "fragments_SegmentedBlock",
+              "fragmentPropName": "SegmentedBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "SegmentedBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockLeafMatch",
+              "fragmentName": "fragments_SelectBlock",
+              "fragmentPropName": "SelectBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "SelectBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockLeafMatch",
+              "fragmentName": "fragments_ToggleBlock",
+              "fragmentPropName": "ToggleBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "ToggleBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockLeafMatch",
+              "fragmentName": "fragments_WheelPickerBlock",
+              "fragmentPropName": "WheelPickerBlock",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "WheelPickerBlock",
           "abstractKey": null
         }
       ],

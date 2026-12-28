@@ -17,7 +17,7 @@ export default function GroupingCardBlockView(props: {
   // dual-zone clocks · people · dungeon] [status pill only when
   // the car is not open — the server sends empty statusText for
   // open cars] [>]. The day header carries the date.
-  const sealText = handlers.pageText?.sealText;
+  const sealText = data.sealText ?? handlers.pageText?.sealText;
   const inner = (
     <>
       <CardFill />
@@ -49,7 +49,7 @@ export default function GroupingCardBlockView(props: {
             handlers={handlers}
             style={[blockStyles.cardAction, blockStyles.cardActionSecondary]}
           >
-            <Text style={blockStyles.cardActionSecondaryText}>{handlers.pageText?.leaveLabel ?? ''}</Text>
+            <Text style={blockStyles.cardActionSecondaryText}>{data.leaveLabel ?? handlers.pageText?.leaveLabel ?? ''}</Text>
           </ActionPressable>
         ) : data.joinAction ? (
           // One-click seat （报名， backend joinLabel): the only primary.
@@ -59,7 +59,7 @@ export default function GroupingCardBlockView(props: {
             style={[blockStyles.cardAction, blockStyles.cardActionPrimary]}
           >
             <GoldFill />
-            <Text style={blockStyles.cardActionPrimaryText}>{handlers.pageText?.joinLabel ?? ''}</Text>
+            <Text style={blockStyles.cardActionPrimaryText}>{data.joinLabel ?? handlers.pageText?.joinLabel ?? ''}</Text>
           </ActionPressable>
             ) : null}
             {data.proxyAction ? (
@@ -68,13 +68,13 @@ export default function GroupingCardBlockView(props: {
                 handlers={handlers}
                 style={[blockStyles.cardAction, blockStyles.cardActionSecondary]}
               >
-                <Text style={blockStyles.cardActionSecondaryText}>{handlers.pageText?.proxyLabel ?? ''}</Text>
+                <Text style={blockStyles.cardActionSecondaryText}>{data.proxyLabel ?? handlers.pageText?.proxyLabel ?? ''}</Text>
               </ActionPressable>
             ) : null}
           </View>
         ) : data.occupiedCount >= data.maxSlots && data.maxSlots > 0 ? (
           <View style={[blockStyles.cardAction, blockStyles.cardActionMuted]}>
-            <Text style={blockStyles.cardActionMutedText}>{handlers.pageText?.fullLabel ?? ''}</Text>
+            <Text style={blockStyles.cardActionMutedText}>{data.fullLabel ?? handlers.pageText?.fullLabel ?? ''}</Text>
           </View>
         ) : (
           <Text style={blockStyles.cardChev}>›</Text>

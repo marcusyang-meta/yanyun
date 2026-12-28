@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8fce8dfc9cf9f464fecfc83ada41deb8>>
+ * @generated SignedSource<<5a7f259f91379d82916760e031994bb4>>
  * @lightSyntaxTransform
  */
 
@@ -64,6 +64,13 @@ v7 = [
   (v0/*:: as any*/)
 ],
 v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "title",
+  "storageKey": null
+},
+v9 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -250,13 +257,7 @@ return {
               "name": "dialogId",
               "storageKey": null
             },
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "title",
-              "storageKey": null
-            }
+            (v8/*:: as any*/)
           ],
           "type": "OpenDialogAction",
           "abstractKey": null
@@ -278,7 +279,7 @@ return {
         {
           "kind": "InlineFragment",
           "selections": [
-            (v8/*:: as any*/),
+            (v9/*:: as any*/),
             {
               "alias": null,
               "args": null,
@@ -293,9 +294,66 @@ return {
         {
           "kind": "InlineFragment",
           "selections": [
-            (v8/*:: as any*/)
+            (v9/*:: as any*/)
           ],
           "type": "CopyTextAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "key",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "value",
+              "storageKey": null
+            }
+          ],
+          "type": "LocalStateAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "imageUrl",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "linkUrl",
+              "storageKey": null
+            },
+            (v8/*:: as any*/)
+          ],
+          "type": "ShareImageAction",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "templateId",
+              "storageKey": null
+            }
+          ],
+          "type": "ApplyTemplateAction",
           "abstractKey": null
         }
       ],

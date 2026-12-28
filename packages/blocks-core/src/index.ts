@@ -37,3 +37,10 @@ export type { fragments_RowNode1$key } from './__generated__/fragments_RowNode1.
 export type { fragments_RowNode2$key } from './__generated__/fragments_RowNode2.graphql';
 export type { fragments_ColumnNode1$key } from './__generated__/fragments_ColumnNode1.graphql';
 export type { fragments_ColumnNode2$key } from './__generated__/fragments_ColumnNode2.graphql';
+export type { fragments_TextInputBlock$key } from './__generated__/fragments_TextInputBlock.graphql';
+export type { fragments_SegmentedBlock$key } from './__generated__/fragments_SegmentedBlock.graphql';
+export type { fragments_SelectBlock$key } from './__generated__/fragments_SelectBlock.graphql';
+export type { fragments_ToggleBlock$key } from './__generated__/fragments_ToggleBlock.graphql';
+export type { fragments_WheelPickerBlock$key } from './__generated__/fragments_WheelPickerBlock.graphql';
+export type { fragments_FormNode1$key } from './__generated__/fragments_FormNode1.graphql';
+export type { fragments_FormNode2$key } from './__generated__/fragments_FormNode2.graphql';
