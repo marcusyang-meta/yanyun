@@ -1116,7 +1116,12 @@ function contentResolvers() {
 
 export const guildAdminTypes = {
   GuildAdminResult: { __resolveType: (p: any) => p.__typename },
-  GuildAdmin: { ...contentResolvers(), ...GUILD_ADMIN_TEXT_RESOLVERS },
+  GuildAdmin: {
+    ...contentResolvers(), ...GUILD_ADMIN_TEXT_RESOLVERS,
+    // Compatibility shim copy for pre-removal mobile clients: empty.
+    adminInsightsNoShowLabel: () => '',
+    adminInsightsRateLabel: () => '',
+  },
   GuildAdminLocked: {
     slug: (p: any) => p.genSlug(),
     ...GUILD_ADMIN_LOCKED_TEXT_RESOLVERS,

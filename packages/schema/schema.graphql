@@ -37,6 +37,9 @@ type Seat {
   role: String    # 输出 / 奶（服务端按流派推导）
   uid: String
   occupied: Boolean!
+  # Compatibility shim for pre-removal mobile clients (pinned legacy
+  # documents select it on mutation payloads): always false.
+  ready: Boolean!
   mine: Boolean!   # 本座是否为当前观看者本人的座位 (身份戳比对, 服务端判定)
   actions: SeatActions  # 改座动作集: 仅当观看者可改本座 (车头/本人/代报名者/平台超管) 时下发, 否则 null; 组合即权限, 无布尔旗标
 }
@@ -241,6 +244,11 @@ type SeatEntry {
   role: String
   healer: Boolean!
   isLeader: Boolean!
+  # Compatibility shim for pre-removal mobile clients, whose pinned
+  # documents still select these fields: ready is always false and
+  # readyAction is always null. No current client renders them.
+  ready: Boolean!
+  readyAction: Action
   action: Action
 }
 
@@ -414,6 +422,16 @@ type CompleteAction implements Action {
 type UncompleteAction implements Action {
   actionType: String!
   groupingId: ID!
+}
+
+# Compatibility shim only: pre-removal mobile clients carry an inline
+# fragment on this type in their pinned documents, so the type must
+# exist for those documents to validate. The server never emits it
+# (SeatEntry.readyAction is always null).
+type SetReadyAction implements Action {
+  actionType: String!
+  groupingId: ID!
+  ready: Boolean!
 }
 
 # ---- Vocabulary v5 generic actions (mobile rewrite Phase 0).
@@ -1125,6 +1143,13 @@ type GroupingDetailPage {
   seatLeaveConfirmTitle: String!
   seatLeaveConfirmMessageTemplate: String!
   seatWeekDuplicateTitle: String!
+  # Compatibility shim copy for pre-removal mobile clients (pinned
+  # legacy documents select these): always empty strings, and no
+  # current client renders them.
+  seatReadyLabel: String!
+  seatReadyActionLabel: String!
+  seatUnreadyActionLabel: String!
+  seatToastReadyFailedTemplate: String!
   # 编辑表单文案 (与列表页 shell 同名同口径)
   formCreateTitle: String!
   formEditTitle: String!
@@ -2637,6 +2662,9 @@ type Mutation {
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!
+  # Compatibility shim only: pre-removal mobile clients may still send
+  # this mutation; it is a harmless no-op that writes nothing.
+  setSeatReady(input: SetSeatReadyInput!): SeatPayload!
   createGroupingTemplate(input: CreateGroupingTemplateInput!): GroupingTemplatePayload!  # 存模板: 本百业可写成员
   saveGroupingTemplate(input: SaveGroupingTemplateInput!): GroupingTemplatePayload!  # 把一辆现有车存为模板: 本百业可写成员
   updateGroupingTemplate(id: ID!, input: GroupingTemplateInput!): GroupingTemplatePayload!  # 改模板: 仅创建者或本百业管理员, 服务端复验
@@ -2759,6 +2787,12 @@ input UpdateSeatWeaponInput {
   groupingId: ID!
   uid: String!
   weapon: String!
+}
+
+# Compatibility shim input for the no-op setSeatReady mutation above.
+input SetSeatReadyInput {
+  groupingId: ID!
+  ready: Boolean!
 }
 
 # 调律推演输入 — 严格对应 片雲 DIY 0.10.2 Excel 可编辑区
@@ -3629,6 +3663,10 @@ type GuildAdmin {
   adminInsightsReliabilityHint: String!
   adminInsightsSignupsLabel: String!
   adminInsightsAttendedLabel: String!
+  # Compatibility shim copy for pre-removal mobile clients (pinned
+  # legacy documents select these): always empty strings.
+  adminInsightsNoShowLabel: String!
+  adminInsightsRateLabel: String!
   adminInsightsReliabilityEmptyText: String!
   adminInsightsHeatmapTitle: String!
   adminInsightsHeatmapHint: String!
@@ -4470,6 +4508,11 @@ type ReliabilityEntry {
   displayName: String!
   signupCount: Int!
   attendedCount: Int!
+  # Compatibility shim for pre-removal mobile clients (pinned legacy
+  # documents select these): always zero.
+  noShowCount: Int!
+  settledCount: Int!
+  attendanceRate: Float!
 }
 
 union GuildAdminReliabilityResult = GuildAdminReliability | GuildInsightsLocked
