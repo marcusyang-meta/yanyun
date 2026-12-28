@@ -86,7 +86,7 @@ export async function listDiscordIdsByUserIds(
 
 /** Resolve a Discord ID to the internal user ID, first-registering
  * a blank account row when the person has none yet. Class-B write
- * paths that take a Discord-keyed target (a note subject, a mentor)
+ * paths that take a Discord-keyed target (a note subject)
  * go through here so every internal reference resolves; the row is
  * completed by the person's first real login. Mirrors the 0036
  * migration's orphan-minting semantics. */

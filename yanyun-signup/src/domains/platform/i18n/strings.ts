@@ -2596,27 +2596,6 @@ export abstract class ErrorsFbtUtils {
 	static applicationNotPending(fbs: FbsRuntime) {
 		return fbs._("该申请已经审核过了", null, { hk: "2W6JS" });
 	}
-	static mentorNotDesignated(fbs: FbsRuntime) {
-		return fbs._("所选导师不在本百业导师人选中，请先设为导师", null, { hk: "3Q97YD" });
-	}
-	static mentorNotInGuild(fbs: FbsRuntime) {
-		return fbs._("所选导师不在本百业名册中", null, { hk: "NWHi3" });
-	}
-	static menteeNotInGuild(fbs: FbsRuntime) {
-		return fbs._("所选新人不在本百业名册中", null, { hk: "42rtta" });
-	}
-	static menteeAlreadyPaired(fbs: FbsRuntime) {
-		return fbs._("该新人已有一段进行中的配对，请先结束它再改配", null, { hk: "2GH9B6" });
-	}
-	static mentorSelfPairing(fbs: FbsRuntime) {
-		return fbs._("导师和新人不能是同一个人", null, { hk: "1z5pjj" });
-	}
-	static pairingNotFound(fbs: FbsRuntime) {
-		return fbs._("配对不存在", null, { hk: "ZCzrm" });
-	}
-	static pairingAlreadyEnded(fbs: FbsRuntime) {
-		return fbs._("该配对已经结束了", null, { hk: "1Pmb8D" });
-	}
 	static officerNoteBodyRequired(fbs: FbsRuntime) {
 		return fbs._("请填写备注内容", null, { hk: "3Gb9bz" });
 	}
@@ -3353,7 +3332,7 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("{count} 人参与", [fbs._param("count", pv(p, "count"))], { hk: "blqBq" });
 	}
 	static tabRecruit(fbs: FbsRuntime) {
-		return fbs._("招新与导师", null, { hk: "FbDY5" });
+		return fbs._("招新与新人", null, { hk: "4kxP8w" });
 	}
 	static tabOfficer(fbs: FbsRuntime) {
 		return fbs._("军官工具", null, { hk: "16xzS9" });
@@ -3603,10 +3582,10 @@ export abstract class RecruitFbtUtils {
 		return fbs._("招新", null, { hk: "3clW8y" });
 	}
 	static newcomerTitle(fbs: FbsRuntime) {
-		return fbs._("新人", null, { hk: "3wwr2i" });
+		return fbs._("新人", null, { hk: "3megdC" });
 	}
 	static homeBody(fbs: FbsRuntime) {
-		return fbs._("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单与导师配对。", null, { hk: "zIXqK" });
+		return fbs._("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。", null, { hk: "2cYjBh" });
 	}
 	static homeLoginHint(fbs: FbsRuntime) {
 		return fbs._("登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。", null, { hk: "SLTpU" });
@@ -3659,32 +3638,11 @@ export abstract class RecruitFbtUtils {
 	static itemProfileHint(fbs: FbsRuntime) {
 		return fbs._("在任意车队报名落座时填上你的流派即算完成；时区由你的客户端自动同步，无需手动填写。", null, { hk: "wSimz" });
 	}
-	static itemMentorLabel(fbs: FbsRuntime) {
-		return fbs._("认一位导师", null, { hk: "GduGt" });
-	}
-	static itemMentorHint(fbs: FbsRuntime) {
-		return fbs._("由百业管理员为你配对一位导师后自动完成。", null, { hk: "2B2icA" });
-	}
 	static itemFirstRunLabel(fbs: FbsRuntime) {
 		return fbs._("打完第一场", null, { hk: "3bor3X" });
 	}
 	static itemFirstRunHint(fbs: FbsRuntime) {
 		return fbs._("在一辆已完成的车队里落座后自动完成。", null, { hk: "2s9wAL" });
-	}
-	static myPairingsTitle(fbs: FbsRuntime) {
-		return fbs._("我的导师配对", null, { hk: "1tvO2V" });
-	}
-	static pairingStatusActive(fbs: FbsRuntime) {
-		return fbs._("进行中", null, { hk: "dJxf3" });
-	}
-	static pairingStatusEnded(fbs: FbsRuntime) {
-		return fbs._("已结束", null, { hk: "4aVXB6" });
-	}
-	static mentorRoleLabel(fbs: FbsRuntime) {
-		return fbs._("导师", null, { hk: "2ctG8a" });
-	}
-	static menteeRoleLabel(fbs: FbsRuntime) {
-		return fbs._("新人", null, { hk: "30dd1K" });
 	}
 	static adminApplicationsTitle(fbs: FbsRuntime) {
 		return fbs._("入业申请审核", null, { hk: "2qiATZ" });
@@ -3698,33 +3656,6 @@ export abstract class RecruitFbtUtils {
 	static adminRejectButton(fbs: FbsRuntime) {
 		return fbs._("拒绝", null, { hk: "2zL672" });
 	}
-	static adminMentorPoolTitle(fbs: FbsRuntime) {
-		return fbs._("导师人选", null, { hk: "4G0vQI" });
-	}
-	static adminSetMentorButton(fbs: FbsRuntime) {
-		return fbs._("设为导师", null, { hk: "Ykxp" });
-	}
-	static adminUnsetMentorButton(fbs: FbsRuntime) {
-		return fbs._("取消导师", null, { hk: "3NfN3y" });
-	}
-	static adminPairingsTitle(fbs: FbsRuntime) {
-		return fbs._("导师配对", null, { hk: "3xAoGY" });
-	}
-	static adminPairingsEmpty(fbs: FbsRuntime) {
-		return fbs._("暂无配对记录。", null, { hk: "u3TAD" });
-	}
-	static adminPairingCreateButton(fbs: FbsRuntime) {
-		return fbs._("建立配对", null, { hk: "2B65s9" });
-	}
-	static adminPairingEndButton(fbs: FbsRuntime) {
-		return fbs._("结束配对", null, { hk: "1cMTWk" });
-	}
-	static adminMentorSelectLabel(fbs: FbsRuntime) {
-		return fbs._("选择导师", null, { hk: "FGC8h" });
-	}
-	static adminMenteeSelectLabel(fbs: FbsRuntime) {
-		return fbs._("选择新人", null, { hk: "s08A4" });
-	}
 	static adminNewcomersTitle(fbs: FbsRuntime) {
 		return fbs._("新人清单进度", null, { hk: "2Ze5tb" });
 	}
@@ -3735,7 +3666,7 @@ export abstract class RecruitFbtUtils {
 		return fbs._("开放招新", null, { hk: "4hN6BI" });
 	}
 	static adminRecruitOpenHint(fbs: FbsRuntime) {
-		return fbs._("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单与导师配对不受影响）。", null, { hk: "35OepQ" });
+		return fbs._("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单不受影响）。", null, { hk: "36HTq7" });
 	}
 }
 export abstract class OfficerFbtUtils {
@@ -3963,16 +3894,13 @@ export abstract class OpsFbtUtils {
 		return fbs._("贡献积分", null, { hk: "2pCDS" });
 	}
 	static pointsHint(fbs: FbsRuntime) {
-		return fbs._("积分只认平台里的真实动作：出席已完成的车队、带队完成车队、成为导师。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", null, { hk: "3AiUgQ" });
+		return fbs._("积分只认平台里的真实动作：出席已完成的车队、带队完成车队。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", null, { hk: "4xM7vf" });
 	}
 	static ruleAttendance(fbs: FbsRuntime) {
 		return fbs._("出席", null, { hk: "1mPvpB" });
 	}
 	static ruleLeading(fbs: FbsRuntime) {
 		return fbs._("带队", null, { hk: "d1Mqw" });
-	}
-	static ruleMentoring(fbs: FbsRuntime) {
-		return fbs._("导师", null, { hk: "2IfNYQ" });
 	}
 	static pointsValue(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("{points} 分", [fbs._param("points", pv(p, "points"))], { hk: "16gXN3" });
@@ -4195,7 +4123,7 @@ export abstract class GovernanceFbtUtils {
 		return fbs._("赛季管理", null, { hk: "3ZaDFR" });
 	}
 	static capRecruit(fbs: FbsRuntime) {
-		return fbs._("招新审核", null, { hk: "2AsWsi" });
+		return fbs._("招新审核", null, { hk: "ni0WD" });
 	}
 	static capOfficer(fbs: FbsRuntime) {
 		return fbs._("成员备注", null, { hk: "eKnA2" });
@@ -4277,18 +4205,6 @@ export abstract class GovernanceFbtUtils {
 	}
 	static actionApplicationReject(fbs: FbsRuntime) {
 		return fbs._("拒绝入业申请", null, { hk: "2QNVRh" });
-	}
-	static actionMentorSet(fbs: FbsRuntime) {
-		return fbs._("设为导师", null, { hk: "4aoOTO" });
-	}
-	static actionMentorUnset(fbs: FbsRuntime) {
-		return fbs._("取消导师", null, { hk: "M3A2M" });
-	}
-	static actionPairingCreate(fbs: FbsRuntime) {
-		return fbs._("建立导师配对", null, { hk: "4DVuaj" });
-	}
-	static actionPairingEnd(fbs: FbsRuntime) {
-		return fbs._("结束导师配对", null, { hk: "gPUwZ" });
 	}
 	static actionNoteAdd(fbs: FbsRuntime) {
 		return fbs._("添加成员备注", null, { hk: "4iKG04" });
@@ -5899,13 +5815,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_recruitUnavailable": ErrorsFbtUtils.recruitUnavailable,
 	"errors_applicationNotFound": ErrorsFbtUtils.applicationNotFound,
 	"errors_applicationNotPending": ErrorsFbtUtils.applicationNotPending,
-	"errors_mentorNotDesignated": ErrorsFbtUtils.mentorNotDesignated,
-	"errors_mentorNotInGuild": ErrorsFbtUtils.mentorNotInGuild,
-	"errors_menteeNotInGuild": ErrorsFbtUtils.menteeNotInGuild,
-	"errors_menteeAlreadyPaired": ErrorsFbtUtils.menteeAlreadyPaired,
-	"errors_mentorSelfPairing": ErrorsFbtUtils.mentorSelfPairing,
-	"errors_pairingNotFound": ErrorsFbtUtils.pairingNotFound,
-	"errors_pairingAlreadyEnded": ErrorsFbtUtils.pairingAlreadyEnded,
 	"errors_officerNoteBodyRequired": ErrorsFbtUtils.officerNoteBodyRequired,
 	"errors_officerNoteBodyTooLong": ErrorsFbtUtils.officerNoteBodyTooLong,
 	"errors_officerNoteNotFound": ErrorsFbtUtils.officerNoteNotFound,
@@ -6246,28 +6155,12 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recruit_checklistProgress": RecruitFbtUtils.checklistProgress,
 	"recruit_itemProfileLabel": RecruitFbtUtils.itemProfileLabel,
 	"recruit_itemProfileHint": RecruitFbtUtils.itemProfileHint,
-	"recruit_itemMentorLabel": RecruitFbtUtils.itemMentorLabel,
-	"recruit_itemMentorHint": RecruitFbtUtils.itemMentorHint,
 	"recruit_itemFirstRunLabel": RecruitFbtUtils.itemFirstRunLabel,
 	"recruit_itemFirstRunHint": RecruitFbtUtils.itemFirstRunHint,
-	"recruit_myPairingsTitle": RecruitFbtUtils.myPairingsTitle,
-	"recruit_pairingStatusActive": RecruitFbtUtils.pairingStatusActive,
-	"recruit_pairingStatusEnded": RecruitFbtUtils.pairingStatusEnded,
-	"recruit_mentorRoleLabel": RecruitFbtUtils.mentorRoleLabel,
-	"recruit_menteeRoleLabel": RecruitFbtUtils.menteeRoleLabel,
 	"recruit_adminApplicationsTitle": RecruitFbtUtils.adminApplicationsTitle,
 	"recruit_adminApplicationsEmpty": RecruitFbtUtils.adminApplicationsEmpty,
 	"recruit_adminApproveButton": RecruitFbtUtils.adminApproveButton,
 	"recruit_adminRejectButton": RecruitFbtUtils.adminRejectButton,
-	"recruit_adminMentorPoolTitle": RecruitFbtUtils.adminMentorPoolTitle,
-	"recruit_adminSetMentorButton": RecruitFbtUtils.adminSetMentorButton,
-	"recruit_adminUnsetMentorButton": RecruitFbtUtils.adminUnsetMentorButton,
-	"recruit_adminPairingsTitle": RecruitFbtUtils.adminPairingsTitle,
-	"recruit_adminPairingsEmpty": RecruitFbtUtils.adminPairingsEmpty,
-	"recruit_adminPairingCreateButton": RecruitFbtUtils.adminPairingCreateButton,
-	"recruit_adminPairingEndButton": RecruitFbtUtils.adminPairingEndButton,
-	"recruit_adminMentorSelectLabel": RecruitFbtUtils.adminMentorSelectLabel,
-	"recruit_adminMenteeSelectLabel": RecruitFbtUtils.adminMenteeSelectLabel,
 	"recruit_adminNewcomersTitle": RecruitFbtUtils.adminNewcomersTitle,
 	"recruit_adminNewcomersEmpty": RecruitFbtUtils.adminNewcomersEmpty,
 	"recruit_adminRecruitOpenLabel": RecruitFbtUtils.adminRecruitOpenLabel,
@@ -6346,7 +6239,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"ops_pointsHint": OpsFbtUtils.pointsHint,
 	"ops_ruleAttendance": OpsFbtUtils.ruleAttendance,
 	"ops_ruleLeading": OpsFbtUtils.ruleLeading,
-	"ops_ruleMentoring": OpsFbtUtils.ruleMentoring,
 	"ops_pointsValue": OpsFbtUtils.pointsValue,
 	"ops_pointsBoardEmpty": OpsFbtUtils.pointsBoardEmpty,
 	"ops_pointsTotalLabel": OpsFbtUtils.pointsTotalLabel,
@@ -6447,10 +6339,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"governance_actionGuideUpdate": GovernanceFbtUtils.actionGuideUpdate,
 	"governance_actionApplicationApprove": GovernanceFbtUtils.actionApplicationApprove,
 	"governance_actionApplicationReject": GovernanceFbtUtils.actionApplicationReject,
-	"governance_actionMentorSet": GovernanceFbtUtils.actionMentorSet,
-	"governance_actionMentorUnset": GovernanceFbtUtils.actionMentorUnset,
-	"governance_actionPairingCreate": GovernanceFbtUtils.actionPairingCreate,
-	"governance_actionPairingEnd": GovernanceFbtUtils.actionPairingEnd,
 	"governance_actionNoteAdd": GovernanceFbtUtils.actionNoteAdd,
 	"governance_actionNoteUpdate": GovernanceFbtUtils.actionNoteUpdate,
 	"governance_actionNoteDelete": GovernanceFbtUtils.actionNoteDelete,

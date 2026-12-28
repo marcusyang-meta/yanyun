@@ -67,9 +67,6 @@ export const ViewerQuery = graphql`
         approvedNextStepText
         rejectedHint
         checklistTitle
-        myPairingsTitle
-        pairingMentorRoleLabel
-        pairingMenteeRoleLabel
         guilds {
           slug
           name
@@ -94,15 +91,6 @@ export const ViewerQuery = graphql`
           checklist {
             progressText
             items { key label hint done }
-          }
-          myPairings {
-            id
-            mentorName
-            menteeName
-            status
-            statusLabel
-            createdAtText
-            endedAtText
           }
         }
       }
@@ -2115,22 +2103,12 @@ export const GuildAdminQuery = graphql`
           adminRecruitApplicationsEmptyText
           adminRecruitApproveLabel
           adminRecruitRejectLabel
-          adminRecruitMentorPoolTitle
-          adminRecruitSetMentorLabel
-          adminRecruitUnsetMentorLabel
-          adminRecruitPairingsTitle
-          adminRecruitPairingsEmptyText
-          adminRecruitPairingCreateLabel
-          adminRecruitPairingEndLabel
-          adminRecruitMentorSelectLabel
-          adminRecruitMenteeSelectLabel
           adminRecruitNewcomersTitle
           adminRecruitNewcomersEmptyText
           adminRecruitOpenLabel
           adminRecruitOpenHint
           recruitOpen
           adminRecruitProfileLabel
-          adminRecruitMentorLabel
           adminRecruitFirstRunLabel
           recruitApplications {
             id
@@ -2143,23 +2121,10 @@ export const GuildAdminQuery = graphql`
             reviewedByName
             reviewedAtText
           }
-          recruitPairings {
-            id
-            mentorDiscordId
-            mentorName
-            menteeDiscordId
-            menteeName
-            status
-            statusLabel
-            createdAtText
-            endedAtText
-          }
-          recruitRoster { discordId displayName isMentor }
           newcomerProgress {
             discordId
             displayName
             profileDone
-            mentorDone
             firstRunDone
             progressText
           }
@@ -2372,21 +2337,6 @@ export const DrawLotteryAdminMutation = graphql`
 export const ReviewGuildApplicationAdminMutation = graphql`
   mutation documentsReviewGuildApplicationAdminMutation($slug: String!, $applicationId: ID!, $approve: Boolean!) {
     reviewGuildApplication(slug: $slug, applicationId: $applicationId, approve: $approve) { ok error }
-  }
-`;
-export const SetGuildMentorAdminMutation = graphql`
-  mutation documentsSetGuildMentorAdminMutation($slug: String!, $discordId: String!, $isMentor: Boolean!) {
-    setGuildMentor(slug: $slug, discordId: $discordId, isMentor: $isMentor) { ok error }
-  }
-`;
-export const CreateMentorPairingAdminMutation = graphql`
-  mutation documentsCreateMentorPairingAdminMutation($slug: String!, $mentorDiscordId: String!, $menteeDiscordId: String!) {
-    createMentorPairing(slug: $slug, mentorDiscordId: $mentorDiscordId, menteeDiscordId: $menteeDiscordId) { ok error }
-  }
-`;
-export const EndMentorPairingAdminMutation = graphql`
-  mutation documentsEndMentorPairingAdminMutation($slug: String!, $pairingId: ID!) {
-    endMentorPairing(slug: $slug, pairingId: $pairingId) { ok error }
   }
 `;
 

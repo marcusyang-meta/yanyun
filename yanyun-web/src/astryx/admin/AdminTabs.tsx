@@ -398,12 +398,7 @@ export function AuditTab({ ctx }: { ctx: AdminCtx }) {
 export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
   const text = ctx.text;
   const applications: Rec[] = ctx.data.recruitApplications ?? [];
-  const pairings: Rec[] = ctx.data.recruitPairings ?? [];
-  const roster: Rec[] = ctx.data.recruitRoster ?? [];
   const newcomers: Rec[] = ctx.data.newcomerProgress ?? [];
-  const mentors = roster.filter((m) => m.isMentor);
-  const [mentorId, setMentorId] = useState('');
-  const [menteeId, setMenteeId] = useState('');
 
   return (
     <VStack gap={5}>
@@ -457,88 +452,6 @@ export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
         ))}
       </AdminSection>
 
-      <AdminSection title={text.adminRecruitMentorPoolTitle}>
-        <List density="compact" hasDividers edge="outset">
-          {roster.map((m) => (
-            <ListItem
-              key={m.discordId}
-              align="center"
-              label={<Text weight="semibold">{m.displayName}</Text>}
-              endContent={m.isMentor ? (
-                <ConfirmButton
-                  label={text.adminRecruitUnsetMentorLabel}
-                  confirmLabel={ctx.confirmLabel}
-                  onConfirm={() => {
-                    void runAdmin(ctx, 'GuildAdminRecruitSetMentorMutation',
-                      { slug: ctx.slug, id: m.discordId, v: false }, 'setGuildMentor');
-                  }}
-                />
-              ) : (
-                <Button
-                  label={text.adminRecruitSetMentorLabel}
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    void runAdmin(ctx, 'GuildAdminRecruitSetMentorMutation',
-                      { slug: ctx.slug, id: m.discordId, v: true }, 'setGuildMentor');
-                  }}
-                />
-              )}
-            />
-          ))}
-        </List>
-        <SelectField
-          label={text.adminRecruitMentorSelectLabel}
-          value={mentorId}
-          options={mentors.map((m) => ({ value: m.discordId, label: m.displayName }))}
-          onChange={setMentorId}
-        />
-        <SelectField
-          label={text.adminRecruitMenteeSelectLabel}
-          value={menteeId}
-          options={roster.map((m) => ({ value: m.discordId, label: m.displayName }))}
-          onChange={setMenteeId}
-        />
-        <HStack gap={0} hAlign="start">
-          <Button
-            label={text.adminRecruitPairingCreateLabel}
-            variant="primary"
-            size="md"
-            isDisabled={!mentorId || !menteeId}
-            onClick={() => {
-              void runAdmin(ctx, 'GuildAdminRecruitCreatePairingMutation',
-                { slug: ctx.slug, mentor: mentorId, mentee: menteeId }, 'createMentorPairing');
-            }}
-          />
-        </HStack>
-      </AdminSection>
-
-      <AdminSection title={text.adminRecruitPairingsTitle}>
-        {pairings.length === 0 ? (
-          <EmptyState title={text.adminRecruitPairingsEmptyText} />
-        ) : pairings.map((p) => (
-          <HStack key={p.id} gap={2} wrap="wrap" vAlign="center">
-            <Text weight="semibold">{p.mentorName}</Text>
-            <Text color="secondary">→</Text>
-            <Text weight="semibold">{p.menteeName}</Text>
-            <Tags items={[p.statusLabel].filter(Boolean)} />
-            <Text color="secondary">{p.createdAtText}</Text>
-            {p.endedAtText ? <Text color="secondary">{p.endedAtText}</Text> : null}
-            <StackItem size="fill" />
-            {p.status === 'ACTIVE' ? (
-              <ConfirmButton
-                label={text.adminRecruitPairingEndLabel}
-                confirmLabel={ctx.confirmLabel}
-                onConfirm={() => {
-                  void runAdmin(ctx, 'GuildAdminRecruitEndPairingMutation',
-                    { slug: ctx.slug, id: p.id }, 'endMentorPairing');
-                }}
-              />
-            ) : null}
-          </HStack>
-        ))}
-      </AdminSection>
-
       <AdminSection title={text.adminRecruitNewcomersTitle}>
         {newcomers.length === 0 ? (
           <EmptyState title={text.adminRecruitNewcomersEmptyText} />
@@ -549,7 +462,6 @@ export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
             </StackItem>
             <Tags items={[
               n.profileDone ? text.adminRecruitProfileLabel : '',
-              n.mentorDone ? text.adminRecruitMentorLabel : '',
               n.firstRunDone ? text.adminRecruitFirstRunLabel : '',
             ].filter(Boolean)} />
             <Text color="secondary">{n.progressText}</Text>

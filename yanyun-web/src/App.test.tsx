@@ -79,9 +79,6 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
         approvedNextStepText: 'ApprovedText',
         rejectedHint: 'RejectedHint',
         checklistTitle: 'ChecklistTitle',
-        myPairingsTitle: 'PairingsTitle',
-        pairingMentorRoleLabel: 'MentorLabel',
-        pairingMenteeRoleLabel: 'MenteeLabel',
         guilds: [{
           slug: 'beta',
           name: 'Beta Guild',

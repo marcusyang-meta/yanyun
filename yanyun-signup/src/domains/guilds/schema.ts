@@ -217,10 +217,10 @@ export const guildApplications = sqliteTable('guild_applications', {
 ]);
 
 /* ---------------- mentor pairings [migration 0014] ----------------
- * Mentor pairings (F17): one row per admin-created pairing, 'active'
- * until an admin ends it ('ended'); rows are never deleted. The
- * one-ACTIVE-pairing-per-mentee rule is a partial unique index in
- * the chain, modeled with .where() as above. */
+ * Lazy-deletion residue: the mentor feature was removed
+ * 2026-12-28; the table and its rows stay (backup still covers
+ * them), no code reads or writes them. The entity stays so the
+ * schema-drift gate keeps matching the migration chain. */
 export const mentorPairings = sqliteTable('mentor_pairings', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),
@@ -239,9 +239,10 @@ export const mentorPairings = sqliteTable('mentor_pairings', {
 ]);
 
 /* ---------------- guild mentors [migration 0015] ------------------
- * The designated mentor pool (F17): a row exists only while an admin
- * designates that member as a mentor candidate (absence IS the
- * undesignated state, announcement-reads caliber). */
+ * Lazy-deletion residue: the mentor feature was removed
+ * 2026-12-28; the table and its rows stay (backup still covers
+ * them), no code reads or writes them. The entity stays so the
+ * schema-drift gate keeps matching the migration chain. */
 export const guildMentors = sqliteTable('guild_mentors', {
   tenant: integer('tenant').notNull().default(0),
   userId: integer('user_id').notNull().default(0),

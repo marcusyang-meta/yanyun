@@ -1,6 +1,6 @@
 // Plain-document GraphQL transport for the Astryx app (no Relay).
 //
-// Documents come from src/operations.ts: the production client's 146
+// Documents come from src/operations.ts: the production client's 143
 // operations + 5 fragments, verbatim. Relay documents are not directly
 // executable — the compiler consumed @arguments / @module /
 // @argumentDefinitions / @match and inlined the fragment closure into

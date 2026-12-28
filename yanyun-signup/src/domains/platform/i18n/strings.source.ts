@@ -249,13 +249,6 @@ export abstract class ErrorsFbtUtils {
   static recruitUnavailable(fbs: FbsAPI) { return fbs("该百业尚未绑定 Discord 服务器，暂不开放招新申请", "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting."); }
   static applicationNotFound(fbs: FbsAPI) { return fbs("申请不存在", "Error message for join applications, used when an operation references an application that does not exist."); }
   static applicationNotPending(fbs: FbsAPI) { return fbs("该申请已经审核过了", "Error message for join applications, used when reviewing an application that has already been decided."); }
-  static mentorNotDesignated(fbs: FbsAPI) { return fbs("所选导师不在本百业导师人选中，请先设为导师", "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild."); }
-  static mentorNotInGuild(fbs: FbsAPI) { return fbs("所选导师不在本百业名册中", "Error message for mentor pairing, used when the chosen mentor is not on the guild roster."); }
-  static menteeNotInGuild(fbs: FbsAPI) { return fbs("所选新人不在本百业名册中", "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster."); }
-  static menteeAlreadyPaired(fbs: FbsAPI) { return fbs("该新人已有一段进行中的配对，请先结束它再改配", "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first."); }
-  static mentorSelfPairing(fbs: FbsAPI) { return fbs("导师和新人不能是同一个人", "Error message for mentor pairing, used when the mentor and the newcomer are the same person."); }
-  static pairingNotFound(fbs: FbsAPI) { return fbs("配对不存在", "Error message for mentor pairing, used when an operation references a pairing that does not exist."); }
-  static pairingAlreadyEnded(fbs: FbsAPI) { return fbs("该配对已经结束了", "Error message for mentor pairing, used when ending a pairing that has already ended."); }
   static officerNoteBodyRequired(fbs: FbsAPI) { return fbs("请填写备注内容", "Error message for officer notes, used when a note is saved without body text."); }
   static officerNoteBodyTooLong(fbs: FbsAPI) { return fbs("备注太长，请精简到 500 字以内", "Error message for officer notes, used when a note body exceeds five hundred characters."); }
   static officerNoteNotFound(fbs: FbsAPI) { return fbs("备注不存在", "Error message for officer notes, used when an operation references a note that does not exist."); }

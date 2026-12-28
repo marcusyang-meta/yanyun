@@ -5249,41 +5249,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "This application has already been reviewed",
       "zh-TW": "該申請已經審核過了"
     },
-    "mentorNotDesignated": {
-      "zh-CN": "所选导师不在本百业导师人选中，请先设为导师",
-      "en": "The selected mentor is not in this guild’s mentor pool — designate them first",
-      "zh-TW": "所選導師不在本百業導師人選中，請先設為導師"
-    },
-    "mentorNotInGuild": {
-      "zh-CN": "所选导师不在本百业名册中",
-      "en": "The selected mentor is not on this guild's roster",
-      "zh-TW": "所選導師不在本百業名冊中"
-    },
-    "menteeNotInGuild": {
-      "zh-CN": "所选新人不在本百业名册中",
-      "en": "The selected newcomer is not on this guild's roster",
-      "zh-TW": "所選新人不在本百業名冊中"
-    },
-    "menteeAlreadyPaired": {
-      "zh-CN": "该新人已有一段进行中的配对，请先结束它再改配",
-      "en": "This newcomer already has an active pairing — end it before re-pairing",
-      "zh-TW": "該新人已有一段進行中的配對，請先結束它再改配"
-    },
-    "mentorSelfPairing": {
-      "zh-CN": "导师和新人不能是同一个人",
-      "en": "Mentor and mentee cannot be the same person",
-      "zh-TW": "導師和新人不能是同一個人"
-    },
-    "pairingNotFound": {
-      "zh-CN": "配对不存在",
-      "en": "Pairing not found",
-      "zh-TW": "配對不存在"
-    },
-    "pairingAlreadyEnded": {
-      "zh-CN": "该配对已经结束了",
-      "en": "This pairing has already ended",
-      "zh-TW": "該配對已經結束了"
-    },
     "officerNoteBodyRequired": {
       "zh-CN": "请填写备注内容",
       "en": "Please write the note",
@@ -6604,9 +6569,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "{count} 人參與"
     },
     "tabRecruit": {
-      "zh-CN": "招新与导师",
-      "en": "Recruiting & Mentors",
-      "zh-TW": "招新與導師"
+      "zh-CN": "招新与新人",
+      "en": "Recruiting & Newcomers",
+      "zh-TW": "招新與新人"
     },
     "tabOfficer": {
       "zh-CN": "军官工具",
@@ -7100,9 +7065,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "新人"
     },
     "homeBody": {
-      "zh-CN": "想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单与导师配对。",
-      "en": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist and mentor pairing here.",
-      "zh-TW": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單與導師配對。"
+      "zh-CN": "想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。",
+      "en": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
+      "zh-TW": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。"
     },
     "homeLoginHint": {
       "zh-CN": "登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。",
@@ -7189,16 +7154,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Ticks once you fill in your school when taking a seat in any squad; your timezone syncs automatically from your client — nothing to fill in.",
       "zh-TW": "在任意車隊報名落座時填上你的流派即算完成；時區由你的用戶端自動同步，無需手動填寫。"
     },
-    "itemMentorLabel": {
-      "zh-CN": "认一位导师",
-      "en": "Get a mentor",
-      "zh-TW": "認一位導師"
-    },
-    "itemMentorHint": {
-      "zh-CN": "由百业管理员为你配对一位导师后自动完成。",
-      "en": "Ticks automatically once a guild admin pairs you with a mentor.",
-      "zh-TW": "由百業管理員為你配對一位導師後自動完成。"
-    },
     "itemFirstRunLabel": {
       "zh-CN": "打完第一场",
       "en": "Finish your first run",
@@ -7208,31 +7163,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "在一辆已完成的车队里落座后自动完成。",
       "en": "Ticks automatically once you hold a seat in a completed squad.",
       "zh-TW": "在一輛已完成的車隊裡落座後自動完成。"
-    },
-    "myPairingsTitle": {
-      "zh-CN": "我的导师配对",
-      "en": "My mentor pairings",
-      "zh-TW": "我的導師配對"
-    },
-    "pairingStatusActive": {
-      "zh-CN": "进行中",
-      "en": "Active",
-      "zh-TW": "進行中"
-    },
-    "pairingStatusEnded": {
-      "zh-CN": "已结束",
-      "en": "Ended",
-      "zh-TW": "已結束"
-    },
-    "mentorRoleLabel": {
-      "zh-CN": "导师",
-      "en": "Mentor",
-      "zh-TW": "導師"
-    },
-    "menteeRoleLabel": {
-      "zh-CN": "新人",
-      "en": "Newcomer",
-      "zh-TW": "新人"
     },
     "adminApplicationsTitle": {
       "zh-CN": "入业申请审核",
@@ -7254,51 +7184,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Reject",
       "zh-TW": "拒絕"
     },
-    "adminMentorPoolTitle": {
-      "zh-CN": "导师人选",
-      "en": "Mentor pool",
-      "zh-TW": "導師人選"
-    },
-    "adminSetMentorButton": {
-      "zh-CN": "设为导师",
-      "en": "Make mentor",
-      "zh-TW": "設為導師"
-    },
-    "adminUnsetMentorButton": {
-      "zh-CN": "取消导师",
-      "en": "Remove mentor",
-      "zh-TW": "取消導師"
-    },
-    "adminPairingsTitle": {
-      "zh-CN": "导师配对",
-      "en": "Mentor pairings",
-      "zh-TW": "導師配對"
-    },
-    "adminPairingsEmpty": {
-      "zh-CN": "暂无配对记录。",
-      "en": "No pairings yet.",
-      "zh-TW": "暫無配對記錄。"
-    },
-    "adminPairingCreateButton": {
-      "zh-CN": "建立配对",
-      "en": "Create pairing",
-      "zh-TW": "建立配對"
-    },
-    "adminPairingEndButton": {
-      "zh-CN": "结束配对",
-      "en": "End pairing",
-      "zh-TW": "結束配對"
-    },
-    "adminMentorSelectLabel": {
-      "zh-CN": "选择导师",
-      "en": "Pick a mentor",
-      "zh-TW": "選擇導師"
-    },
-    "adminMenteeSelectLabel": {
-      "zh-CN": "选择新人",
-      "en": "Pick a newcomer",
-      "zh-TW": "選擇新人"
-    },
     "adminNewcomersTitle": {
       "zh-CN": "新人清单进度",
       "en": "Newcomer checklist progress",
@@ -7315,9 +7200,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "開啟招新"
     },
     "adminRecruitOpenHint": {
-      "zh-CN": "开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单与导师配对不受影响）。",
-      "en": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists and mentor pairings are unaffected).",
-      "zh-TW": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單與導師配對不受影響）。"
+      "zh-CN": "开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单不受影响）。",
+      "en": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists are unaffected).",
+      "zh-TW": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單不受影響）。"
     }
   },
   "officer": {
@@ -7644,8 +7529,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Contribution Points"
     },
     "pointsHint": {
-      "zh-CN": "积分只认平台里的真实动作：出席已完成的车队、带队完成车队、成为导师。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。",
-      "en": "Points only count real actions on the platform: attending a completed squad, leading a completed squad, and becoming a mentor. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview."
+      "zh-CN": "积分只认平台里的真实动作：出席已完成的车队、带队完成车队。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。",
+      "en": "Points only count real actions on the platform: attending a completed squad and leading a completed squad. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview."
     },
     "ruleAttendance": {
       "zh-CN": "出席",
@@ -7654,10 +7539,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "ruleLeading": {
       "zh-CN": "带队",
       "en": "Leading"
-    },
-    "ruleMentoring": {
-      "zh-CN": "导师",
-      "en": "Mentoring"
     },
     "pointsValue": {
       "zh-CN": "{points} 分",
@@ -8123,26 +8004,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "拒绝入业申请",
       "en": "Reject join application",
       "zh-TW": "拒絕入業申請"
-    },
-    "actionMentorSet": {
-      "zh-CN": "设为导师",
-      "en": "Designate mentor",
-      "zh-TW": "設為導師"
-    },
-    "actionMentorUnset": {
-      "zh-CN": "取消导师",
-      "en": "Remove mentor designation",
-      "zh-TW": "取消導師"
-    },
-    "actionPairingCreate": {
-      "zh-CN": "建立导师配对",
-      "en": "Create mentor pairing",
-      "zh-TW": "建立導師配對"
-    },
-    "actionPairingEnd": {
-      "zh-CN": "结束导师配对",
-      "en": "End mentor pairing",
-      "zh-TW": "結束導師配對"
     },
     "actionNoteAdd": {
       "zh-CN": "添加成员备注",

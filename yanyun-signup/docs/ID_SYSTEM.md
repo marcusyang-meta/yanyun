@@ -54,7 +54,7 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 31 | gear build | `user_gear_builds` |
 | 32 | gear standard | `guild_gear_standards` |
 | 40 | recruit application | `guild_applications` |
-| 41 | mentor pairing | `mentor_pairings` |
+| 41 | mentor pairing (retired 2026-12-28 with the feature; code reserved, never reused) | `mentor_pairings` |
 | 42 | roster entry | `guild_roster_entries` |
 | 43 | roster import batch | `roster_import_batches` |
 | 44 | roster import row | `roster_import_rows` |

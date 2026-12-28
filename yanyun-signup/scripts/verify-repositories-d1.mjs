@@ -1492,7 +1492,7 @@ if (want('customfields')) {
   eq('replace with empty set clears fields', (await cf.listCustomFields(db, 'event', evId)).length, 0);
 }
 
-/* ---------------- recruit: applications + mentors + pairings (F16/F17/F24) ---------------- */
+/* ---------------- recruit: applications + checklist (F16/F24) ---------------- */
 if (want('recruit')) {
   console.log('== recruit repositories on real D1 ==');
   const rec = await import('../src/domains/guilds/recruit.ts');
@@ -1504,11 +1504,10 @@ if (want('recruit')) {
     ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
-  for (const did of ['U9', 'M1', 'UA']) {
+  for (const did of ['U9', 'UA']) {
     await usersRepo.upsertUserOnLogin(db, { discordId: did, username: did, avatar: '', guildsJson: '[]', checkedAtSec: 1 });
   }
   const U9 = await usersRepo.getUserIdByDiscordId(db, 'U9');
-  const M1 = await usersRepo.getUserIdByDiscordId(db, 'M1');
   const UA = await usersRepo.getUserIdByDiscordId(db, 'UA');
 
   const a1 = await rec.insertApplication(db, { tenant: alphaId, userId: U9, applicantName: '新人甲', message: '想入业', createdAt: 1760000000 });
@@ -1530,37 +1529,16 @@ if (want('recruit')) {
   eq('application read is tenant-scoped', await rec.getApplicationByTenant(db, a2, betaId), null);
   eq('tenant list newest first', (await rec.listApplicationsByTenant(db, alphaId)).map((r) => r.id), [a2, a1]);
 
-  await rec.insertMentor(db, alphaId, M1, 1760000000);
-  await rec.insertMentor(db, alphaId, M1, 1760000100);
-  eq('mentor designation is idempotent', await rec.listMentorIds(db, alphaId), [M1]);
-  const p1 = await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000500 });
-  check('insertPairing returns a row id', p1 > 0, String(p1));
-  eq('active pairing read for mentee', (await rec.getActivePairingForMentee(db, alphaId, U9))?.id, p1);
-  let pairDupThrew = false;
-  try { await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000600 }); }
-  catch { pairDupThrew = true; }
-  check('second active pairing for the same mentee is rejected by the partial unique index', pairDupThrew);
-  eq('pairings list is tenant-scoped', await rec.listPairingsByTenant(db, betaId), []);
-  eq('pairings-for-user sees both sides', (await rec.listPairingsForUser(db, alphaId, M1)).map((r) => r.id), [p1]);
-
   // F24 derivation against real seats/events: no weapon yet, no completed run yet.
   const evOpen = await ev.insertEvent(db, { tenant: alphaId, title: '新人车', type: 'activity', description: '', starts_at: null, starts_at_utc: null, dungeon: '', max_slots: 10, meet_info: '', status: 'open', origin: 'member' });
   await sg.insertSignup(db, { event_id: evOpen.last_row_id, nickname: '新人甲', uid: 'q-u9', role: '输出', weapon: '', discord_id: 'U9' });
-  let facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: mentor item ticks from the active pairing alone', [facts.profileDone, facts.mentorDone, facts.firstRunDone, facts.doneCount], [false, true, false, 1]);
+  let facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9');
+  eq('checklist: no weapon and no completed run tick nothing', [facts.profileDone, facts.firstRunDone, facts.doneCount], [false, false, 0]);
   await sg.updateSignupWeaponRoleByUid(db, evOpen.last_row_id, 'q-u9', '破竹·樽', '输出');
   await ev.setEventStatus(db, evOpen.last_row_id, 'completed');
-  facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: weapon + completed seat tick the other items', [facts.profileDone, facts.mentorDone, facts.firstRunDone, facts.allDone], [true, true, true, true]);
+  facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9');
+  eq('checklist: weapon + completed seat tick both items', [facts.profileDone, facts.firstRunDone, facts.allDone], [true, true, true]);
 
-  const ended = await rec.endPairing(db, p1, alphaId, 1760000700);
-  eq('endPairing settles the active row', ended.changes, 1);
-  eq('ended pairing no longer ticks the mentor item', (await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9)).mentorDone, false);
-  const p2 = await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000800 });
-  check('mentee can be re-paired after the previous pairing ended', p2 > p1, `${p1} -> ${p2}`);
-  await rec.deleteMentor(db, alphaId, M1);
-  eq('mentor undesignation removes the pool row', await rec.listMentorIds(db, alphaId), []);
-  eq('undesignation never rewrites pairings', (await rec.getActivePairingForMentee(db, alphaId, U9))?.id, p2);
 }
 
 /* ---------------- network: alliances (P20) ---------------- */

@@ -260,28 +260,12 @@ export type GuildsStringKey =
   | 'recruit_checklistProgress'
   | 'recruit_itemProfileLabel'
   | 'recruit_itemProfileHint'
-  | 'recruit_itemMentorLabel'
-  | 'recruit_itemMentorHint'
   | 'recruit_itemFirstRunLabel'
   | 'recruit_itemFirstRunHint'
-  | 'recruit_myPairingsTitle'
-  | 'recruit_pairingStatusActive'
-  | 'recruit_pairingStatusEnded'
-  | 'recruit_mentorRoleLabel'
-  | 'recruit_menteeRoleLabel'
   | 'recruit_adminApplicationsTitle'
   | 'recruit_adminApplicationsEmpty'
   | 'recruit_adminApproveButton'
   | 'recruit_adminRejectButton'
-  | 'recruit_adminMentorPoolTitle'
-  | 'recruit_adminSetMentorButton'
-  | 'recruit_adminUnsetMentorButton'
-  | 'recruit_adminPairingsTitle'
-  | 'recruit_adminPairingsEmpty'
-  | 'recruit_adminPairingCreateButton'
-  | 'recruit_adminPairingEndButton'
-  | 'recruit_adminMentorSelectLabel'
-  | 'recruit_adminMenteeSelectLabel'
   | 'recruit_adminNewcomersTitle'
   | 'recruit_adminNewcomersEmpty'
   | 'recruit_adminRecruitOpenLabel'
@@ -360,7 +344,6 @@ export type GuildsStringKey =
   | 'ops_pointsHint'
   | 'ops_ruleAttendance'
   | 'ops_ruleLeading'
-  | 'ops_ruleMentoring'
   | 'ops_pointsValue'
   | 'ops_pointsBoardEmpty'
   | 'ops_pointsTotalLabel'
@@ -461,10 +444,6 @@ export type GuildsStringKey =
   | 'governance_actionGuideUpdate'
   | 'governance_actionApplicationApprove'
   | 'governance_actionApplicationReject'
-  | 'governance_actionMentorSet'
-  | 'governance_actionMentorUnset'
-  | 'governance_actionPairingCreate'
-  | 'governance_actionPairingEnd'
   | 'governance_actionNoteAdd'
   | 'governance_actionNoteUpdate'
   | 'governance_actionNoteDelete'
@@ -737,28 +716,12 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'recruit_checklistProgress',
   'recruit_itemProfileLabel',
   'recruit_itemProfileHint',
-  'recruit_itemMentorLabel',
-  'recruit_itemMentorHint',
   'recruit_itemFirstRunLabel',
   'recruit_itemFirstRunHint',
-  'recruit_myPairingsTitle',
-  'recruit_pairingStatusActive',
-  'recruit_pairingStatusEnded',
-  'recruit_mentorRoleLabel',
-  'recruit_menteeRoleLabel',
   'recruit_adminApplicationsTitle',
   'recruit_adminApplicationsEmpty',
   'recruit_adminApproveButton',
   'recruit_adminRejectButton',
-  'recruit_adminMentorPoolTitle',
-  'recruit_adminSetMentorButton',
-  'recruit_adminUnsetMentorButton',
-  'recruit_adminPairingsTitle',
-  'recruit_adminPairingsEmpty',
-  'recruit_adminPairingCreateButton',
-  'recruit_adminPairingEndButton',
-  'recruit_adminMentorSelectLabel',
-  'recruit_adminMenteeSelectLabel',
   'recruit_adminNewcomersTitle',
   'recruit_adminNewcomersEmpty',
   'recruit_adminRecruitOpenLabel',
@@ -837,7 +800,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'ops_pointsHint',
   'ops_ruleAttendance',
   'ops_ruleLeading',
-  'ops_ruleMentoring',
   'ops_pointsValue',
   'ops_pointsBoardEmpty',
   'ops_pointsTotalLabel',
@@ -938,10 +900,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_actionGuideUpdate',
   'governance_actionApplicationApprove',
   'governance_actionApplicationReject',
-  'governance_actionMentorSet',
-  'governance_actionMentorUnset',
-  'governance_actionPairingCreate',
-  'governance_actionPairingEnd',
   'governance_actionNoteAdd',
   'governance_actionNoteUpdate',
   'governance_actionNoteDelete',

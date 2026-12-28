@@ -1,7 +1,7 @@
 /* guilds domain GraphQL: the recruitment line's member surface
- * (F16 applications, F24 newcomer checklist, F17 my pairings) plus
- * the row shells the guild-admin surface reuses for its review
- * queue / pairing list / newcomer overview.
+ * (F16 applications, F24 newcomer checklist) plus the row shells
+ * the guild-admin surface reuses for its review queue / newcomer
+ * overview.
  *
  * Permission shape (the platform rule): the composition is the
  * verdict. The line's carrying page is the platform home
@@ -11,10 +11,10 @@
  * (tenants.recruit_open, ruling 2026-10-27 — closed by default,
  * owned by the guild admin surface), an application section
  * exists only for a logged-in non-member of that guild, and a
- * newcomer entry exists only for members (checklist) or paired
- * viewers (pairings) — newcomer entries do NOT consult the switch:
- * a member's own checklist and pairings stay on the home page
- * whether their guild is recruiting or not. Anonymous viewers get
+ * newcomer entry exists only for members (checklist) — newcomer
+ * entries do NOT consult the switch: a member's own checklist
+ * stays on the home page whether their guild is recruiting or
+ * not. Anonymous viewers get
  * the directory alone — no application sections, no newcomer
  * entries, nothing personal. Copy is backend-issued throughout
  * (recruit section of the catalog).
@@ -38,9 +38,9 @@ import { resolveGuildAvatarUrl } from './guildavatar.ts';
 import {
   APPLICATION_MAX_MESSAGE,
   getLatestApplication, getPendingApplication, insertApplication,
-  listPairingsForUser, computeNewcomerChecklist,
+  computeNewcomerChecklist,
 } from './recruit.ts';
-import type { GuildApplicationRow, MentorPairingRow } from './recruit.ts';
+import type { GuildApplicationRow } from './recruit.ts';
 import { getUsernameRow } from '../identity/index.ts';
 
 /* Applicant name snapshot: the stored global name (users.username,
@@ -84,39 +84,6 @@ export class RecruitApplicationShell extends ShellBase {
   }
 }
 
-export class MentorPairingShell extends ShellBase {
-  declare data: MentorPairingRow;
-  genId(){ return String(this.data.id); }
-  genMentorDiscordId(){
-    return this.memo('mentorDiscordId', async () => {
-      if (!this.data.mentor_user_id) return '';
-      return (await loadersOf(this.ctx).discordIdByUserId.load(this.data.mentor_user_id).catch(() => null)) || '';
-    });
-  }
-  genMentorName(){ return this.data.mentor_name || ''; }
-  genMenteeDiscordId(){
-    return this.memo('menteeDiscordId', async () => {
-      if (!this.data.mentee_user_id) return '';
-      return (await loadersOf(this.ctx).discordIdByUserId.load(this.data.mentee_user_id).catch(() => null)) || '';
-    });
-  }
-  genMenteeName(){ return this.data.mentee_name || ''; }
-  genStatus(){ return this.data.status === 'ended' ? 'ENDED' : 'ACTIVE'; }
-  genStatusLabel(){ return this.t(this.data.status === 'ended' ? 'recruit_pairingStatusEnded' : 'recruit_pairingStatusActive'); }
-  genCreatedAtText(){
-    return this.data.created_at ? fmtStartsAt(this.data.created_at, this.locale, this.ctx.tz) : '';
-  }
-  genEndedAtText(){
-    return this.data.ended_at ? fmtStartsAt(this.data.ended_at, this.locale, this.ctx.tz) : null;
-  }
-}
-
-export class RecruitMemberShell extends ShellBase {
-  genDiscordId(){ return String(this.data.discordId); }
-  genDisplayName(){ return this.data.displayName || ''; }
-  genIsMentor(){ return !!this.data.isMentor; }
-}
-
 /* ---------------- checklist shells (F24) ---------------- */
 
 export class NewcomerChecklistItemShell extends ShellBase {
@@ -131,23 +98,21 @@ export class NewcomerChecklistShell extends ShellBase {
     const f = this.data.facts;
     return [
       new NewcomerChecklistItemShell(this.ctx, { key: 'profile', labelField: 'itemProfileLabel', hintField: 'itemProfileHint', done: f.profileDone }),
-      new NewcomerChecklistItemShell(this.ctx, { key: 'mentor', labelField: 'itemMentorLabel', hintField: 'itemMentorHint', done: f.mentorDone }),
       new NewcomerChecklistItemShell(this.ctx, { key: 'firstRun', labelField: 'itemFirstRunLabel', hintField: 'itemFirstRunHint', done: f.firstRunDone }),
     ];
   }
   genDoneCount(){ return this.data.facts.doneCount; }
-  genTotalCount(){ return 3; }
-  genProgressText(){ return this.t('recruit_checklistProgress', { done: this.data.facts.doneCount, total: 3 }); }
+  genTotalCount(){ return 2; }
+  genProgressText(){ return this.t('recruit_checklistProgress', { done: this.data.facts.doneCount, total: 2 }); }
 }
 
 export class NewcomerProgressShell extends ShellBase {
   genDiscordId(){ return String(this.data.discordId); }
   genDisplayName(){ return this.data.displayName || ''; }
   genProfileDone(){ return !!this.data.facts.profileDone; }
-  genMentorDone(){ return !!this.data.facts.mentorDone; }
   genFirstRunDone(){ return !!this.data.facts.firstRunDone; }
   genDoneCount(){ return this.data.facts.doneCount; }
-  genProgressText(){ return this.t('recruit_checklistProgress', { done: this.data.facts.doneCount, total: 3 }); }
+  genProgressText(){ return this.t('recruit_checklistProgress', { done: this.data.facts.doneCount, total: 2 }); }
 }
 
 /* ---------------- the platform-home recruit section ----------------
@@ -211,26 +176,16 @@ export class HomeRecruitNewcomerShell extends ShellBase {
     });
   }
   /* The checklist exists only for members of the guild (bound +
-   * in the bound server): a pairing-only entry carries null here —
-   * the type composition carries the distinction, never a flag. */
+   * in the bound server) — the type composition carries the
+   * distinction, never a flag. */
   genChecklist(){
     return this.memo('checklist', async () => {
       const user = this.ctx.user;
       if (!user || !this.data.isMember) return null;
       const guildId = await getGuildIdBySlug(this.db, this.data.slug);
       if (guildId == null) return null;
-      const facts = await computeNewcomerChecklist(this.db, guildId, user.discordId, user.userId);
+      const facts = await computeNewcomerChecklist(this.db, guildId, user.discordId);
       return new NewcomerChecklistShell(this.ctx, { facts });
-    });
-  }
-  genMyPairings(){
-    return this.memo('myPairings', async () => {
-      const user = this.ctx.user;
-      if (!user) return [];
-      const guildId = await getGuildIdBySlug(this.db, this.data.slug);
-      if (guildId == null) return [];
-      const rows = await listPairingsForUser(this.db, guildId, user.userId).catch(() => []);
-      return rows.map((r) => new MentorPairingShell(this.ctx, r));
     });
   }
 }
@@ -252,9 +207,9 @@ export class HomeRecruitSectionShell extends ShellBase {
       const devVisible = isDevRequest(this.ctx.request);
       const candidates = (results || []).filter((t) =>
         bindSet.has(Number(t.id)) && !(devSet.has(Number(t.id)) && !devVisible));
-      // Per-guild membership verdicts (and pairing checks for
-      // non-members) overlap in one wave instead of serial awaits;
-      // assembly order follows the directory order as before.
+      // Per-guild membership verdicts overlap in one wave instead
+      // of serial awaits; assembly order follows the directory
+      // order as before.
       const user = this.ctx.user;
       const assembled = await Promise.all(candidates.map(async (t) => {
         let isMember = false;
@@ -262,16 +217,11 @@ export class HomeRecruitSectionShell extends ShellBase {
           const a = await getGuildAccess(db, user, t.slug, this.ctx.request, undefined, loadersOf(this.ctx)).catch(() => null);
           isMember = !!(a && a.exists && a.isMember);
         }
-        let paired = false;
-        if (user && !isMember) {
-          const rows = await listPairingsForUser(db, t.id, user.userId).catch(() => []);
-          paired = (rows || []).length > 0;
-        }
-        return { t, isMember, paired };
+        return { t, isMember };
       }));
       const guilds: HomeRecruitGuildShell[] = [];
       const newcomer: HomeRecruitNewcomerShell[] = [];
-      for (const { t, isMember, paired } of assembled) {
+      for (const { t, isMember } of assembled) {
         // The directory lists open guilds only; the newcomer
         // assembly below runs for every bound guild regardless —
         // the switch gates discovery and applying, never a member's
@@ -280,9 +230,8 @@ export class HomeRecruitSectionShell extends ShellBase {
           guilds.push(new HomeRecruitGuildShell(this.ctx, { tenant: t, isMember }));
         }
         if (user) {
-          // A newcomer entry exists for members, and for anyone the
-          // guild has paired (F17 serves the paired, member or not).
-          if (isMember || paired) {
+          // A newcomer entry exists for members only.
+          if (isMember) {
             newcomer.push(new HomeRecruitNewcomerShell(this.ctx, {
               slug: t.slug, guildName: t.guild_name, isMember,
             }));
@@ -312,9 +261,6 @@ export const HOME_RECRUIT_TEXT_RESOLVERS = defineTextGens(HomeRecruitSectionShel
   ['approvedNextStepText', 'recruit_approvedNextStep'],
   ['rejectedHint', 'recruit_rejectedHint'],
   ['checklistTitle', 'recruit_checklistTitle'],
-  ['myPairingsTitle', 'recruit_myPairingsTitle'],
-  ['pairingMentorRoleLabel', 'recruit_mentorRoleLabel'],
-  ['pairingMenteeRoleLabel', 'recruit_menteeRoleLabel'],
 ]);
 
 export function homeRecruitResult(ctx: Context) {
@@ -392,7 +338,6 @@ export const homeRecruitTypes = {
     guildName: (p: any) => p.genGuildName(),
     avatarUrl: (p: any) => p.genAvatarUrl(),
     checklist: (p: any) => p.genChecklist(),
-    myPairings: (p: any) => p.genMyPairings(),
   },
 };
 
@@ -407,22 +352,6 @@ export const recruitTypes = {
     createdAtText: (p: any) => p.genCreatedAtText(),
     reviewedByName: (p: any) => p.genReviewedByName(),
     reviewedAtText: (p: any) => p.genReviewedAtText(),
-  },
-  MentorPairing: {
-    id: (p: any) => p.genId(),
-    mentorDiscordId: (p: any) => p.genMentorDiscordId(),
-    mentorName: (p: any) => p.genMentorName(),
-    menteeDiscordId: (p: any) => p.genMenteeDiscordId(),
-    menteeName: (p: any) => p.genMenteeName(),
-    status: (p: any) => p.genStatus(),
-    statusLabel: (p: any) => p.genStatusLabel(),
-    createdAtText: (p: any) => p.genCreatedAtText(),
-    endedAtText: (p: any) => p.genEndedAtText(),
-  },
-  RecruitMember: {
-    discordId: (p: any) => p.genDiscordId(),
-    displayName: (p: any) => p.genDisplayName(),
-    isMentor: (p: any) => p.genIsMentor(),
   },
   NewcomerChecklist: {
     items: (p: any) => p.genItems(),
@@ -440,7 +369,6 @@ export const recruitTypes = {
     discordId: (p: any) => p.genDiscordId(),
     displayName: (p: any) => p.genDisplayName(),
     profileDone: (p: any) => p.genProfileDone(),
-    mentorDone: (p: any) => p.genMentorDone(),
     firstRunDone: (p: any) => p.genFirstRunDone(),
     doneCount: (p: any) => p.genDoneCount(),
     progressText: (p: any) => p.genProgressText(),

@@ -124,7 +124,7 @@
     "reason": "fbtee runtime interop: generated catalog access at the data edge"
   },
   "src/domains/platform/i18n/catalog.ts": {
-    "max": 15,
+    "max": 10,
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary. Generated file: the count includes the word as it appears inside compiled translation string data (account section copy) (recruit section copy contains the word in compiled string data) (availability relocation: the en translations of the new schedule/recruit strings contain the word) (en coverage fill, 2026-10-31: the newly translated en strings contain the word in compiled string data)"
   },
   "src/domains/platform/og.ts": {
@@ -136,8 +136,8 @@
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary"
   },
   "src/domains/guilds/admin-graphql.ts": {
-    "max": 180,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + reminder settings surface (advanced reminders, 2026-10-26): updateGuildReminderSettings mutation and GuildAdmin resolvers in the same parent/args pattern + white-label surface (2026-10-26): updateGuildWhiteLabel mutation and white-label / accent-option resolvers in the same pattern + recruit line (F16/F17/F24, 2026-10-27): the four recruit mutations and the recruit field resolvers in the same parent/args pattern + recruit switch (2026-10-27): updateGuildRecruitOpen mutation in the same pattern + custom domain surface (P23): the three custom-domain mutations and the custom-domain result union resolver in the same parent/args pattern + P18 recap index (2026-10-28): the GuildAdmin recaps resolver and the GuildAdminRecap / GuildAdminRecapList resolver maps in the same parent/args pattern + combat report index (2026-10-31): the GuildAdmin combatReports resolver and the GuildAdminCombatReport result / list / encounter resolver maps in the same parent/args pattern"
+    "max": 170,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + reminder settings surface (advanced reminders, 2026-10-26): updateGuildReminderSettings mutation and GuildAdmin resolvers in the same parent/args pattern + white-label surface (2026-10-26): updateGuildWhiteLabel mutation and white-label / accent-option resolvers in the same pattern + recruit line (F16/F24, 2026-10-27): the recruit mutations and field resolvers in the same parent/args pattern (mentor mutations/resolvers removed 2026-12-28, budget lowered with them) + recruit switch (2026-10-27): updateGuildRecruitOpen mutation in the same pattern + custom domain surface (P23): the three custom-domain mutations and the custom-domain result union resolver in the same parent/args pattern + P18 recap index (2026-10-28): the GuildAdmin recaps resolver and the GuildAdminRecap / GuildAdminRecapList resolver maps in the same parent/args pattern + combat report index (2026-10-31): the GuildAdmin combatReports resolver and the GuildAdminCombatReport result / list / encounter resolver maps in the same parent/args pattern"
   },
   "src/domains/platform/og-graphql.ts": {
     "max": 50,
@@ -148,11 +148,11 @@
     "reason": "Hono handler context param at the framework boundary (Stripe webhook edge)"
   },
   "src/domains/guilds/recruit-graphql.ts": {
-    "max": 61,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the platform-home recruit section (directory / application-section / newcomer shells, raised when the recruit page dissolved into Viewer.homeRecruit) / application / pairing / checklist shells, the NewcomerProgress availabilityDone resolver, and the apply mutation in the established resolver pattern"
+    "max": 45,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the platform-home recruit section (directory / application-section / newcomer shells, raised when the recruit page dissolved into Viewer.homeRecruit) / application / checklist shells and the apply mutation in the established resolver pattern (pairing shells removed with the mentor feature 2026-12-28, budget lowered with them)"
   },
   "src/domains/guilds/recruit.ts": {
-    "max": 2,
+    "max": 1,
     "reason": "the word as it appears in prose comments (no any types: repository rows are fully typed)"
   },
   "src/domains/guilds/ops-graphql.ts": {

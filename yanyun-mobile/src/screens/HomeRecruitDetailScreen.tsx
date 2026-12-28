@@ -10,7 +10,7 @@ import { ApplicationBlock, NewcomerCard } from './HomeRecruitSection';
 // Home recruit detail page (pushed from the platform home's recruit
 // summary rows, ruling 2026-10-27): the home shows summaries only;
 // the detail — a directory guild's application section (apply form
-// / my application) or a newcomer entry's checklist + pairings —
+// / my application) or a newcomer entry's checklist —
 // renders here, from the same session-carried Viewer.homeRecruit
 // composition the home summarized. No new fetch and no new
 // permission logic: an entry that is not in the composition (the

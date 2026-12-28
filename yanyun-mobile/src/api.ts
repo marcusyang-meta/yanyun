@@ -40,9 +40,6 @@ import {
   CreateLotteryAdminMutation,
   DrawLotteryAdminMutation,
   ReviewGuildApplicationAdminMutation,
-  SetGuildMentorAdminMutation,
-  CreateMentorPairingAdminMutation,
-  EndMentorPairingAdminMutation,
   ApplyToGuildMutation,
   UpdateGuildVisibilityAdminMutation,
   UpdateGuildRecruitOpenAdminMutation,
@@ -185,15 +182,6 @@ export type HomeRecruitNewcomerItem = {
     progressText: string;
     items: { key: string; label: string; hint: string; done: boolean }[];
   } | null;
-  myPairings?: {
-    id: string;
-    mentorName: string;
-    menteeName: string;
-    status: string;
-    statusLabel: string;
-    createdAtText: string;
-    endedAtText?: string | null;
-  }[] | null;
 };
 export type HomeRecruitData = {
   directoryTitle: string;
@@ -210,9 +198,6 @@ export type HomeRecruitData = {
   approvedNextStepText: string;
   rejectedHint: string;
   checklistTitle: string;
-  myPairingsTitle: string;
-  pairingMentorRoleLabel: string;
-  pairingMenteeRoleLabel: string;
   guilds: HomeRecruitGuildItem[];
   myNewcomer: HomeRecruitNewcomerItem[];
 };
@@ -597,12 +582,6 @@ export const adminCreateLottery = (slug: string, input: any) => adminRun(CreateL
 export const adminDrawLottery = (slug: string, lotteryId: string) => adminRun(DrawLotteryAdminMutation, { slug, lotteryId }, 'drawLottery');
 export const adminReviewGuildApplication = (slug: string, applicationId: string, approve: boolean) =>
   adminRun(ReviewGuildApplicationAdminMutation, { slug, applicationId, approve }, 'reviewGuildApplication');
-export const adminSetGuildMentor = (slug: string, discordId: string, isMentor: boolean) =>
-  adminRun(SetGuildMentorAdminMutation, { slug, discordId, isMentor }, 'setGuildMentor');
-export const adminCreateMentorPairing = (slug: string, mentorDiscordId: string, menteeDiscordId: string) =>
-  adminRun(CreateMentorPairingAdminMutation, { slug, mentorDiscordId, menteeDiscordId }, 'createMentorPairing');
-export const adminEndMentorPairing = (slug: string, pairingId: string) =>
-  adminRun(EndMentorPairingAdminMutation, { slug, pairingId }, 'endMentorPairing');
 
 /* Recruit line (F16): the member-side join application. The payload
  * carries the backend-localized error text like every admin write. */

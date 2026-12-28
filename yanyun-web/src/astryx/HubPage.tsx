@@ -266,9 +266,6 @@ function RecruitSections({ viewer, onViewerChanged }: {
 
 function newcomerLine(section: HomeRecruit, entry: NewcomerEntry): string {
   if (entry.checklist) return `${section.checklistTitle} · ${entry.checklist.progressText}`;
-  if (entry.myPairings && entry.myPairings.length > 0) {
-    return `${section.myPairingsTitle} · ${entry.myPairings[0].statusLabel}`;
-  }
   return '';
 }
 
@@ -374,24 +371,6 @@ function NewcomerDetail({ section, entry }: { section: HomeRecruit; entry: Newco
                 </VStack>
               </StackItem>
               <StatusLine variant={item.done ? 'success' : 'neutral'} label={item.done ? '✓' : '○'} />
-            </HStack>
-          ))}
-        </VStack>
-      )}
-      {entry.myPairings && entry.myPairings.length > 0 && (
-        <VStack gap={3}>
-          <SectionTitle title={section.myPairingsTitle} />
-          {entry.myPairings.map((pairing) => (
-            <HStack key={pairing.id} gap={2} vAlign="center" wrap="wrap">
-              <Text type="supporting" color="secondary">{section.pairingMentorRoleLabel}</Text>
-              <Text weight="semibold">{pairing.mentorName}</Text>
-              <Text type="supporting" color="secondary">{section.pairingMenteeRoleLabel}</Text>
-              <Text weight="semibold">{pairing.menteeName}</Text>
-              <Token label={pairing.statusLabel} size="md" />
-              <Text type="supporting" color="secondary">{pairing.createdAtText}</Text>
-              {pairing.endedAtText
-                ? <Text type="supporting" color="secondary">{pairing.endedAtText}</Text>
-                : null}
             </HStack>
           ))}
         </VStack>

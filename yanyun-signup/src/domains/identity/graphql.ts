@@ -303,7 +303,7 @@ export class ViewerShell extends ShellBase {
     return guildAlliesResult(this.ctx, slug);
   }
   genHomeRecruit(){
-    // Recruit section of the platform home (F16/F24/F17): the
+    // Recruit section of the platform home (F16/F24): the
     // guilds domain composes it per viewer — public directory,
     // application sections for logged-in non-members only,
     // newcomer entries for members only.

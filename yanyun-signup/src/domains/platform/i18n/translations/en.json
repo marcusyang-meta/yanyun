@@ -9889,90 +9889,6 @@
       ],
       "types": []
     },
-    "VHV1bWG25+66ZPtuAL8+pA==": {
-      "description": "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first.",
-      "id": "platform/errors_menteeAlreadyPaired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This newcomer already has an active pairing — end it before re-pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lY9p9DkCcs3Z0bFXwxZw3g==": {
-      "description": "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster.",
-      "id": "platform/errors_menteeNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected newcomer is not on this guild's roster",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "msEqpxKRcPEEKJxS0WjvRg==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild.",
-      "id": "platform/errors_mentorNotDesignated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected mentor is not in this guild’s mentor pool — designate them first",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EeVN/C44x1+gL+ZajwpSmQ==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor is not on the guild roster.",
-      "id": "platform/errors_mentorNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected mentor is not on this guild's roster",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "i8DNud+QCi/qQvjncwbIqA==": {
-      "description": "Error message for mentor pairing, used when the mentor and the newcomer are the same person.",
-      "id": "platform/errors_mentorSelfPairing",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor and mentee cannot be the same person",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3kZCKMO7c5c1pKhq6pxzsw==": {
-      "description": "Error message for mentor pairing, used when ending a pairing that has already ended.",
-      "id": "platform/errors_pairingAlreadyEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This pairing has already ended",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d+x4+X+pFJmixGT65ozb4g==": {
-      "description": "Error message for mentor pairing, used when an operation references a pairing that does not exist.",
-      "id": "platform/errors_pairingNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pairing not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "OIG9/RQ+L8wGi8Jj38frag==": {
       "description": "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting.",
       "id": "platform/errors_recruitUnavailable",
@@ -9980,18 +9896,6 @@
       "translations": [
         {
           "translation": "This guild has not bound a Discord server yet, so applications are not open",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mu1tQd/1O5XLHhtDlWLWNA==": {
-      "description": "Tab label for the guild admin page, used to switch to the recruiting and mentors tab.",
-      "id": "guilds/guildAdmin_tabRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Recruiting & Mentors",
           "variations": {}
         }
       ],
@@ -10033,42 +9937,6 @@
       ],
       "types": []
     },
-    "H6N+sLZ5JcF3PaoRtbebuA==": {
-      "description": "Field label for the pairing creation form, used for the newcomer selector.",
-      "id": "guilds/recruit_adminMenteeSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pick a newcomer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "IVe+vwFC+nRv5Z+OrsQH+A==": {
-      "description": "Title text for the mentor pool section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminMentorPoolTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor pool",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Sy2bkNqf1xnq/9cUkHyemA==": {
-      "description": "Field label for the pairing creation form, used for the mentor selector.",
-      "id": "guilds/recruit_adminMentorSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pick a mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "BzmAlkg3yACaQFH2E2JtNg==": {
       "description": "Empty-state text for the newcomer progress section, used when no newcomers have unfinished checklists.",
       "id": "guilds/recruit_adminNewcomersEmpty",
@@ -10093,54 +9961,6 @@
       ],
       "types": []
     },
-    "cedCy+z2fKE1y57SkH4gnw==": {
-      "description": "Button label for the pairing creation form, used to create a mentor pairing.",
-      "id": "guilds/recruit_adminPairingCreateButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Create pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Qe455N/f4oOJ251VGKEwxA==": {
-      "description": "Button label for pairing rows, used to end a pairing.",
-      "id": "guilds/recruit_adminPairingEndButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "End pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xCmYjdTOTGdBHhKYiNQelA==": {
-      "description": "Empty-state text for the mentor pairings section, used when the guild has no pairings.",
-      "id": "guilds/recruit_adminPairingsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No pairings yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "RdqqEi9xN9KRZPxnH+8agA==": {
-      "description": "Title text for the mentor pairings section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor pairings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "j3irCovJYfz4qZESFFriyQ==": {
       "description": "Button label for application review rows, used to reject an application.",
       "id": "guilds/recruit_adminRejectButton",
@@ -10148,30 +9968,6 @@
       "translations": [
         {
           "translation": "Reject",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DvKFyxmU1EGkC+zVrdDgqQ==": {
-      "description": "Button label for mentor pool rows, used to designate a roster member as a mentor.",
-      "id": "guilds/recruit_adminSetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Make mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "tRhPfrZKtP0a4TWrESiLAg==": {
-      "description": "Button label for mentor pool rows, used to remove a member's mentor designation.",
-      "id": "guilds/recruit_adminUnsetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Remove mentor",
           "variations": {}
         }
       ],
@@ -10249,30 +10045,6 @@
       ],
       "types": []
     },
-    "imQuyGVC4g/ggHz/seBTHA==": {
-      "description": "Hint text for the onboarding checklist, used for the mentor item to explain it completes once a guild admin pairs the newcomer with a mentor.",
-      "id": "guilds/recruit_itemMentorHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ticks automatically once a guild admin pairs you with a mentor.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CtOSyQxF3tu8rZk+/RrbzA==": {
-      "description": "Item label for the onboarding checklist, used for the mentor pairing item.",
-      "id": "guilds/recruit_itemMentorLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Get a mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "aGr8AolTrs1JCGCkVKpwUA==": {
       "description": "Hint text for the onboarding checklist, used for the profile item to explain it completes on the first signup with a sect and the timezone syncs automatically.",
       "id": "guilds/recruit_itemProfileHint",
@@ -10292,30 +10064,6 @@
       "translations": [
         {
           "translation": "Complete school / timezone",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "a5xDA1WogLeTZNnnsfDAQw==": {
-      "description": "Role label for mentor pairings, used next to the newcomer's name.",
-      "id": "guilds/recruit_menteeRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Newcomer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KsMciJIa4bkZ4xQUY+9bfQ==": {
-      "description": "Role label for mentor pairings, used next to the mentor's name.",
-      "id": "guilds/recruit_mentorRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor",
           "variations": {}
         }
       ],
@@ -10352,42 +10100,6 @@
       "translations": [
         {
           "translation": "My application",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dH7GdKEP5tUJWoTiIT2ndQ==": {
-      "description": "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings.",
-      "id": "guilds/recruit_myPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "My mentor pairings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HnLh1NLl3jjRbhFNMNqWTg==": {
-      "description": "Status label for mentor pairings, used for a pairing in progress.",
-      "id": "guilds/recruit_pairingStatusActive",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Active",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "irGy8muYWCGhe/fwxipjag==": {
-      "description": "Status label for mentor pairings, used for an ended pairing.",
-      "id": "guilds/recruit_pairingStatusEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ended",
           "variations": {}
         }
       ],
@@ -10496,18 +10208,6 @@
       "translations": [
         {
           "translation": "Recruiting",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "rD8dsjh2qaXf2YHIzaAjow==": {
-      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist and mentor pairings.",
-      "id": "guilds/recruit_newcomerTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Newcomers",
           "variations": {}
         }
       ],
@@ -11067,18 +10767,6 @@
       ],
       "types": []
     },
-    "Vq/g/028poiaT40dHtZOWg==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist and mentor pairing here.",
-      "id": "guilds/recruit_homeBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist and mentor pairing here.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "LK1XPaqB33+2RSAOigdomg==": {
       "description": "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here.",
       "id": "guilds/recruit_homeLoginHint",
@@ -11098,18 +10786,6 @@
       "translations": [
         {
           "translation": "Recruitment open",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LLK2vsaneXpgCS2YLeHtWQ==": {
-      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications, member checklists and mentor pairings stay unaffected.",
-      "id": "guilds/recruit_adminRecruitOpenHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists and mentor pairings are unaffected).",
           "variations": {}
         }
       ],
@@ -12027,18 +11703,6 @@
       ],
       "types": []
     },
-    "Pe7WmHipNj2BY2uM59woXg==": {
-      "description": "Capability label for officer grants, used for the capability that covers join-application review, mentor designation and mentor pairings.",
-      "id": "guilds/governance_capRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Recruiting review",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "2DKWGonhrmb1Xe6WppaphA==": {
       "description": "Capability label for officer grants, used for the capability that covers officer member notes and the guild data package export.",
       "id": "guilds/governance_capOfficer",
@@ -12274,54 +11938,6 @@
       "translations": [
         {
           "translation": "Reject join application",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bNb+/IBWapgILu0dAy6cRA==": {
-      "description": "Audit action label for the guild audit log, used when a member is designated as a mentor.",
-      "id": "guilds/governance_actionMentorSet",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Designate mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ersDT3I9wX9d6A/w9yqr4w==": {
-      "description": "Audit action label for the guild audit log, used when a member's mentor designation is removed.",
-      "id": "guilds/governance_actionMentorUnset",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Remove mentor designation",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d9i+70cWbrDsc4d8LBRCYg==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is created.",
-      "id": "guilds/governance_actionPairingCreate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Create mentor pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Idvd78X+t2KCWH6h9++9Uw==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is ended.",
-      "id": "guilds/governance_actionPairingEnd",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "End mentor pairing",
           "variations": {}
         }
       ],
@@ -14943,18 +14559,6 @@
       ],
       "types": []
     },
-    "7jDXHN793/WE+I9PryA9qg==": {
-      "description": "Hint text for the contribution points section, used to explain which actions earn points, that there is no historical backfill, and the member-versus-officer visibility split.",
-      "id": "guilds/ops_pointsHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Points only count real actions on the platform: attending a completed squad, leading a completed squad, and becoming a mentor. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "imD7Q44mYt+z/ONLus4/hw==": {
       "description": "Label text for the attendance point rule, used for the action of attending a completed grouping.",
       "id": "guilds/ops_ruleAttendance",
@@ -14974,18 +14578,6 @@
       "translations": [
         {
           "translation": "Leading",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3zseqO8h/4JH8EuegV2ysw==": {
-      "description": "Label text for the mentoring point rule, used for the action of becoming a mentor on a pairing.",
-      "id": "guilds/ops_ruleMentoring",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentoring",
           "variations": {}
         }
       ],
@@ -19638,6 +19230,78 @@
       "translations": [
         {
           "translation": "Proxy signup via agent",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "noxOSz+KuqYmdlxm4ke06g==": {
+      "description": "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab.",
+      "id": "guilds/guildAdmin_tabRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Recruiting & Newcomers",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lgFj+RP+PZihrW964kjVJA==": {
+      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist.",
+      "id": "guilds/recruit_newcomerTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Newcomers",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "T8Hk9ZObVFaTUL2uDAPPww==": {
+      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+      "id": "guilds/recruit_homeBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cIlwj9Vblgq2C7hw1xvS0g==": {
+      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications and member checklists stay unaffected.",
+      "id": "guilds/recruit_adminRecruitOpenHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists are unaffected).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wgGuNmQWIfmYluTkMlSDIw==": {
+      "description": "Capability label for officer grants, used for the capability that covers join-application review and the newcomer checklist overview.",
+      "id": "guilds/governance_capRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Recruiting review",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "P38fUw2UF/WoF1g8QXUyJw==": {
+      "description": "Hint text for the contribution points section, used to explain which actions earn points (attending or leading a completed squad), that there is no historical backfill, and the member-versus-officer visibility split.",
+      "id": "guilds/ops_pointsHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Points only count real actions on the platform: attending a completed squad and leading a completed squad. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview.",
           "variations": {}
         }
       ],
