@@ -394,7 +394,16 @@ impl GraphicsCaptureApiHandler for Capture {
         for (index, (x, y, r, b)) in regions(width, height).into_iter().enumerate() {
             if candidate.is_some() && index != 1 && index != 2 {
                 continue;
-            } // real boss HUD: visual plus two targeted OCR crops
+            }
+            let (x, y, r, b) = if candidate.is_some() && index == 2 {
+                if let Some(t) = vision::timer_roi(width, height) {
+                    (t.x, t.y, t.x + t.w, t.y + t.h)
+                } else {
+                    (x, y, r, b)
+                }
+            } else {
+                (x, y, r, b)
+            }; // real boss HUD: visual plus two targeted OCR crops
             if self.cancelled.load(Ordering::Acquire)
                 || STOP.load(Ordering::Acquire)
                 || unsafe { GetForegroundWindow() as usize } != self.hwnd
@@ -434,10 +443,11 @@ impl GraphicsCaptureApiHandler for Capture {
         }
         if self.fixture {
             println!(
-                "VISION_FIXTURE candidate={:?} confirmed={} OCR {:?}",
+                "VISION_FIXTURE candidate={:?} confirmed={} OCR {:?} timer {:?}",
                 candidate,
                 confirmed.is_some(),
-                joined
+                joined,
+                timer_text
             );
         }
         let textual = classify(&joined);
@@ -913,9 +923,9 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
             );
             let mut clock = wide("57:51");
             let mut timer_rect = RECT {
-                left: width * 8 / 10,
+                left: width * 78 / 100,
                 top: 25,
-                right: width - 10,
+                right: width * 95 / 100,
                 bottom: 65,
             };
             DrawTextW(
@@ -968,10 +978,10 @@ pub fn smoke() -> Result<(), String> {
             name.as_ptr(),
             title.as_ptr(),
             WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-            70,
-            50,
-            1100,
-            720,
+            20,
+            20,
+            900,
+            650,
             null_mut(),
             null_mut(),
             instance,

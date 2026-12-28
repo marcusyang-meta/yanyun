@@ -23,6 +23,20 @@ pub fn boss_roi(w: u32, h: u32) -> Option<Rect> {
         h: ch.min(h - h / 100),
     })
 }
+/// Anchor timer detection to the actual right edge, not a centered third (which misses the outermost pixels at 4K).
+pub fn timer_roi(w: u32, h: u32) -> Option<Rect> {
+    if w < 480 || h < 270 {
+        return None;
+    }
+    let cw = (w / 4).clamp(160, 850).min(w);
+    let ch = (h / 5).clamp(90, 300).min(h);
+    Some(Rect {
+        x: w - cw,
+        y: 0,
+        w: cw,
+        h: ch,
+    })
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bar {
     pub rect: Rect,
@@ -381,6 +395,15 @@ mod tests {
             }
         }
         (roi, px)
+    }
+    #[test]
+    fn timer_crop_includes_screen_edge() {
+        for (w, h) in [(900, 650), (1920, 1080), (3840, 2160)] {
+            let r = timer_roi(w, h).unwrap();
+            assert_eq!(r.x + r.w, w);
+            assert_eq!(r.y, 0);
+            assert!(r.w <= 850 && r.h <= 300 && r.h >= h * 7 / 100);
+        }
     }
     #[test]
     fn real_geometry_across_sizes() {
