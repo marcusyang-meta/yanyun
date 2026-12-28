@@ -40,6 +40,9 @@ jobs:
       - name: Verify native dialog transition state machine (no desktop input)
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -File tests/native-flow.test.ps1
+      - name: Verify automatic recognition with static OCR and simulated transitions
+        shell: powershell
+        run: powershell.exe -NoProfile -NonInteractive -STA -File tests/native-discovery.test.ps1
       - name: Verify offline target rejection in native PowerShell
         shell: powershell
         run: |
@@ -58,6 +61,11 @@ jobs:
           if ($result.observed -ne $false -or $result.reason -ne 'Missing explicit target mode') {
             throw "Unexpected guard response: $response"
           }
+      - name: Try interactive GUI on disposable runner (diagnostic)
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: powershell
+        run: powershell.exe -NoProfile -NonInteractive -STA -File tests/native-gui-fixture.ps1
       - run: npm run tauri build
       - name: Prepare self-contained test bundle
         shell: powershell

@@ -10,7 +10,7 @@ async fn desktop_action(payload: serde_json::Value) -> Result<serde_json::Value,
     #[cfg(target_os = "windows")]
     {
         let action = payload.get("action").and_then(|v| v.as_str()).unwrap_or("");
-        if action != "capture" && action != "redeem" { return Err("Invalid desktop action".into()); }
+        if action != "capture" && action != "redeem" && action != "auto" { return Err("Invalid desktop action".into()); }
         let raw = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
         if raw.len() > 16000 { return Err("Invalid request size".into()); }
         if RUNNING.swap(true, Ordering::AcqRel) { return Err("Desktop action already running".into()); }

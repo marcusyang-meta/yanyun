@@ -1,0 +1,47 @@
+# Optional isolated hosted-runner GUI smoke. Never run against a user's desktop or game.
+$ErrorActionPreference='Stop'
+if($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){
+ Write-Host 'GUI_SMOKE: SKIPPED (not a disposable GitHub-hosted runner)';exit 0
+}
+$edge=Join-Path ${env:ProgramFiles(x86)} 'Microsoft/Edge/Application/msedge.exe'
+if(-not (Test-Path -LiteralPath $edge)){Write-Host 'GUI_SMOKE: SKIPPED (Edge unavailable)';exit 0}
+$profile=Join-Path $env:RUNNER_TEMP ('overlay-fixture-'+[Guid]::NewGuid())
+$fixture=[Uri]::new((Resolve-Path "$PSScriptRoot/../samples/offline-redemption.html").Path).AbsoluteUri
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class FixtureWindow {
+ [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+'@
+$browser=Start-Process -FilePath $edge -ArgumentList @("--user-data-dir=`"$profile`"","--app=$fixture",'--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--window-size=1100,860') -PassThru
+$target=$null
+try{
+ for($i=0;$i -lt 15;$i++){
+  $matches=@(Get-Process -Name msedge -ErrorAction SilentlyContinue|Where-Object {$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -match '^Yanyun Offline Redemption Fixture'})
+  if($matches.Count -eq 1){$target=$matches[0];break}
+  Start-Sleep -Seconds 1
+ }
+ if($null -eq $target){Write-Host 'GUI_SMOKE: SKIPPED (no unique interactive fixture window)';exit 0}
+ [void][FixtureWindow]::SetForegroundWindow($target.MainWindowHandle)
+ Start-Sleep -Seconds 1
+ if([FixtureWindow]::GetForegroundWindow() -ne $target.MainWindowHandle){Write-Host 'GUI_SMOKE: SKIPPED (runner does not allow foreground interaction)';exit 0}
+ $reference=$null;$scriptPath=(Resolve-Path "$PSScriptRoot/../src-tauri/src/desktop.ps1").Path
+ $codes=@('TESTSUCCESS','TESTALREADY','TESTEXPIRED','TESTUNKNOWN')
+ $expected=@('Redeemed successfully','Already redeemed','Code has expired','Verification required')
+ for($i=0;$i -lt $codes.Count;$i++){
+  if([FixtureWindow]::GetForegroundWindow() -ne $target.MainWindowHandle){throw 'Fixture lost focus; stopped without further input'}
+  $env:YANYUN_DESKTOP_PAYLOAD=@{action='auto';fixture=$true;first=($i -eq 0);reference=$reference;code=$codes[$i]}|ConvertTo-Json -Compress -Depth 5
+  $raw=& powershell.exe -NoProfile -NonInteractive -STA -File $scriptPath
+  if($LASTEXITCODE -ne 0){throw 'Unexpected native exit'}
+  $response=$raw|ConvertFrom-Json
+  if(-not $response.observed -or $response.after -ne $expected[$i]){throw ("Synthetic step "+($i+1)+" failed: "+$response.reason)}
+  $reference=$response.window
+  Write-Host ("GUI_SMOKE: fixture step "+($i+1)+" observed "+$response.after)
+ }
+ Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
+}finally{
+ if($null -ne $target -and -not $target.HasExited){[void]$target.CloseMainWindow()}
+ Remove-Item Env:YANYUN_DESKTOP_PAYLOAD -ErrorAction SilentlyContinue
+}

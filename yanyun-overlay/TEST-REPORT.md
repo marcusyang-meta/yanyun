@@ -15,3 +15,8 @@
 - Windows CI 增加直接测试实际 PowerShell EnsureDialog 函数的五项合成状态用例（首次打开、已经打开、未知画面、弹窗未开、焦点丢失）；不用真实桌面、截图或输入。这不代表平台原生 UI 已经实际操作过。
 - Windows Server 2025 独立静态 OCR 探针 [52168819577](https://github.com/marcusyang-meta/yanyun/actions/runs/52168819577) 通过 PowerShell 5.1 en-US 合成文字识别。
 - 未执行真实游戏或用户 Windows 桌面测试，不能保证正式服允许或兼容。
+
+## 0.2.4 免手动校准的一键模式
+- 本地 22 Node + 4 Vitest 共 26 项通过、Vite 构建通过。默认自动模式无 8 点校准/额外确认框的启动条件，手动高级模式保留。
+- Windows CI 新增实际 PowerShell 的合成 OCR 行定位、静态位图 OCR、模拟自动循环与未知画面零输入检查；另外尝试隔离 hosted-runner GUI fixture，结果以 CI 实际日志为准。
+- 未操作用户游戏账号或桌面，网易自动化许可和真实游戏 GUI 兼容性未获确认。
