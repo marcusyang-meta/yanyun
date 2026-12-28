@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+pub mod assistant;
 #[cfg(test)]
 mod replay_fixture;
 pub mod timeline;
@@ -120,6 +121,9 @@ pub struct Status {
     pub storage_error: Option<String>,
     pub boss_name: Option<String>,
     pub mechanic_prompt: Option<String>,
+    pub assistant: assistant::View,
+    pub voice_enabled: bool,
+    pub voice_available: bool,
 }
 impl Default for Status {
     fn default() -> Self {
@@ -141,6 +145,9 @@ impl Default for Status {
             storage_error: None,
             boss_name: None,
             mechanic_prompt: None,
+            assistant: assistant::View::default(),
+            voice_enabled: true,
+            voice_available: false,
         }
     }
 }
@@ -196,7 +203,9 @@ pub fn regions(w: u32, h: u32) -> Vec<(u32, u32, u32, u32)> {
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
-pub use native::{history, session, smoke, start, status, stop};
+pub use native::{history, session, set_voice_enabled, smoke, start, status, stop};
+#[cfg(not(windows))]
+pub fn set_voice_enabled(_enabled: bool) {}
 #[cfg(not(windows))]
 pub fn start(_dir: std::path::PathBuf) -> Result<(), String> {
     Err("Windows only".into())

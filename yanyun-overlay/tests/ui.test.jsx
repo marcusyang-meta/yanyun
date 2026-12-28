@@ -57,7 +57,7 @@ it('uses only fixture codes, keeps real state untouched and disables import/sync
 });
 });
 
-describe('Companion landing',()=>{it('defaults to read-only companion and retains access to codes',()=>{render(<App/>);expect(screen.getByText('燕云游戏助手')).toBeTruthy();expect(screen.getByRole('button',{name:'开启游戏 Companion'}).disabled).toBe(true);fireEvent.click(screen.getByRole('button',{name:'兑换码助手',exact:true}));expect(screen.getByRole('button',{name:'＋ 导入'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'游戏 Companion'}));expect(screen.getByText('燕云游戏助手')).toBeTruthy()})});
+describe('Companion landing',()=>{it('defaults to read-only companion and retains access to codes',()=>{render(<App/>);expect(screen.getByText('燕云 Boss 助手')).toBeTruthy();expect(screen.getByRole('button',{name:'开启游戏 Companion'}).disabled).toBe(true);fireEvent.click(screen.getByRole('button',{name:'兑换码助手',exact:true}));expect(screen.getByRole('button',{name:'＋ 导入'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'游戏 Companion'}));expect(screen.getByText('燕云 Boss 助手')).toBeTruthy()})});
 
 import {TimelinePanel,hpSegments,eventLabel} from '../src/timeline.jsx';
 describe('timeline replay',()=>{
@@ -68,3 +68,15 @@ describe('timeline replay',()=>{
 });
 
 it('labels visual HP as estimated and records named HUD prompts',()=>{expect(eventLabel({kind:'metric_observed',reading:{metric:'boss_bar_fill_tenths',value:656}})).toContain('≈65.6%');expect(eventLabel({kind:'boss_identified',boss:'Sleeping Daoist'})).toContain('Sleeping Daoist');expect(eventLabel({kind:'prompt_observed',prompt:'Illusion Donkey'})).toContain('Illusion Donkey');expect(hpSegments([{kind:'metric_observed',elapsed_ms:0,reading:{metric:'boss_bar_fill_tenths',value:650}},{kind:'metric_observed',elapsed_ms:1000,reading:{metric:'boss_hp_tenths',value:600}}])).toEqual([[[0,65]],[[1000,60]]]);});
+
+import {RaidAssistantPanel} from '../src/companion.jsx';
+it('renders DBM observed warning, estimated timer, and suppresses stale display',()=>{
+ const onToggleVoice=vi.fn();
+ const status={enabled:true,voice_enabled:true,voice_available:true,assistant:{active:true,boss:'Wayfarer',observed_seconds:41,warning:{cue:'Dragon Rise',text:'看点名，利用伞规避伤害',estimated:false},timers:[{cue:'Hailbloom',remaining_seconds:5,remaining_permille:250,estimated:true}]}};
+ const ui=render(<RaidAssistantPanel native={true} status={status} fresh={true} onToggleVoice={onToggleVoice}/>);
+ expect(screen.getByText('Wayfarer')).toBeTruthy();expect(screen.getByText('画面机制')).toBeTruthy();
+ expect(screen.getByText('≈ Hailbloom')).toBeTruthy();expect(screen.getByText('5s')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'语音开启 · 静音'}));expect(onToggleVoice).toHaveBeenCalledTimes(1);
+ ui.rerender(<RaidAssistantPanel native={true} status={status} fresh={false} onToggleVoice={onToggleVoice}/>);
+ expect(screen.queryByText('≈ Hailbloom')).toBeNull();expect(screen.queryByText('Dragon Rise')).toBeNull();
+});

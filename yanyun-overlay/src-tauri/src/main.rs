@@ -31,6 +31,10 @@ async fn companion_stop() -> Result<(), String> {
 fn companion_status() -> yanyun_companion::Status {
     yanyun_companion::status()
 }
+#[tauri::command]
+fn companion_set_voice_enabled(enabled: bool) {
+    yanyun_companion::set_voice_enabled(enabled);
+}
 
 fn timeline_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     app.path()
@@ -186,6 +190,7 @@ fn main() {
             companion_start,
             companion_stop,
             companion_status,
+            companion_set_voice_enabled,
             companion_open_tools,
             companion_history,
             companion_session,
