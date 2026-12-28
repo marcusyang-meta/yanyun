@@ -37,6 +37,9 @@ jobs:
           $tokens = $null; $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'src-tauri/src/desktop.ps1').Path, [ref]$tokens, [ref]$errors)
           if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; exit 1 }
+      - name: Verify native dialog transition state machine (no desktop input)
+        shell: powershell
+        run: powershell.exe -NoProfile -NonInteractive -File tests/native-flow.test.ps1
       - name: Verify offline target rejection in native PowerShell
         shell: powershell
         run: |

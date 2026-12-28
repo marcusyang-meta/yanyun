@@ -1,6 +1,7 @@
 // UI-only batch state machine. The native adapter never claims success itself.
 import { validCode } from './core.mjs';
 export const steps=[
+ ['open','设置页兑换码入口中心'],['baseAnchor','设置页固定标题中心'],
  ['inputStart','输入框内左上角'],['inputEnd','输入框内右下角'],['submit','兑换按钮中心'],['anchor','固定标题或图标中心'],
  ['resultStart','结果提示区域左上角'],['resultEnd','结果提示区域右下角']
 ];
@@ -21,10 +22,10 @@ export function validCalibration(c) {
  if(![a.hwnd,a.pid,a.width,a.height].every(Number.isSafeInteger)||a.hwnd<=0||a.pid<=0||a.width<=0||a.height<=0)return false;
  if(!steps.every(([key])=>{const x=c[key];return x.hwnd===a.hwnd&&x.pid===a.pid&&x.width===a.width&&x.height===a.height&&Number.isInteger(x.x)&&Number.isInteger(x.y)&&x.x>=0&&x.y>=0&&x.x<a.width&&x.y<a.height}))return false;
  const w=c.resultEnd.x-c.resultStart.x,h=c.resultEnd.y-c.resultStart.y;
- return w>=40&&h>=20&&w*h<=2_000_000&&c.inputEnd.x-a.x>=40&&c.inputEnd.y-a.y>=16&&(c.inputEnd.x-a.x)*(c.inputEnd.y-a.y)<=250000&&!(c.submit.x>=a.x&&c.submit.x<=c.inputEnd.x&&c.submit.y>=a.y&&c.submit.y<=c.inputEnd.y)&&Array.isArray(c.anchor.signature)&&c.anchor.signature.length===81;
+ return w>=40&&h>=20&&w*h<=2_000_000&&c.inputEnd.x-a.x>=40&&c.inputEnd.y-a.y>=16&&(c.inputEnd.x-a.x)*(c.inputEnd.y-a.y)<=250000&&!(c.submit.x>=a.x&&c.submit.x<=c.inputEnd.x&&c.submit.y>=a.y&&c.submit.y<=c.inputEnd.y)&&[c.anchor,c.baseAnchor].every(a=>Array.isArray(a.signature)&&a.signature.length===81&&a.signature.every(x=>Number.isInteger(x)&&x>=0&&x<=0xffffff))&&!(c.anchor.x===c.baseAnchor.x&&c.anchor.y===c.baseAnchor.y&&c.anchor.signature.every((x,i)=>x===c.baseAnchor.signature[i]));
 }
 export async function runBatch({codes,calibration,adapter,onResult,onProgress=()=>{},stopped=()=>false}) {
- if(!validCalibration(calibration))throw Error('请先完成六点校准。');
+ if(!validCalibration(calibration))throw Error('请先完成入口与弹窗八点校准。');
  const unique=[...new Set(codes)];
  if(!unique.length||unique.length>200||!unique.every(validCode))throw Error('兑换队列无效或超过 200 码。');
  let count=0;

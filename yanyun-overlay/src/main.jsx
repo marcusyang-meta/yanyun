@@ -41,7 +41,7 @@ export function App(){
  async function mark(code,result){if(!code||copying||busyRef.current)return;setCopying(true);const nextState=markOutcome(state,code,result),next=currentCode(nextState);setState(s=>markOutcome(s,code,result));setMessage('已记录：'+STATUS[result]);try{if(next){if(native)await writeText(next.code);else await navigator.clipboard.writeText(next.code);setState(s=>markCopied(s,next.code));setMessage('已记录 '+STATUS[result]+'，下一码已复制。')}}catch{setMessage('已记录 '+STATUS[result]+'，复制下一码失败。')}finally{setCopying(false)}}
  function importCodes(){if(fixtureMode||busyRef.current)return;try{const rows=importText(input);if(!rows.length)throw Error('请粘贴有效的兑换码，每行一个。');setState(s=>({...s,manual:[...new Map([...s.manual,...rows].map(x=>[x.code,x])).values()]}));setInput('');setShowImport(false);setMessage('已导入 '+rows.length+' 条候选码。')}catch(e){setMessage(e.message)}}
  async function calibrate(step){
-  if(!native||busyRef.current||configuring||busy||copying)return;setConfiguring(true);busyRef.current=true;setMessage('5 秒内切回游戏，把鼠标停在 '+steps.find(x=>x[0]===step)[1]+'，不要点击。');
+  if(!native||busyRef.current||configuring||busy||copying)return;setConfiguring(true);busyRef.current=true;setMessage('5 秒内切回'+(fixtureMode?'离线测试页':'获准操作的兑换界面')+'，把鼠标停在 '+steps.find(x=>x[0]===step)[1]+'，不要点击。');
   try{const result=await invoke('desktop_action',{payload:{action:'capture',step,fixture:fixtureMode}});if(!result?.hwnd)throw Error(result?.reason||'校准失败');setCalibration(c=>({...c,[step]:result}));setMessage('已记录 '+steps.find(x=>x[0]===step)[1]+'；切回助手继续。')}catch(e){setMessage(String(e.message||e))}finally{busyRef.current=false;setConfiguring(false)}
  }
  async function startAuto(){
@@ -69,13 +69,14 @@ export function App(){
  async function windowAction(action){if(!native)return;try{await getCurrentWindow()[action]()}catch{setMessage('窗口操作失败')}}
  const autoPanel=<section className="automation">
   <div className="listhead"><h2>{fixtureMode?'离线测试':'自动兑换'}</h2><button className="subtle" disabled={autoBusy||configuring} onClick={()=>setShowAuto(!showAuto)}>{showAuto?'收起':'设置'}</button></div>
-  {showAuto&&<><p className="note">{fixtureMode?'在浏览器中打开附带的 offline-redemption.html。':'打开游戏兑换码界面。'}第一次校准六个位置（鼠标停留 5 秒）。输入框区域需覆盖完整码文字。固定标题应远离输入框和按钮，结果区域只包含兑换提示。</p>
-   <div className="calibration">{steps.map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}</div>
-   <p className="note">{validCalibration(calibration)?'校准完成 · '+calibration.inputStart.title:'校准 '+Object.keys(calibration).length+'/6；窗口或分辨率改变后重新校准。'}</p>
+  {showAuto&&<><p className="note">{fixtureMode?'在浏览器中打开附带的 offline-redemption.html。':'打开获准操作的兑换设置页面（设置 → 其他）。'}首次校准八点。先在设置 → 其他页面校准兑换码入口与固定标题；再手动打开弹窗，校准输入框、确认按钮、弹窗固定标题和提示区域。结果区只覆盖瞬时提示，不遮挡弹窗。</p>
+   <div className="calibration"><strong>1 · 设置页（弹窗关闭）</strong>{steps.slice(0,2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}<strong>2 · 兑换弹窗（手动打开一次）</strong>{steps.slice(2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}</div>
+   <p className="note">{validCalibration(calibration)?'校准完成 · '+calibration.inputStart.title:'校准 '+Object.keys(calibration).length+'/8；窗口或分辨率改变后重新校准。'}</p>
+   {Object.keys(calibration).length>0&&<button className="subtle" disabled={autoBusy||configuring||busy} onClick={()=>{setCalibration({});setPermitted(false);setMessage('校准已清空，请先回到设置页。')}}>重新校准</button>}
    <label className="permission"><input type="checkbox" checked={permitted} disabled={autoBusy||configuring||!native} onChange={e=>setPermitted(e.target.checked)}/>{fixtureMode?'确认前台窗口是附带的离线测试页。':'仅在确认游戏允许该操作时启动；自动输入可能受游戏规则限制。'}</label>
    <button className="primary" disabled={!native||!permitted||!validCalibration(calibration)||autoBusy||configuring||busy||copying||!pending.length} onClick={startAuto}>{fixtureMode?'运行离线测试':'一键自动兑换'} {Math.min(pending.length,200)} 码</button>
    {autoBusy&&<button onClick={()=>{stopRef.current=true;setMessage('停止请求：不再开始下一码。')}}>停止自动兑换</button>}
-   <p className="note">{native?'按住 Esc 或切换窗口终止；无法识别提示会停止，不盲目重试。':'桌面自动兑换仅在 Windows 原生版可用。'}</p>
+   <p className="note">{native?'每码自动检查当前是否在弹窗或设置页，必要时打开弹窗，再识别输入和实际结果。按住 Esc 或切换窗口立即停止；异常不盲目重试。':'桌面自动兑换仅在 Windows 原生版可用。'}</p>
   </>}
  </section>;
  const dragRegion=native?{'data-tauri-drag-region':true}:{};
@@ -88,9 +89,9 @@ export function App(){
  if(compact)return <div className="compact"><header className="topbar" {...dragRegion}><span className="brand" {...dragRegion}>{fixtureMode?'燕云 · 离线测试':'燕云 · 兑换码'}</span><span className="badge">{pending.length} 待领</span><button className="icon" onClick={toggleMode} title="展开" aria-label="展开">↗</button><button className="icon" onClick={()=>windowAction('minimize')} title="最小化" aria-label="最小化">−</button></header>{actionCard}<div className="toast" aria-live="polite">{message||'在游戏中粘贴并确认'}</div></div>;
  return <div className="shell">
  <header className="topbar" {...dragRegion}><div className="brand" {...dragRegion}><span className="logo">燕</span>燕云工具箱 <small>{fixtureMode?'离线测试':'国际服'}</small></div><div className="windowButtons"><button disabled={busy||copying||autoBusy||configuring} onClick={toggleFixture}>{fixtureMode?'退出离线测试':'离线测试'}</button><button onClick={togglePin}>{pin?'取消置顶':'置顶'}</button><button onClick={toggleMode}>浮窗模式 ↗</button>{native&&<><button className="icon" aria-label="最小化" onClick={()=>windowAction('minimize')}>−</button><button className="icon" aria-label="关闭" onClick={()=>windowAction('close')}>×</button></>}</div></header>
- <main><div className="heading"><div><div className="eyebrow">GIFT CODE · GLOBAL</div><h1>兑换码助手</h1><p>自动同步候选码 · 本地桌面识别 · 结果确认后才继续。</p></div><button className="subtle" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>{busy?'同步中…':'⟳ 更新码表'}</button></div>
+ <main><div className="heading"><div><div className="eyebrow">GIFT CODE · GLOBAL</div><h1>兑换码助手</h1><p>自动同步候选码 · 入口/弹窗自动循环 · 结果确认后才继续。</p></div><button className="subtle" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>{busy?'同步中…':'⟳ 更新码表'}</button></div>
  <div className="stats"><div><b>{pending.length}</b><span>待领取</span></div><div><b>{completed}</b><span>已处理</span></div><div><b>{records.length}</b><span>候选码总数</span></div></div>
- <div className="grid"><div>{autoPanel}{actionCard}<p className="hint">{fixtureMode?'测试码和游戏账号完全隔离；预期处理 3 个，第 4 个停止。':'游戏内：设置 → 其他 → 兑换码。复制不等于兑换成功。'}</p><div className="toast" aria-live="polite">{message}</div></div>
+ <div className="grid"><div>{autoPanel}{actionCard}<p className="hint">{fixtureMode?'测试码和游戏账号完全隔离；预期处理 3 个，第 4 个停止。':'游戏内：设置 → 其他 → 兑换码。自动化只用于已获授权的目标，系统不会绕过游戏限制。'}</p><div className="toast" aria-live="polite">{message}</div></div>
  <section className="list"><div className="listhead"><h2>兑换记录</h2><button className="subtle" disabled={fixtureMode||autoBusy||configuring} onClick={()=>setShowImport(!showImport)}>＋ 导入</button></div>
  {showImport&&<div className="import"><textarea placeholder="一行一个兑换码" value={input} onChange={e=>setInput(e.target.value)}/><button className="primary" onClick={importCodes}>导入候选码</button></div>}
  <div className="filters"><select aria-label="状态筛选" value={filter} onChange={e=>setFilter(e.target.value)}>{['pending','all','redeemed','already','expired','skip'].map(x=><option key={x} value={x}>{x==='all'?'全部':STATUS[x]}</option>)}</select><input aria-label="搜索兑换码" placeholder="搜索码…" value={search} onChange={e=>setSearch(e.target.value)}/></div>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {classifyResult,validCalibration,runBatch} from '../src/automation.mjs';
 const w={hwnd:100,pid:11,width:1920,height:1080,title:'Yanyun Offline Redemption Fixture'};
 const pt=(x,y,extra={})=>({...w,x,y,...extra});
-const cal={inputStart:pt(200,300),inputEnd:pt(500,350),submit:pt(700,400),anchor:pt(1000,200,{signature:Array(81).fill(0)}),resultStart:pt(400,500),resultEnd:pt(1000,570)};
+const cal={open:pt(800,150),baseAnchor:pt(150,150,{signature:Array(81).fill(0x00aabb)}),inputStart:pt(200,300),inputEnd:pt(500,350),submit:pt(700,400),anchor:pt(1000,200,{signature:Array(81).fill(0)}),resultStart:pt(400,500),resultEnd:pt(1000,570)};
 const response=(after,before='')=>({observed:true,after,before});
 test('recognizes only specific unambiguous status phrases',()=>{
  for(const line of ['Redeemed successfully','successfully redeemed','兑换成功','领取成功'])assert.equal(classifyResult(line),'redeemed');
@@ -13,7 +13,7 @@ test('recognizes only specific unambiguous status phrases',()=>{
 });
 test('only accepts coherent visible-window calibration',()=>{
  assert.ok(validCalibration(cal));
- for(const input of [{...cal,inputEnd:pt(220,310)},{...cal,submit:pt(250,325)},{...cal,anchor:{...cal.anchor,pid:99}},{...cal,resultEnd:pt(350,490)},{...cal,anchor:pt(1000,200)}])assert.equal(validCalibration(input),false);
+ for(const input of [{...cal,open:undefined},{...cal,baseAnchor:{...cal.baseAnchor,signature:[]}},{...cal,inputEnd:pt(220,310)},{...cal,submit:pt(250,325)},{...cal,anchor:{...cal.anchor,pid:99}},{...cal,resultEnd:pt(350,490)},{...cal,anchor:pt(1000,200)}])assert.equal(validCalibration(input),false);
 });
 test('batch submits each unique code once, records specific outcomes',async()=>{
  const called=[],results=[];
