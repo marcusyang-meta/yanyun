@@ -122,6 +122,7 @@ function platformPayload() {
         backfillReminderIdentityLabel: 'BackfillReminderLabel',
         backfillCreatorsLabel: 'BackfillCreatorsLabel',
         backfillKunpengDexLabel: 'BackfillKunpengLabel',
+        backfillBaishangDushanDexLabel: 'BackfillBaishangDushanLabel',
         migrateBossGuidesLabel: 'MigrateBossGuidesLabel',
         statusOpenText: 'StatusOpen',
         statusResolvedText: 'StatusResolved',

@@ -329,6 +329,15 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
               }}
             />
             <Button
+              label={a.backfillBaishangDushanDexLabel}
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                void run('PlatformAdminPageBackfillBaishangDushanDexMutation',
+                  { dryRun }, 'platformAdminBackfillBaishangDushanDex');
+              }}
+            />
+            <Button
               label={a.migrateBossGuidesLabel}
               variant="secondary"
               size="md"
