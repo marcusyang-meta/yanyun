@@ -52,7 +52,7 @@ export const PUBLIC_ID_TYPE_CODES = {
   officerPost: 47,
   guildAuditEvent: 48,
   alliance: 50,
-  fillOffer: 51,
+  fillOffer: 51, // retired 2026-12-28 with the fill market; codes stay reserved
   fillRequest: 52,
   fillInvite: 53,
   lottery: 60,

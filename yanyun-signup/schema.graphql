@@ -3355,7 +3355,6 @@ type Guild {
   homeTabDexLabel: String!
   homeTabSectLabel: String!
   homeTabScheduleLabel: String!
-  homeTabMarketLabel: String!
   # Allies tab label: null while the allies surface is absent for
   # this guild (below T3 with the paygate OFF) — the home page
   # renders no allies tab then, exactly like the admin entry
@@ -3395,7 +3394,6 @@ type Viewer {
   guild(slug: String!): Guild  # 仅当查看者可看 (已绑定服务器的成员) 才有值; 其余 (未绑定/非成员/不存在) 一律 null, 不下发任何百业数据
   guildAdmin(slug: String!): GuildAdminResult!  # 百业管理面: 响应类型即权限结论 (见下方 GuildAdmin)
   homeRecruit: HomeRecruitSection!  # 平台主页招新区 (F16 申请 / F24 清单 / F17 我的配对): 组成即权限结论 (见下方 HomeRecruitSection)
-  fillMarket(slug: String!): FillMarketResult!  # Fill market page (P19): member page / Locked; the demand section splits further by T3 (see FillMarketPage below)
   guildAllies(slug: String!): GuildAlliesResult  # Allied guilds page (P20): member page / Locked for non-members; null for members of a below-T3 guild while the paygate is OFF (the page does not exist, and the home tab label is null with it); alliance and sharing are both read-time verdicts
   platformAdmin: PlatformAdminResult!  # 平台管理面 (超管): gate 层求值即权限结论 (见下方 PlatformAdmin); 非超管只拿到 Locked, 零管理数据
   discordServers: [DiscordServer!]!  # 我有管理权限的服务器 (服务端过滤)
@@ -4009,195 +4007,9 @@ type RecruitPayload {
   application: RecruitApplication
 }
 
-# ============ Cross-guild network (P19 fill market / P20 allied guilds) ============
-# Per-edge pricing (DESIGN.md S9): the supply side is free
-# (publishing supply and answering invites never consult a tier);
-# the demand side is T3, composed by tierSurfaceState (below tier
-# with the paygate ON, the demand section composes as
-# FillDemandLocked with zero demand data delivered; below tier
-# with the paygate OFF the demand field is null and the section
-# does not exist; demand mutations re-verify with the pure
-# tierLocked verdict server-side in every paygate state). The
-# market matches, it never decides: accepting an
-# invite seats nobody; seating is the demand-side leader's manual
-# action in seatFillSupplier (through the existing capacity-guard
-# seat insert). Alliance sharing is a read-time verdict:
-# dissolving an alliance takes effect immediately, no cleanup
-# writes.
-
-union FillMarketResult = FillMarketPage | FillMarketLocked
-
-type FillMarketPage {
-  slug: String!
-  guildName: String!
-  supply: FillSupplySection!
-  demand: FillDemandResult
-  weekdayNames: [String!]!
-  marketTitle: String!
-  marketBody: String!
-  backLabel: String!
-}
-
-type FillMarketLocked {
-  slug: String!
-  lockedTitle: String!
-  lockedBody: String!
-  backLabel: String!
-}
-
-# Supply section (the free edge): my supply + the invites I received.
-type FillSupplySection {
-  myOffer: FillOffer
-  myInvites: [FillInvite!]!
-  supplyTitle: String!
-  supplyHint: String!
-  supplyEmptyText: String!
-  schoolLabel: String!
-  windowsLabel: String!
-  noteLabel: String!
-  notePlaceholder: String!
-  publishLabel: String!
-  withdrawLabel: String!
-  inboxTitle: String!
-  inboxEmptyText: String!
-  acceptLabel: String!
-  declineLabel: String!
-}
-
-# The public face of a fill offer: only the fields the market
-# needs (school / windows / home guild name / self-description);
-# no Discord IDs, no contact details.
-type FillOffer {
-  id: ID!
-  displayName: String!
-  school: String!
-  roleLabel: String!
-  note: String!
-  homeTenant: String!
-  homeGuildName: String!
-  homeGuildPattern: String!
-  windows: [AvailabilitySlot!]!
-  statusLabel: String!
-  createdAtText: String!
-}
-
-union FillDemandResult = FillDemandSection | FillDemandLocked
-
-type FillDemandLocked {
-  lockedTitle: String!
-  lockedBody: String!
-}
-
-# Demand section (the T3 edge): this guild's requests + browsing
-# the whole market's supply. manage composes only when the viewer
-# has a manageable grouping in this guild (leader / admin);
-# otherwise null.
-type FillDemandSection {
-  requests: [FillRequest!]!
-  offers: [FillOffer!]!
-  manage: FillDemandManage
-  demandTitle: String!
-  requestsTitle: String!
-  requestsEmptyText: String!
-  offersTitle: String!
-  offersEmptyText: String!
-  noManageHint: String!
-}
-
-type FillDemandManage {
-  myGroupings: [FillDemandGrouping!]!
-  createTitle: String!
-  groupingLabel: String!
-  neededRoleLabel: String!
-  neededSchoolLabel: String!
-  noteLabel: String!
-  createLabel: String!
-  roleHealerLabel: String!
-  roleDpsLabel: String!
-}
-
-type FillDemandGrouping {
-  id: ID!
-  title: String!
-  dungeon: String!
-  startsAtText: String!
-}
-
-type FillRequest {
-  id: ID!
-  groupingId: ID!
-  groupingTitle: String!
-  dungeon: String!
-  startsAtText: String!
-  neededRole: String!
-  neededRoleLabel: String!
-  neededSchool: String
-  note: String!
-  status: FillRequestStatus!
-  statusLabel: String!
-  createdByName: String!
-  createdAtText: String!
-  # Manage action object: present only for viewers who can manage
-  # this grouping (leader / this guild's admin); this request's
-  # invite list is delivered only inside it. Mutations re-verify.
-  manageActions: FillRequestManageActions
-}
-
-enum FillRequestStatus { OPEN MATCHED CLOSED }
-
-type FillRequestManageActions {
-  closeLabel: String!
-  seatLabel: String!
-  seatedLabel: String!
-  inviteLabel: String!
-  invitedLabel: String!
-  invites: [FillInvite!]!
-}
-
-type FillInvite {
-  id: ID!
-  requestId: ID!
-  offerId: ID
-  status: FillInviteStatus!
-  statusLabel: String!
-  fromName: String!
-  toName: String!
-  guildName: String!
-  groupingTitle: String!
-  sourcePattern: String!
-  createdAtText: String!
-  # Seat action object: composed only when the invite is accepted,
-  # the viewer can manage the grouping, and the supplier is not
-  # seated yet (demand-side manage view); always null in the inbox.
-  seatAction: FillSeatAction
-}
-
-enum FillInviteStatus { PENDING ACCEPTED DECLINED EXPIRED }
-
-type FillSeatAction {
-  seatLabel: String!
-}
-
-type FillOfferPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  offer: FillOffer
-}
-
-type FillRequestPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  request: FillRequest
-}
-
-type FillInvitePayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  invite: FillInvite
-}
+# ============ Cross-guild network (P20 allied guilds) ============
+# Alliance sharing is a read-time verdict: dissolving an alliance
+# takes effect immediately, no cleanup writes.
 
 type NetworkOkPayload {
   ok: Boolean!
@@ -4921,23 +4733,6 @@ extend type Mutation {
 }
 
 extend type Mutation {
-  # -- P19 fill market --
-  # Supply side (free): a member of this guild publishes their own fill offer; one open offer per person.
-  publishFillOffer(slug: String!, school: String!, windows: [AvailabilitySlotInput!]!, note: String): FillOfferPayload!
-  # Supply side (free): withdraw one's own offer.
-  withdrawFillOffer: NetworkOkPayload!
-  # Demand side (T3): the grouping's leader / this guild's admin posts a fill request against a concrete grouping gap.
-  createFillRequest(slug: String!, groupingId: ID!, neededRole: String!, neededSchool: String, note: String): FillRequestPayload!
-  # Demand side (T3): close a request (its remaining pending invites expire with it).
-  closeFillRequest(slug: String!, requestId: ID!): NetworkOkPayload!
-  # Demand side (T3): invite one offer's supplier.
-  inviteFillSupplier(slug: String!, requestId: ID!, offerId: ID!): FillInvitePayload!
-  # Supply side (free): the supplier accepts / declines an invite. Accepting only matches; it never seats.
-  respondFillInvite(inviteId: ID!, accept: Boolean!): FillInvitePayload!
-  # Demand side (T3): manual seating -- the leader seats the
-  # accepted supplier into the grouping (the existing
-  # capacity-guard seat action; never fires automatically).
-  seatFillSupplier(slug: String!, inviteId: ID!): NetworkOkPayload!
   # -- P20 allied guilds --
   # This guild's admin invites another guild into an alliance.
   inviteAlliance(slug: String!, targetSlug: String!): AlliancePayload!

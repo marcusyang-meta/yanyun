@@ -290,11 +290,9 @@ export const memberSeasonGoals = sqliteTable('member_season_goals', {
 ]);
 
 /* ---------------- fill offers [migration 0030] --------------------
- * P19 supply edge (free): one row per fill-in offer, keyed to the
- * person (discord_id), not to a guild — home_tenant only records
- * where they published from. windows_json is the F5 availability
- * caliber (UTC minutes of day). Status 'open' | 'withdrawn'; the
- * one-open-offer-per-person rule is the partial unique index. */
+ * Lazy-deletion residue: the P19 fill market was removed
+ * 2026-12-28; tables and rows stay (backup still covers them),
+ * no code reads or writes them. Entities stay for schema drift. */
 export const fillOffers = sqliteTable('fill_offers', {
   id: integer('id').primaryKey(),
   userId: integer('user_id').notNull().default(0),
@@ -313,10 +311,7 @@ export const fillOffers = sqliteTable('fill_offers', {
 ]);
 
 /* ---------------- fill requests [migration 0030] ------------------
- * P19 demand edge (T3): one row per fill request a guild's leader /
- * admin posted against one of its own groupings. Status machine
- * 'open' -> 'matched' | 'closed', terminal rows keep matched_at /
- * closed_at as the trail. */
+ * Lazy-deletion residue, like fill_offers above. */
 export const fillRequests = sqliteTable('fill_requests', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),
@@ -336,10 +331,7 @@ export const fillRequests = sqliteTable('fill_requests', {
 ]);
 
 /* ---------------- fill invites [migration 0030] -------------------
- * P19 matching: one row per invitation from a request to a supplier.
- * Status 'pending' -> 'accepted' | 'declined' | 'expired' (settled
- * by the request-side transitions). The partial unique index states
- * one live (pending/accepted) invite per (request, supplier). */
+ * Lazy-deletion residue, like fill_offers above. */
 export const fillInvites = sqliteTable('fill_invites', {
   id: integer('id').primaryKey(),
   requestId: integer('request_id').notNull().references(() => fillRequests.id, { onDelete: 'cascade' }),

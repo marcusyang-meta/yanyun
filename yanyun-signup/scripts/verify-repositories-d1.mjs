@@ -1594,7 +1594,7 @@ if (want('recruit')) {
   eq('undesignation never rewrites pairings', (await rec.getActivePairingForMentee(db, alphaId, U9))?.id, p2);
 }
 
-/* ---------------- network: fill market + alliances (P19/P20) ---------------- */
+/* ---------------- network: alliances (P20) ---------------- */
 if (want('network')) {
   console.log('== network repositories on real D1 ==');
   const net = await import('../src/domains/guilds/network.ts');
@@ -1614,48 +1614,8 @@ if (want('network')) {
   const UA = await usersRepo.getUserIdByDiscordId(db, 'UA');
   const UD = await usersRepo.getUserIdByDiscordId(db, 'UD');
 
-  const o1 = await net.insertFillOffer(db, { userId: US, displayName: '补位甲', homeTenant: betaId, school: '牵丝·霖', windowsJson: '[{"weekday":5,"startMinute":1140,"endMinute":1380}]', note: '奶', at: 1760000000 });
-  check('insertFillOffer returns a row id', o1 > 0, String(o1));
-  eq('open offer read roundtrip', (await net.getOpenOfferForUser(db, US))?.id, o1);
-  let offerDupThrew = false;
-  try { await net.insertFillOffer(db, { userId: US, displayName: '补位甲', homeTenant: betaId, school: '破竹·樽', windowsJson: '[]', note: '', at: 1760000100 }); }
-  catch { offerDupThrew = true; }
-  check('second open offer for the same person is rejected by the partial unique index', offerDupThrew);
-  eq('open offers list contains the offer', (await net.listOpenFillOffers(db)).map((r) => r.id), [o1]);
-
   const evN = await ev2.insertEvent(db, { tenant: alphaId, title: '缺奶车', type: 'activity', description: '', starts_at: null, starts_at_utc: null, dungeon: '', max_slots: 2, meet_info: '', status: 'open', origin: 'member', creator_user_id: UL });
   const evIdN = evN.last_row_id;
-  const rq1 = await net.insertFillRequest(db, { tenant: alphaId, eventId: evIdN, neededRole: '奶', neededSchool: '', note: '', createdByUserId: UL, createdByName: '车头', at: 1760000200 });
-  check('insertFillRequest returns a row id', rq1 > 0, String(rq1));
-  eq('request read is tenant-scoped', await net.getFillRequestByTenant(db, rq1, betaId), null);
-  eq('request read roundtrip', (await net.getFillRequestByTenant(db, rq1, alphaId))?.status, 'open');
-
-  const iv1 = await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000300 });
-  check('insertFillInvite returns a row id', iv1 > 0, String(iv1));
-  let invDupThrew = false;
-  try { await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000400 }); }
-  catch { invDupThrew = true; }
-  check('second live invite for the same pair is rejected by the partial unique index', invDupThrew);
-  eq('supplier inbox lists the invite', (await net.listInvitesForSupplier(db, US)).map((r) => r.id), [iv1]);
-
-  const declined = await net.respondFillInvite(db, iv1, US, false, 1760000500);
-  eq('decline settles the pending invite', declined.changes, 1);
-  const raced = await net.respondFillInvite(db, iv1, US, true, 1760000600);
-  eq('a settled invite cannot be re-answered (still-pending guard)', raced.changes, 0);
-  const iv2 = await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000700 });
-  check('a declined pair can be re-invited (partial index covers live rows only)', iv2 > iv1, `${iv1} -> ${iv2}`);
-  const accepted = await net.respondFillInvite(db, iv2, US, true, 1760000800);
-  eq('accept settles the pending invite', accepted.changes, 1);
-  eq('request matches', (await net.markFillRequestMatched(db, rq1, 1760000900)).changes, 1);
-  eq('a matched request cannot re-match (still-open guard)', (await net.markFillRequestMatched(db, rq1, 1760001000)).changes, 0);
-  eq('request closes from matched', (await net.closeFillRequest(db, rq1, 1760001100)).changes, 1);
-  eq('a closed request cannot re-close', (await net.closeFillRequest(db, rq1, 1760001200)).changes, 0);
-
-  const wd = await net.withdrawFillOffer(db, US, 1760001300);
-  eq('withdraw settles the open offer', wd.changes, 1);
-  eq('withdrawn offer no longer reads as open', await net.getOpenOfferForUser(db, US), null);
-  eq('second withdraw is a no-op', (await net.withdrawFillOffer(db, US, 1760001400)).changes, 0);
-
   // alliances: canonical pair ordering + state guards
   const al1 = await net.insertAlliance(db, { fromTenant: betaId, toTenant: alphaId, requestedByUserId: UD, requestedByName: '乙管', at: 1760001500 });
   check('insertAlliance returns a row id', al1 > 0, String(al1));

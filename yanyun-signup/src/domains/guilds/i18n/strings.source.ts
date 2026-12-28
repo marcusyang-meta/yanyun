@@ -39,7 +39,6 @@ export abstract class GuildHomeFbtUtils {
   static tabSect(fbs: FbsAPI) { return fbs("流派攻略", "Tab label for the guild home page, used to switch to the sect guides tab."); }
   static adminLink(fbs: FbsAPI) { return fbs("管理", "Link label for the guild home page, used to open the guild admin area, shown only to viewers who pass the admin check."); }
   static tabSchedule(fbs: FbsAPI) { return fbs("排期", "Tab label for the guild home page, used to switch to the schedule tab."); }
-  static tabMarket(fbs: FbsAPI) { return fbs("补位市场", "Tab label for the guild home page, used to switch to the fill-in market tab."); }
   static tabAllies(fbs: FbsAPI) { return fbs("盟友", "Tab label for the guild home page, used to switch to the allied guilds tab."); }
   static railProfile(fbs: FbsAPI) { return fbs("我的", "Navigation label for the guild home page's left rail, used for the profile entry at the end of the entry list (its icon is the viewer's own avatar); opens the personal settings dialog."); }
   static railMore(fbs: FbsAPI) { return fbs("更多", "Button label for the guild home page's left rail, used for the more menu at the bottom of the rail, which holds the appearance switch and sign-out."); }
@@ -416,66 +415,6 @@ export abstract class OpsFbtUtils {
   static saveButton(fbs: FbsAPI) { return fbs("保存", "Button label for the contribution points rules, used to save one action's point value."); }
   static myPointsTitle(fbs: FbsAPI) { return fbs("我的贡献积分", "Title text for the member's own contribution points view, used as the heading above their balance and ledger."); }
   static myPointsTotal(fbs: FbsAPI, p?: StringParams) { return fbs(["累计 ", fbs.param("points", pv(p, "points")), " 分"], "Balance text for the member's own contribution points view, used to show their total, where {points} is the total point count."); }
-}
-
-export abstract class MarketFbtUtils {
-  static title(fbs: FbsAPI) { return fbs("补位市场", "Title text for the fill-in market page, used as the heading of the cross-guild substitute market."); }
-  static body(fbs: FbsAPI) { return fbs("缺人时来这里找补位：任何成员都可以免费发布自己的补位供给；百业盟主档的车头与管理员可以针对车队缺口发布需求、邀请补位。市场只负责撮合，是否落座由车头在车队里手动确认。", "Intro text for the fill-in market page, used to explain the supply side is free for every member, the demand side belongs to top-tier guild leaders and admins, and seating always stays a manual step by the squad leader."); }
-  static lockedTitle(fbs: FbsAPI) { return fbs("无法打开补位市场", "Title text for the fill-in market locked page, used when the viewer is signed out or not a member of the guild."); }
-  static lockedBody(fbs: FbsAPI) { return fbs("登录并成为本百业成员后，可以发布补位供给、处理收到的邀请。", "Body text for the fill-in market locked page, used to explain that signing in as a guild member unlocks publishing supply and handling invitations."); }
-  static supplyTitle(fbs: FbsAPI) { return fbs("我的补位供给", "Section heading for the my-supply area of the fill-in market page, used above the viewer's own fill-in offer."); }
-  static supplyHint(fbs: FbsAPI) { return fbs("发布供给免费、与百业档位无关。公开面只展示你的流派、可补位时段与所属百业名，不展示任何联系方式。", "Hint text for the my-supply area, used to explain publishing is free on every tier and only the school, windows and home guild name are shown publicly."); }
-  static supplyEmpty(fbs: FbsAPI) { return fbs("你还没有发布补位供给。", "Empty-state text for the my-supply area, used when the viewer has no open fill-in offer."); }
-  static schoolLabel(fbs: FbsAPI) { return fbs("流派", "Field label for the fill-in offer form, used for the school input."); }
-  static windowsLabel(fbs: FbsAPI) { return fbs("可补位时段", "Field label for the fill-in offer form, used for the weekly availability windows input."); }
-  static noteLabel(fbs: FbsAPI) { return fbs("自我说明", "Field label for the fill-in offer form, used for the short self-description input."); }
-  static notePlaceholder(fbs: FbsAPI) { return fbs("一句说明：擅长的副本、装备情况……", "Placeholder text for the fill-in offer form, used in the self-description input."); }
-  static publishButton(fbs: FbsAPI) { return fbs("发布供给", "Button label for the fill-in offer form, used to publish the viewer's fill-in offer."); }
-  static withdrawButton(fbs: FbsAPI) { return fbs("撤下供给", "Button label for the my-supply area, used to withdraw the viewer's open fill-in offer."); }
-  static offerStatusOpen(fbs: FbsAPI) { return fbs("已发布", "Status label for fill-in offers, used for an offer currently open on the market."); }
-  static homeGuildPattern(fbs: FbsAPI, p?: StringParams) { return fbs(["所属百业：", fbs.param("name", pv(p, "name"))], "Home guild line pattern for fill-in offers, used to show which guild the supplier belongs to, where {name} is the guild name."); }
-  static windowLine(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("day", pv(p, "day")), " ", fbs.param("start", pv(p, "start")), "–", fbs.param("end", pv(p, "end"))], "Availability window line pattern for fill-in offers, used to render one weekly window, where {day} is the weekday label and {start} / {end} are local clock times."); }
-  static weekday0(fbs: FbsAPI) { return fbs("周日", "Weekday label for fill-in offer windows, used for Sunday."); }
-  static weekday1(fbs: FbsAPI) { return fbs("周一", "Weekday label for fill-in offer windows, used for Monday."); }
-  static weekday2(fbs: FbsAPI) { return fbs("周二", "Weekday label for fill-in offer windows, used for Tuesday."); }
-  static weekday3(fbs: FbsAPI) { return fbs("周三", "Weekday label for fill-in offer windows, used for Wednesday."); }
-  static weekday4(fbs: FbsAPI) { return fbs("周四", "Weekday label for fill-in offer windows, used for Thursday."); }
-  static weekday5(fbs: FbsAPI) { return fbs("周五", "Weekday label for fill-in offer windows, used for Friday."); }
-  static weekday6(fbs: FbsAPI) { return fbs("周六", "Weekday label for fill-in offer windows, used for Saturday."); }
-  static inboxTitle(fbs: FbsAPI) { return fbs("收到的补位邀请", "Section heading for the invitation inbox on the fill-in market page, used above the invitations addressed to the viewer."); }
-  static inboxEmpty(fbs: FbsAPI) { return fbs("暂无补位邀请。", "Empty-state text for the invitation inbox, used when the viewer has no fill-in invitations."); }
-  static acceptButton(fbs: FbsAPI) { return fbs("接受邀请", "Button label for invitation rows, used to accept a fill-in invitation."); }
-  static declineButton(fbs: FbsAPI) { return fbs("婉拒", "Button label for invitation rows, used to decline a fill-in invitation."); }
-  static inviteStatusPending(fbs: FbsAPI) { return fbs("待确认", "Status label for fill-in invitations, used for an invitation awaiting the supplier's answer."); }
-  static inviteStatusAccepted(fbs: FbsAPI) { return fbs("已接受", "Status label for fill-in invitations, used for an accepted invitation."); }
-  static inviteStatusDeclined(fbs: FbsAPI) { return fbs("已婉拒", "Status label for fill-in invitations, used for a declined invitation."); }
-  static inviteStatusExpired(fbs: FbsAPI) { return fbs("已失效", "Status label for fill-in invitations, used when the request matched someone else or closed."); }
-  static inviteFromPattern(fbs: FbsAPI, p?: StringParams) { return fbs(["来自 ", fbs.param("guild", pv(p, "guild")), " · ", fbs.param("title", pv(p, "title"))], "Invitation source line pattern, used to show which guild and squad an invitation belongs to, where {guild} is the demanding guild's name and {title} the squad title."); }
-  static demandTitle(fbs: FbsAPI) { return fbs("补位需求", "Section heading for the demand area of the fill-in market page, used above the guild's fill requests and the supplier browse list."); }
-  static demandLockedTitle(fbs: FbsAPI) { return fbs("补位需求是盟主档功能", "Title text for the locked demand area, used when the guild is below the top premium tier."); }
-  static demandLockedBody(fbs: FbsAPI) { return fbs("发布补位需求、浏览并邀请补位人选需要百业开通盟主档。发布补位供给与处理收到的邀请不受档位限制，所有成员免费可用。", "Body text for the locked demand area, used to explain posting requests and inviting suppliers needs the top tier while publishing supply and answering invitations stay free."); }
-  static demandNoManageHint(fbs: FbsAPI) { return fbs("只有本百业的车头与管理员可以发布需求与发出邀请。", "Hint text for the demand area, used when the viewer is a guild member but leads no squad and is not an admin."); }
-  static requestsTitle(fbs: FbsAPI) { return fbs("本百业的补位需求", "Subheading for the demand area, used above the guild's own fill requests."); }
-  static requestsEmpty(fbs: FbsAPI) { return fbs("暂无补位需求。在车队详情里针对缺口发布，或在这里新建。", "Empty-state text for the demand area, used when the guild has no fill requests."); }
-  static createRequestTitle(fbs: FbsAPI) { return fbs("发布补位需求", "Subheading for the request creation form in the demand area, used above the form."); }
-  static groupingLabel(fbs: FbsAPI) { return fbs("缺人的车队", "Field label for the request creation form, used for the squad selector."); }
-  static neededRoleLabel(fbs: FbsAPI) { return fbs("缺的职责", "Field label for the request creation form, used for the needed role selector."); }
-  static neededSchoolLabel(fbs: FbsAPI) { return fbs("指定流派（可选）", "Field label for the request creation form, used for the optional school input."); }
-  static requestNoteLabel(fbs: FbsAPI) { return fbs("需求说明", "Field label for the request creation form, used for the request note input."); }
-  static createRequestButton(fbs: FbsAPI) { return fbs("发布需求", "Button label for the request creation form, used to post a fill request."); }
-  static closeRequestButton(fbs: FbsAPI) { return fbs("关闭需求", "Button label for request rows, used to close a fill request."); }
-  static requestStatusOpen(fbs: FbsAPI) { return fbs("招募中", "Status label for fill requests, used for a request still looking for a supplier."); }
-  static requestStatusMatched(fbs: FbsAPI) { return fbs("已撮合", "Status label for fill requests, used when a supplier accepted an invitation."); }
-  static requestStatusClosed(fbs: FbsAPI) { return fbs("已关闭", "Status label for fill requests, used for a closed request."); }
-  static offersTitle(fbs: FbsAPI) { return fbs("可邀请的补位人选", "Subheading for the demand area, used above the browsable supplier list."); }
-  static offersEmpty(fbs: FbsAPI) { return fbs("市场里暂无补位供给。", "Empty-state text for the supplier browse list, used when no offers are open."); }
-  static inviteButton(fbs: FbsAPI) { return fbs("发出邀请", "Button label for supplier rows, used to invite that supplier to the selected request."); }
-  static invitedLabel(fbs: FbsAPI) { return fbs("已邀请", "Status text for supplier rows, used when an invitation is already pending or accepted for the selected request."); }
-  static seatButton(fbs: FbsAPI) { return fbs("落座到车队", "Button label for accepted invitation rows, used by the squad leader to manually seat the matched supplier into the squad."); }
-  static seatedLabel(fbs: FbsAPI) { return fbs("已落座", "Status text for accepted invitation rows, used once the supplier sits in the squad."); }
-  static roleHealer(fbs: FbsAPI) { return fbs("奶", "Role label for fill requests and offers, used for the healer role."); }
-  static roleDps(fbs: FbsAPI) { return fbs("输出", "Role label for fill requests and offers, used for the damage role."); }
-  static backLabel(fbs: FbsAPI) { return fbs("返回百业", "Back link for the fill-in market page, used at the top to return to the guild home page."); }
 }
 
 export abstract class AlliesFbtUtils {

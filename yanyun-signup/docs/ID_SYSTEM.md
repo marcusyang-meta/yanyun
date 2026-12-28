@@ -63,7 +63,7 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 47 | officer board post | `guild_officer_posts` |
 | 48 | guild audit event | `guild_audit_events` |
 | 50 | alliance | `guild_alliances` |
-| 51 | fill offer | `fill_offers` |
+| 51 | fill offer (retired 2026-12-28 with the fill market; codes 51-53 reserved, never reused) | `fill_offers` |
 | 52 | fill request | `fill_requests` |
 | 53 | fill invite | `fill_invites` |
 | 60 | lottery | `lotteries` |

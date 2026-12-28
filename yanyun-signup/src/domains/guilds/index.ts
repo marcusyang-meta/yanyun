@@ -22,4 +22,4 @@ export * from './roster.ts';
 export * from './graphql.ts';
 export { guildAdminResult, guildAdminTypes, GuildAdminShell } from './admin-graphql.ts';
 export { homeRecruitResult, homeRecruitTypes, recruitTypes, recruitMutations } from './recruit-graphql.ts';
-export { fillMarketResult, guildAlliesResult, networkTypes, networkMutations } from './network-graphql.ts';
+export { guildAlliesResult, networkTypes, networkMutations } from './network-graphql.ts';

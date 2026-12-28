@@ -72,7 +72,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, UpdateThemePayloadShell, uFail, thFail, gFail, sFail, dFail, cFail,
 } from '../platform/graphql-base.ts';
-import { guildResult, guildAdminResult, homeRecruitResult, fillMarketResult, guildAlliesResult } from '../guilds/index.ts';
+import { guildResult, guildAdminResult, homeRecruitResult, guildAlliesResult } from '../guilds/index.ts';
 import { platformAdminResult } from '../platform/index.ts';
 import { touchGuildRoster } from '../groupings/index.ts';
 
@@ -297,11 +297,6 @@ export class ViewerShell extends ShellBase {
     // gating-layer admin gate with this viewer as subject (the VC
     // itself carries identity only, no verdict is stamped here).
     return platformAdminResult(this.ctx);
-  }
-  async genFillMarket({ slug }: any){
-    // Fill-in market page (P19): the guilds domain composes the
-    // member page / locked verdict per viewer.
-    return fillMarketResult(this.ctx, slug);
   }
   async genGuildAllies({ slug }: any){
     // Allied guilds page (P20): allies, admin section and the
@@ -874,7 +869,6 @@ export const identityResolvers = {
     guildAdmin: (p: any, { slug }: any) => p.genGuildAdmin({ slug }),
     platformAdmin: (p: any) => p.genPlatformAdmin(),
     homeRecruit: (p: any) => p.genHomeRecruit(),
-    fillMarket: (p: any, { slug }: any) => p.genFillMarket({ slug }),
     guildAllies: (p: any, { slug }: any) => p.genGuildAllies({ slug }),
     discordServers: (p: any) => p.genDiscordServers(),
     ...VIEWER_TEXT_RESOLVERS,
