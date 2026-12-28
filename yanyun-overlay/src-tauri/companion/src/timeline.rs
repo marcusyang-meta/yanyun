@@ -96,9 +96,9 @@ pub struct View {
 fn patterns() -> &'static [Regex; 3] {
     static P: OnceLock<[Regex; 3]> = OnceLock::new();
     P.get_or_init(||[
- Regex::new(r"(?i)^\s*(?:boss\s*(?:hp|health)|首\s*[领領]\s*血\s*量)\s*[:：]?\s*(\d{1,3}(?:\.\d)?)\s*[%％]\s*$").unwrap(),
- Regex::new(r"(?i)^\s*(?:total\s*damage(?:\s*dealt)?|damage\s*dealt\s*total|[总總]\s*[伤傷]\s*害)\s*[:：]?\s*(\d{1,12}|\d{1,3}(?:,\d{3}){1,3})\s*$").unwrap(),
- Regex::new(r"(?i)^\s*(?:battle\s*time|combat\s*time|[战戰]\s*[斗鬥]\s*[时時]\s*[间間])\s*[:：]?\s*(\d{1,3}):([0-5]\d)\s*$").unwrap(),
+ Regex::new(r"(?i)^\s*(?:boss\s*(?:hp|health)|首\s*[领領]\s*血\s*量)\s*(?:[:：]|[•·][.．]?)?\s*(\d{1,3}(?:\.\d)?)\s*[%％]\s*$").unwrap(),
+ Regex::new(r"(?i)^\s*(?:total\s*damage(?:\s*dealt)?|damage\s*dealt\s*total|[总總]\s*[伤傷]\s*害)\s*(?:[:：]|[•·][.．]?)?\s*(\d{1,12}|\d{1,3}(?:,\d{3}){1,3})\s*$").unwrap(),
+ Regex::new(r"(?i)^\s*(?:battle\s*time|combat\s*time|[战戰]\s*[斗鬥]\s*[时時]\s*[间間])\s*(?:[:：]|[•·][.．]?)?\s*(\d{1,3}):([0-5]\d)\s*$").unwrap(),
 ])
 }
 pub fn parse_metrics(lines: &str) -> Vec<Reading> {
@@ -494,6 +494,15 @@ mod tests {
     use super::*;
     #[test]
     fn strict_parse() {
+        // Windows OCR rendered the fixture’s colon as a bullet and dot; normalize the separator only, never the digits.
+        assert_eq!(
+            parse_metrics("BOSS HP•. 75%"),
+            vec![Reading {
+                metric: Metric::BossHpTenths,
+                value: 750
+            }]
+        );
+
         assert_eq!(
             parse_metrics("Boss HP: 75.2%\nTotal Damage: 1,234,567\nBattle Time: 02:35"),
             vec![
