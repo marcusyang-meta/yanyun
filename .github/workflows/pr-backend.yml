@@ -55,12 +55,16 @@ jobs:
         run: node yanyun-signup/scripts/i18n-codegen.mjs --check
       - name: 'any budget gate (no new any in domains; ctx:any banned)'
         run: node yanyun-signup/scripts/ci/check-any-budget.mjs
-      # Operation-compat gate: current mobile/web documents plus the
-      # pinned legacy set (previous OTA releases) must validate
-      # against the schema, and removing schema surface fails unless
-      # it is pinned and shimmed. PR #189 removed ready/SetReadyAction
-      # with current documents updated in the same stack, so every
-      # existing check stayed green while old phones broke.
+      # Operation-compat gate: current mobile/web documents must
+      # validate against the schema; pinned legacy documents
+      # (previous OTA releases) that no longer validate are reported
+      # as force-updated (server answers UPDATE_REQUIRED) and a
+      # breaking removal is allowed only while that force-update
+      # gate is intact and the removal is pinned. No compatibility
+      # shims (marcus, 2026-12-28). PR #189 removed
+      # ready/SetReadyAction with current documents updated in the
+      # same stack, so every existing check stayed green while old
+      # phones broke.
       - name: Operation-compat gate (shipped documents vs schema)
         run: |
           git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
