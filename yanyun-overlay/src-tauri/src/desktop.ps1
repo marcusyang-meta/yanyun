@@ -266,6 +266,10 @@ public static class Desktop {
  function DiscoverConfirm($lines,$field) {
   $title=FindLabel $lines '^(Exchange Rewards|\u5151\u6362\u5956\u52b1|\u5151\u63db\u734e\u52f5)$'
   $confirm=FindLabel $lines '^(Confirm|\u786e\u8ba4|\u78ba\u8a8d)$'
+  if($null -eq $confirm){
+   $buttons=@(foreach($line in $lines){foreach($word in $line.words){if($word.text -match '^(Confirm|\u786e\u8ba4|\u78ba\u8a8d)$'){$word}}})
+   if($buttons.Count -eq 1){$confirm=$buttons[0]}
+  }
   if($title -and $confirm -and $confirm.y -ge $field.y-6 -and ($confirm.y -ge $field.bottom -or $confirm.x -ge $field.right)){return (Center $confirm)}
   return $null
  }
@@ -290,8 +294,22 @@ public static class Desktop {
   $seen=@{}
   for($i=0;$i -lt 4;$i++){
    $target=DiscoverScreen $lines $w.width $payload.fixture
+   if($target.stage -eq 'dialog-field-missing'){
+    for($j=0;$j -lt 5;$j++){
+     Start-Sleep -Milliseconds 400;$lines=@(ScreenLines $reference)
+     $target=DiscoverScreen $lines $w.width $payload.fixture
+     if($target.stage -eq 'dialog'){break}
+    }
+   }
    if($target.stage -eq 'dialog'){break}
-   if($target.stage -notin @('entry','settings-other','menu-settings')){throw ('SCREEN_'+$target.stage.ToUpperInvariant())}
+   if($target.stage -notin @('entry','settings-other','menu-settings')){
+    $reason='SCREEN_'+$target.stage.ToUpperInvariant()
+    # Only the self-contained fixture, in a disposable hosted CI run, may log fixture OCR diagnostics.
+    if($payload.fixture -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and $reference.title -match '^Yanyun Offline Redemption Fixture'){
+     $reason+='; synthetic OCR: '+(($lines|ForEach-Object {$_.text}) -join ' | ')
+    }
+    throw $reason
+   }
    if($seen.ContainsKey($target.stage)){throw ('TRANSITION_NOT_CONFIRMED_'+$target.stage)}
    $seen[$target.stage]=$true
    Click $reference $target.point
@@ -299,7 +317,7 @@ public static class Desktop {
    for($j=0;$j -lt 5;$j++){
     Start-Sleep -Milliseconds 400;$lines=@(ScreenLines $reference)
     $next=DiscoverScreen $lines $w.width $payload.fixture
-    if($next.stage -ne $target.stage -and $next.stage -ne 'not-recognized'){break}
+    if($next.stage -ne $target.stage -and $next.stage -in @('dialog','entry','settings-other','menu-settings')){break}
    }
   }
   if($target.stage -ne 'dialog'){throw 'DIALOG_NOT_CONFIRMED'}
