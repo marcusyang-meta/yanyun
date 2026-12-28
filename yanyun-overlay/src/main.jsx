@@ -5,7 +5,7 @@ import {getCurrentWindow,LogicalSize} from '@tauri-apps/api/window';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
 import {fetch as nativeFetch} from '@tauri-apps/plugin-http';
 import {blankState,blankFixtureState,normalizeState,allCodes,queue,currentCode,markOutcome,markCopied,undoOutcome,importText,parseActiveCodes,FEED_URL,MAX_BODY} from './core.mjs';
-import {steps,validCalibration,runBatch} from './automation.mjs';
+import {steps,validCalibration,runBatch,startBlocker,nativeReason} from './automation.mjs';
 import './style.css';
 const KEY='yanyun-codes-v1';
 const native=isTauri();
@@ -15,10 +15,11 @@ export function App(){
  const [realState,setRealState]=useState(initial),[fixtureMode,setFixtureMode]=useState(false),[fixtureState,setFixtureState]=useState(blankFixtureState);
  const [state,setState]=fixtureMode?[fixtureState,setFixtureState]:[realState,setRealState];
  const [compact,setCompact]=useState(false),[pin,setPin]=useState(false),[busy,setBusy]=useState(false),[copying,setCopying]=useState(false),[message,setMessage]=useState(''),[input,setInput]=useState(''),[showImport,setShowImport]=useState(false),[filter,setFilter]=useState('pending'),[search,setSearch]=useState('');
- const [calibration,setCalibration]=useState({}),[autoBusy,setAutoBusy]=useState(false),[configuring,setConfiguring]=useState(false),[showAuto,setShowAuto]=useState(true),[permitted,setPermitted]=useState(false);
+ const [calibration,setCalibration]=useState({}),[autoBusy,setAutoBusy]=useState(false),[configuring,setConfiguring]=useState(false),[showAuto,setShowAuto]=useState(true),[manual,setManual]=useState(false),[permitted,setPermitted]=useState(false);
  const busyRef=useRef(false),stopRef=useRef(false),stateRef=useRef(state);
  stateRef.current=state;
  const records=allCodes(state), pending=queue(state), current=currentCode(state);
+ const blocker=startBlocker({native,pending:pending.length,busy:busy||copying||autoBusy||configuring,manual,calibration,permitted,fixture:fixtureMode});
  const completed=records.filter(x=>x.status!=='pending').length;
  const filtered=records.filter(x=>(filter==='all'||x.status===filter)&&x.code.toLowerCase().includes(search.toLowerCase()));
  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(realState));}catch{setMessage('无法保存本地记录，请检查磁盘权限。')}},[realState]);
@@ -45,18 +46,19 @@ export function App(){
   try{const result=await invoke('desktop_action',{payload:{action:'capture',step,fixture:fixtureMode}});if(!result?.hwnd)throw Error(result?.reason||'校准失败');setCalibration(c=>({...c,[step]:result}));setMessage('已记录 '+steps.find(x=>x[0]===step)[1]+'；切回助手继续。')}catch(e){setMessage(String(e.message||e))}finally{busyRef.current=false;setConfiguring(false)}
  }
  async function startAuto(){
-  if(!native||!permitted||!validCalibration(calibration)||busyRef.current||busy||copying||!pending.length)return;
-  busyRef.current=true;stopRef.current=false;setAutoBusy(true);setMessage('5 秒内切换至已校准的兑换界面；按住 Esc 或切走窗口即可停止。');
+  if(blocker||busyRef.current)return;
+  busyRef.current=true;stopRef.current=false;setAutoBusy(true);setMessage(manual?'切换至已校准的界面；按住 Esc 或切走窗口停止。':'正在识别当前设置或兑换弹窗；按住 Esc 或切换窗口停止。');
   try{const w=getCurrentWindow();await w.setAlwaysOnTop(false);setPin(false);await w.minimize();
-   const result=await runBatch({codes:pending.slice(0,200).map(x=>x.code),calibration,adapter:(code,calibration,first)=>invoke('desktop_action',{payload:{action:'redeem',code,calibration,first,fixture:fixtureMode}}),stopped:()=>stopRef.current,onProgress:(code,index,total)=>setMessage('正在兑换 '+(index+1)+'/'+total+'：'+code),onResult:(code,outcome)=>{const next=markOutcome(stateRef.current,code,outcome);if(!fixtureMode)localStorage.setItem(KEY,JSON.stringify(next));stateRef.current=next;setState(next)}});
+   let reference=null;
+   const result=await runBatch({autoDiscover:!manual,codes:pending.slice(0,200).map(x=>x.code),calibration,adapter:async(code,calibration,first)=>{const reply=await invoke('desktop_action',{payload:manual?{action:'redeem',code,calibration,first,fixture:fixtureMode}:{action:'auto',code,reference,first,fixture:fixtureMode}});if(reply?.window)reference=reply.window;return reply},stopped:()=>stopRef.current,onProgress:(code,index,total)=>setMessage('正在兑换 '+(index+1)+'/'+total+'：'+code),onResult:(code,outcome)=>{const next=markOutcome(stateRef.current,code,outcome);if(!fixtureMode)localStorage.setItem(KEY,JSON.stringify(next));stateRef.current=next;setState(next)}});
    if(result.status==='complete')setMessage('自动兑换结束：已确认 '+result.count+' 码。');
    else if(result.status==='stopped')setMessage('已停止：确认 '+result.count+' 码。');
-   else {setPermitted(false);setMessage('已停止：确认 '+result.count+' 码。请先核实 '+result.code+' 的游戏提示再重试。'+result.reason);}
-  }catch(e){setMessage('自动流程停止，请核实游戏结果：'+String(e.message||e));setPermitted(false)}finally{busyRef.current=false;setAutoBusy(false);}
+   else {setPermitted(false);setMessage('已停止：确认 '+result.count+' 码。请先核实 '+result.code+' 的游戏提示再重试。'+nativeReason(result.reason));}
+  }catch(e){setMessage('自动流程停止，请核实游戏结果：'+String(e.message||e));setPermitted(false)}finally{busyRef.current=false;setAutoBusy(false);try{await getCurrentWindow().unminimize()}catch{}}
  }
  function toggleFixture(){
   if(busy||copying||busyRef.current||autoBusy||configuring)return;
-  setCalibration({});setPermitted(false);setFilter('pending');setSearch('');setShowImport(false);setInput('');
+  setCalibration({});setPermitted(false);setManual(false);setFilter('pending');setSearch('');setShowImport(false);setInput('');
   if(!fixtureMode){setFixtureState(blankFixtureState());setMessage('已开启离线测试，仅 4 个模拟码，不会影响真实记录。');}
   else setMessage('已返回普通模式。');
   setFixtureMode(!fixtureMode);
@@ -67,16 +69,24 @@ export function App(){
  }
  async function togglePin(){try{if(native)await getCurrentWindow().setAlwaysOnTop(!pin);setPin(!pin)}catch(e){setMessage('置顶失败')}}
  async function windowAction(action){if(!native)return;try{await getCurrentWindow()[action]()}catch{setMessage('窗口操作失败')}}
- const autoPanel=<section className="automation">
-  <div className="listhead"><h2>{fixtureMode?'离线测试':'自动兑换'}</h2><button className="subtle" disabled={autoBusy||configuring} onClick={()=>setShowAuto(!showAuto)}>{showAuto?'收起':'设置'}</button></div>
-  {showAuto&&<><p className="note">{fixtureMode?'在浏览器中打开附带的 offline-redemption.html。':'打开获准操作的兑换设置页面（设置 → 其他）。'}首次校准八点。先在设置 → 其他页面校准兑换码入口与固定标题；再手动打开弹窗，校准输入框、确认按钮、弹窗固定标题和提示区域。结果区只覆盖瞬时提示，不遮挡弹窗。</p>
-   <div className="calibration"><strong>1 · 设置页（弹窗关闭）</strong>{steps.slice(0,2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}<strong>2 · 兑换弹窗（手动打开一次）</strong>{steps.slice(2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}</div>
-   <p className="note">{validCalibration(calibration)?'校准完成 · '+calibration.inputStart.title:'校准 '+Object.keys(calibration).length+'/8；窗口或分辨率改变后重新校准。'}</p>
-   {Object.keys(calibration).length>0&&<button className="subtle" disabled={autoBusy||configuring||busy} onClick={()=>{setCalibration({});setPermitted(false);setMessage('校准已清空，请先回到设置页。')}}>重新校准</button>}
-   <label className="permission"><input type="checkbox" checked={permitted} disabled={autoBusy||configuring||!native} onChange={e=>setPermitted(e.target.checked)}/>{fixtureMode?'确认前台窗口是附带的离线测试页。':'仅在确认游戏允许该操作时启动；自动输入可能受游戏规则限制。'}</label>
-   <button className="primary" disabled={!native||!permitted||!validCalibration(calibration)||autoBusy||configuring||busy||copying||!pending.length} onClick={startAuto}>{fixtureMode?'运行离线测试':'一键自动兑换'} {Math.min(pending.length,200)} 码</button>
+ const autoPanel=<section className="automation oneclick">
+  <div className="listhead"><h2>{fixtureMode?'离线自动化测试':'一键自动兑换'}</h2><button className="subtle" disabled={autoBusy||configuring} onClick={()=>setShowAuto(!showAuto)}>{showAuto?'收起':'展开'}</button></div>
+  {showAuto&&<>
+   <div className="flowsteps"><span>1 自动识别页面</span><span>2 自动输入确认</span><span>3 识别结果并继续</span></div>
+   <p className="note">{fixtureMode?'打开附带的 offline-redemption.html。无需校准，程序会识别兑换入口和弹窗。':'自动模式无需手动校准。打开获准自动操作的目标后即可开始，优先识别当前菜单、设置页或兑换弹窗。无法识别则停止。'}</p>
+   {!fixtureMode&&<p className="warning">仅在目标明确允许自动化时开始。真实游戏尚未验证或获得游戏方许可；本工具不会绕过保护。</p>}
+   <button className="primary start" disabled={!!blocker} onClick={startAuto}>{autoBusy?'正在处理…':fixtureMode?'运行离线自动测试':manual?'开始手动校准模式自动兑换':'确认目标已获授权 · 开始自动兑换'} {!autoBusy&&Math.min(pending.length,200)+' 码'}</button>
+   {blocker&&<p className="note" role="status">{blocker}</p>}
    {autoBusy&&<button onClick={()=>{stopRef.current=true;setMessage('停止请求：不再开始下一码。')}}>停止自动兑换</button>}
-   <p className="note">{native?'每码自动检查当前是否在弹窗或设置页，必要时打开弹窗，再识别输入和实际结果。按住 Esc 或切换窗口立即停止；异常不盲目重试。':'桌面自动兑换仅在 Windows 原生版可用。'}</p>
+   <p className="note">按住 Esc 或切换窗口停止。未找到输入或确认按钮、识别结果异常时不会猜测或盲目重试。</p>
+   <button className="subtle" disabled={autoBusy||configuring||busy} onClick={()=>{setManual(!manual);setPermitted(false)}}>{manual?'返回自动识别':'高级选项 · 手动校准（可选）'}</button>
+   {manual&&<>
+    <p className="note">先在设置页校准入口和标题，再手动打开弹窗，校准其余六点。</p>
+    <div className="calibration"><strong>1 · 设置页（弹窗关闭）</strong>{steps.slice(0,2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}<strong>2 · 兑换弹窗</strong>{steps.slice(2).map(([key,label])=><button key={key} disabled={!native||autoBusy||configuring||busy} onClick={()=>calibrate(key)}>{calibration[key]?'✓ ':''}{label}</button>)}</div>
+    <p className="note">{validCalibration(calibration)?'校准完成 · '+calibration.inputStart.title:'校准 '+Object.keys(calibration).length+'/8；窗口或分辨率改变后重新校准。'}</p>
+    <button className="subtle" disabled={autoBusy||configuring} onClick={()=>{setCalibration({});setPermitted(false)}}>重新校准</button>
+    {!fixtureMode&&<label className="permission"><input type="checkbox" checked={permitted} disabled={autoBusy||configuring||!native} onChange={e=>setPermitted(e.target.checked)}/>已确认目标允许此操作</label>}
+   </>}
   </>}
  </section>;
  const dragRegion=native?{'data-tauri-drag-region':true}:{};
@@ -89,7 +99,7 @@ export function App(){
  if(compact)return <div className="compact"><header className="topbar" {...dragRegion}><span className="brand" {...dragRegion}>{fixtureMode?'燕云 · 离线测试':'燕云 · 兑换码'}</span><span className="badge">{pending.length} 待领</span><button className="icon" onClick={toggleMode} title="展开" aria-label="展开">↗</button><button className="icon" onClick={()=>windowAction('minimize')} title="最小化" aria-label="最小化">−</button></header>{actionCard}<div className="toast" aria-live="polite">{message||'在游戏中粘贴并确认'}</div></div>;
  return <div className="shell">
  <header className="topbar" {...dragRegion}><div className="brand" {...dragRegion}><span className="logo">燕</span>燕云工具箱 <small>{fixtureMode?'离线测试':'国际服'}</small></div><div className="windowButtons"><button disabled={busy||copying||autoBusy||configuring} onClick={toggleFixture}>{fixtureMode?'退出离线测试':'离线测试'}</button><button onClick={togglePin}>{pin?'取消置顶':'置顶'}</button><button onClick={toggleMode}>浮窗模式 ↗</button>{native&&<><button className="icon" aria-label="最小化" onClick={()=>windowAction('minimize')}>−</button><button className="icon" aria-label="关闭" onClick={()=>windowAction('close')}>×</button></>}</div></header>
- <main><div className="heading"><div><div className="eyebrow">GIFT CODE · GLOBAL</div><h1>兑换码助手</h1><p>自动同步候选码 · 入口/弹窗自动循环 · 结果确认后才继续。</p></div><button className="subtle" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>{busy?'同步中…':'⟳ 更新码表'}</button></div>
+ <main><div className="heading"><div><div className="eyebrow">GIFT CODE · GLOBAL</div><h1>兑换码助手</h1><p>自动同步候选码 · 自动识别页面 · 无需手动校准。</p></div><button className="subtle" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>{busy?'同步中…':'⟳ 更新码表'}</button></div>
  <div className="stats"><div><b>{pending.length}</b><span>待领取</span></div><div><b>{completed}</b><span>已处理</span></div><div><b>{records.length}</b><span>候选码总数</span></div></div>
  <div className="grid"><div>{autoPanel}{actionCard}<p className="hint">{fixtureMode?'测试码和游戏账号完全隔离；预期处理 3 个，第 4 个停止。':'游戏内：设置 → 其他 → 兑换码。自动化只用于已获授权的目标，系统不会绕过游戏限制。'}</p><div className="toast" aria-live="polite">{message}</div></div>
  <section className="list"><div className="listhead"><h2>兑换记录</h2><button className="subtle" disabled={fixtureMode||autoBusy||configuring} onClick={()=>setShowImport(!showImport)}>＋ 导入</button></div>

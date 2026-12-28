@@ -133,10 +133,16 @@ public static class Desktop {
   Reply $w
   exit 0
  }
- if($p.action -ne 'redeem' -or $p.code -cnotmatch '^[A-Za-z0-9_-]{4,64}$'){throw 'Invalid request'}
+ if($p.action -notin @('redeem','auto') -or $p.code -cnotmatch '^[A-Za-z0-9_-]{4,64}$'){throw 'Invalid request'}
  if($p.fixture -and $p.code -cnotin @('TESTSUCCESS','TESTALREADY','TESTEXPIRED','TESTUNKNOWN')){throw 'Offline test accepts only fixture codes'}
- $cal=$p.calibration;$reference=$cal.inputStart
- if($p.first){Start-Sleep -Seconds 5}
+ $cal=$p.calibration
+ if($p.first){Start-Sleep -Seconds 2}
+ if($p.action -eq 'auto'){
+  if($p.first){$reference=[pscustomobject](WindowInfo)}else{$reference=$p.reference}
+  if($null -eq $reference){throw 'TARGET_MISSING'}
+  [void](Guard $reference)
+ }else{
+ $reference=$cal.inputStart
  $w=Guard $reference
  foreach($point in @($cal.open,$cal.baseAnchor,$cal.inputEnd,$cal.submit,$cal.anchor,$cal.resultStart,$cal.resultEnd)){
   foreach($k in @('hwnd','pid','width','height')){if($point.$k -ne $reference.$k){throw 'Mixed calibration windows'}}
@@ -146,6 +152,7 @@ public static class Desktop {
  if($inputWidth -lt 40 -or $inputHeight -lt 16 -or $inputWidth*$inputHeight -gt 250000){throw 'Invalid input area'}
  if($cal.submit.x -ge $reference.x -and $cal.submit.x -le $cal.inputEnd.x -and $cal.submit.y -ge $reference.y -and $cal.submit.y -le $cal.inputEnd.y){throw 'Input and submit overlap'}
  $inputCenter=@{x=[int]($reference.x+$inputWidth/2);y=[int]($reference.y+$inputHeight/2)}
+ }
  # Built-in Windows OCR, local-only. The in-memory image stream is never uploaded.
  [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] > $null
  [Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime] > $null
@@ -170,6 +177,9 @@ public static class Desktop {
   $width=[int]($end.x-$start.x);$height=[int]($end.y-$start.y)
   if($width -lt 40 -or $height -lt 16 -or $width*$height -gt 2000000){throw 'Invalid OCR area'}
   $img=Snapshot $a.X $a.Y $width $height
+  return (ReadBitmap $img).Text.Trim()
+ }
+ function ReadBitmap($img) {
   $mem=New-Object IO.MemoryStream
   $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
   $writer=[Windows.Storage.Streams.DataWriter]::new($stream)
@@ -182,8 +192,144 @@ public static class Desktop {
    $decoder=Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
    $bitmap=Await ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8,[Windows.Graphics.Imaging.BitmapAlphaMode]::Ignore)) ([Windows.Graphics.Imaging.SoftwareBitmap])
    $result=Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-   return $result.Text.Trim()
+   return $result
   } finally {if($null -ne $bitmap){$bitmap.Dispose()};$writer.Dispose();$stream.Dispose();$mem.Dispose();$img.Dispose()}
+ }
+
+ # OCR lines are transformed to bounding boxes; no screen images or full OCR text leave this process.
+ function ScreenLines($reference) {
+  $w=Guard $reference
+  if($w.width -lt 100 -or $w.height -lt 100 -or $w.width*$w.height -gt 24000000){throw 'WINDOW_SIZE_UNSUPPORTED'}
+  $max=[double][Windows.Media.Ocr.OcrEngine]::MaxImageDimension
+  $scale=[Math]::Min(1.0,$max/[Math]::Max($w.width,$w.height))
+  $img=Snapshot $w.left $w.top $w.width $w.height
+  if($scale -lt 1){
+   $resized=New-Object Drawing.Bitmap([int][Math]::Floor($w.width*$scale),[int][Math]::Floor($w.height*$scale))
+   $gfx=[Drawing.Graphics]::FromImage($resized)
+   try{$gfx.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;$gfx.DrawImage($img,0,0,$resized.Width,$resized.Height)}
+   finally{$gfx.Dispose();$img.Dispose()}
+   $sx=$w.width/[double]$resized.Width;$sy=$w.height/[double]$resized.Height;$img=$resized
+  }else{$sx=1.0;$sy=1.0}
+  $r=ReadBitmap $img
+  [void](Guard $reference)
+  foreach($line in $r.Lines){
+   $words=@($line.Words);if(-not $words.Count){continue}
+   $left=[double]::PositiveInfinity;$top=[double]::PositiveInfinity;$right=0.0;$bottom=0.0
+   $wordBoxes=@(foreach($word in $words){
+    $rc=$word.BoundingRect
+    $left=[Math]::Min($left,$rc.X*$sx);$top=[Math]::Min($top,$rc.Y*$sy)
+    $right=[Math]::Max($right,($rc.X+$rc.Width)*$sx);$bottom=[Math]::Max($bottom,($rc.Y+$rc.Height)*$sy)
+    @{text=$word.Text.Trim();x=[int]($rc.X*$sx);y=[int]($rc.Y*$sy);right=[int](($rc.X+$rc.Width)*$sx);bottom=[int](($rc.Y+$rc.Height)*$sy)}
+   })
+   @{text=($line.Text -replace '\s+',' ').Trim();x=[int]$left;y=[int]$top;right=[int]$right;bottom=[int]$bottom;words=$wordBoxes}
+  }
+ }
+ function FindLabel($lines,$regex) {
+  $hits=@($lines|Where-Object {$_.text -match $regex})
+  if($hits.Count -eq 1){return $hits[0]}
+  return $null
+ }
+ function Center($box) {return @{x=[int](($box.x+$box.right)/2);y=[int](($box.y+$box.bottom)/2)}}
+ function DiscoverScreen($lines,$width,$fixture) {
+  $dialog=FindLabel $lines '^(Exchange Rewards|\u5151\u6362\u5956\u52b1|\u5151\u63db\u734e\u52f5)$'
+  if($dialog){
+   $field=FindLabel $lines '^(Please enter the redemption code(?:, young wanderer\.?)?|Enter redemption code|\u8bf7\u8f93\u5165\u5151\u6362\u7801|\u8acb\u8f38\u5165\u5151\u63db\u78bc)$'
+   if($field -and $field.y -gt $dialog.bottom){return @{stage='dialog';point=(Center $field);field=$field;dialog=$dialog}}
+   return @{stage='dialog-field-missing'}
+  }
+  $account=FindLabel $lines '^(Account Info|\u8d26\u53f7\u4fe1\u606f|\u5e33\u865f\u8cc7\u8a0a)$'
+  if($account){
+   $hits=@($lines|Where-Object {$_.text -match '^(Exchange Code|\u5151\u6362\u7801|\u5151\u63db\u78bc)(?:\s*(?:>>|\u00bb))?$' -and $_.y -gt $account.bottom -and ($fixture -or $_.x -lt $width*0.65) })
+   if($hits.Count -eq 1){
+    $row=$hits[0]
+    if($fixture){return @{stage='entry';point=(Center $row)}}
+    # Prefer a recognized explicit arrow in the same row. A visible row label is the only fallback; never extrapolate an arrow location.
+    $arrows=@(foreach($line in $lines){foreach($word in $line.words){
+     if($word.text -match '^(>>|\u00bb)$' -and $word.x -gt $row.right -and $word.right -lt $width*0.75 -and [Math]::Abs((($word.y+$word.bottom)/2)-(($row.y+$row.bottom)/2)) -lt [Math]::Max(12,($row.bottom-$row.y))){$word}
+    }})
+    if($arrows.Count -eq 1){return @{stage='entry';point=(Center $arrows[0])}}
+    if($arrows.Count -gt 1){return @{stage='entry-ambiguous'}}
+    return @{stage='entry';point=(Center $row)}
+   }
+   return @{stage='entry-ambiguous'}
+  }
+  $other=FindLabel $lines '^(Other|\u5176\u4ed6)$'
+  $display=FindLabel $lines '^(Display|\u753b\u9762|\u986f\u793a)$'
+  $audio=FindLabel $lines '^(Audio|\u97f3\u9891|\u97f3\u8a0a)$'
+  if($other -and $display -and $audio){return @{stage='settings-other';point=(Center $other)}}
+  $settings=FindLabel $lines '^(Settings|\u8bbe\u7f6e|\u8a2d\u5b9a)$'
+  $character=FindLabel $lines '^(Character|\u89d2\u8272)$'
+  $shop=FindLabel $lines '^(Shop|\u5546\u57ce)$'
+  if($settings -and $character -and $shop){return @{stage='menu-settings';point=(Center $settings)}}
+  return @{stage='not-recognized'}
+ }
+ function DiscoverConfirm($lines,$field) {
+  $title=FindLabel $lines '^(Exchange Rewards|\u5151\u6362\u5956\u52b1|\u5151\u63db\u734e\u52f5)$'
+  $confirm=FindLabel $lines '^(Confirm|\u786e\u8ba4|\u78ba\u8a8d)$'
+  if($title -and $confirm -and $confirm.y -ge $field.y-6 -and ($confirm.y -ge $field.bottom -or $confirm.x -ge $field.right)){return (Center $confirm)}
+  return $null
+ }
+ function ExistingResult($lines) {
+  return @($lines|Where-Object {$_.text -match '(?i)\b(?:redeemed successfully|redemption successful|successfully redeemed|exchange successful|already redeemed|already used|already claimed|previously redeemed|code (?:has )?expired|expired (?:gift |redemption )?code|invalid (?:gift |redemption )?code|code is invalid|verification required|captcha|too many requests|rate limit|network error|redemption failed)\b|\u5151\u6362\u6210\u529f|\u9886\u53d6\u6210\u529f|\u5df2\u5151\u6362\u8fc7|\u5df2\u7ecf\u5151\u6362|\u5df2\u9886\u53d6\u8fc7|\u5df2\u7ecf\u9886\u53d6|\u5151\u6362\u7801\u5df2\u4f7f\u7528|\u5151\u6362\u7801(?:\u5df2\u8fc7\u671f|\u65e0\u6548|\u5df2\u5931\u6548)|\u9a8c\u8bc1\u7801|\u9a8c\u8bc1\u5931\u8d25|\u9891\u7e41|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'}|ForEach-Object {$_.text})
+ }
+ function FillCode($reference,$code) {
+  Chord $reference 65
+  [Windows.Forms.Clipboard]::SetText([string]$code)
+  Chord $reference 86
+ }
+ function AutoExchange($reference,$payload) {
+  $w=Guard $reference
+  $lines=@(ScreenLines $reference)
+  $until=(Get-Date).AddSeconds(10)
+  while(@(ExistingResult $lines).Count -gt 0){
+   $old=@(ExistingResult $lines)
+   if(($old -join ' ') -match '(?i)verification|captcha|too many|rate limit|network error|failed|\u9a8c\u8bc1|\u9891\u7e41|\u7f51\u7edc\u5f02\u5e38|\u5151\u6362\u5931\u8d25'){throw 'EXISTING_RESTRICTION'}
+   if((Get-Date) -ge $until){throw 'PREVIOUS_RESULT_NOT_CLEARED'}
+   Start-Sleep -Milliseconds 500;$lines=@(ScreenLines $reference)
+  }
+  $seen=@{}
+  for($i=0;$i -lt 4;$i++){
+   $target=DiscoverScreen $lines $w.width $payload.fixture
+   if($target.stage -eq 'dialog'){break}
+   if($target.stage -notin @('entry','settings-other','menu-settings')){throw ('SCREEN_'+$target.stage.ToUpperInvariant())}
+   if($seen.ContainsKey($target.stage)){throw ('TRANSITION_NOT_CONFIRMED_'+$target.stage)}
+   $seen[$target.stage]=$true
+   Click $reference $target.point
+   # Wait for a new recognized state without repeating the click.
+   for($j=0;$j -lt 5;$j++){
+    Start-Sleep -Milliseconds 400;$lines=@(ScreenLines $reference)
+    $next=DiscoverScreen $lines $w.width $payload.fixture
+    if($next.stage -ne $target.stage -and $next.stage -ne 'not-recognized'){break}
+   }
+  }
+  if($target.stage -ne 'dialog'){throw 'DIALOG_NOT_CONFIRMED'}
+  if(@(ExistingResult $lines).Count){throw 'EXISTING_RESULT_AFTER_OPEN'}
+  $field=$target.field
+  $start=@{x=[Math]::Max(0,$field.x-8);y=[Math]::Max(0,$field.y-8)}
+  $end=@{x=[Math]::Min($w.width-1,$field.right+8);y=[Math]::Min($w.height-1,$field.bottom+8)}
+  Click $reference $target.point
+  FillCode $reference $payload.code
+  Start-Sleep -Milliseconds 350
+  $typed=Ocr $start $end
+  if(($typed -replace '\s','') -cne [string]$payload.code){throw 'INPUT_NOT_VERIFIED'}
+  $lines=@(ScreenLines $reference)
+  $confirm=DiscoverConfirm $lines $field
+  if($null -eq $confirm){throw 'CONFIRM_NOT_IDENTIFIED'}
+  if(@(ExistingResult $lines).Count){throw 'EXISTING_RESULT_BEFORE_CONFIRM'}
+  if(((Ocr $start $end) -replace '\s','') -cne [string]$payload.code){throw 'INPUT_NOT_VERIFIED'}
+  Click $reference $confirm
+  $deadline=(Get-Date).AddSeconds(10)
+  do {
+   Start-Sleep -Milliseconds 350;$lines=@(ScreenLines $reference)
+   $results=@(ExistingResult $lines|Select-Object -Unique)
+   if($results.Count -gt 1){throw 'AMBIGUOUS_NEW_RESULT'}
+   if($results.Count -eq 1){return @{observed=$true;before='';after=$results[0];window=$reference}}
+  }while((Get-Date) -lt $deadline)
+  throw 'RESULT_NOT_VERIFIED'
+ }
+ if($p.action -eq 'auto'){
+  Reply (AutoExchange $reference $p)
+  exit 0
  }
  # An existing toast must disappear before a new code may be submitted.
  $before=Ocr $cal.resultStart $cal.resultEnd

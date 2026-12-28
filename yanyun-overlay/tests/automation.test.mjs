@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyResult,validCalibration,runBatch} from '../src/automation.mjs';
+import {classifyResult,validCalibration,runBatch,startBlocker,nativeReason} from '../src/automation.mjs';
 const w={hwnd:100,pid:11,width:1920,height:1080,title:'Yanyun Offline Redemption Fixture'};
 const pt=(x,y,extra={})=>({...w,x,y,...extra});
 const cal={open:pt(800,150),baseAnchor:pt(150,150,{signature:Array(81).fill(0x00aabb)}),inputStart:pt(200,300),inputEnd:pt(500,350),submit:pt(700,400),anchor:pt(1000,200,{signature:Array(81).fill(0)}),resultStart:pt(400,500),resultEnd:pt(1000,570)};
@@ -54,4 +54,19 @@ test('offline fixture queue is isolated from real candidate seed, cached feed an
  assert.equal(r.status,'uncertain');assert.equal(r.count,3);
  assert.deepEqual(queue(fixture).map(x=>x.code),['TESTUNKNOWN']);
  assert.deepEqual(live.outcomes,{REALFEED:'already'});
+});
+
+test('fresh native auto mode has no eight-point or checkbox blocker',()=>{
+ const initial={native:true,pending:2,busy:false,manual:false,calibration:{},permitted:false,fixture:false};
+ assert.equal(startBlocker(initial),'');
+ assert.match(startBlocker({...initial,manual:true}),/8/);
+ assert.match(startBlocker({...initial,native:false}),/EXE/);
+ assert.match(startBlocker({...initial,pending:0}),/没有待兑换码/);
+ assert.match(startBlocker({...initial,busy:true}),/稍候/);
+ assert.match(nativeReason('INPUT_NOT_VERIFIED'),/未点击确认/);
+});
+test('auto discovery dispatches without calibration and stops on first unknown result',async()=>{
+ const called=[];
+ const result=await runBatch({autoDiscover:true,codes:['AAAA','BBBB'],calibration:{},adapter:async(code)=>{called.push(code);return {observed:false,reason:'SCREEN_NOT-RECOGNIZED'}},onResult:()=>assert.fail('unverified result')});
+ assert.equal(result.status,'uncertain');assert.deepEqual(called,['AAAA']);assert.equal(result.count,0);
 });

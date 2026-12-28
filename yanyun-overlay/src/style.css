@@ -6,3 +6,5 @@
 .calibration{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.calibration button{font-size:11px;white-space:normal;line-height:1.3;padding:6px}.permission{display:flex;gap:6px;align-items:flex-start;font-size:11px;color:#b8c6b8}.permission input{margin-top:2px;accent-color:#d9bb83}
 
 .calibration strong{grid-column:1/-1;font-size:11px;color:#d6c298;padding:4px 0 1px}
+
+.flowsteps{display:flex;flex-wrap:wrap;gap:5px}.flowsteps span{background:#2a4037;color:#d4e3d3;font-size:11px;border-radius:6px;padding:6px 7px}.warning{color:#d3b37f;font-size:11px;line-height:1.5;margin:0}.start{white-space:normal;font-size:14px;min-height:48px}.oneclick{margin-bottom:16px}
