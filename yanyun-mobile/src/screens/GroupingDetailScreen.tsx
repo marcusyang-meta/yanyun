@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
+  Alert, Image, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
@@ -8,8 +8,7 @@ import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import { fonts, theme, SECTS } from '../theme';
-import { Backdrop, ChromeBackdrop, ChromeSurface, GoldFill, GuildHeader, SiteChrome } from '../components/ui';
-import { useChrome } from '../useChrome';
+import { Backdrop, GoldFill, GuildHeader, SiteChrome } from '../components/ui';
 import { BLOCKS_VERSION } from '../config';
 import { DetailPageTextQuery, GroupingDetailBlocksQuery, GuildRosterQuery } from '../documents';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
@@ -31,6 +30,7 @@ import type { documentsGroupingDetailBlocksQuery } from '../__generated__/docume
 import type { documentsDetailPageTextQuery } from '../__generated__/documentsDetailPageTextQuery.graphql';
 import type { documentsGuildRosterQuery } from '../__generated__/documentsGuildRosterQuery.graphql';
 import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
+import { closeDialog, openDialogById, registerDialogPage } from '../infra/dialog';
 import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
 
 // App-infra migration (Phase 0): page shell copy is the screen query,
@@ -75,9 +75,15 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
   // -- the client makes no leader check)
   const [editId, setEditId] = useState<string | null>(null);
 
-  // Signup dialog (mirrors the Web SeatGrid seat modal; opened by JoinAction, seatIndex comes from the action object)
-  const [joinSeat, setJoinSeat] = useState<number | null>(proxySeat ?? null);
-  const [joinMode, setJoinMode] = useState<'self' | 'proxy'>(proxySeat != null ? 'proxy' : 'self');
+  // Signup dialogPage (Phase 1): opened through the single dialog
+  // host; seat/mode ride as registry params from the JoinAction.
+  const openJoinDialog = useCallback((seat: number, mode: 'self' | 'proxy') => {
+    openDialogById('grouping-join', null, { seat, mode });
+  }, []);
+  useEffect(() => {
+    if (proxySeat != null) openJoinDialog(proxySeat, 'proxy');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Failure hints use the detail shell's toast template (same field as the
   // Web toast): the template sentence is the message, {error} is filled
@@ -87,12 +93,12 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
     try {
       const d = await fetchQuery<documentsDetailPageTextQuery>(env, DetailPageTextQuery, { slug, id }, { fetchPolicy: 'store-or-network' }).toPromise();
       const tpl = which === 'leave'
-        ? d?.groupingDetailPage?.seatToastLeaveFailedTemplate
+        ? d?.viewer?.guild?.grouping?.seatToastLeaveFailedTemplate
         : which === 'complete'
-          ? d?.groupingDetailPage?.detailToastCompleteFailedTemplate
+          ? d?.viewer?.guild?.grouping?.detailToastCompleteFailedTemplate
           : which === 'uncomplete'
-            ? d?.groupingDetailPage?.detailToastRestoreFailedTemplate
-              : d?.groupingDetailPage?.detailToastDisbandFailedTemplate;
+            ? d?.viewer?.guild?.grouping?.detailToastRestoreFailedTemplate
+              : d?.viewer?.guild?.grouping?.detailToastDisbandFailedTemplate;
       const unknown = d?.viewer?.commonUnknownErrorText;
       if (tpl) return fill(tpl, { error: serverError || unknown || '' });
       return serverError || unknown || '';
@@ -110,20 +116,20 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
     a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
     confirmWeekDuplicate = false,
   ) => {
-    if (!a.defaultWeapon) { setJoinSeat(a.seatIndex); return; }
+    if (!a.defaultWeapon) { openJoinDialog(a.seatIndex, 'self'); return; }
     try {
       const d = await fetchQuery<documentsDetailPageTextQuery>(
         env, DetailPageTextQuery, { slug, id }, { fetchPolicy: 'store-or-network' },
       ).toPromise();
-      const required = (d?.groupingDetailPage?.grouping?.customFields ?? []).some((f) => f.required);
-      if (required) { setJoinSeat(a.seatIndex); return; }
+      const required = (d?.viewer?.guild?.grouping?.grouping?.customFields ?? []).some((f) => f.required);
+      if (required) { openJoinDialog(a.seatIndex, 'self'); return; }
       const r = await joinGrouping(
         a.groupingId, nick || user?.name || '', a.defaultWeapon, a.seatIndex,
         undefined, [], confirmWeekDuplicate,
       );
       if (!r.ok) {
         if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
-          Alert.alert(d?.groupingDetailPage?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
+          Alert.alert(d?.viewer?.guild?.grouping?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
             { text: d?.viewer?.commonCancelLabel ?? '', style: 'cancel' },
             { text: d?.viewer?.commonConfirmLabel ?? '', onPress: () => { void doOneClickJoin(a, true); } },
           ]);
@@ -134,14 +140,14 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
       }
       refresh();
     } catch {
-      setJoinSeat(a.seatIndex);
+      openJoinDialog(a.seatIndex, 'self');
     }
   };
 
   const handlers: ActionHandlers = {
     navigate: () => {},
     join: (a) => { void doOneClickJoin(a); },
-    proxyJoin: (a) => { setJoinMode('proxy'); setJoinSeat(a.seatIndex); },
+    proxyJoin: (a) => openJoinDialog(a.seatIndex, 'proxy'),
     leave: (a) => {
       void (async () => {
         try {
@@ -190,9 +196,6 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
         <SiteChrome backLabel={guilds.find((g) => g.slug === slug)?.pageBackLabel} />
         {!!guildName && <GuildHeader name={guildName} version={gameVersion} />}
-        <Suspense fallback={<BackLink label="‹ 返回车队列表" />}>
-          <BackLinkLive slug={slug} id={id} />
-        </Suspense>
       </View>
       <AsyncBoundary key={`${id}:${epoch}`} onRetry={retry}>
         <Suspense fallback={<LoadingView />}>
@@ -209,30 +212,15 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
         />
       )}
 
-      {joinSeat != null && (
-        <Suspense fallback={null}>
-          <JoinModal
-            slug={slug}
-            id={id}
-            seat={joinSeat}
-            initialMode={joinMode}
-            defaultNickname={nick || user?.name || ''}
-            onClose={() => setJoinSeat(null)}
-            onDone={() => { setJoinSeat(null); refresh(); }}
-          />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <DetailDialogRegistry
+          slug={slug}
+          id={id}
+          defaultNickname={nick || user?.name || ''}
+          refresh={refresh}
+        />
+      </Suspense>
     </View>
-  );
-}
-
-// Back-to-list label (detailBackToListLabel) is supplied by the detail page shell.
-function BackLink({ label }: { label: string }) {
-  const router = useRouter();
-  return (
-    <Pressable onPress={() => router.back()} hitSlop={10} style={s.backWrap}>
-      <Text style={s.back}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -252,177 +240,87 @@ const nativeShareImageDeps: ShareImageDeps = {
   shareLink: async (url) => { await Share.share({ url, message: url }); },
 };
 
-// Header row: left back-to-list, right share (both labels supplied by the
-// detail page shell). Sharing uses the system sheet with the share URL
-// supplied by the detail page shell (the car's stable short link). The
-// save-as-template entry sits beside share: the shell's templateSave
-// object exists only for members who may create groupings in a writable
-// context (server-composed), so its presence gates the button. The
-// share-image entry sits beside share too, gated on the shell's
-// shareImageUrl: it downloads the car's OG card PNG into the cache and
-// hands the local file to the system share sheet, so chat apps that
-// render no link preview still receive the card as a picture.
-function BackLinkLive({ slug, id }: { slug: string; id: string }) {
+// Dialog registry (Phase 1): the chrome tree's OpenDialog entries
+// and the seat JoinAction resolve their dialogPage content here.
+// Each page's content component is the former hand-written Modal
+// body, now presented by the single dialog host (one dialog,
+// dialogPage stack, back pops). Registration follows the page data;
+// unregistered on unmount.
+function DetailDialogRegistry({ slug, id, defaultNickname, refresh }: {
+  slug: string;
+  id: string;
+  defaultNickname: string;
+  refresh: () => void;
+}) {
   const data = useLazyLoadQuery<documentsDetailPageTextQuery>(
     DetailPageTextQuery,
     { slug, id },
     { fetchPolicy: 'store-or-network' },
   );
-  const page = data.groupingDetailPage;
-  const shareLabel = page?.detailShareLabel;
-  const shareUrl = page?.shareUrl;
-  const shareImageLabel = page?.detailShareImageLabel;
-  const shareImageUrl = page?.shareImageUrl;
-  const [showTplSave, setShowTplSave] = useState(false);
-  const [showMerge, setShowMerge] = useState(false);
-  const [showClone, setShowClone] = useState(false);
-  const [showStopRecurrence, setShowStopRecurrence] = useState(false);
-  const [showNudge, setShowNudge] = useState(false);
-  const [shareImageBusy, setShareImageBusy] = useState(false);
-  const onShare = useCallback(() => {
-    if (!shareUrl) return;
-    Share.share({ url: shareUrl, message: shareUrl }).catch(() => {});
-  }, [shareUrl]);
-  const onShareImage = useCallback(() => {
-    if (!shareImageUrl || shareImageBusy) return;
-    setShareImageBusy(true);
-    void (async () => {
-      try {
-        const outcome = await deliverShareImage(nativeShareImageDeps, {
-          imageUrl: shareImageUrl,
-          linkUrl: shareUrl ?? null,
-          dialogTitle: shareImageLabel ?? '',
-        });
-        if (outcome === 'failed') {
-          Alert.alert(page?.detailShareImageFailed ?? data.viewer?.commonUnknownErrorText ?? '');
-        }
-      } finally {
-        setShareImageBusy(false);
-      }
-    })();
-  }, [shareImageUrl, shareImageBusy, shareUrl, shareImageLabel, page, data.viewer]);
-  return (
-    <>
-    <ChromeSurface kind="bar" bareClassic radius={22} glassPadding={10} contentStyle={s.headerRow}>
-      <BackLink label={page?.detailBackToListLabel ?? '‹ 返回车队列表'} />
-      {/* Action entries wrap onto extra lines instead of running off
-          the right edge: this row used to be a single no-wrap row next
-          to the back link, so once merge / clone / nudge joined the
-          older entries, the trailing ones (share, share image) were
-          clipped off-screen and unreachable on phone widths. */}
-      <View style={s.headLinks}>
-        {page?.templateSave ? (
-          <Pressable onPress={() => setShowTplSave(true)} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{page.templateSave.buttonLabel}</Text>
-          </Pressable>
-        ) : null}
-        {page?.merge ? (
-          <Pressable onPress={() => setShowMerge(true)} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{page.merge.buttonLabel}</Text>
-          </Pressable>
-        ) : null}
-        {page?.cloneAction ? (
-          <Pressable onPress={() => setShowClone(true)} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{page.cloneAction.buttonLabel}</Text>
-          </Pressable>
-        ) : null}
-        {page?.recurrence ? (
-          <Pressable onPress={() => setShowStopRecurrence(true)} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{page.recurrence.buttonLabel}</Text>
-          </Pressable>
-        ) : null}
-        {page?.nudgeCopy ? (
-          <Pressable onPress={() => setShowNudge(true)} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{page.nudgeCopy.buttonLabel}</Text>
-          </Pressable>
-        ) : null}
-        {shareLabel ? (
-          <Pressable onPress={onShare} hitSlop={10} style={s.headLink}>
-            <Text style={s.back}>{shareLabel}</Text>
-          </Pressable>
-        ) : null}
-        {shareImageLabel && shareImageUrl ? (
-          <Pressable onPress={onShareImage} hitSlop={10} style={s.headLink} disabled={shareImageBusy}>
-            <Text style={[s.back, shareImageBusy && { opacity: 0.5 }]}>{shareImageLabel}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </ChromeSurface>
-      {showTplSave && page?.templateSave && (
+  const page = data.viewer?.guild?.grouping;
+  const unknownErrorText = data.viewer?.commonUnknownErrorText ?? '';
+  useEffect(() => {
+    if (!page) return undefined;
+    const unregisters = [
+      registerDialogPage('grouping-template-save', () => (
         <SaveTemplateModal
           page={page}
           groupingId={id}
-          unknownErrorText={data.viewer?.commonUnknownErrorText ?? ''}
-          onClose={() => setShowTplSave(false)}
+          unknownErrorText={unknownErrorText}
+          onClose={closeDialog}
         />
-      )}
-      {showMerge && page?.merge && (
+      )),
+      registerDialogPage('grouping-merge', () => (
         <MergeModal
           page={page}
           groupingId={id}
-          unknownErrorText={data.viewer?.commonUnknownErrorText ?? ''}
-          onClose={() => setShowMerge(false)}
+          unknownErrorText={unknownErrorText}
+          onClose={closeDialog}
         />
-      )}
-      {showClone && page?.cloneAction && (
+      )),
+      registerDialogPage('grouping-clone', () => (
         <CloneGroupingModal
           page={page}
           slug={slug}
           groupingId={id}
-          unknownErrorText={data.viewer?.commonUnknownErrorText ?? ''}
-          onClose={() => setShowClone(false)}
+          unknownErrorText={unknownErrorText}
+          onClose={closeDialog}
         />
-      )}
-      {showStopRecurrence && page?.recurrence && (
+      )),
+      registerDialogPage('grouping-stop-recurrence', () => (
         <StopRecurrenceModal
           page={page}
           groupingId={id}
-          unknownErrorText={data.viewer?.commonUnknownErrorText ?? ''}
-          onClose={() => setShowStopRecurrence(false)}
+          unknownErrorText={unknownErrorText}
+          onClose={closeDialog}
         />
-      )}
-      {showNudge && page?.nudgeCopy && (
-        <NudgeModal page={page} onClose={() => setShowNudge(false)} />
-      )}
-    </>
-  );
-}
-
-// Sheet shell shared by every dialog on this screen (save-template /
-// merge / nudge / clone / join): the panel's fill, border and radius
-// come from the chrome tokens — classic keeps the shipped panel
-// values exactly (ink-2 fill, .4 gold border, 2px gold top edge,
-// radius 14); glass swaps in the translucent sheet fill over a real
-// BlurView (ChromeBackdrop), the dark sheet border and the larger
-// glass radius, with the gold top edge replaced by the backdrop's
-// inset highlight.
-function SheetPanel({ children }: { children: React.ReactNode }) {
-  const { chrome, isGlass } = useChrome();
-  return (
-    <Pressable
-      style={[
-        s.panel,
-        {
-          backgroundColor: chrome.sheetFill,
-          borderColor: chrome.sheetBorder,
-          borderRadius: Math.max(14, chrome.radius),
-          ...(isGlass
-            ? { overflow: 'hidden' as const, borderTopWidth: 1 }
-            : { borderTopWidth: 2, borderTopColor: theme.gold }),
-        },
-      ]}
-      onPress={() => {}}
-    >
-      <ChromeBackdrop kind="sheet" />
-      {children}
-    </Pressable>
-  );
+      )),
+      registerDialogPage('grouping-nudge', () => (
+        <NudgeModal page={page} onClose={closeDialog} />
+      )),
+      registerDialogPage('grouping-join', (_title, params) => (
+        <Suspense fallback={<LoadingView />}>
+          <JoinModal
+            slug={slug}
+            id={id}
+            seat={Number(params?.seat ?? 0)}
+            initialMode={params?.mode === 'proxy' ? 'proxy' : 'self'}
+            defaultNickname={defaultNickname}
+            onClose={closeDialog}
+            onDone={() => { closeDialog(); refresh(); }}
+          />
+        </Suspense>
+      )),
+    ];
+    return () => unregisters.forEach((unregister) => unregister());
+  }, [page, slug, id, defaultNickname, refresh, unknownErrorText]);
+  return null;
 }
 
 // Save-as-template dialog: one name field (prefilled with the car's
 // title); the server snapshots the car's configuration. Copy comes from
 // the shell's templateSave object.
-type DetailPageData = NonNullable<documentsDetailPageTextQuery['response']['groupingDetailPage']>;
+type DetailPageData = NonNullable<NonNullable<documentsDetailPageTextQuery['response']['viewer']['guild']>['grouping']>;
 
 function SaveTemplateModal({
   page, groupingId, unknownErrorText, onClose,
@@ -454,9 +352,7 @@ function SaveTemplateModal({
     } finally { setBusy(false); }
   };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           <Text style={s.formTitle}>{ts.dialogTitle}</Text>
           <Text style={s.label}>{ts.nameLabel}</Text>
           <TextInput
@@ -475,9 +371,7 @@ function SaveTemplateModal({
               <Text style={s.submitText}>{ts.submitLabel}</Text>
             </Pressable>
           </View>
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -525,9 +419,7 @@ function MergeModal({
     } finally { setBusy(false); }
   };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           {!pick ? (
             <>
               <Text style={s.formTitle}>{mg.dialogTitle}</Text>
@@ -565,9 +457,7 @@ function MergeModal({
               </View>
             </>
           )}
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -607,9 +497,7 @@ function StopRecurrenceModal({
     } finally { setBusy(false); }
   };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           <Text style={s.formTitle}>{rc.confirmTitle}</Text>
           <Text style={s.label}>{fill(rc.confirmMessageTemplate ?? '', { title: page.grouping?.title ?? '' })}</Text>
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
@@ -622,9 +510,7 @@ function StopRecurrenceModal({
               <Text style={s.submitText}>{rc.buttonLabel}</Text>
             </Pressable>
           </View>
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -649,9 +535,7 @@ function NudgeModal({
     setNotice(nc.copiedToast);
   };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           <Text style={s.formTitle}>{nc.dialogTitle}</Text>
           <Text style={s.label}>{nc.hintText}</Text>
           {nc.text ? (
@@ -673,9 +557,7 @@ function NudgeModal({
               </Pressable>
             ) : null}
           </View>
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -755,9 +637,7 @@ function CloneGroupingModal({
     } finally { setBusy(false); }
   };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           <Text style={s.formTitle}>{ca.dialogTitle}</Text>
           <Text style={s.label}>{page.formTitleLabel ?? ''}</Text>
           <TextInput
@@ -814,9 +694,7 @@ function CloneGroupingModal({
               <Text style={s.submitText}>{page.formSubmitCreateLabel ?? ''}</Text>
             </Pressable>
           </View>
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -848,7 +726,7 @@ function JoinModal({
     { slug, id },
     { fetchPolicy: 'store-or-network' },
   );
-  const page = data.groupingDetailPage;
+  const page = data.viewer?.guild?.grouping;
   const rosterData = useLazyLoadQuery<documentsGuildRosterQuery>(
     GuildRosterQuery,
     { slug },
@@ -960,9 +838,7 @@ function JoinModal({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose}>
-        <SheetPanel>
+    <View>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text style={s.formTitle}>
             {page?.seatModalTitleTemplate ? fill(page.seatModalTitleTemplate, { n: seat + 1 }) : `报名 · ${seat + 1} 号位`}
@@ -1083,9 +959,7 @@ function JoinModal({
             </Pressable>
           </View>
           </ScrollView>
-        </SheetPanel>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
@@ -1158,8 +1032,9 @@ function DetailBlocks({
   const variables = { slug, id, blocksVersion: BLOCKS_VERSION };
   const { data, key: blocksKey } = useComponentQuery(groupingDetailBlocks, variables);
   const pageText = useScreenQuery(groupingDetailScreen, { slug, id });
-  const page = pageText.groupingDetailPage;
-  const blocks = data.groupingDetailPage?.blocks ?? [];
+  const page = pageText.viewer?.guild?.grouping;
+  const blocks = data.viewer?.guild?.grouping?.blocks ?? [];
+  const chromeBlocks = data.viewer?.guild?.grouping?.chromeBlocks ?? [];
   const [refreshing, setRefreshing] = useState(false);
 
   const firstTick = useRef(true);
@@ -1173,17 +1048,44 @@ function DetailBlocks({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshTick]);
 
+  const router = useRouter();
+  const [shareImageBusy, setShareImageBusy] = useState(false);
   const leafHandlers: ActionHandlers = {
     ...handlers,
-    pageText: {
-      seatEmptyJoinLabel: page?.seatEmptyJoinLabel ?? undefined,
-      seatEmptyLabel: page?.seatEmptyLabel ?? undefined,
-      seatEmptyInviteTemplate: page?.seatEmptyInviteTemplate ?? undefined,
-      seatLeaderLabel: page?.seatLeaderLabel ?? undefined,
+    // Chrome tree landings: back is a NavigateRoute the host maps
+    // to the router; share image downloads the OG card natively.
+    navigateRoute: ({ route }) => {
+      if (route === 'back') router.back();
+    },
+    shareImage: ({ imageUrl, linkUrl, title }) => {
+      if (shareImageBusy) return;
+      setShareImageBusy(true);
+      void (async () => {
+        try {
+          const outcome = await deliverShareImage(nativeShareImageDeps, {
+            imageUrl,
+            linkUrl,
+            dialogTitle: title ?? '',
+          });
+          if (outcome === 'failed') {
+            Alert.alert(page?.detailShareImageFailed ?? pageText.viewer?.commonUnknownErrorText ?? '');
+          }
+        } finally {
+          setShareImageBusy(false);
+        }
+      })();
     },
   };
 
   return (
+    <>
+    {/* Chrome tree (Phase 1): back + manage/share entries composed
+        server-side; each entry's presence is its verdict. */}
+    <View style={s.chromeZone}>
+      {chromeBlocks.map((b, i) => (
+        <BlockNode1View key={i} block={b} handlers={leafHandlers} />
+      ))}
+    </View>
     <ScrollView
       style={{ flex: 1 }}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 36 + insets.bottom }}
@@ -1223,17 +1125,14 @@ function DetailBlocks({
         </View>
       )}
     </ScrollView>
+    </>
   );
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 20 },
-  headerRow: { flexDirection: 'column' },
-  headLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginBottom: 12 },
-  headLink: { paddingVertical: 4 },
-  backWrap: { marginTop: 14, marginBottom: 12 },
-  back: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15 },
+  chromeZone: { paddingHorizontal: 20, marginTop: 12, marginBottom: 4 },
   // Seat dialog mirrors the Web modal: centered over a dark scrim; panel with ink-2 background, gold border and 2px gold top edge
   overlay: {
     flex: 1, backgroundColor: 'rgba(6,5,4,.72)',

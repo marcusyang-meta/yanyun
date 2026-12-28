@@ -28,6 +28,7 @@ const alertConfirm: ConfirmFn = ({ title, message, okLabel, cancelLabel, destruc
 const defaultGenericHandlers: Partial<ActionHandlers> = {
   navigateRoute: ({ route, slug, id }) => {
     if (route === 'guild' && slug) router.push(`/guild/${slug}`);
+    else if (route === 'guildAdmin' && slug) router.push(`/guild/${slug}/admin`);
     else if (route === 'grouping' && slug && id) router.push(`/guild/${slug}/grouping/${id}`);
     else if (route === 'profile') router.push('/profile');
     else if (route === 'create') router.push('/create');

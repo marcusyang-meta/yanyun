@@ -61,3 +61,27 @@ export function prefillForm(formId: string, values: Record<string, FormValue>): 
   if (!form) return;
   for (const [key, value] of Object.entries(values)) form.setValue(key, value);
 }
+
+// Submit landings by formId, registered by the host screen through
+// the FormBlockView effect; the engine's AsyncController resolves
+// the current landing at submit time.
+type FormSubmit = (
+  values: Record<string, FormValue>,
+) => Promise<{ ok: boolean; error?: string }>;
+const submitRegistry = new Map<string, FormSubmit>();
+
+export function registerFormSubmit(formId: string, submit: FormSubmit): () => void {
+  submitRegistry.set(formId, submit);
+  return () => {
+    if (submitRegistry.get(formId) === submit) submitRegistry.delete(formId);
+  };
+}
+
+export async function submitRegisteredForm(
+  formId: string,
+  values: Record<string, FormValue>,
+): Promise<{ ok: boolean; error?: string }> {
+  const submit = submitRegistry.get(formId);
+  if (!submit) return { ok: false };
+  return submit(values);
+}

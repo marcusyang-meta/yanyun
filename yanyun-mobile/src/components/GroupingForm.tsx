@@ -852,7 +852,7 @@ function CreateGroupingFormInner({
   const refreshTemplates = useCallback(() => {
     fetchQuery(environment, ListPageTextQuery, { slug, tab }, { fetchPolicy: 'network-only' }).subscribe({});
   }, [environment, slug, tab]);
-  const page = data.groupingListPage;
+  const page = data.viewer?.guild?.groupings;
   if (!page) return null;
   return (
     <GroupingForm
@@ -896,7 +896,7 @@ function EditGroupingFormInner({
   const data = useLazyLoadQuery<documentsDetailPageTextQuery>(
     DetailPageTextQuery, { slug, id }, { fetchPolicy: 'store-or-network' },
   );
-  const page = data.groupingDetailPage;
+  const page = data.viewer?.guild?.grouping;
   const g = page?.grouping;
   if (!page || !g) return null;
   return (
