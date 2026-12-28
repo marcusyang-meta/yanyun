@@ -1,4 +1,4 @@
-import { sendDeparturePush } from '../platform/index.ts';
+import { sendDeparturePush, legacyTierGateLocked } from '../platform/index.ts';
 import { logError } from '../platform/index.ts';
 import { webhookIdentity } from '../guilds/index.ts';
 import { getTenantRow, getGuildIdBySlug } from '../guilds/index.ts';
@@ -79,8 +79,19 @@ export async function getReminderConfig(db: any, slug: string) {
 const t = await getTenantRow(db, slug).catch(() => null);
 if (!t) return null;
 const enabled = (await getReminderSetting(db, slug, 'reminder_enabled')) === '1';
-const offsets = await getReminderOffsets(db, slug);
-const customText = await getReminderCustomText(db, slug);
+let offsets = await getReminderOffsets(db, slug);
+let customText = await getReminderCustomText(db, slug);
+/* P7 tier gate at runtime (T2, DESIGN §8): the stored advanced
+ * settings are frozen, not deleted, but while the paygate is ON
+ * a below-T2 guild runs the basic reminder — a single beat (the
+ * shortest stored lead, so an explicit 'none' stays off and no
+ * beat the guild never chose appears) and no custom line. The
+ * admin read still shows the stored configuration verbatim.
+ * Paygate OFF runs the stored settings as today. */
+if (await legacyTierGateLocked(db, t.id, 2).catch(() => false)) {
+  offsets = offsets.length ? [offsets[offsets.length - 1]] : [];
+  customText = '';
+}
 return { webhook: String(t.discord_webhook || ''), guildName: String(t.guild_name || slug), enabled, offsets, customText, guildId: t.id, slug };
 }
 

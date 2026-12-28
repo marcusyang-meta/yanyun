@@ -246,7 +246,7 @@ export class GuildShell extends ShellBase {
       return state === 'open' ? this.t('guildAdmin_insightsRaceTitle') : null;
     });
   }
-  /* White-label chrome composition (Premium tier 1): the server
+  /* White-label chrome composition (P21, T3): the server
    * sends this guild's effective chrome copy, so clients render it
    * verbatim with zero branding logic of their own. Branding on
    * (default): the back label carries the platform name and the

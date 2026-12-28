@@ -18,13 +18,14 @@
  * ahead of the Premium launch and stays invisible to tenants until
  * then.
  *
- * Liveness additionally follows the Premium gate, with the same
- * semantics as white-label presentation: while the paygate master
- * switch is OFF the platform switch alone decides (today's
- * behavior); once the paygate is ON, only a guild whose effective
- * entitlement is premium resolves — a lapsed or unentitled guild's
- * subdomain stops resolving on its own, with no switch flip and no
- * distinguishable response (the same plain 404).
+ * Liveness additionally follows the P24 tier gate (T3, DESIGN
+ * §8), with the same semantics as white-label presentation:
+ * while the paygate master switch is OFF the platform switch
+ * alone decides (today's behavior); once the paygate is ON, only
+ * a guild whose effective tier reaches T3 resolves — a lapsed or
+ * below-tier guild's subdomain stops resolving on its own, with
+ * no switch flip and no distinguishable response (the same
+ * plain 404).
  *
  * Host parsing is purely syntactic: only single labels under
  * yanyun.app in the tenant-slug charset qualify. 'og' is reserved —
@@ -43,7 +44,10 @@
  * registration is needed. */
 import { getSettingValue, setSettingValue } from './settings.ts';
 import { getTenantSlug, getGuildIdBySlug } from './tenants.ts';
-import { premiumGate } from '../platform/billing-service.ts';
+import { legacyTierGateLocked } from '../platform/billing-service.ts';
+
+/** DESIGN §8 tier of the platform subdomain (P24). */
+export const SUBDOMAIN_TIER = 3 as const;
 
 export const SUBDOMAIN_ENABLED_KEY = 'subdomain_enabled';
 
@@ -78,9 +82,9 @@ export function parseGuildSubdomainSlug(hostname: string): string | null {
 /** THE liveness verdict every subdomain surface consults (the
  * worker host gate, canonical/share composition, reminder links,
  * short-link landings): the platform switch is on, the tenant is
- * not dev_only, and the Premium gate passes — paygate OFF lets the
- * switch alone decide, paygate ON requires an effective premium
- * entitlement (premiumGate is the shared verdict, as for
+ * not dev_only, and the P24 tier gate passes — paygate OFF lets
+ * the switch alone decide, paygate ON requires an effective
+ * tier of T3 (legacyTierGateLocked is the shared verdict, as for
  * white-label presentation). */
 export async function isGuildSubdomainEnabled(
   d1: D1Database,
@@ -93,7 +97,7 @@ export async function isGuildSubdomainEnabled(
     getSettingValue(d1, guildId, 'dev_only'),
   ]);
   if (on !== '1' || devOnly === '1') return false;
-  return !(await premiumGate(d1, guildId));
+  return !(await legacyTierGateLocked(d1, guildId, SUBDOMAIN_TIER));
 }
 
 export async function setGuildSubdomainEnabled(
