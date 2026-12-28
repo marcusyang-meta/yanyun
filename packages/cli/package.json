@@ -1,0 +1,1 @@
+{"bin":{"yanyun":"./bin/yanyun.mjs"},"description":"燕云十六声百业工具命令行 (yanyun CLI) — OAuth 2.1 + GraphQL, zero runtime dependencies","engines":{"node":">=18"},"files":["bin","src","README.md"],"name":"@yanyun/cli","private":true,"scripts":{"test":"node --test"},"type":"module","version":"0.1.0"}

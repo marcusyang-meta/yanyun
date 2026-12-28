@@ -26,6 +26,7 @@ on:
       - 'yanyun-signup/**'
       - 'yanyun-web/**'
       - 'packages/schema/**'
+      - 'packages/cli/**'
       - '.github/workflows/pr-backend.yml'
       - '.github/workflows/backend-deploy.yml'
 
@@ -72,6 +73,8 @@ jobs:
           node yanyun-signup/scripts/ci/check-operation-compat.mjs --base-schema /tmp/base-schema.graphql
       - name: Unit tests (vitest, all suites incl. the server fixture project)
         run: pnpm --filter yanyun-signup run test
+      - name: CLI unit tests (node:test, zero dependencies)
+        run: pnpm --filter @yanyun/cli run test
       - name: Repository verification against a real D1 (Miniflare)
         run: node yanyun-signup/scripts/verify-repositories-d1.mjs
       - name: Schema drift gate (migration chain vs Drizzle entities)
