@@ -225,12 +225,25 @@ type GroupingCardBlock implements Block {
   proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
+  # Leaf copy rides the tree (Phase 1): seal glyph and inline
+  # signup/cancel labels, composed server-side per locale. Clients
+  # render these verbatim; no page-shell side channel.
+  sealText: String
+  joinLabel: String
+  proxyLabel: String
+  leaveLabel: String
+  fullLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
 
 type SeatGridBlock implements Block {
   seats: [SeatEntry!]!
+  # Leaf copy rides the tree (Phase 1): empty-seat and leader labels.
+  emptyJoinLabel: String
+  emptyLabel: String
+  emptyInviteTemplate: String
+  leaderLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -347,6 +360,94 @@ type ListRowBlock implements Block {
   subtitle: String
   value: String
   action: Action
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# ---- Vocabulary v6 (mobile rewrite Phase 1): form elements.
+# A FormBlock is a container whose children are field blocks; the
+# client form engine holds values/touched/submit state (mechanism),
+# while the field set, options, initial values, visibility rule,
+# validation copy, and submit/cancel labels are composed here.
+# visibleWhenField/visibleWhenValues declare "show while that field
+# holds one of these values" -- a presentation rule, not a business
+# judgment (the mutation re-verifies everything).
+# Clients below v6 receive FallbackBlock in place of each of these;
+# chrome/form composition is additionally gated on the declared
+# version so old clients keep their hand-written chrome untouched.
+
+type FormOption {
+  value: String!
+  label: String!
+}
+
+type FormBlock implements Block {
+  formId: String!
+  title: String
+  submitLabel: String!
+  cancelLabel: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type TextInputBlock implements Block {
+  fieldKey: String!
+  label: String!
+  placeholder: String
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SegmentedBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SelectBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type ToggleBlock implements Block {
+  fieldKey: String!
+  label: String!
+  hint: String
+  initialOn: Boolean!
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Native wheel leaf: the scroll mechanism (date strip + hour/minute
+# wheels) stays client-side; kind names the picker, initialValue is
+# its seed (for startTime: epoch seconds, null = client default).
+type WheelPickerBlock implements Block {
+  fieldKey: String!
+  label: String!
+  kind: String! # startTime
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -472,6 +573,35 @@ type CopyTextAction implements Action {
   text: String!
 }
 
+# ---- Vocabulary v6 actions (mobile rewrite Phase 1).
+# Clients below v6 receive null in place of each of these.
+
+# Screen-local state change composed by the server chrome tree
+# (list tab / week offset): key+value are typed parameters the host
+# maps to its own state setters; unknown keys are ignored safely.
+type LocalStateAction implements Action {
+  actionType: String!
+  key: String!
+  value: String!
+}
+
+# Share-card image: download imageUrl natively and hand the file to
+# the system share sheet; linkUrl is the fallback share target.
+type ShareImageAction implements Action {
+  actionType: String!
+  imageUrl: String!
+  linkUrl: String
+  title: String
+}
+
+# Apply a guild-shared grouping template to the open create form:
+# the host prefills form values from the template it already holds;
+# nothing is written until the member submits the form themselves.
+type ApplyTemplateAction implements Action {
+  actionType: String!
+  templateId: ID!
+}
+
 # ============ 页面：组队列表 ============
 # URL: /{slug}?tab=activity (嵌入公会主页)
 
@@ -507,6 +637,15 @@ type GroupingListPage {
   # 以 FallbackBlock 替代下发; weekOffset 相对当前周 (周界与全站同口径:
   # 周一 05:00 北京时间)。组合即权限: 观看者拿到的对象就是他能看的全部。
   blocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  # Chrome tree (Phase 1): tab set, week navigation, create entry,
+  # and admin entry composed server-side as v5/v6 blocks. Empty for
+  # clients below v5 (their hand-written chrome stays authoritative);
+  # entry presence is the verdict (create only when writable, admin
+  # only for guild admins).
+  chromeBlocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  # Create-car form tree (Phase 1 FormBlock pilot): null when the
+  # viewer may not write in this guild or declares below v6.
+  createForm(blocksVersion: Int): FormBlock
   # UI 文案: 全部由本页 shell 的 gen 方法按请求 locale 生成 (未选中不生成)
   tabAllLabel: String!
   tabActivityLabel: String!
@@ -1011,6 +1150,12 @@ type GroupingDetailPage {
   # 移动端 Bloks-lite: 本页内容区积木对象树 (同 GroupingListPage.blocks);
   # 逐座动作与解散按钮按观看者在服务端生成, 客户端不重建权限。
   blocks(blocksVersion: Int): [Block!]!
+  # Chrome tree (Phase 1): back entry plus the manage/share entries
+  # (save template / merge / clone / stop recurrence / nudge / share /
+  # share image) as OpenDialog/Share/ShareImage buttons. Each entry
+  # exists only when its underlying action object composes for this
+  # viewer; empty below v5.
+  chromeBlocks(blocksVersion: Int): [Block!]!
   # 管理动作对象: 仅当观看者可管理本车时存在 (车头本人, 或本百业的
   # 管理员——2026-10-26 裁决与车头同权); 否则为 null, 客户端不渲染
   # 编辑/完成/恢复/解散入口。服务端在 mutation 处独立复验。
@@ -3353,6 +3498,11 @@ type Guild {
   # 公开品牌图 (仅成员面下发; 非成员拿不到本类型)。
   avatarUrl: String
   groupings(tab: GroupingTab!): GroupingListPage!
+  # One grouping's detail page under this guild (Phase 1 re-root:
+  # viewer -> guild(slug) -> grouping(id)). Null when the grouping
+  # does not exist or belongs to another guild -- tenant isolation
+  # by construction, since the Guild type itself is member-only.
+  grouping(id: ID!): GroupingDetailPage
   viewerNick: String
   # 成员名册: 仅 Guild 面声明 (非成员无从查询本类型) —
   # 字段, 权限由响应类型本身表达 (不下发任何权限标志位)。

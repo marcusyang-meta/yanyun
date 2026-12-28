@@ -55,7 +55,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail,
 } from '../platform/graphql-base.ts';
-import { groupingListPage, touchGuildRoster } from '../groupings/index.ts';
+import { groupingListPage, groupingDetailPageForGuild, touchGuildRoster } from '../groupings/index.ts';
 import { guildAdminTypes, guildAdminMutations, guildAdminPayloadResolvers } from './admin-graphql.ts';
 import { opsTypes, opsMutations, targetedNudgePreviewResult, myContributionResult } from './ops-graphql.ts';
 import { homeRecruitTypes, recruitTypes, recruitMutations } from './recruit-graphql.ts';
@@ -134,6 +134,13 @@ export class GuildShell extends ShellBase {
   }
   genGroupings({ tab }: any){
     return groupingListPage(this.ctx, this.genSlug(), tab);
+  }
+  // One grouping's detail page under this guild (Phase 1 re-root).
+  // This shell exists only for viewers who may view the guild, so
+  // the factory only enforces tenant isolation (other guilds'
+  // groupings resolve null).
+  genGrouping({ id }: { id: string }){
+    return groupingDetailPageForGuild(this.ctx, this.genSlug(), id, this.access);
   }
   /* Announcements (F9/F10/F18): the member variant of the
    * announcement page — declared on Guild only. Compose and
@@ -318,6 +325,7 @@ export function guildContentResolvers() {
     memberCount: (p: any) => p.genMemberCount(),
     avatarUrl: (p: any) => p.genAvatarUrl(),
     groupings: (p: any, { tab }: any) => p.genGroupings({ tab }),
+    grouping: (p: GuildShell, { id }: { id: string }) => p.genGrouping({ id }),
     announcements: (p: any) => p.genAnnouncements(),
     raceSeasonBoard: (p: any) => p.genRaceSeasonBoard(),
     gearSelfStatus: (p: any) => p.genGearSelfStatus(),
