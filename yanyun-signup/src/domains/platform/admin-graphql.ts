@@ -29,10 +29,11 @@ import type {
 } from './admin-service.ts';
 import {
   runReminderIdentityBackfill, runCreatorBackfillStamps, runBossGuideStructuredMigration,
-  runKunpengDexBackfill,
+  runKunpengDexBackfill, runBaishangDushanDexBackfill,
 } from './admin-backfills.ts';
 import type {
   KunpengDexBackfillReport, KunpengDexBossEntry,
+  BaishangDushanDexBackfillReport, DexBackfillBossEntry, DexBackfillDungeonEntry,
 } from './admin-backfills.ts';
 import { recentErrors } from './error-log.ts';
 import { listHubAuditPage } from './hub-audit.ts';
@@ -159,6 +160,7 @@ const PLATFORM_ADMIN_TEXT_SPEC: [string, string][] = [
   ['backfillReminderIdentityLabel', 'platformAdmin_backfillReminderIdentityLabel'],
   ['backfillCreatorsLabel', 'platformAdmin_backfillCreatorsLabel'],
   ['backfillKunpengDexLabel', 'platformAdmin_backfillKunpengDexLabel'],
+  ['backfillBaishangDushanDexLabel', 'platformAdmin_backfillBaishangDushanDexLabel'],
   ['migrateBossGuidesLabel', 'platformAdmin_migrateBossGuidesLabel'],
   ['statusOpenText', 'platformAdmin_statusOpenText'],
   ['statusResolvedText', 'platformAdmin_statusResolvedText'],
@@ -473,6 +475,24 @@ export class PlatformAdminBackupEntryShell extends ShellBase {
 
 async function billingPayload(ctx: Context) {
   return new PlatformAdminBillingShell(ctx, await billingStateFor(ctx.env));
+}
+
+/* After a real dex backfill run, materialize the structured guide
+ * columns in the same operator action and fold the materialized
+ * counts back into the payload's boss entries. A dry run writes
+ * nothing and reports the counts parsed from the frozen guide
+ * text. */
+async function chainGuideMigration<T extends { id: number | null; mechanics: number; talents: number; shouts: number }>(
+  ctx: Context, dryRun: boolean, bosses: T[],
+): Promise<T[]> {
+  if (dryRun) return bosses;
+  const migration = await runBossGuideStructuredMigration(ctx.env.DB);
+  return bosses.map((b) => {
+    const entry = migration.migrated.find((e) => e.id === b.id);
+    return entry
+      ? { ...b, mechanics: entry.mechanics, talents: entry.talents, shouts: entry.shouts }
+      : b;
+  });
 }
 
 const platformAdminMutations = {
@@ -836,11 +856,12 @@ const platformAdminMutations = {
     };
   },
 
-  /* One-off dex content insert （鲲鹏图千山 + 两 boss): the service
-   * creates the rows through the dex repositories; a real run then
-   * chains the boss guide structured migration so the new guides are
-   * materialized in the same operator action, and the payload reports
-   * the materialized counts for the two bosses. */
+  /* One-off dex content inserts （鲲鹏图千山， then 白裳殁天狼 +
+   * 笃山衔蝉）: the service creates the rows through the dex
+   * repositories; a real run then chains the boss guide structured
+   * migration so the new guides are materialized in the same
+   * operator action, and the payload reports the materialized
+   * counts per boss. */
   platformAdminBackfillKunpengDex: async (_: unknown, args: { dryRun?: boolean }, ctx: Context) => {
     const dryRun = !!args?.dryRun;
     if (!(await viewerIsPlatformAdmin(ctx))) {
@@ -850,17 +871,28 @@ const platformAdminMutations = {
       };
     }
     const report = await runKunpengDexBackfill(ctx.env.DB, dryRun);
-    let bosses = report.bosses;
-    if (!report.dryRun) {
-      const migration = await runBossGuideStructuredMigration(ctx.env.DB);
-      bosses = report.bosses.map((b) => {
-        const m = migration.migrated.find((e) => e.id === b.id);
-        return m ? { ...b, mechanics: m.mechanics, talents: m.talents, shouts: m.shouts } : b;
-      });
-    }
+    const bosses = await chainGuideMigration(ctx, report.dryRun, report.bosses);
     await audit(ctx, 'backfill.kunpeng_dex', '', {
       dryRun: report.dryRun, dungeonCreated: report.dungeonCreated,
       bossesCreated: report.bossesCreated, previousCurrentCleared: report.previousCurrentCleared,
+    });
+    return { ok: true, ...report, bosses };
+  },
+
+  platformAdminBackfillBaishangDushanDex: async (_: unknown, args: { dryRun?: boolean }, ctx: Context) => {
+    const dryRun = !!args?.dryRun;
+    if (!(await viewerIsPlatformAdmin(ctx))) {
+      return {
+        ...denied(ctx), dryRun, dungeonsCreated: 0, bossesCreated: 0,
+        previousCurrentsCleared: 0, dungeons: [], bosses: [],
+      };
+    }
+    const report = await runBaishangDushanDexBackfill(ctx.env.DB, dryRun);
+    const bosses = await chainGuideMigration(ctx, report.dryRun, report.bosses);
+    await audit(ctx, 'backfill.baishang_dushan_dex', '', {
+      dryRun: report.dryRun, dungeonsCreated: report.dungeonsCreated,
+      bossesCreated: report.bossesCreated,
+      previousCurrentsCleared: report.previousCurrentsCleared,
     });
     return { ok: true, ...report, bosses };
   },
@@ -1069,6 +1101,31 @@ export const platformAdminTypes = {
     mechanics: (p: KunpengDexBossEntry) => p.mechanics,
     talents: (p: KunpengDexBossEntry) => p.talents,
     shouts: (p: KunpengDexBossEntry) => p.shouts,
+  },
+  PlatformBaishangDushanDexBackfillPayload: {
+    ok: (p: BaishangDushanDexBackfillReport & { ok: boolean; error?: string | null; errorCode?: string | null }) => p.ok,
+    error: (p: { error?: string | null }) => p.error ?? null,
+    errorCode: (p: { errorCode?: string | null }) => p.errorCode ?? null,
+    dryRun: (p: BaishangDushanDexBackfillReport) => p.dryRun,
+    dungeonsCreated: (p: BaishangDushanDexBackfillReport) => p.dungeonsCreated,
+    bossesCreated: (p: BaishangDushanDexBackfillReport) => p.bossesCreated,
+    previousCurrentsCleared: (p: BaishangDushanDexBackfillReport) => p.previousCurrentsCleared,
+    dungeons: (p: BaishangDushanDexBackfillReport) => p.dungeons,
+    bosses: (p: BaishangDushanDexBackfillReport) => p.bosses,
+  },
+  PlatformDexBackfillDungeonEntry: {
+    name: (p: DexBackfillDungeonEntry) => p.name,
+    created: (p: DexBackfillDungeonEntry) => p.created,
+    previousCurrentCleared: (p: DexBackfillDungeonEntry) => p.previousCurrentCleared,
+  },
+  PlatformDexBackfillBossEntry: {
+    id: (p: DexBackfillBossEntry) => p.id, name: (p: DexBackfillBossEntry) => p.name,
+    dungeon: (p: DexBackfillBossEntry) => p.dungeon,
+    created: (p: DexBackfillBossEntry) => p.created,
+    guideWritten: (p: DexBackfillBossEntry) => p.guideWritten,
+    mechanics: (p: DexBackfillBossEntry) => p.mechanics,
+    talents: (p: DexBackfillBossEntry) => p.talents,
+    shouts: (p: DexBackfillBossEntry) => p.shouts,
   },
   PlatformGuideMigrationPayload: {
     ok: (p: any) => p.ok, error: (p: any) => p.error ?? null,

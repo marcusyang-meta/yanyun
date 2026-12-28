@@ -8314,6 +8314,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "回填鲲鹏图千山图鉴（副本+双首领）",
       "en": "Backfill Kunpeng Dex (dungeon + two bosses)"
     },
+    "backfillBaishangDushanDexLabel": {
+      "zh-CN": "回填白裳殁天狼+笃山衔蝉图鉴（双副本+四首领）",
+      "en": "Backfill Baishang + Dushan Dex (two dungeons + four bosses)"
+    },
     "migrateBossGuidesLabel": {
       "zh-CN": "结构化首领攻略（从攻略文本生成）",
       "en": "Structure Boss Guides (from guide text)"
