@@ -5024,9 +5024,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "你沒有這項管理權限（需要百業管理員授予對應的軍官能力）"
     },
     "governanceTierRequired": {
-      "zh-CN": "治理功能需要百业达到最高档位（T3）",
-      "en": "Governance features require the guild to be on the top tier (T3).",
-      "zh-TW": "治理功能需要百業達到最高檔位（T3）"
+      "zh-CN": "治理功能需要百业达到最高档位",
+      "en": "Governance features require the guild to be on the top tier.",
+      "zh-TW": "治理功能需要百業達到最高檔位"
     },
     "officerTargetNotFound": {
       "zh-CN": "目标成员不在本百业名册中",
@@ -8403,11 +8403,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "盟友百業是盟主檔功能"
     },
     "tierLockedBody": {
-      "zh-CN": "结盟、查看盟友与共享活动需要百业开通盟主档（T3）。解除既有结盟不受档位限制。",
-      "en": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier (T3). Dissolving an existing alliance is not restricted by tier.",
-      "es": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo (T3). Disolver una alianza existente no está restringido por el nivel.",
-      "fr": "Former des alliances, voir les alliés et participer aux escouades partagées nécessite que la guilde ait le niveau maximal (T3). Dissoudre une alliance existante n'est pas restreint par le niveau.",
-      "zh-TW": "結盟、查看盟友與共享活動需要百業開通盟主檔（T3）。解除既有結盟不受檔位限制。"
+      "zh-CN": "结盟、查看盟友与共享活动需要百业开通盟主档。解除既有结盟不受档位限制。",
+      "en": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier. Dissolving an existing alliance is not restricted by tier.",
+      "es": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo. Disolver una alianza existente no está restringido por el nivel.",
+      "fr": "Former des alliances, voir les alliés et participer aux escouades partagées nécessite que la guilde ait le niveau maximal. Dissoudre une alliance existante n'est pas restreint par le niveau.",
+      "zh-TW": "結盟、查看盟友與共享活動需要百業開通盟主檔。解除既有結盟不受檔位限制。"
     },
     "activeTitle": {
       "zh-CN": "已结盟百业",
@@ -8527,9 +8527,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "治理功能未開通"
     },
     "lockedBody": {
-      "zh-CN": "细粒度权限、军官私密区与百业审计日志是最高档位（T3）的治理功能。本百业尚未达到该档位，治理数据不会下发。",
-      "en": "Fine-grained permissions, the officer private area and the guild audit log are top-tier (T3) governance features. This guild has not reached that tier, so no governance data is served.",
-      "zh-TW": "細粒度權限、軍官私密區與百業審計日誌是最高檔位（T3）的治理功能。本百業尚未達到該檔位，治理資料不會下發。"
+      "zh-CN": "细粒度权限、军官私密区与百业审计日志是最高档位的治理功能。本百业尚未达到该档位，治理数据不会下发。",
+      "en": "Fine-grained permissions, the officer private area and the guild audit log are top-tier governance features. This guild has not reached that tier, so no governance data is served.",
+      "zh-TW": "細粒度權限、軍官私密區與百業審計日誌是最高檔位的治理功能。本百業尚未達到該檔位，治理資料不會下發。"
     },
     "title": {
       "zh-CN": "治理与审计",
@@ -9291,8 +9291,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Smart Scheduling Advice"
     },
     "lockedBody": {
-      "zh-CN": "智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。",
-      "en": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier (T2) benefits — upgrade to use them."
+      "zh-CN": "智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档权益，升级后即可使用。",
+      "en": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier benefits — upgrade to use them."
     },
     "title": {
       "zh-CN": "调度建议",

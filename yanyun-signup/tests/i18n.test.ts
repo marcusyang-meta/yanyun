@@ -235,4 +235,20 @@ for (const loc of SUPPORTED_LOCALES) {
     eq('picker.joinOtherGuild en', CATALOG.picker.joinOtherGuild.en, 'Join another guild');
   });
 
+  it('(i) tier locked copy carries no internal tier codename', () => {
+    // Display copy names the plan (执事档 / 盟主档 / 最高档位), never
+    // the internal T2/T3 codename, in every locale that has the entry.
+    const entries = [
+      CATALOG.schedulingAdvice.lockedBody,
+      CATALOG.allies.tierLockedBody,
+      CATALOG.governance.lockedBody,
+      CATALOG.errors.governanceTierRequired,
+    ];
+    for (const entry of entries) {
+      for (const text of Object.values(entry)) {
+        check('no (T2)/(T3) codename in locked copy', !/[（(]T[23][）)]/.test(text), text);
+      }
+    }
+  });
+
 });
