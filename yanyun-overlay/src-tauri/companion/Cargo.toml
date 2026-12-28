@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
 [target.'cfg(windows)'.dependencies]
 windows-capture = "=2.0.1"
 windows = { version = "=0.62.2", features = ["Media_Ocr", "Graphics_Imaging", "Security_Cryptography", "Globalization", "Foundation", "Storage_Streams", "Foundation_Collections", "Win32_System_WinRT"] }

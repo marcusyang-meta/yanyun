@@ -1,55 +1,174 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use std::io::Write;
 #[cfg(target_os = "windows")]
-use std::{os::windows::process::CommandExt, process::Command, sync::atomic::{AtomicBool, Ordering}};
+use std::{
+    os::windows::process::CommandExt,
+    process::Command,
+    sync::atomic::{AtomicBool, Ordering},
+};
+use tauri::Manager;
 #[cfg(target_os = "windows")]
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
-async fn companion_start() -> Result<(), String> {
-    #[cfg(target_os="windows")]
-    if RUNNING.load(Ordering::Acquire) { return Err("Wait for redemption operation to finish.".into()); }
-    tauri::async_runtime::spawn_blocking(yanyun_companion::start).await.map_err(|e|e.to_string())?
+async fn companion_start(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    if RUNNING.load(Ordering::Acquire) {
+        return Err("Wait for redemption operation to finish.".into());
+    }
+    let dir = timeline_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::start(dir))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn companion_stop() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(yanyun_companion::stop).await.map_err(|e|e.to_string())?
+    tauri::async_runtime::spawn_blocking(yanyun_companion::stop)
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
-fn companion_status() -> yanyun_companion::Status { yanyun_companion::status() }
+fn companion_status() -> yanyun_companion::Status {
+    yanyun_companion::status()
+}
 
+fn timeline_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map(|p| p.join("companion").join("timeline"))
+        .map_err(|e| e.to_string())
+}
 #[tauri::command]
-fn companion_open_tools() -> Result<(),String> {
-    #[cfg(target_os="windows")]
-    { let root=std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
-      std::process::Command::new(std::path::PathBuf::from(root).join("explorer.exe")).arg("https://yanyun.app/").spawn().map(|_|()).map_err(|e|e.to_string()) }
-    #[cfg(not(target_os="windows"))]
-    { Err("Windows only".into()) }
+async fn companion_history(
+    app: tauri::AppHandle,
+) -> Result<Vec<yanyun_companion::timeline::Summary>, String> {
+    let dir = timeline_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::history(&dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn companion_session(
+    app: tauri::AppHandle,
+    id: String,
+) -> Result<yanyun_companion::timeline::Session, String> {
+    let dir = timeline_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::session(&dir, &id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn companion_export(
+    app: tauri::AppHandle,
+    id: String,
+    format: String,
+) -> Result<String, String> {
+    if format != "json" && format != "csv" {
+        return Err("Invalid export format".into());
+    }
+    let dir = timeline_dir(&app)?;
+    let download = app.path().download_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = yanyun_companion::session(&dir, &id)?;
+        let bytes = if format == "csv" {
+            yanyun_companion::timeline::csv(&s).into_bytes()
+        } else {
+            serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?
+        };
+        // Filename derives from a validated native session, never caller-supplied path; never overwrite.
+        for n in 0..1000 {
+            let suffix = if n == 0 {
+                String::new()
+            } else {
+                format!("-{n}")
+            };
+            let path = download.join(format!(
+                "Yanyun-Timeline-{}{}.{}",
+                s.summary.id, suffix, format
+            ));
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(mut f) => {
+                    f.write_all(&bytes).map_err(|e| e.to_string())?;
+                    return Ok(path.to_string_lossy().into_owned());
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        Err("Too many existing exports".into())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+fn companion_open_tools() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let root = std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
+        std::process::Command::new(std::path::PathBuf::from(root).join("explorer.exe"))
+            .arg("https://yanyun.app/")
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Windows only".into())
+    }
 }
 // Fixed local script, structured arguments only. No arbitrary shell/command capability.
 #[tauri::command]
 async fn desktop_action(payload: serde_json::Value) -> Result<serde_json::Value, String> {
     #[cfg(target_os = "windows")]
     {
-        if yanyun_companion::status().enabled { return Err("Stop the read-only Companion before redemption automation.".into()); }
+        if yanyun_companion::status().enabled {
+            return Err("Stop the read-only Companion before redemption automation.".into());
+        }
         let action = payload.get("action").and_then(|v| v.as_str()).unwrap_or("");
-        if action != "capture" && action != "redeem" && action != "auto" { return Err("Invalid desktop action".into()); }
+        if action != "capture" && action != "redeem" && action != "auto" {
+            return Err("Invalid desktop action".into());
+        }
         let raw = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
-        if raw.len() > 16000 { return Err("Invalid request size".into()); }
-        if RUNNING.swap(true, Ordering::AcqRel) { return Err("Desktop action already running".into()); }
+        if raw.len() > 16000 {
+            return Err("Invalid request size".into());
+        }
+        if RUNNING.swap(true, Ordering::AcqRel) {
+            return Err("Desktop action already running".into());
+        }
         let result = tauri::async_runtime::spawn_blocking(move || {
             let root = std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
-            let ps = std::path::PathBuf::from(root).join("System32").join("WindowsPowerShell").join("v1.0").join("powershell.exe");
+            let ps = std::path::PathBuf::from(root)
+                .join("System32")
+                .join("WindowsPowerShell")
+                .join("v1.0")
+                .join("powershell.exe");
             let output = Command::new(ps)
-                .args(["-NoLogo","-NoProfile","-NonInteractive","-STA","-Command", include_str!("desktop.ps1")])
-                .env("YANYUN_DESKTOP_PAYLOAD",raw)
+                .args([
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-STA",
+                    "-Command",
+                    include_str!("desktop.ps1"),
+                ])
+                .env("YANYUN_DESKTOP_PAYLOAD", raw)
                 .creation_flags(0x08000000)
-                .output().map_err(|e| e.to_string())?;
+                .output()
+                .map_err(|e| e.to_string())?;
             if !output.status.success() {
-                return Err("Windows desktop step stopped; check focus and calibration.".to_string());
+                return Err(
+                    "Windows desktop step stopped; check focus and calibration.".to_string()
+                );
             }
-            serde_json::from_slice(&output.stdout).map_err(|_| "Unrecognized desktop response".to_string())
-        }).await;
-        RUNNING.store(false,Ordering::Release);
+            serde_json::from_slice(&output.stdout)
+                .map_err(|_| "Unrecognized desktop response".to_string())
+        })
+        .await;
+        RUNNING.store(false, Ordering::Release);
         result.map_err(|e| e.to_string())?
     }
     #[cfg(not(target_os = "windows"))]
@@ -62,7 +181,21 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_http::init())
-        .invoke_handler(tauri::generate_handler![desktop_action, companion_start, companion_stop, companion_status, companion_open_tools])
-        .run(tauri::generate_context!())
-        .expect("failed to run Yanyun Code Overlay");
+        .invoke_handler(tauri::generate_handler![
+            desktop_action,
+            companion_start,
+            companion_stop,
+            companion_status,
+            companion_open_tools,
+            companion_history,
+            companion_session,
+            companion_export
+        ])
+        .build(tauri::generate_context!())
+        .expect("failed to run Yanyun Code Overlay")
+        .run(|_, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                let _ = yanyun_companion::stop();
+            }
+        });
 }
