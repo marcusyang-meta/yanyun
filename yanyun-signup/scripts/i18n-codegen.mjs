@@ -56,7 +56,7 @@ const SECTION_OWNER = {
   landing: 'identity', feedback: 'identity',
   guildHome: 'guilds', locked: 'guilds', guildAdmin: 'guilds',
   recruit: 'guilds', officer: 'guilds',
-  market: 'guilds', allies: 'guilds', governance: 'guilds',
+  allies: 'guilds', governance: 'guilds',
   groupingList: 'groupings', groupingDetail: 'groupings',
   groupingForm: 'groupings', groupingType: 'groupings', seat: 'groupings',
   groupingTemplate: 'groupings', schedule: 'groupings', carshare: 'groupings', schedulingAdvice: 'groupings', recap: 'groupings', combatReport: 'groupings',
@@ -74,7 +74,7 @@ const SECTION_ORDER = [
   'groupingForm', 'seat', 'appBlocks', 'dex', 'boss', 'sect', 'tiaolv',
   'grad', 'gear', 'legal', 'termsBody', 'privacyBody', 'errors', 'guildAdmin',
   'groupingTemplate', 'account', 'buildshare', 'landing', 'feedback',
-  'schedule', 'recruit', 'officer', 'ops', 'market', 'allies',
+  'schedule', 'recruit', 'officer', 'ops', 'allies',
   'governance', 'platformAdmin', 'carshare', 'schedulingAdvice', 'recap',
   'combatReport', 'agent',
 ];

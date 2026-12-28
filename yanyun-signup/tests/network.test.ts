@@ -1,17 +1,5 @@
-// Cross-guild network line acceptance (P19 fill market + P20 alliances):
-//  - P19 edge matrix: supply edge is FREE (a free-tier guild's member
-//    publishes and answers invitations with the paygate ON); demand
-//    edge is T3 (with the paygate ON a below-tier guild composes
-//    FillDemandLocked with zero demand data; with it OFF the demand
-//    field resolves null — the surface does not exist, 2026-10-28
-//    zero-footprint ruling; its demand mutations answer
-//    premiumRequired in both states — the converged tierLocked is
-//    a pure entitlement verdict that never consults the paygate
-//    switch; granted guilds verify through hub tier grants);
-//  - matching chain: publish -> request -> invite -> accept (matches,
-//    seats NOBODY) -> the leader's manual seatFillSupplier writes the
-//    seat through the capacity guard; duplicate / self / non-manager
-//    attempts all refuse with stable codes;
+// Cross-guild network line acceptance (P20 alliances; the P19 fill
+// market was removed 2026-12-28):
 //  - P20 relation matrix: admin invite -> target admin accept ->
 //    ally-visible squads appear on the ally's page and take visitor
 //    signups (quota enforced) -> dissolve revokes at read time
@@ -26,7 +14,7 @@
 //    granted guild (paidtest, plan t3) mid-alliance (allytest
 //    stays the below-tier guild throughout);
 //  - cross-guild power lines: another guild's admin cannot manage
-//    this guild's requests, sharing or alliances (tenant-scoped
+//    this guild's sharing or alliances (tenant-scoped
 //    repositories + the shared manage verdict resolved per-event).
 // Real yoga + real resolvers + FakeDB routed by SQL shape (the
 // recruit pattern).
@@ -79,9 +67,6 @@ function makeDb(fx = {}) {
     events: (fx.events || []).map((e) => ({ ...e })),
     signups: (fx.signups || []).map((x) => ({ ...x })),
     entitlements: (fx.entitlements || []).map((e) => ({ ...e })),
-    offers: [],
-    requests: [],
-    invites: [],
     alliances: [],
   };
   let nextId = 9000;
@@ -133,7 +118,7 @@ function makeDb(fx = {}) {
       const cols = parseCols(colList);
       const row = {};
       cols.forEach((c, i) => { row[c] = b[i]; });
-      const store = { fill_offers: tables.offers, fill_requests: tables.requests, fill_invites: tables.invites, guild_alliances: tables.alliances }[table];
+      const store = { guild_alliances: tables.alliances }[table];
       if (!store) {
         if (table === 'users') { if (!tables.users.some((u) => u.discord_id === row.discord_id)) tables.users.push(row); return { meta: { changes: 1 } }; }
         if (table === 'settings') { tables.settings.set(`${row.tenant}|${row.key}`, row.value); return { meta: { changes: 1 } }; }
@@ -143,15 +128,6 @@ function makeDb(fx = {}) {
           return { meta: { changes: 1 } };
         }
         return { meta: { changes: 0 } };
-      }
-      if (table === 'fill_offers') {
-        if (store.some((x) => x.user_id === row.user_id && x.status === 'open')) throw new Error('UNIQUE constraint failed: fill_offers_open_unique');
-        row.status = 'open';
-      }
-      if (table === 'fill_requests') { row.status = 'open'; row.matched_at = null; row.closed_at = null; }
-      if (table === 'fill_invites') {
-        if (store.some((x) => x.request_id === row.request_id && x.to_user_id === row.to_user_id && (x.status === 'pending' || x.status === 'accepted'))) throw new Error('UNIQUE constraint failed: fill_invites_pair_unique');
-        row.status = 'pending'; row.responded_at = null;
       }
       if (table === 'guild_alliances') {
         if (store.some((x) => x.guild_low === row.guild_low && x.guild_high === row.guild_high && (x.status === 'pending' || x.status === 'active'))) throw new Error('UNIQUE constraint failed: guild_alliances_live_unique');
@@ -192,19 +168,14 @@ function makeDb(fx = {}) {
       }
       const wb = b.slice(bi);
       let rows = [];
-      if (table === 'fill_offers') rows = tables.offers.filter((x) => x.user_id === Number(wb[0]) && x.status === 'open');
-      else if (table === 'fill_requests' && /status = 'open'/i.test(sql)) rows = tables.requests.filter((x) => x.id === Number(wb[0]) && x.status === 'open');
-      else if (table === 'fill_requests') rows = tables.requests.filter((x) => x.id === Number(wb[0]) && (x.status === 'open' || x.status === 'matched'));
-      else if (table === 'fill_invites' && /to_user_id/i.test(sql)) rows = tables.invites.filter((x) => x.id === Number(wb[0]) && x.to_user_id === Number(wb[1]) && x.status === 'pending');
-      else if (table === 'fill_invites') rows = tables.invites.filter((x) => x.request_id === Number(wb[0]) && x.status === 'pending');
-      else if (table === 'guild_alliances' && /responded_at/i.test(setList)) {
+      if (table === 'guild_alliances' && /responded_at/i.test(setList)) {
         rows = tables.alliances.filter((x) => x.id === Number(wb[0]) && x.status === 'pending' && x.requested_by_tenant !== Number(wb[1]) && (x.guild_low === Number(wb[1]) || x.guild_high === Number(wb[1])));
       } else if (table === 'guild_alliances') {
         rows = tables.alliances.filter((x) => x.id === Number(wb[0]) && x.status === 'active' && (x.guild_low === Number(wb[1]) || x.guild_high === Number(wb[1])));
       } else if (table === 'events') {
         rows = tables.events.filter((x) => x.id === Number(wb[0]) && x.tenant === Number(wb[1]));
       }
-      // fill_alliances end: SET carries ended_by bind too — wb[0]=id, wb[1]=byTenant is wrong there:
+      // guild_alliances end: SET carries ended_by bind too — wb[0]=id, wb[1]=byTenant is wrong there:
       // end SET = status, ended_at, ended_by_tenant (3 binds), WHERE id, byTenant.
       // The generic slice above already consumed exactly the SET binds.
       for (const r of rows) Object.assign(r, tmp);
@@ -301,16 +272,6 @@ function makeDb(fx = {}) {
     }
     if (/FROM events WHERE id = \? AND tenant = \?/i.test(sql)) return first(tables.events.find((e) => e.id === Number(b[0]) && e.tenant === b[1]));
     if (/FROM events WHERE id = \?/i.test(sql)) return first(tables.events.find((e) => e.id === Number(b[0])));
-    if (/FROM fill_offers WHERE user_id = \? AND status = 'open'/i.test(sql)) return first(tables.offers.find((x) => x.user_id === Number(b[0]) && x.status === 'open'));
-    if (/FROM fill_offers WHERE id = \?/i.test(sql)) return first(tables.offers.find((x) => x.id === Number(b[0])));
-    if (/FROM fill_offers WHERE status = 'open'/i.test(sql)) return all(tables.offers.filter((x) => x.status === 'open').sort((x, y) => y.id - x.id));
-    if (/FROM fill_requests WHERE id = \? AND tenant = \?/i.test(sql)) return first(tables.requests.find((x) => x.id === Number(b[0]) && x.tenant === b[1]));
-    if (/FROM fill_requests WHERE tenant = \?/i.test(sql)) return all(tables.requests.filter((x) => x.tenant === b[0]).sort((x, y) => y.id - x.id));
-    if (/FROM fill_requests WHERE id = \?/i.test(sql)) return first(tables.requests.find((x) => x.id === Number(b[0])));
-    if (/FROM fill_invites WHERE request_id = \? AND to_user_id = \?/i.test(sql)) return first(tables.invites.find((x) => x.request_id === Number(b[0]) && x.to_user_id === Number(b[1]) && (x.status === 'pending' || x.status === 'accepted')));
-    if (/FROM fill_invites WHERE to_user_id = \?/i.test(sql)) return all(tables.invites.filter((x) => x.to_user_id === Number(b[0])).sort((x, y) => y.id - x.id));
-    if (/FROM fill_invites WHERE request_id = \?/i.test(sql)) return all(tables.invites.filter((x) => x.request_id === Number(b[0])).sort((x, y) => y.id - x.id));
-    if (/FROM fill_invites WHERE id = \?/i.test(sql)) return first(tables.invites.find((x) => x.id === Number(b[0])));
     if (/FROM guild_alliances WHERE guild_low = \? AND guild_high = \? AND status = 'active'/i.test(sql)) {
       return first(tables.alliances.find((x) => x.guild_low === b[0] && x.guild_high === b[1] && x.status === 'active'));
     }
@@ -422,14 +383,6 @@ async function gql(query, { user = null, variables } = {}) {
 const setPaygate = (on) => { tables.settings.set('0|paygate_enabled', on ? '1' : ''); };
 
 let r: any;
-let req1: any;
-
-const marketQ = `{ viewer { fillMarket(slug: "nettest") { __typename
-  ... on FillMarketPage { slug guildName marketTitle supply { myOffer { id school } myInvites { id status } }
-    demand { __typename ... on FillDemandSection { requests { id status } offers { id displayName school homeGuildName } }
-      ... on FillDemandLocked { lockedTitle } } }
-  ... on FillMarketLocked { slug lockedTitle } } } }`;
-
 const alliesQ = `{ viewer { guildAllies(slug: "allytest") { __typename
   ... on GuildAlliesPage { slug allies { slug name } adminSection { relations { id otherSlug status outgoing } candidates { slug } }
     sharedGroupings { id hostSlug title visitorLeft joined } }
@@ -437,129 +390,12 @@ const alliesQ = `{ viewer { guildAllies(slug: "allytest") { __typename
 
 const alliesQP = alliesQ.replaceAll('allytest', 'paidtest');
 
-let offerB: any;
-
-let offerA: any;
-
-const marketQB = marketQ.replaceAll('nettest', 'allytest');
-
 let ally1: any;
 
-const createReqMut = `mutation($slug: String!, $gid: ID!, $role: String!) { createFillRequest(slug: $slug, groupingId: $gid, neededRole: $role) { ok errorCode request { id status neededRole } } }`;
-
 describe('network', () => {
-  it('market page gates', async () => {
-/* ================= market page gates ================= */
-r = await gql(marketQ, { user: null });
-eq('匿名 -> FillMarketLocked', r.data?.viewer?.fillMarket?.__typename, 'FillMarketLocked');
-r = await gql(marketQ, { user: OUTSIDER });
-eq('非成员 -> FillMarketLocked', r.data?.viewer?.fillMarket?.__typename, 'FillMarketLocked');
-r = await gql(marketQ, { user: MEMBER_A });
-eq('成员 -> FillMarketPage', r.data?.viewer?.fillMarket?.__typename, 'FillMarketPage');
-eq('paygate OFF: 已授予百业需求区直接合成 (hub 授予验档路径)', r.data?.viewer?.fillMarket?.demand?.__typename, 'FillDemandSection');
-r = await gql(marketQB, { user: MEMBER_B });
-eq('paygate OFF: T0 百业市场页仍合成 (供给层免费)', r.data?.viewer?.fillMarket?.__typename, 'FillMarketPage');
-eq('paygate OFF + T0 百业: 需求区为 null (零足迹)', r.data?.viewer?.fillMarket?.demand ?? null, null);
-  });
-
-  it('supply edge is FREE (paygate ON, guild below tier)', async () => {
-/* ================= supply edge is FREE (paygate ON, guild below tier) ================= */
-setPaygate(true);
-const publishMut = `mutation($slug: String!, $school: String!, $note: String) { publishFillOffer(slug: $slug, school: $school, windows: [{ weekday: 5, startMinute: 1140, endMinute: 1380 }], note: $note) { ok errorCode offer { id displayName school homeGuildName } } }`;
-r = await gql(publishMut, { user: SUPPLIER_B, variables: { slug: 'allytest', school: '牵丝·霖', note: '奶妈在线' } });
-eq('供给侧免费: 乙业 (T0) 成员在 paygate ON 时发布供给 ok', r.data?.publishFillOffer?.ok, true);
-eq('供给快照名 = 名册名', r.data?.publishFillOffer?.offer?.displayName, '乙业补位');
-offerB = r.data?.publishFillOffer?.offer?.id;
-r = await gql(publishMut, { user: SUPPLIER_B, variables: { slug: 'allytest', school: '破竹·樽', note: '再发一份' } });
-eq('一人一份: 重复发布 -> fillOfferExists', r.data?.publishFillOffer?.errorCode, 'fillOfferExists');
-r = await gql(publishMut, { user: MEMBER_A, variables: { slug: 'nettest', school: '破竹·樽', note: '输出可补' } });
-eq('甲业成员发布供给 ok', r.data?.publishFillOffer?.ok, true);
-offerA = r.data?.publishFillOffer?.offer?.id;
-r = await gql(publishMut, { user: OUTSIDER, variables: { slug: 'nettest', school: '破竹·樽', note: '' } });
-eq('非成员发布 -> memberOnly', r.data?.publishFillOffer?.errorCode, 'memberOnly');
-
-/* demand section: free guild locked, premium guild open */
-r = await gql(marketQB, { user: MEMBER_B });
-eq('paygate ON + T0 百业: 需求区 FillDemandLocked', r.data?.viewer?.fillMarket?.demand?.__typename, 'FillDemandLocked');
-check('Locked 区零需求数据 (无 requests/offers 字段)', r.data?.viewer?.fillMarket?.demand?.requests === undefined && r.data?.viewer?.fillMarket?.demand?.offers === undefined);
-r = await gql(marketQ, { user: MEMBER_A });
-eq('paygate ON + T3 百业: 需求区合成', r.data?.viewer?.fillMarket?.demand?.__typename, 'FillDemandSection');
-eq('需求区可浏览全市场供给 (含乙业供给)', (r.data?.viewer?.fillMarket?.demand?.offers || []).map((o) => o.displayName).sort(), ['乙业补位', '甲业成员']);
-check('供给公开面不含 discordId 字段', (r.data?.viewer?.fillMarket?.demand?.offers || []).every((o) => !('discordId' in o) && !('discord_id' in o)));
-  });
-
-  it('demand mutations: tier + manage verdicts', async () => {
-/* ================= demand mutations: tier + manage verdicts ================= */
-r = await gql(createReqMut, { user: ADMIN_B, variables: { slug: 'allytest', gid: '702', role: '奶' } });
-eq('T0 百业管理员发需求 -> premiumRequired', r.data?.createFillRequest?.errorCode, 'premiumRequired');
-r = await gql(createReqMut, { user: MEMBER_A, variables: { slug: 'nettest', gid: '701', role: '奶' } });
-eq('普通成员 (非车头/管理员) 发需求 -> marketManageOnly', r.data?.createFillRequest?.errorCode, 'marketManageOnly');
-r = await gql(createReqMut, { user: ADMIN_B, variables: { slug: 'nettest', gid: '701', role: '奶' } });
-eq('乙业管理员对甲业车发需求 -> memberOnly (不串权)', r.data?.createFillRequest?.errorCode, 'memberOnly');
-r = await gql(createReqMut, { user: LEADER_A, variables: { slug: 'nettest', gid: '701', role: '奶' } });
-eq('车头对自己的车发需求 ok', r.data?.createFillRequest?.ok, true);
-req1 = r.data?.createFillRequest?.request?.id;
-eq('需求状态 OPEN', r.data?.createFillRequest?.request?.status, 'OPEN');
-  });
-
-  it('invite -> accept -> manual seat', async () => {
-/* ================= invite -> accept -> manual seat ================= */
-const inviteMut = `mutation($slug: String!, $req: ID!, $offer: ID!) { inviteFillSupplier(slug: $slug, requestId: $req, offerId: $offer) { ok errorCode invite { id status toName } } }`;
-r = await gql(inviteMut, { user: MEMBER_A, variables: { slug: 'nettest', req: req1, offer: offerB } });
-eq('非管理者邀请 -> marketManageOnly', r.data?.inviteFillSupplier?.errorCode, 'marketManageOnly');
-r = await gql(inviteMut, { user: LEADER_A, variables: { slug: 'nettest', req: req1, offer: offerA } });
-eq('邀请自己百业成员的供给可发 (对方非本人)', r.data?.inviteFillSupplier?.ok, true);
-const invA = r.data?.inviteFillSupplier?.invite?.id;
-r = await gql(inviteMut, { user: LEADER_A, variables: { slug: 'nettest', req: req1, offer: offerB } });
-eq('车头邀请乙业补位 ok', r.data?.inviteFillSupplier?.ok, true);
-const invB = r.data?.inviteFillSupplier?.invite?.id;
-r = await gql(inviteMut, { user: LEADER_A, variables: { slug: 'nettest', req: req1, offer: offerB } });
-eq('重复邀请 -> fillInviteExists', r.data?.inviteFillSupplier?.errorCode, 'fillInviteExists');
-
-const respondMut = `mutation($id: ID!, $accept: Boolean!) { respondFillInvite(inviteId: $id, accept: $accept) { ok errorCode invite { id status } } }`;
-r = await gql(respondMut, { user: MEMBER_B, variables: { id: invB, accept: true } });
-eq('他人代答邀请 -> fillInviteNotFound', r.data?.respondFillInvite?.errorCode, 'fillInviteNotFound');
-r = await gql(marketQB, { user: SUPPLIER_B });
-eq('补位人收件箱见到待确认邀请', (r.data?.viewer?.fillMarket?.supply?.myInvites || []).map((i) => i.status), ['PENDING']);
-r = await gql(respondMut, { user: SUPPLIER_B, variables: { id: invB, accept: true } });
-eq('补位人接受 ok (供给侧免费动作)', r.data?.respondFillInvite?.ok, true);
-eq('邀请状态 ACCEPTED', r.data?.respondFillInvite?.invite?.status, 'ACCEPTED');
-eq('接受只撮合: 需求转 MATCHED', tables.requests.find((x) => x.id === Number(req1))?.status, 'matched');
-eq('接受不落座: 车 701 尚无该补位人的座位', tables.signups.some((x) => x.event_id === 701 && x.discord_id === 'US'), false);
-r = await gql(respondMut, { user: MEMBER_A, variables: { id: invA, accept: true } });
-eq('撮合后其余待确认邀请已失效 -> fillInviteNotPending', r.data?.respondFillInvite?.errorCode, 'fillInviteNotPending');
-eq('失效邀请状态 EXPIRED (留痕)', tables.invites.find((x) => x.id === Number(invA))?.status, 'expired');
-
-const seatMut = `mutation($slug: String!, $id: ID!) { seatFillSupplier(slug: $slug, inviteId: $id) { ok errorCode } }`;
-r = await gql(seatMut, { user: ADMIN_B, variables: { slug: 'nettest', id: invB } });
-eq('乙业管理员在甲业落座 -> memberOnly (不串权)', r.data?.seatFillSupplier?.errorCode, 'memberOnly');
-r = await gql(seatMut, { user: MEMBER_A, variables: { slug: 'nettest', id: invB } });
-eq('普通成员落座 -> marketManageOnly', r.data?.seatFillSupplier?.errorCode, 'marketManageOnly');
-r = await gql(seatMut, { user: LEADER_A, variables: { slug: 'nettest', id: invB } });
-eq('车头人工落座 ok', r.data?.seatFillSupplier?.ok, true);
-const seatRow = tables.signups.find((x) => x.event_id === 701 && x.discord_id === 'US');
-check('落座行存在且为普通座位 (非访客)', !!seatRow && Number(seatRow.is_visitor) === 0, JSON.stringify(seatRow));
-eq('落座流派 = 供给流派快照', seatRow?.weapon, '牵丝·霖');
-r = await gql(seatMut, { user: LEADER_A, variables: { slug: 'nettest', id: invB } });
-eq('重复落座 -> alreadyJoined', r.data?.seatFillSupplier?.errorCode, 'alreadyJoined');
-
-/* withdraw + close paths */
-const withdrawMut = `mutation { withdrawFillOffer { ok errorCode } }`;
-r = await gql(withdrawMut, { user: MEMBER_A });
-eq('撤下供给 ok', r.data?.withdrawFillOffer?.ok, true);
-r = await gql(withdrawMut, { user: MEMBER_A });
-eq('重复撤下 -> fillOfferNotOpen', r.data?.withdrawFillOffer?.errorCode, 'fillOfferNotOpen');
-const closeMut = `mutation($slug: String!, $req: ID!) { closeFillRequest(slug: $slug, requestId: $req) { ok errorCode } }`;
-r = await gql(closeMut, { user: ADMIN_B, variables: { slug: 'nettest', req: req1 } });
-eq('乙业管理员关甲业需求 -> memberOnly (不串权)', r.data?.closeFillRequest?.errorCode, 'memberOnly');
-r = await gql(closeMut, { user: LEADER_A, variables: { slug: 'nettest', req: req1 } });
-eq('车头关闭已撮合需求 ok', r.data?.closeFillRequest?.ok, true);
-r = await gql(closeMut, { user: LEADER_A, variables: { slug: 'nettest', req: req1 } });
-eq('重复关闭 -> fillRequestNotOpen', r.data?.closeFillRequest?.errorCode, 'fillRequestNotOpen');
-  });
-
   it('P20: alliance lifecycle', async () => {
 /* ================= P20: alliance lifecycle ================= */
+setPaygate(true);
 r = await gql(alliesQ, { user: null });
 eq('匿名盟友页 -> GuildAlliesLocked', r.data?.viewer?.guildAllies?.__typename, 'GuildAlliesLocked');
 eq('匿名锁定文案 = 成员口径', r.data?.viewer?.guildAllies?.lockedTitle, '无法打开盟友百业');
@@ -612,7 +448,7 @@ eq('T0 百业管理员拒绝结盟 ok (退出通道不验档)', r.data?.respondA
 /* ================= P20: sharing + visitor seats ================= */
 const shareMut = `mutation($slug: String!, $gid: ID!, $vis: Boolean!, $slots: Int!) { setGroupingAllySharing(slug: $slug, groupingId: $gid, allyVisible: $vis, visitorSlots: $slots) { ok errorCode } }`;
 r = await gql(shareMut, { user: MEMBER_A, variables: { slug: 'nettest', gid: '701', vis: true, slots: 1 } });
-eq('普通成员设共享 -> marketManageOnly', r.data?.setGroupingAllySharing?.errorCode, 'marketManageOnly');
+eq('普通成员设共享 -> groupingManageOnly', r.data?.setGroupingAllySharing?.errorCode, 'groupingManageOnly');
 r = await gql(shareMut, { user: ADMIN_B, variables: { slug: 'nettest', gid: '701', vis: true, slots: 1 } });
 eq('乙业管理员设甲业车共享 -> memberOnly (不串权)', r.data?.setGroupingAllySharing?.errorCode, 'memberOnly');
 r = await gql(shareMut, { user: LEADER_A, variables: { slug: 'nettest', gid: '701', vis: true, slots: 11 } });
@@ -676,11 +512,11 @@ eq('档位过期: 解除存量结盟仍 ok (退出通道恒开)', r.data?.endAll
 
 /* converged verdict: tierLocked (foundation final) is a pure
  * entitlement verdict and does NOT consult the paygate master
- * switch — a T0 guild's demand mutation is tier-refused even with
- * the paygate OFF (verification goes through hub tier grants). */
+ * switch — a T0 guild's alliance mutation is tier-refused even
+ * with the paygate OFF (verification goes through hub grants). */
 setPaygate(false);
-r = await gql(createReqMut, { user: ADMIN_B, variables: { slug: 'allytest', gid: '702', role: '输出' } });
-eq('paygate OFF: T0 百业管理员发需求仍被档位拦 (F0 定版: tierLocked 纯权益判定)', r.data?.createFillRequest?.errorCode, 'premiumRequired');
+r = await gql(inviteAllyMut2, { user: ADMIN_B, variables: { slug: 'allytest', target: 'nettest' } });
+eq('paygate OFF: T0 百业管理员发起结盟仍被档位拦 (tierLocked 纯权益判定)', r.data?.inviteAlliance?.errorCode, 'premiumRequired');
   });
 
   it('paygate OFF: zero footprint on the tiered network surfaces', async () => {
@@ -690,15 +526,13 @@ eq('paygate OFF: T0 百业管理员发需求仍被档位拦 (F0 定版: tierLock
 // assertions in the lifecycle sections above ran with the
 // paygate ON — the sales variant. With the switch OFF the tiered
 // surfaces do not exist: the allies root field resolves null and
-// the guild home carries no allies tab label, while the free
-// market tab label keeps shipping.
+// the guild home carries no allies tab label.
 r = await gql(alliesQ, { user: MEMBER_B });
 eq('paygate OFF + T0: 盟友页根字段为 null (零足迹)', r.data?.viewer?.guildAllies ?? null, null);
 r = await gql(alliesQP, { user: MEMBER_P });
 eq('paygate OFF + 档位过期: 丁业盟友页根字段为 null', r.data?.viewer?.guildAllies ?? null, null);
-r = await gql(`{ viewer { guild(slug: "allytest") { __typename ... on Guild { homeTabAlliesLabel homeTabMarketLabel } } } }`, { user: MEMBER_B });
+r = await gql(`{ viewer { guild(slug: "allytest") { __typename ... on Guild { homeTabAlliesLabel } } } }`, { user: MEMBER_B });
 eq('paygate OFF + T0: 百业主页无盟友页签 (label 为 null)', r.data?.viewer?.guild?.homeTabAlliesLabel ?? null, null);
-check('paygate OFF + T0: 补位市场页签文案照常下发 (供给层免费)', typeof r.data?.viewer?.guild?.homeTabMarketLabel === 'string' && r.data.viewer.guild.homeTabMarketLabel.length > 0);
   });
 
 });

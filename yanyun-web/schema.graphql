@@ -2313,13 +2313,6 @@ type Mutation {
   upsertGearStandard(slug: String!, id: ID, label: String!, minScore: Int!): GearStandardPayload!
   deleteGearStandard(slug: String!, id: ID!): GearStandardPayload!
   applyToGuild(slug: String!, message: String): RecruitPayload!
-  publishFillOffer(slug: String!, school: String!, windows: [AvailabilitySlotInput!]!, note: String): FillOfferPayload!
-  withdrawFillOffer: NetworkOkPayload!
-  createFillRequest(slug: String!, groupingId: ID!, neededRole: String!, neededSchool: String, note: String): FillRequestPayload!
-  closeFillRequest(slug: String!, requestId: ID!): NetworkOkPayload!
-  inviteFillSupplier(slug: String!, requestId: ID!, offerId: ID!): FillInvitePayload!
-  respondFillInvite(inviteId: ID!, accept: Boolean!): FillInvitePayload!
-  seatFillSupplier(slug: String!, inviteId: ID!): NetworkOkPayload!
   inviteAlliance(slug: String!, targetSlug: String!): AlliancePayload!
   respondAlliance(slug: String!, allianceId: ID!, accept: Boolean!): AlliancePayload!
   endAlliance(slug: String!, allianceId: ID!): AlliancePayload!
@@ -2756,7 +2749,6 @@ type Guild {
   homeTabDexLabel: String!
   homeTabSectLabel: String!
   homeTabScheduleLabel: String!
-  homeTabMarketLabel: String!
   homeTabAlliesLabel: String
   homeTabInsightsLabel: String
   homeAdminLabel: String
@@ -2777,7 +2769,6 @@ type Viewer {
   guild(slug: String!): Guild
   guildAdmin(slug: String!): GuildAdminResult!
   homeRecruit: HomeRecruitSection!
-  fillMarket(slug: String!): FillMarketResult!
   guildAllies(slug: String!): GuildAlliesResult
   platformAdmin: PlatformAdminResult!
   discordServers: [DiscordServer!]!
@@ -3249,175 +3240,6 @@ type RecruitPayload {
   error: String
   errorCode: String
   application: RecruitApplication
-}
-
-union FillMarketResult = FillMarketPage | FillMarketLocked
-
-type FillMarketPage {
-  slug: String!
-  guildName: String!
-  supply: FillSupplySection!
-  demand: FillDemandResult
-  weekdayNames: [String!]!
-  marketTitle: String!
-  marketBody: String!
-  backLabel: String!
-}
-
-type FillMarketLocked {
-  slug: String!
-  lockedTitle: String!
-  lockedBody: String!
-  backLabel: String!
-}
-
-type FillSupplySection {
-  myOffer: FillOffer
-  myInvites: [FillInvite!]!
-  supplyTitle: String!
-  supplyHint: String!
-  supplyEmptyText: String!
-  schoolLabel: String!
-  windowsLabel: String!
-  noteLabel: String!
-  notePlaceholder: String!
-  publishLabel: String!
-  withdrawLabel: String!
-  inboxTitle: String!
-  inboxEmptyText: String!
-  acceptLabel: String!
-  declineLabel: String!
-}
-
-type FillOffer {
-  id: ID!
-  displayName: String!
-  school: String!
-  roleLabel: String!
-  note: String!
-  homeTenant: String!
-  homeGuildName: String!
-  homeGuildPattern: String!
-  windows: [AvailabilitySlot!]!
-  statusLabel: String!
-  createdAtText: String!
-}
-
-union FillDemandResult = FillDemandSection | FillDemandLocked
-
-type FillDemandLocked {
-  lockedTitle: String!
-  lockedBody: String!
-}
-
-type FillDemandSection {
-  requests: [FillRequest!]!
-  offers: [FillOffer!]!
-  manage: FillDemandManage
-  demandTitle: String!
-  requestsTitle: String!
-  requestsEmptyText: String!
-  offersTitle: String!
-  offersEmptyText: String!
-  noManageHint: String!
-}
-
-type FillDemandManage {
-  myGroupings: [FillDemandGrouping!]!
-  createTitle: String!
-  groupingLabel: String!
-  neededRoleLabel: String!
-  neededSchoolLabel: String!
-  noteLabel: String!
-  createLabel: String!
-  roleHealerLabel: String!
-  roleDpsLabel: String!
-}
-
-type FillDemandGrouping {
-  id: ID!
-  title: String!
-  dungeon: String!
-  startsAtText: String!
-}
-
-type FillRequest {
-  id: ID!
-  groupingId: ID!
-  groupingTitle: String!
-  dungeon: String!
-  startsAtText: String!
-  neededRole: String!
-  neededRoleLabel: String!
-  neededSchool: String
-  note: String!
-  status: FillRequestStatus!
-  statusLabel: String!
-  createdByName: String!
-  createdAtText: String!
-  manageActions: FillRequestManageActions
-}
-
-enum FillRequestStatus {
-  OPEN
-  MATCHED
-  CLOSED
-}
-
-type FillRequestManageActions {
-  closeLabel: String!
-  seatLabel: String!
-  seatedLabel: String!
-  inviteLabel: String!
-  invitedLabel: String!
-  invites: [FillInvite!]!
-}
-
-type FillInvite {
-  id: ID!
-  requestId: ID!
-  offerId: ID
-  status: FillInviteStatus!
-  statusLabel: String!
-  fromName: String!
-  toName: String!
-  guildName: String!
-  groupingTitle: String!
-  sourcePattern: String!
-  createdAtText: String!
-  seatAction: FillSeatAction
-}
-
-enum FillInviteStatus {
-  PENDING
-  ACCEPTED
-  DECLINED
-  EXPIRED
-}
-
-type FillSeatAction {
-  seatLabel: String!
-}
-
-type FillOfferPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  offer: FillOffer
-}
-
-type FillRequestPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  request: FillRequest
-}
-
-type FillInvitePayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  invite: FillInvite
 }
 
 type NetworkOkPayload {

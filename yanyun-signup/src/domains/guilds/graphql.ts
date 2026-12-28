@@ -270,7 +270,6 @@ export const GUILD_HOME_TEXT_SPEC = [
   ['homeTabDexLabel', 'guildHome_tabDex'],
   ['homeTabSectLabel', 'guildHome_tabSect'],
   ['homeTabScheduleLabel', 'guildHome_tabSchedule'],
-  ['homeTabMarketLabel', 'guildHome_tabMarket'],
   // Left-rail convergence (IG web shape): the profile entry at the
   // end of the rail's entry list and the bottom more menu (appearance
   // switch + sign-out) carry their labels from here like every other

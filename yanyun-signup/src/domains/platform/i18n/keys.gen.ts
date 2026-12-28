@@ -194,18 +194,7 @@ export type PlatformStringKey =
   | 'errors_pollOptionInvalid'
   | 'errors_pollForbidden'
   | 'errors_customFieldInvalid'
-  | 'errors_fillOfferExists'
-  | 'errors_fillSchoolRequired'
-  | 'errors_fillWindowsInvalid'
-  | 'errors_fillRequestNotFound'
-  | 'errors_fillRequestNotOpen'
-  | 'errors_fillOfferNotOpen'
-  | 'errors_fillInviteExists'
-  | 'errors_fillInviteNotFound'
-  | 'errors_fillInviteNotPending'
-  | 'errors_fillInviteNotAccepted'
-  | 'errors_fillSelfInvite'
-  | 'errors_marketManageOnly'
+  | 'errors_groupingManageOnly'
   | 'errors_allianceSelf'
   | 'errors_allianceExists'
   | 'errors_allianceNotFound'
@@ -524,18 +513,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_pollOptionInvalid',
   'errors_pollForbidden',
   'errors_customFieldInvalid',
-  'errors_fillOfferExists',
-  'errors_fillSchoolRequired',
-  'errors_fillWindowsInvalid',
-  'errors_fillRequestNotFound',
-  'errors_fillRequestNotOpen',
-  'errors_fillOfferNotOpen',
-  'errors_fillInviteExists',
-  'errors_fillInviteNotFound',
-  'errors_fillInviteNotPending',
-  'errors_fillInviteNotAccepted',
-  'errors_fillSelfInvite',
-  'errors_marketManageOnly',
+  'errors_groupingManageOnly',
   'errors_allianceSelf',
   'errors_allianceExists',
   'errors_allianceNotFound',
