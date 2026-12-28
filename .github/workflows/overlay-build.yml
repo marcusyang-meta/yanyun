@@ -61,11 +61,6 @@ jobs:
           if ($result.observed -ne $false -or $result.reason -ne 'Missing explicit target mode') {
             throw "Unexpected guard response: $response"
           }
-      - name: Try interactive GUI on disposable runner (diagnostic)
-        continue-on-error: true
-        timeout-minutes: 4
-        shell: powershell
-        run: powershell.exe -NoProfile -NonInteractive -STA -File tests/native-gui-fixture.ps1
       - run: npm run tauri build
       - name: Prepare self-contained test bundle
         shell: powershell
@@ -82,3 +77,15 @@ jobs:
           name: yanyun-overlay-windows
           path: yanyun-overlay/dist-win/
           if-no-files-found: error
+  gui-fixture:
+    name: Isolated hosted Windows GUI fixture
+    runs-on: windows-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: yanyun-overlay
+    steps:
+      - uses: actions/checkout@v4
+      - name: Try interactive GUI on disposable runner
+        shell: powershell
+        run: powershell.exe -NoProfile -NonInteractive -STA -File tests/native-gui-fixture.ps1

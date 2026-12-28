@@ -15,7 +15,7 @@ public static class FixtureWindow {
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 }
 '@
-$browser=Start-Process -FilePath $edge -ArgumentList @("--user-data-dir=`"$profile`"","--app=$fixture",'--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--window-size=1100,860') -PassThru
+$browser=Start-Process -FilePath $edge -ArgumentList @("--user-data-dir=`"$profile`"","--app=$fixture",'--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--force-renderer-accessibility','--window-size=1100,860') -PassThru
 $target=$null
 try{
  for($i=0;$i -lt 15;$i++){
@@ -39,6 +39,14 @@ try{
   if(-not $response.observed -or $response.after -ne $expected[$i]){throw ("Synthetic step "+($i+1)+" failed: "+$response.reason)}
   $reference=$response.window
   Write-Host ("GUI_SMOKE: fixture step "+($i+1)+" observed "+$response.after)
+ }
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+ $root=[System.Windows.Automation.AutomationElement]::FromHandle($target.MainWindowHandle)
+ foreach($name in @('Opened: 4','Attempts: 4')){
+  $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+  $element=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+  if($null -eq $element){throw ('Fixture counter not independently verified: '+$name)}
+  Write-Host ('GUI_SMOKE: verified '+$name)
  }
  Write-Host 'GUI_SMOKE: PASS (four real local fixture submissions; fourth verification stops batch by classifier)'
 }finally{
