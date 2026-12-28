@@ -7,11 +7,13 @@ import {fetch as nativeFetch} from '@tauri-apps/plugin-http';
 import {blankState,blankFixtureState,normalizeState,allCodes,queue,currentCode,markOutcome,markCopied,undoOutcome,importText,parseActiveCodes,FEED_URL,MAX_BODY} from './core.mjs';
 import {steps,validCalibration,runBatch,startBlocker,nativeReason} from './automation.mjs';
 import './style.css';
+import {CompanionPanel} from './companion.jsx';
 const KEY='yanyun-codes-v1';
 const native=isTauri();
 const initial=()=>{try{return normalizeState(JSON.parse(localStorage.getItem(KEY)||'null'))}catch{return blankState()}};
 const STATUS={pending:'待领取',redeemed:'已领取',already:'已用过',expired:'已失效',skip:'稍后处理'};
-export function App(){
+export function App({initialTab="companion"}={}){
+ const [tab,setTab]=useState(initialTab);
  const [realState,setRealState]=useState(initial),[fixtureMode,setFixtureMode]=useState(false),[fixtureState,setFixtureState]=useState(blankFixtureState);
  const [state,setState]=fixtureMode?[fixtureState,setFixtureState]:[realState,setRealState];
  const [compact,setCompact]=useState(false),[pin,setPin]=useState(false),[busy,setBusy]=useState(false),[copying,setCopying]=useState(false),[message,setMessage]=useState(''),[input,setInput]=useState(''),[showImport,setShowImport]=useState(false),[filter,setFilter]=useState('pending'),[search,setSearch]=useState('');
@@ -23,7 +25,7 @@ export function App(){
  const completed=records.filter(x=>x.status!=='pending').length;
  const filtered=records.filter(x=>(filter==='all'||x.status===filter)&&x.code.toLowerCase().includes(search.toLowerCase()));
  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(realState));}catch{setMessage('无法保存本地记录，请检查磁盘权限。')}},[realState]);
- useEffect(()=>{if(native&&(!state.syncedAt||Date.now()-Date.parse(state.syncedAt)>6*60*60*1000))sync()},[]);
+ useEffect(()=>{if(tab==="codes"&&native&&(!state.syncedAt||Date.now()-Date.parse(state.syncedAt)>6*60*60*1000))sync()},[tab]);
  async function sync(){
   if(fixtureMode||busy||busyRef.current)return;setBusy(true);setMessage('正在读取公开码表…');
   try{
@@ -43,12 +45,12 @@ export function App(){
  function importCodes(){if(fixtureMode||busyRef.current)return;try{const rows=importText(input);if(!rows.length)throw Error('请粘贴有效的兑换码，每行一个。');setState(s=>({...s,manual:[...new Map([...s.manual,...rows].map(x=>[x.code,x])).values()]}));setInput('');setShowImport(false);setMessage('已导入 '+rows.length+' 条候选码。')}catch(e){setMessage(e.message)}}
  async function calibrate(step){
   if(!native||busyRef.current||configuring||busy||copying)return;setConfiguring(true);busyRef.current=true;setMessage('5 秒内切回'+(fixtureMode?'离线测试页':'获准操作的兑换界面')+'，把鼠标停在 '+steps.find(x=>x[0]===step)[1]+'，不要点击。');
-  try{const result=await invoke('desktop_action',{payload:{action:'capture',step,fixture:fixtureMode}});if(!result?.hwnd)throw Error(result?.reason||'校准失败');setCalibration(c=>({...c,[step]:result}));setMessage('已记录 '+steps.find(x=>x[0]===step)[1]+'；切回助手继续。')}catch(e){setMessage(String(e.message||e))}finally{busyRef.current=false;setConfiguring(false)}
+  try{await invoke('companion_stop');const result=await invoke('desktop_action',{payload:{action:'capture',step,fixture:fixtureMode}});if(!result?.hwnd)throw Error(result?.reason||'校准失败');setCalibration(c=>({...c,[step]:result}));setMessage('已记录 '+steps.find(x=>x[0]===step)[1]+'；切回助手继续。')}catch(e){setMessage(String(e.message||e))}finally{busyRef.current=false;setConfiguring(false)}
  }
  async function startAuto(){
   if(blocker||busyRef.current)return;
   busyRef.current=true;stopRef.current=false;setAutoBusy(true);setMessage(manual?'切换至已校准的界面；按住 Esc 或切走窗口停止。':'正在识别当前设置或兑换弹窗；按住 Esc 或切换窗口停止。');
-  try{const w=getCurrentWindow();await w.setAlwaysOnTop(false);setPin(false);await w.minimize();
+  try{await invoke('companion_stop');const w=getCurrentWindow();await w.setAlwaysOnTop(false);setPin(false);await w.minimize();
    let reference=null;
    const result=await runBatch({autoDiscover:!manual,codes:pending.slice(0,200).map(x=>x.code),calibration,adapter:async(code,calibration,first)=>{const reply=await invoke('desktop_action',{payload:manual?{action:'redeem',code,calibration,first,fixture:fixtureMode}:{action:'auto',code,reference,first,fixture:fixtureMode}});if(reply?.window)reference=reply.window;return reply},stopped:()=>stopRef.current,onProgress:(code,index,total)=>setMessage('正在兑换 '+(index+1)+'/'+total+'：'+code),onResult:(code,outcome)=>{const next=markOutcome(stateRef.current,code,outcome);if(!fixtureMode)localStorage.setItem(KEY,JSON.stringify(next));stateRef.current=next;setState(next)}});
    if(result.status==='complete')setMessage('自动兑换结束：已确认 '+result.count+' 码。');
@@ -96,9 +98,10 @@ export function App(){
    <button className="primary" disabled={copying||autoBusy||configuring} onClick={()=>copy(current.code)}>{current.copied?'再次复制':'复制兑换码'}</button>
    <div className="marks"><button disabled={copying||autoBusy||configuring} onClick={()=>mark(current.code,'redeemed')}>已领取 ✓</button><button disabled={copying||autoBusy||configuring} onClick={()=>mark(current.code,'already')}>已用过</button><button disabled={copying||autoBusy||configuring} onClick={()=>mark(current.code,'expired')}>已失效</button><button disabled={copying||autoBusy||configuring} onClick={()=>mark(current.code,'skip')}>跳过</button></div></>:<><div className="code">暂时没有待领码</div><p className="note">刷新公开码表或导入新码。</p><button className="primary" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>更新码表</button></>}
  </section>;
+ if(tab==='companion'&&!compact)return <div className="shell"><header className="topbar" {...dragRegion}><div className="brand" {...dragRegion}><span className="logo">燕</span> Yanyun Companion <small>国际服</small></div><div className="windowButtons"><button onClick={()=>setTab('codes')}>兑换码助手</button>{native&&<><button className="icon" aria-label="最小化" onClick={()=>windowAction('minimize')}>−</button><button className="icon" aria-label="关闭" onClick={()=>windowAction('close')}>×</button></>}</div></header><main><CompanionPanel native={native} disabled={autoBusy||configuring} onCodes={()=>setTab('codes')}/></main><footer>Yanyun Companion · 纯本地画面识别 <span>v0.3.0</span></footer></div>;
  if(compact)return <div className="compact"><header className="topbar" {...dragRegion}><span className="brand" {...dragRegion}>{fixtureMode?'燕云 · 离线测试':'燕云 · 兑换码'}</span><span className="badge">{pending.length} 待领</span><button className="icon" onClick={toggleMode} title="展开" aria-label="展开">↗</button><button className="icon" onClick={()=>windowAction('minimize')} title="最小化" aria-label="最小化">−</button></header>{actionCard}<div className="toast" aria-live="polite">{message||'在游戏中粘贴并确认'}</div></div>;
  return <div className="shell">
- <header className="topbar" {...dragRegion}><div className="brand" {...dragRegion}><span className="logo">燕</span>燕云工具箱 <small>{fixtureMode?'离线测试':'国际服'}</small></div><div className="windowButtons"><button disabled={busy||copying||autoBusy||configuring} onClick={toggleFixture}>{fixtureMode?'退出离线测试':'离线测试'}</button><button onClick={togglePin}>{pin?'取消置顶':'置顶'}</button><button onClick={toggleMode}>浮窗模式 ↗</button>{native&&<><button className="icon" aria-label="最小化" onClick={()=>windowAction('minimize')}>−</button><button className="icon" aria-label="关闭" onClick={()=>windowAction('close')}>×</button></>}</div></header>
+ <header className="topbar" {...dragRegion}><div className="brand" {...dragRegion}><span className="logo">燕</span>燕云工具箱 <small>{fixtureMode?'离线测试':'国际服'}</small></div><div className="windowButtons"><button disabled={autoBusy||configuring} onClick={()=>setTab('companion')}>游戏 Companion</button><button disabled={busy||copying||autoBusy||configuring} onClick={toggleFixture}>{fixtureMode?'退出离线测试':'离线测试'}</button><button onClick={togglePin}>{pin?'取消置顶':'置顶'}</button><button onClick={toggleMode}>浮窗模式 ↗</button>{native&&<><button className="icon" aria-label="最小化" onClick={()=>windowAction('minimize')}>−</button><button className="icon" aria-label="关闭" onClick={()=>windowAction('close')}>×</button></>}</div></header>
  <main><div className="heading"><div><div className="eyebrow">GIFT CODE · GLOBAL</div><h1>兑换码助手</h1><p>自动同步候选码 · 自动识别页面 · 无需手动校准。</p></div><button className="subtle" onClick={sync} disabled={fixtureMode||busy||autoBusy||configuring}>{busy?'同步中…':'⟳ 更新码表'}</button></div>
  <div className="stats"><div><b>{pending.length}</b><span>待领取</span></div><div><b>{completed}</b><span>已处理</span></div><div><b>{records.length}</b><span>候选码总数</span></div></div>
  <div className="grid"><div>{autoPanel}{actionCard}<p className="hint">{fixtureMode?'测试码和游戏账号完全隔离；预期处理 3 个，第 4 个停止。':'游戏内：设置 → 其他 → 兑换码。自动化只用于已获授权的目标，系统不会绕过游戏限制。'}</p><div className="toast" aria-live="polite">{message}</div></div>
