@@ -31,7 +31,6 @@ type Seat {
   role: String
   uid: String
   occupied: Boolean!
-  ready: Boolean!
   mine: Boolean!
   actions: SeatActions
 }
@@ -229,8 +228,6 @@ type SeatEntry {
   role: String
   healer: Boolean!
   isLeader: Boolean!
-  ready: Boolean!
-  readyAction: Action
   action: Action
 }
 
@@ -451,12 +448,6 @@ type CompleteAction implements Action {
 type UncompleteAction implements Action {
   actionType: String!
   groupingId: ID!
-}
-
-type SetReadyAction implements Action {
-  actionType: String!
-  groupingId: ID!
-  ready: Boolean!
 }
 
 type NavigateRouteAction implements Action {
@@ -984,10 +975,6 @@ type GroupingDetailPage {
   seatLeaveConfirmTitle: String!
   seatLeaveConfirmMessageTemplate: String!
   seatWeekDuplicateTitle: String!
-  seatReadyLabel: String!
-  seatReadyActionLabel: String!
-  seatUnreadyActionLabel: String!
-  seatToastReadyFailedTemplate: String!
   formCreateTitle: String!
   formEditTitle: String!
   formTypeLabel: String!
@@ -2260,7 +2247,6 @@ type Mutation {
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!
-  setSeatReady(input: SetSeatReadyInput!): SeatPayload!
   createGroupingTemplate(input: CreateGroupingTemplateInput!): GroupingTemplatePayload!
   saveGroupingTemplate(input: SaveGroupingTemplateInput!): GroupingTemplatePayload!
   updateGroupingTemplate(id: ID!, input: GroupingTemplateInput!): GroupingTemplatePayload!
@@ -2460,11 +2446,6 @@ input UpdateSeatWeaponInput {
   groupingId: ID!
   uid: String!
   weapon: String!
-}
-
-input SetSeatReadyInput {
-  groupingId: ID!
-  ready: Boolean!
 }
 
 input TiaolvCellInput {
@@ -2957,6 +2938,8 @@ type Viewer {
   commonUnknownErrorText: String!
   commonRenderErrorTemplate: String!
   commonRenderErrorHint: String!
+  commonUpdateRequiredActionLabel: String!
+  commonUpdateRequiredUnavailableHint: String!
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
 }
@@ -3034,8 +3017,6 @@ type GuildAdmin {
   adminInsightsReliabilityHint: String!
   adminInsightsSignupsLabel: String!
   adminInsightsAttendedLabel: String!
-  adminInsightsNoShowLabel: String!
-  adminInsightsRateLabel: String!
   adminInsightsReliabilityEmptyText: String!
   adminInsightsHeatmapTitle: String!
   adminInsightsHeatmapHint: String!
@@ -3771,9 +3752,6 @@ type ReliabilityEntry {
   displayName: String!
   signupCount: Int!
   attendedCount: Int!
-  noShowCount: Int!
-  settledCount: Int!
-  attendanceRate: Float!
 }
 
 union GuildAdminReliabilityResult = GuildAdminReliability | GuildInsightsLocked

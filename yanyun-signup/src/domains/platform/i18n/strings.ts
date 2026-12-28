@@ -32,6 +32,12 @@ export abstract class CommonFbtUtils {
 	static renderErrorHint(fbs: FbsRuntime) {
 		return fbs._("这一页出了问题，其他页面不受影响。", null, { hk: "4cxJrX" });
 	}
+	static updateRequiredAction(fbs: FbsRuntime) {
+		return fbs._("立即更新", null, { hk: "1vYtZD" });
+	}
+	static updateRequiredUnavailable(fbs: FbsRuntime) {
+		return fbs._("暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。", null, { hk: "3ikmk6" });
+	}
 	static backToHub(fbs: FbsRuntime) {
 		return fbs._("返回百业集结", null, { hk: "3vlM85" });
 	}
@@ -2403,6 +2409,9 @@ export abstract class ErrorsFbtUtils {
 	}
 	static generic(fbs: FbsRuntime) {
 		return fbs._("操作失败，请稍后再试", null, { hk: "ewnSH" });
+	}
+	static updateRequired(fbs: FbsRuntime) {
+		return fbs._("版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）", null, { hk: "3zBDPh" });
 	}
 	static templateNotFound(fbs: FbsRuntime) {
 		return fbs._("模板不存在", null, { hk: "PkmJL" });
@@ -5603,6 +5612,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"common_unknownError": CommonFbtUtils.unknownError,
 	"common_renderError": CommonFbtUtils.renderError,
 	"common_renderErrorHint": CommonFbtUtils.renderErrorHint,
+	"common_updateRequiredAction": CommonFbtUtils.updateRequiredAction,
+	"common_updateRequiredUnavailable": CommonFbtUtils.updateRequiredUnavailable,
 	"common_backToHub": CommonFbtUtils.backToHub,
 	"common_loadingGuild": CommonFbtUtils.loadingGuild,
 	"common_close": CommonFbtUtils.close,
@@ -6361,6 +6372,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_avatarDataInvalid": ErrorsFbtUtils.avatarDataInvalid,
 	"errors_schoolRequired": ErrorsFbtUtils.schoolRequired,
 	"errors_generic": ErrorsFbtUtils.generic,
+	"errors_updateRequired": ErrorsFbtUtils.updateRequired,
 	"errors_templateNotFound": ErrorsFbtUtils.templateNotFound,
 	"errors_templateNameRequired": ErrorsFbtUtils.templateNameRequired,
 	"errors_templateForbidden": ErrorsFbtUtils.templateForbidden,

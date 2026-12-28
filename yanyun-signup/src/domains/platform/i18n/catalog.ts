@@ -41,6 +41,20 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Un problème est survenu sur cette page. Les autres pages ne sont pas affectées.",
       "zh-TW": "這一頁出了問題，其他頁面不受影響。"
     },
+    "updateRequiredAction": {
+      "zh-CN": "立即更新",
+      "en": "Update now",
+      "es": "Actualizar ahora",
+      "fr": "Mettre à jour",
+      "zh-TW": "立即更新"
+    },
+    "updateRequiredUnavailable": {
+      "zh-CN": "暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。",
+      "en": "No update is available yet. Please close and reopen the app, or try again later.",
+      "es": "Aún no hay ninguna actualización disponible. Cierra y vuelve a abrir la app, o inténtalo más tarde.",
+      "fr": "Aucune mise à jour n'est encore disponible. Fermez et rouvrez l'app, ou réessayez plus tard.",
+      "zh-TW": "暫時沒有可用的更新，請關閉 App 後重新開啟，或稍後再試。"
+    },
     "backToHub": {
       "zh-CN": "返回百业集结",
       "en": "Back to Guild Rally",
@@ -4933,6 +4947,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Algo salió mal; inténtalo más tarde",
       "fr": "Un problème est survenu — réessayez plus tard",
       "zh-TW": "操作失敗，請稍後再試"
+    },
+    "updateRequired": {
+      "zh-CN": "版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）",
+      "en": "This version is too old. Please update to the latest version and try again (close and reopen the app to get the update).",
+      "es": "Esta versión es demasiado antigua. Actualiza a la última versión e inténtalo de nuevo (cierra y vuelve a abrir la app para obtener la actualización).",
+      "fr": "Cette version est trop ancienne. Mettez à jour vers la dernière version puis réessayez (fermez et rouvrez l'app pour obtenir la mise à jour).",
+      "zh-TW": "版本太舊，請更新到最新版後重試（關閉 App 重新開啟即可取得更新）"
     },
     "templateNotFound": {
       "zh-CN": "模板不存在",
