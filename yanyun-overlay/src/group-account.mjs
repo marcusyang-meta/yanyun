@@ -43,29 +43,82 @@ export function reminderBucket(g,now) {
  return minutes<=0?0:minutes<=5?5:15;
 }
 export function createGroupAccount({fetcher,invoke,cryptoImpl=globalThis.crypto,wait=sleep,clock=Date.now,notify=()=>{}}) {
- let token=null, clientId=null, generation=0, loadingEpoch=null, lastAttempt=0, refreshPromise=null, timer=null;
- let view={status:'signedOut',guilds:[],groups:[],slug:null,fetchedAt:0,error:'',reminder:'',voice:false};
+ let token=null, clientId=null, generation=0, loadingEpoch=null, lastAttempt=0, refreshPromise=null, timer=null, remember=false, restoreAttempted=false, persistence=Promise.resolve();
+ let view={status:'signedOut',guilds:[],groups:[],slug:null,fetchedAt:0,error:'',reminder:'',voice:false,remembered:false,storageWarning:'',restoreRetry:false};
  const watchers=new Set(), delivered=new Set();
  const emit=x=>{view={...view,...x};for(const f of watchers)f(view)};
  const request=async(path,options={},bearer=null)=>{
   // Endpoints are fixed, not discovered from untrusted responses; no cookies and no redirects.
   if(!['/oauth/register','/oauth/token','/graphql'].includes(path))throw Error('Unsupported endpoint');
   const response=await fetcher(ORIGIN+path,{method:'POST',credentials:'omit',maxRedirections:0,connectTimeout:10000,signal:AbortSignal.timeout(20000),...options,headers:{'accept':'application/json',...(options.headers||{}),...(bearer?{authorization:'Bearer '+bearer}:{})}});
-  if(response.status===401)throw Object.assign(Error('登录已过期，请重新登录'),{auth:true});
-  if(!response.ok)throw Error('Yanyun 服务暂不可用（HTTP '+response.status+'）');
+  if(response.status===401&&path!=='/oauth/token')throw Object.assign(Error('登录已过期，请重新登录'),{auth:true});
+  if(!response.ok){
+   // A network outage is not an invalid grant: preserve an encrypted saved
+   // grant so the user can retry. Only the issuer's explicit rejection clears it.
+   if(path==='/oauth/token'&&[400,401].includes(response.status)){
+    const body=await response.text();let err;try{err=JSON.parse(body)}catch{}
+    if(err?.error==='invalid_grant'||err?.error==='invalid_scope'||err?.error==='invalid_client'||response.status===401)throw Object.assign(Error('登录已过期，请重新登录'),{invalidGrant:true});
+   }
+   throw Error('Yanyun 服务暂不可用（HTTP '+response.status+'）');
+  }
   const text=await response.text();if(text.length>2000000)throw Error('服务响应过大');
   return JSON.parse(text);
  };
  function checkedToken(result) {
-  if(result?.scope!=='read'||result.token_type!=='Bearer'||typeof result.access_token!=='string'||!result.access_token||typeof result.refresh_token!=='string'||!result.refresh_token||!Number.isFinite(result.expires_in)||result.expires_in<=0)throw Error('登录返回的权限或令牌不符合只读要求');
+  if(result?.scope!=='read'||result.token_type!=='Bearer'||typeof result.access_token!=='string'||!result.access_token||typeof result.refresh_token!=='string'||!result.refresh_token||!Number.isFinite(result.expires_in)||result.expires_in<=0)throw Object.assign(Error('登录返回的权限或令牌不符合只读要求'),{invalidGrant:true});
   return {access:result.access_token,refresh:result.refresh_token,expires:clock()+result.expires_in*1000};
  }
  async function exchange(form) {return checkedToken(await request('/oauth/token',{headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(form).toString()}))}
+ function credentialTask(run){const task=persistence.then(run);persistence=task.catch(()=>{});return task}
+ function clearSaved(epoch=generation){
+  return credentialTask(async()=>{try{await invoke('group_credentials_clear');if(epoch===generation)emit({remembered:false,restoreRetry:false});}
+  catch{if(epoch===generation)emit({remembered:false,storageWarning:'无法删除系统保存的登录。请在 Windows 凭据管理器删除 Yanyun.Companion.OAuth.Read.v1，或在燕云百业账户设置撤销该授权。'});}});
+ }
+ async function persist(t,epoch){
+  if(!remember||epoch!==generation)return;
+  await credentialTask(async()=>{
+   if(!remember||epoch!==generation)return;
+   try{await invoke('group_credentials_save',{clientId,refreshToken:t.refresh});if(epoch===generation)emit({remembered:true,storageWarning:''});}
+   catch{
+    // Rotation invalidates the old refresh token. Don't retain a stale
+    // encrypted token that could incorrectly appear to be resumable.
+    try{await invoke('group_credentials_clear');if(epoch===generation)emit({remembered:false,storageWarning:'系统安全存储不可用，本次仅保持内存登录。'});}
+    catch{if(epoch===generation)emit({remembered:false,storageWarning:'系统安全存储不可用，请退出后在 Windows 凭据管理器删除旧登录。'});}
+    if(epoch===generation)remember=false;
+   }
+  });
+ }
+ async function refresh(){
+  if(!token?.refresh||!clientId)throw Object.assign(Error('请先登录'),{auth:true});
+  if(!refreshPromise){
+   const epoch=generation;
+   const current=exchange({grant_type:'refresh_token',client_id:clientId,refresh_token:token.refresh,scope:'read'}).then(async t=>{
+    if(epoch!==generation)throw Error('登录已取消');token=t;await persist(t,epoch);if(epoch!==generation)throw Error('登录已取消');return t.access;
+   }).catch(e=>{if(epoch===generation&&e.invalidGrant)void logout('登录已过期，请重新登录');throw e;}).finally(()=>{if(refreshPromise===current)refreshPromise=null});
+   refreshPromise=current;
+  }
+  return refreshPromise;
+ }
  async function access() {
   if(!token)throw Object.assign(Error('请先登录'),{auth:true});
-  if(token.expires>clock()+60000)return token.access;
-  if(!refreshPromise){let epoch=generation;const current=exchange({grant_type:'refresh_token',client_id:clientId,refresh_token:token.refresh,scope:'read'}).then(t=>{if(epoch!==generation)throw Error('登录已取消');token=t;return t.access}).catch(()=>{if(epoch===generation)logout('登录已过期，请重新登录');throw Error('登录已过期，请重新登录')}).finally(()=>{if(refreshPromise===current)refreshPromise=null});refreshPromise=current}
-  return refreshPromise;
+  return token.expires>clock()+60000&&token.access?token.access:refresh();
+ }
+ async function restore(force=false) {
+  if(token||view.status==='authorizing'||view.status==='restoring'||(restoreAttempted&&!force))return;
+  restoreAttempted=true;const epoch=++generation;emit({status:'restoring',error:'',storageWarning:'',restoreRetry:false});
+  try{
+   const saved=await credentialTask(()=>invoke('group_credentials_load'));
+   if(epoch!==generation)return;
+   if(!saved){emit({status:'signedOut'});return;}
+   if(!TOKEN.test(saved.clientId)||!TOKEN.test(saved.refreshToken)){await clearSaved(epoch);if(epoch===generation)emit({status:'signedOut',error:'保存的登录已损坏，请重新登录。'});return;}
+   remember=true;clientId=saved.clientId;token={access:null,refresh:saved.refreshToken,expires:0};
+   emit({remembered:true});await refresh();
+   if(epoch!==generation)return;startTimer();await sync();
+  }catch(e){
+   if(epoch!==generation)return;
+   token=null;clientId=null;remember=false;
+   emit({status:'signedOut',error:'暂时不能恢复保存的登录，可重试或重新登录。',restoreRetry:true});
+  }
  }
  async function query(name,variables={}) {
   const queries={
@@ -73,7 +126,8 @@ export function createGroupAccount({fetcher,invoke,cryptoImpl=globalThis.crypto,
    CompanionGroupings:'query CompanionGroupings($slug: String!) { viewer { guild(slug: $slug) { slug groupings(tab: ACTIVITY) { groupings { id title type startsAt status occupiedCount maxSlots seats { index occupied mine role } } } } } }'
   };
   if(!Object.hasOwn(queries,name))throw Error('只支持只读百业数据');
-  const data=await request('/graphql',{headers:{'content-type':'application/json','accept':'application/json','x-locale':'zh-CN'},body:JSON.stringify({operationName:name,query:queries[name],variables})},await access());
+  const options={headers:{'content-type':'application/json','accept':'application/json','x-locale':'zh-CN'},body:JSON.stringify({operationName:name,query:queries[name],variables})};
+  let data;try{data=await request('/graphql',options,await access())}catch(e){if(!e.auth)throw e;data=await request('/graphql',options,await refresh())}
   if(data?.errors?.length||!data?.data?.viewer)throw Error('无法读取已授权的百业数据');
   return data.data.viewer;
  }
@@ -110,13 +164,14 @@ export function createGroupAccount({fetcher,invoke,cryptoImpl=globalThis.crypto,
    for(const raw of list.guild.groupings.groupings){const g=normalizeAccountGroup(raw,guild);if(g&&g.status!=='draft'&&g.status!=='completed')byId.set(g.id,g)}
    const groups=[...byId.values()].sort((a,b)=>{const rank=g=>Number(g.startsAt)*1000>=clock()?0:1;return rank(a)-rank(b)||Number(a.startsAt)-Number(b.startsAt)});
    emit({status:'ready',guilds,slug:guild.slug,groups,fetchedAt:clock(),error:''});publishReminder(groups);checkReminders();
-  }catch(e){if(epoch===generation){if(e.auth)logout('登录已过期，请重新登录');else emit({status:'error',groups:[],reminder:'',fetchedAt:0,error:'同步失败，请重试。旧数据不可用于招募。'})}}
+  }catch(e){if(epoch===generation){if(e.auth||e.invalidGrant)void logout('登录已过期，请重新登录');else emit({status:'error',groups:[],reminder:'',fetchedAt:0,error:'同步失败，请重试。旧数据不可用于招募。'})}}
   finally{if(loadingEpoch===epoch)loadingEpoch=null}
  }
  function startTimer(){clearInterval(timer);timer=setInterval(()=>{checkReminders();if(clock()-lastAttempt>=60_000)void sync()},15000)}
- async function login() {
-  if(view.status==='authorizing'||token)return;
-  const epoch=++generation;emit({status:'authorizing',error:''});
+ async function login(keep=false) {
+  if(view.status==='authorizing'||view.status==='restoring'||token)return;
+  const epoch=++generation;restoreAttempted=true;remember=!!keep;emit({status:'authorizing',error:'',storageWarning:'',restoreRetry:false});
+  await clearSaved(epoch);if(epoch!==generation)return;
   try {
    const {state,verifier,challenge}=await makePkce(cryptoImpl);
    if(epoch!==generation)return;
@@ -134,13 +189,14 @@ export function createGroupAccount({fetcher,invoke,cryptoImpl=globalThis.crypto,
    if(epoch!==generation)return;
    if(!TOKEN.test(code||''))throw Error('取消或超时');
    const session=await exchange({grant_type:'authorization_code',client_id:clientId,code,redirect_uri:redirect,code_verifier:verifier});
-   if(epoch!==generation)return;token=session;startTimer();await sync();
+   if(epoch!==generation)return;token=session;await persist(session,epoch);if(epoch!==generation)return;startTimer();await sync();
   }catch{if(epoch===generation){token=null;clientId=null;emit({status:'signedOut',error:'登录未完成或服务不可用，请重试。'})}}
   finally{if(epoch===generation)await invoke('group_login_cancel').catch(()=>{})}
  }
- function logout(error='') {
-  generation++;token=null;clientId=null;refreshPromise=null;loadingEpoch=null;publishReminder();clearInterval(timer);timer=null;delivered.clear();void invoke('group_login_cancel').catch(()=>{});
-  emit({status:'signedOut',guilds:[],groups:[],slug:null,fetchedAt:0,error,reminder:''});
+ async function logout(error='') {
+  const epoch=++generation;remember=false;restoreAttempted=true;token=null;clientId=null;refreshPromise=null;loadingEpoch=null;publishReminder();clearInterval(timer);timer=null;delivered.clear();void invoke('group_login_cancel').catch(()=>{});
+  emit({status:'signedOut',guilds:[],groups:[],slug:null,fetchedAt:0,error,reminder:'',remembered:false,restoreRetry:false});
+  await clearSaved(epoch);
  }
- return {login,logout,sync,subscribe(f){watchers.add(f);f(view);return()=>watchers.delete(f)},getSnapshot:()=>view,setVoice(voice){emit({voice:!!voice})},checkReminders};
+ return {login,logout,restore,sync,subscribe(f){watchers.add(f);f(view);return()=>watchers.delete(f)},getSnapshot:()=>view,setVoice(voice){emit({voice:!!voice})},checkReminders};
 }

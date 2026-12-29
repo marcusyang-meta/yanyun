@@ -1,0 +1,5 @@
+.portable-update{position:relative;margin-left:auto;margin-right:.75rem;color:inherit}
+.portable-update summary{cursor:pointer;white-space:nowrap}
+.portable-update section{position:absolute;bottom:calc(100% + .5rem);right:0;z-index:30;width:min(285px,70vw);border:1px solid #605446;background:#211d19;color:#f7edde;border-radius:12px;padding:.8rem;box-shadow:0 10px 24px #0008}
+.portable-update section p{margin:.45rem 0 .6rem;line-height:1.45}
+.portable-update section button{margin-right:.35rem;margin-bottom:.2rem}

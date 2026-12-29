@@ -50,3 +50,12 @@ describe('offline raid guide',()=>{
   expect(screen.getByRole('heading',{name:'天涯客 · 伞机制'})).toBeTruthy();
  });
 });
+it('shows an identified pre-pull Chinese boss and matched guide, not actual mode or running timer',()=>{
+ const onGuide=vi.fn();const status={visible_boss:'Wayfarer',visible_dungeon:null,matched_dungeon:"Horizon's Chart",chinese_ocr_available:true,assistant:{active:false},voice_enabled:true};
+ render(<RaidAssistantPanel native={false} status={status} fresh={true} onGuide={onGuide}/>);
+ expect(screen.getByText('天涯客 · 伞机制')).toBeTruthy();
+ expect(screen.getByText(/对应攻略：鲲鹏图千山/)).toBeTruthy();
+ expect(screen.getByText(/等待战斗证据/)).toBeTruthy();
+ expect(screen.queryByText(/本场可见确认/)).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'查看此 Boss 攻略'}));expect(onGuide).toHaveBeenCalledWith('Wayfarer');
+});

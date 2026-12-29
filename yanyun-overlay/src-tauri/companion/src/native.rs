@@ -11,6 +11,7 @@ use std::{
 };
 use windows::{
     Graphics::Imaging::{BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap},
+    Globalization::Language,
     Media::Ocr::OcrEngine,
     Security::Cryptography::CryptographicBuffer,
 };
@@ -368,6 +369,9 @@ fn reset_scene(s: &mut Status) {
     s.processing_ms = None;
     s.readings.clear();
     s.boss_name = None;
+    s.visible_boss = None;
+    s.visible_dungeon = None;
+    s.matched_dungeon = None;
     s.mechanic_prompt = None;
     s.assistant = assistant::View::default();
 }
@@ -528,14 +532,49 @@ struct Capture {
     visual: vision::Tracker,
     last: Instant,
     engine: OcrEngine,
+    chinese_engine: Option<OcrEngine>,
+    english_engine: Option<OcrEngine>,
+    visible_boss: vision::StableLabel,
+    visible_dungeon: vision::StableLabel,
     scene: Scene,
 }
 type CaptureError = Box<dyn std::error::Error + Send + Sync>;
+fn ocr_lines(engine: &OcrEngine, pixels: &[u8], width: u32, height: u32) -> Result<String, CaptureError> {
+    let buf = CryptographicBuffer::CreateFromByteArray(pixels)?;
+    let bitmap = SoftwareBitmap::CreateCopyWithAlphaFromBuffer(
+        &buf, BitmapPixelFormat::Bgra8, width as i32, height as i32, BitmapAlphaMode::Ignore)?;
+    let result = engine.RecognizeAsync(&bitmap)?.join()?;
+    let mut lines = String::new();
+    for line in result.Lines()? {
+        lines.push_str(&line.Text()?.to_string()); lines.push('\n');
+    }
+    Ok(lines)
+}
+/// Small 2x nearest-neighbor image for thin high-resolution Chinese HUD text.
+/// Allocation is bounded by boss_name_roi; nothing is saved to disk.
+fn enlarge_label(pixels:&[u8],w:u32,h:u32)->Vec<u8> {
+    let mut out=Vec::with_capacity(w as usize*h as usize*16);
+    for y in 0..h as usize {
+        let row=&pixels[y*w as usize*4..(y+1)*w as usize*4];
+        for _ in 0..2 { for p in row.chunks_exact(4) { out.extend_from_slice(p);out.extend_from_slice(p); } }
+    }
+    out
+}
 impl GraphicsCaptureApiHandler for Capture {
     type Flags = (usize, Arc<AtomicBool>, bool);
     type Error = CaptureError;
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
         let engine = OcrEngine::TryCreateFromUserProfileLanguages()?;
+        let explicit = |tag: &str| {
+            let lang = Language::CreateLanguage(&windows::core::HSTRING::from(tag)).ok()?;
+            if !OcrEngine::IsLanguageSupported(&lang).ok()? { return None; }
+            OcrEngine::TryCreateFromLanguage(&lang).ok()
+        };
+        let chinese_engine = explicit("zh-Hans").or_else(|| explicit("zh-CN"))
+            .or_else(|| explicit("zh-Hant")).or_else(|| explicit("zh-TW"));
+        let english_engine = explicit("en-US").or_else(|| explicit("en-GB"));
+        modify(|s|s.chinese_ocr_available=chinese_engine.is_some()
+            || engine.RecognizerLanguage().and_then(|l|l.LanguageTag()).map(|t|t.to_string().starts_with("zh")).unwrap_or(false));
         Ok(Self {
             hwnd: ctx.flags.0,
             cancelled: ctx.flags.1,
@@ -543,6 +582,10 @@ impl GraphicsCaptureApiHandler for Capture {
             visual: vision::Tracker::default(),
             last: Instant::now() - Duration::from_secs(2),
             engine,
+            chinese_engine,
+            english_engine,
+            visible_boss: vision::StableLabel::default(),
+            visible_dungeon: vision::StableLabel::default(),
             scene: Scene::Unknown,
         })
     }
@@ -556,6 +599,7 @@ impl GraphicsCaptureApiHandler for Capture {
             || unsafe { GetForegroundWindow() as usize } != self.hwnd
         {
             self.visual.reset();
+            self.visible_boss.reset(); self.visible_dungeon.reset();
             return Ok(());
         }
         // WGC supplies GPU textures; one vision rectangle plus at most four capped OCR rectangles are copied. No full-frame readback or queue.
@@ -572,6 +616,7 @@ impl GraphicsCaptureApiHandler for Capture {
         // cancels this capture instance as before.
         if since_sample >= Duration::from_millis(timeline::GAP_MS) {
             self.visual.reset();
+            self.visible_boss.reset();self.visible_dungeon.reset();
         }
         self.last = Instant::now();
         let begin = Instant::now();
@@ -600,11 +645,50 @@ impl GraphicsCaptureApiHandler for Capture {
             None
         };
         let confirmed = self.visual.update(candidate, width, height);
+        // The actual Chinese client paints the name over the topmost 2–3% of
+        // the window, *before* the bar. Read this narrow area on every sample,
+        // regardless of combat geometry and profile language.
+        let mut label_reading=vision::LabelReading::Absent;
+        let mut chinese_name=false;
+        let mut name_text=String::new();
+        if let Some(r)=vision::boss_name_roi(width,height) {
+            let crop=frame.buffer_crop(r.x,r.y,r.x+r.w,r.y+r.h)?;
+            let mut packed=Vec::new();
+            let pixels=crop.as_nopadding_buffer(&mut packed);
+            // Read Chinese explicitly when installed, including on an English
+            // Windows profile; fall back to profile/English without installing packs.
+            let (scaled,sw,sh) = if r.w<=1600 && r.h<=130 {
+                (enlarge_label(pixels,r.w,r.h),r.w*2,r.h*2)
+            } else {(pixels.to_vec(),r.w,r.h)};
+            if let Some(engine)=self.chinese_engine.as_ref() {
+                if let Ok(lines)=ocr_lines(engine,&scaled,sw,sh) {
+                    label_reading=vision::boss_label(&lines,true);
+                    if label_reading.name().is_some() {chinese_name=true;}
+                    name_text=lines;
+                }
+            }
+            // Exact canonical names only; a recognized Chinese title needs no
+            // second OCR pass. An ambiguous label never becomes a guess.
+            if label_reading==vision::LabelReading::Absent {
+                let engine=self.english_engine.as_ref().unwrap_or(&self.engine);
+                if let Ok(lines)=ocr_lines(engine,&scaled,sw,sh) {
+                    label_reading=vision::boss_label(&lines,true);
+                    name_text.push_str(&lines);
+                }
+                if label_reading==vision::LabelReading::Absent {
+                    // The profile language may be different from the English engine.
+                    if let Ok(lines)=ocr_lines(&self.engine,pixels,r.w,r.h) {
+                        label_reading=vision::boss_label(&lines,true);
+                        name_text.push_str(&lines);
+                    }
+                }
+            }
+        }
         let mut joined = String::new();
         let mut top = String::new();
         let mut timer_text = String::new();
         for (index, (x, y, r, b)) in regions(width, height).into_iter().enumerate() {
-            if candidate.is_some() && index != 1 && index != 2 {
+            if candidate.is_some() && index == 3 {
                 continue;
             }
             let (x, y, r, b) = if candidate.is_some() && index == 2 {
@@ -626,20 +710,8 @@ impl GraphicsCaptureApiHandler for Capture {
             let crop = frame.buffer_crop(x, y, r, b)?;
             let mut packed = Vec::new();
             let pixels = crop.as_nopadding_buffer(&mut packed);
-            let buf = CryptographicBuffer::CreateFromByteArray(pixels)?;
-            let bitmap = SoftwareBitmap::CreateCopyWithAlphaFromBuffer(
-                &buf,
-                BitmapPixelFormat::Bgra8,
-                (r - x) as i32,
-                (b - y) as i32,
-                BitmapAlphaMode::Ignore,
-            )?;
-            let result = self.engine.RecognizeAsync(&bitmap)?.join()?;
-            let mut lines = String::new();
-            for line in result.Lines()? {
-                lines.push_str(&line.Text()?.to_string());
-                lines.push('\n');
-            }
+            let engine=if chinese_name {self.chinese_engine.as_ref().unwrap_or(&self.engine)} else {&self.engine};
+            let lines=ocr_lines(engine,pixels,r-x,b-y)?;
             if index == 1 {
                 top = lines.clone()
             }
@@ -653,6 +725,7 @@ impl GraphicsCaptureApiHandler for Capture {
             || unsafe { GetForegroundWindow() as usize } != self.hwnd
         {
             self.visual.reset();
+            self.visible_boss.reset(); self.visible_dungeon.reset();
             return Ok(());
         }
         if self.fixture {
@@ -664,6 +737,18 @@ impl GraphicsCaptureApiHandler for Capture {
                 timer_text
             );
         }
+        // Old fixture/alternative layouts put a name just below the bar. Only
+        // consult that broader crop for identity when geometry confirms it.
+        if label_reading==vision::LabelReading::Absent {
+            let broad=vision::boss_label(&top,false);
+            if confirmed.is_some() || (self.scene==Scene::Combat &&
+                broad.name().is_some_and(|n|status().assistant.boss.as_deref()==Some(n))) {
+                label_reading=broad;
+            }
+        }
+        let visible_label=self.visible_boss.update(label_reading);
+        let dungeon_label=vision::visible_encounter(&name_text).combine(vision::visible_encounter(&joined));
+        let visible_dungeon=self.visible_dungeon.update(dungeon_label);
         let textual = classify(&joined);
         let mut raw = crate::scene_with_bar(textual, confirmed);
         let mut readings = if raw == Scene::Combat {
@@ -693,7 +778,7 @@ impl GraphicsCaptureApiHandler for Capture {
                     value,
                 });
             }
-            context.boss = vision::boss_name(&top).map(str::to_string);
+            context.boss = label_reading.name().map(str::to_string);
             let stable_boss = status().assistant.boss;
             instant_cue = context
                 .boss
@@ -714,7 +799,7 @@ impl GraphicsCaptureApiHandler for Capture {
             instant_cue = stable
                 .as_deref()
                 .and_then(|b| assistant::recognize_cue(b, &top));
-            let visible = vision::boss_name(&top);
+            let visible = label_reading.name();
             if crate::phase_evidence(self.scene, textual, stable.as_deref(), visible, instant_cue) {
                 raw = Scene::Combat;
                 context.boss = visible.map(str::to_string);
@@ -723,11 +808,16 @@ impl GraphicsCaptureApiHandler for Capture {
                 // Preserve the confirmed phase but don't synthesize health.
             }
         }
+        // Explicit combat labels can establish combat separately from a red bar.
+        // A standalone name alone only updates the view-only target below.
+        if raw==Scene::Combat && context.boss.is_none() {
+            context.boss=label_reading.name().map(str::to_string);
+        }
         let encounter = if raw == Scene::Combat {
-            if vision::ambiguous_boss_name(&top) {
+            if label_reading==vision::LabelReading::Ambiguous || dungeon_label==vision::LabelReading::Ambiguous {
                 vision::EncounterReading::Ambiguous
             } else {
-                vision::encounter_context(&top, &timer_text)
+                vision::encounter_context(&joined, &timer_text)
             }
         } else {
             vision::EncounterReading::Unknown
@@ -743,6 +833,11 @@ impl GraphicsCaptureApiHandler for Capture {
         }
         modify(|s| {
             s.phase = "observing".into();
+            s.visible_boss=visible_label.map(str::to_string);
+            if let Some(label)=visible_label { s.last_visible_boss=Some(label.to_string()); }
+            s.visible_dungeon=visible_dungeon.map(str::to_string);
+            if let Some(dungeon)=visible_dungeon { s.last_visible_dungeon=Some(dungeon.to_string()); }
+            s.matched_dungeon=visible_label.and_then(vision::boss_module).map(str::to_string);
             s.error = None;
             s.samples = s.samples.saturating_add(1);
             s.last_sample_ms = Some(now_ms());
@@ -983,12 +1078,12 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         .join(" · ");
                     format!(
                         "燕云 Companion  ·  {}\n{}{}",
-                        s.boss_name.as_deref().unwrap_or(&s.label),
-                        if metrics.is_empty() {
-                            s.hint.clone()
-                        } else {
-                            metrics
-                        },
+                        s.visible_boss.as_deref().or(s.boss_name.as_deref()).map(vision::boss_display).unwrap_or(&s.label),
+                        if let Some(dungeon)=s.visible_dungeon.as_deref() {
+                            format!("可见副本：{}{}",vision::encounter_display(dungeon),if metrics.is_empty(){String::new()}else{format!(" · {metrics}")})
+                        } else if let Some(dungeon)=s.matched_dungeon.as_deref() {
+                            format!("对应攻略：{}{}",vision::encounter_display(dungeon),if metrics.is_empty(){String::new()}else{format!(" · {metrics}")})
+                        } else if metrics.is_empty() { s.hint.clone() } else { metrics },
                         s.mechanic_prompt
                             .as_ref()
                             .map(|p| format!("\n提示：{p}"))
@@ -1427,7 +1522,7 @@ fn supervise(fixture: bool) {
                 s.label,
                 fresh,
                 s.readings,
-                s.boss_name,
+                (&s.boss_name,&s.visible_boss,&s.visible_dungeon,&s.matched_dungeon),
                 s.mechanic_prompt,
                 (&s.assistant.warning, &s.assistant.phase, &s.group_reminder),
                 s.assistant.timers,
@@ -1608,6 +1703,16 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
                 &mut t,
                 DT_LEFT | DT_TOP | DT_SINGLELINE,
             );
+        } else if stage == 7 || stage == 8 {
+            // Disposable borderless pre-pull fixture: top-edge text, no HP bar
+            // or combat labels. Use Chinese only if system recognizer exists.
+            let f=CreateFontW(-21,0,0,0,500,0,0,0,DEFAULT_CHARSET as u32,0,0,0,0,
+                wide(if stage==7 {"Arial"} else {"Microsoft YaHei UI"}).as_ptr());
+            let old=SelectObject(dc,f);
+            let mut name=wide(if stage==7 {"Wayfarer"} else {"柏楚玉"});
+            let mut tr=RECT{left:r.right/3,top:5,right:r.right*2/3,bottom:32};
+            DrawTextW(dc,name.as_mut_ptr(),-1,&mut tr,DT_CENTER|DT_TOP|DT_SINGLELINE);
+            SelectObject(dc,old);DeleteObject(f);
         } else {
             // Game-shaped synthetic UI: no labelled HP or percentage. Actual red fill on dark track.
             let width = r.right - r.left;
@@ -2282,6 +2387,58 @@ mod tests {
         let manifest = std::env::var_os("YANYUN_PICTURE_REPLAY_MANIFEST")
             .expect("Supply a local bounded replay manifest");
         super::run_picture_replay(std::path::Path::new(&manifest)).unwrap();
+    }
+    #[test]
+    #[ignore = "requires a visible disposable Windows desktop"]
+    fn actual_name_before_pull() {
+        use super::*;
+        FIXTURE_STAGE.store(7, Ordering::Relaxed);
+        let hwnd=unsafe {
+            let cls=wide("YanyunNameFixtureV1");let title=wide("Yanyun Companion Fixture");
+            let instance=GetModuleHandleW(null());
+            let mut wc:WNDCLASSW=std::mem::zeroed();
+            wc.lpfnWndProc=Some(fixture_proc);wc.hInstance=instance;wc.lpszClassName=cls.as_ptr();RegisterClassW(&wc);
+            let hwnd=CreateWindowExW(0,cls.as_ptr(),title.as_ptr(),WS_POPUP|WS_VISIBLE,
+                20,20,1280,720,null_mut(),null_mut(),instance,null());
+            assert!(!hwnd.is_null());ShowWindow(hwnd,SW_SHOW);SetForegroundWindow(hwnd);UpdateWindow(hwnd);
+            hwnd
+        };
+        let dir=std::env::temp_dir().join(format!("Yanyun-Name-Gui-{}-{}",std::process::id(),now_ms()));
+        start_inner(true,Some(dir)).unwrap();
+        let start=Instant::now();
+        let mut pass=false;let mut chinese=None;let mut chinese_start=None;
+        while start.elapsed()<Duration::from_secs(40) {
+            unsafe {InvalidateRect(hwnd,null(),0)};pump();
+            let s=status();
+            if s.phase=="error"||s.assistant.active||s.scene==Scene::Combat {break;}
+            if !pass&&s.visible_boss.as_deref()==Some("Wayfarer")&&s.matched_dungeon.as_deref()==Some("Horizon's Chart") {
+                pass=true;
+                println!("NAME_GUI pre-pull Wayfarer recognized, matched guide, DBM inactive");
+                if s.chinese_ocr_available {
+                    FIXTURE_STAGE.store(8,Ordering::Relaxed);
+                    chinese_start=Some(s.samples);
+                } else {println!("NAME_GUI Chinese recognizer not installed on this runner; Chinese alias unit test still runs");break;}
+            }
+            // The Chinese title identifies a different boss, never the
+            // retained English identity.
+            if let Some(at)=chinese_start {
+                if s.samples>=at+4 {
+                    chinese=Some(s.visible_boss.as_deref()==Some("Bai Chuyu"));
+                    break;
+                }
+            }
+            thread::sleep(Duration::from_millis(120));
+        }
+        let s=status();
+        let cleanup=thread::spawn(stop);
+        let deadline=Instant::now()+Duration::from_secs(10);
+        while !cleanup.is_finished() && Instant::now()<deadline {pump();thread::sleep(Duration::from_millis(25));}
+        assert!(cleanup.is_finished(),"name fixture cleanup timed out");
+        assert!(cleanup.join().unwrap().is_ok());unsafe{DestroyWindow(hwnd);}
+        FIXTURE_STAGE.store(0,Ordering::Relaxed);
+        assert!(pass,"pre-pull name missing: phase={} samples={}",s.phase,s.samples);
+        if chinese_start.is_some() {assert_eq!(chinese,Some(true),"Chinese name not recognized")};
+        assert!(!s.assistant.active&&s.scene!=Scene::Combat);
     }
     #[test]
     #[ignore = "requires a visible disposable Windows desktop"]

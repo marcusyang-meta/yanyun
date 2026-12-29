@@ -3,6 +3,7 @@ pub mod assistant;
 pub mod hotkeys;
 pub mod group_reminder;
 pub mod group_oauth;
+pub mod group_credentials;
 pub use group_reminder::set_group_reminder;
 pub mod raid_triggers;
 #[cfg(test)]
@@ -126,6 +127,12 @@ pub struct Status {
     pub readings: Vec<timeline::Reading>,
     pub storage_error: Option<String>,
     pub boss_name: Option<String>,
+    pub visible_boss: Option<String>,
+    pub visible_dungeon: Option<String>,
+    pub last_visible_boss: Option<String>,
+    pub last_visible_dungeon: Option<String>,
+    pub matched_dungeon: Option<String>,
+    pub chinese_ocr_available: bool,
     pub mechanic_prompt: Option<String>,
     pub assistant: assistant::View,
     pub voice_enabled: bool,
@@ -155,6 +162,12 @@ impl Default for Status {
             readings: vec![],
             storage_error: None,
             boss_name: None,
+            visible_boss: None,
+            visible_dungeon: None,
+            last_visible_boss: None,
+            last_visible_dungeon: None,
+            matched_dungeon: None,
+            chinese_ocr_available: false,
             mechanic_prompt: None,
             assistant: assistant::View::default(),
             voice_enabled: true,
@@ -226,7 +239,7 @@ pub fn regions(w: u32, h: u32) -> Vec<(u32, u32, u32, u32)> {
         let cw = (w / 3).clamp(160, 960).min(w);
         let ch = (h / 5).clamp(90, 300).min(h);
         let x = cx.saturating_sub(cw / 2).min(w - cw);
-        let y = cy.saturating_sub(ch / 2).min(h - ch);
+        let y = if cy == h / 8 {0} else {cy.saturating_sub(ch / 2).min(h - ch)};
         (x, y, x + cw, y + ch)
     };
     vec![

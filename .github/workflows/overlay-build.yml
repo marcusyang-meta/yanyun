@@ -63,17 +63,21 @@ jobs:
           if ($result.observed -ne $false -or $result.reason -ne 'Missing explicit target mode') {
             throw "Unexpected guard response: $response"
           }
-      - run: npm run tauri build
+      - name: Verify signed portable updater and Windows rollback
+        run: cargo test --manifest-path src-tauri/portable-updater/Cargo.toml --locked
+      - name: Build portable executable only
+        run: npm run tauri build -- --no-bundle
+        env:
+          YANYUN_PORTABLE_OTA_MANIFEST_URL: ${{ vars.YANYUN_PORTABLE_OTA_MANIFEST_URL }}
+          YANYUN_PORTABLE_OTA_PUBLIC_KEY: ${{ vars.YANYUN_PORTABLE_OTA_PUBLIC_KEY }}
       - name: Prepare self-contained test bundle
         shell: powershell
         run: |
           New-Item -ItemType Directory -Path dist-win -Force | Out-Null
-          $setups = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*.exe')
-          if ($setups.Count -ne 1) { throw 'Expected exactly one NSIS installer' }
-          Copy-Item -LiteralPath $setups[0].FullName -Destination 'dist-win/Yanyun-Overlay-setup.exe'
           Copy-Item 'src-tauri/target/release/yanyun-code-overlay.exe' 'dist-win/'
           Copy-Item 'samples/offline-redemption.html' 'dist-win/'
           Copy-Item 'README.md' 'dist-win/'
+          Copy-Item 'PORTABLE-UPDATES.md' 'dist-win/'
       - uses: actions/upload-artifact@v4
         with:
           name: yanyun-overlay-windows
@@ -104,6 +108,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Capture only a disposable synthetic game window and verify HUD focus
         run: cargo test --manifest-path src-tauri/companion/Cargo.toml --locked actual_window_capture_and_focus -- --ignored --nocapture
+      - name: Verify boss name recognition before combat on a disposable window
+        run: cargo test --manifest-path src-tauri/companion/Cargo.toml --locked actual_name_before_pull -- --ignored --nocapture
       - name: Exercise native local-picture replay on synthetic source pixels
         shell: powershell
         run: |

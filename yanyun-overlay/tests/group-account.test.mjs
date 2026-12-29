@@ -36,7 +36,7 @@ test('mock existing OAuth read grant and direct GraphQL roster, refresh, logout;
  t+=1000;api.checkReminders();assert.equal(notices.length,1);
  t+=65000;await api.sync();assert.equal(calls.filter(c=>c.url.endsWith('/oauth/token')).length,2);
  assert.equal(JSON.stringify(api.getSnapshot()).includes('session1'),false);
- assert.deepEqual(native.slice(0,3),['group_login_begin','group_login_open','group_login_poll']);
+ assert.deepEqual(native.filter(n=>n.startsWith('group_login_')).slice(0,3),['group_login_begin','group_login_open','group_login_poll']);
  }finally{api.logout()}
  assert.equal(api.getSnapshot().status,'signedOut');assert.equal(api.getSnapshot().groups.length,0);
 });
@@ -93,4 +93,59 @@ test('already enrolled members can copy join request on a full locked roster; ou
  assert.match(accountJoinText(g,{now,role:'奶'}),/已报名.*麻烦有空拉我进组/);
  assert.equal(accountJoinText({...g,mine:false},{now}),'');
  assert.equal(accountJoinText(g,{now:now+2*3600000}),'');
+});
+
+test('opt-in remembers only refresh grant, restart restores without browser, rotates, then logout clears',async()=>{
+ let saved=null,t=now,rotations=0,browser=0;const clientId='yyc_'+ 'C'.repeat(24);
+ const refreshToken=i=>'yygr_'+String(i).repeat(40);
+ const native=async(cmd,args)=>{
+  if(cmd==='group_credentials_save'){assert.deepEqual(Object.keys(args).sort(),['clientId','refreshToken']);saved={...args};return}
+  if(cmd==='group_credentials_load')return saved;
+  if(cmd==='group_credentials_clear'){saved=null;return}
+  if(cmd==='group_login_begin'){browser++;return 54321}
+  if(cmd==='group_login_poll')return 'c'.repeat(43);
+ };
+ const fetcher=async(url,opts)=>{
+  if(url.endsWith('/oauth/register')){const d=JSON.parse(opts.body);return Response.json({client_id:clientId,scope:'read',token_endpoint_auth_method:'none',redirect_uris:d.redirect_uris})}
+  if(url.endsWith('/oauth/token')){const d=new URLSearchParams(opts.body);assert.equal(d.get('client_id'),clientId);if(d.get('grant_type')==='refresh_token'){assert.equal(d.get('refresh_token'),refreshToken(rotations));assert.equal(d.get('scope'),'read')}rotations++;return Response.json({scope:'read',token_type:'Bearer',access_token:'memory_access_'+rotations,refresh_token:refreshToken(rotations),expires_in:120})}
+  return Response.json({data:{viewer:{guilds:[]}}});
+ };
+ const make=()=>createGroupAccount({fetcher,invoke:native,cryptoImpl:webcrypto,wait:async()=>{},clock:()=>t});
+ const first=make(),restarted=make();try{
+  await first.login(true);assert.equal(first.getSnapshot().remembered,true);assert.equal(saved.refreshToken,refreshToken(1));assert.equal(browser,1);
+  await restarted.restore();assert.equal(restarted.getSnapshot().status,'ready');assert.equal(saved.refreshToken,refreshToken(2));assert.equal(browser,1);
+  t+=65000;await restarted.sync();assert.equal(saved.refreshToken,refreshToken(3));assert.equal(JSON.stringify(restarted.getSnapshot()).includes('yygr_'),false);
+  await restarted.logout();assert.equal(saved,null);
+ }finally{await first.logout();await restarted.logout()}
+});
+
+test('offline restore preserves encrypted grant; issuer invalid_grant clears; no browser opened',async()=>{
+ const record={clientId:'yyc_'+ 'x'.repeat(24),refreshToken:'yygr_'+ 'x'.repeat(43)};let saved=record,mode='offline',browser=0;
+ const api=createGroupAccount({invoke:async(cmd)=>{if(cmd==='group_credentials_load')return saved;if(cmd==='group_credentials_clear')saved=null;if(cmd==='group_login_begin')browser++},fetcher:async()=>{if(mode==='offline')throw Error('offline');return Response.json({error:'invalid_grant'},{status:400})}});
+ await api.restore();assert.equal(api.getSnapshot().restoreRetry,true);assert.deepEqual(saved,record);
+ mode='denied';await api.restore(true);await new Promise(r=>setTimeout(r,0));assert.equal(api.getSnapshot().status,'signedOut');assert.equal(saved,null);assert.equal(browser,0);
+});
+
+test('credential storage failure leaves working memory-only login', async()=>{
+ const clientId='yyc_'+ 'x'.repeat(24);
+ const api=createGroupAccount({cryptoImpl:webcrypto,wait:async()=>{},invoke:async(cmd)=>{if(cmd==='group_login_begin')return 54321;if(cmd==='group_login_poll')return 'c'.repeat(43);if(cmd==='group_credentials_save')throw Error('unavailable')},fetcher:async(url,opts)=>{
+  if(url.endsWith('/oauth/register'))return Response.json({client_id:clientId,scope:'read',token_endpoint_auth_method:'none',redirect_uris:JSON.parse(opts.body).redirect_uris});
+  if(url.endsWith('/oauth/token'))return Response.json({scope:'read',token_type:'Bearer',access_token:'memory_access',refresh_token:'yygr_'+ 'r'.repeat(43),expires_in:3600});
+  return Response.json({data:{viewer:{guilds:[]}}});
+ }});
+ try{await api.login(true);assert.equal(api.getSnapshot().status,'ready');assert.equal(api.getSnapshot().remembered,false);assert.match(api.getSnapshot().storageWarning,/内存登录/)}finally{await api.logout()}
+});
+
+test('logout during a delayed credential write serializes clearing after save',async()=>{
+ let stored=null,finishSave,saveReached;
+ const reached=new Promise(r=>saveReached=r);
+ const api=createGroupAccount({cryptoImpl:webcrypto,wait:async()=>{},invoke:async(cmd,args)=>{
+  if(cmd==='group_login_begin')return 54321;if(cmd==='group_login_poll')return 'c'.repeat(43);
+  if(cmd==='group_credentials_clear'){stored=null;return}
+  if(cmd==='group_credentials_save'){saveReached();await new Promise(r=>finishSave=r);stored=args}
+ },fetcher:async(url,opts)=>{
+  if(url.endsWith('/oauth/register'))return Response.json({client_id:'yyc_'+ 'x'.repeat(24),scope:'read',token_endpoint_auth_method:'none',redirect_uris:JSON.parse(opts.body).redirect_uris});
+  return Response.json({scope:'read',token_type:'Bearer',access_token:'memory_access',refresh_token:'yygr_'+ 'r'.repeat(43),expires_in:3600});
+ }});
+ const login=api.login(true);await reached;const logout=api.logout();finishSave();await Promise.all([login,logout]);assert.equal(stored,null);assert.equal(api.getSnapshot().status,'signedOut');
 });
