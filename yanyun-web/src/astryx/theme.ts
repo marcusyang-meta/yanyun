@@ -7,4 +7,4 @@ import {modernThemeDefinition} from '../../../packages/theme/src/modern-theme';
 export const appTheme = defineTheme({
   ...modernThemeDefinition,
   extends: themes[defaultThemeSlug] as never,
-} as Parameters<typeof defineTheme>[0]);
+});
