@@ -10,11 +10,12 @@ function accountService(){return service??=createGroupAccount({fetcher:nativeFet
  try{const status=await invoke('companion_status');if(status?.voice_enabled===false)return;
  const voice=new SpeechSynthesisUtterance(text);voice.lang='zh-CN';speechSynthesis.speak(voice)}catch{}
 }})}
+export function initializeGroupAccount(){return accountService().restore()}
 export function AccountGroups({native,account,copyText}){
  const api=account||(native?accountService():null);
  const [state,setState]=useState(()=>api?.getSnapshot()||{status:'signedOut',guilds:[],groups:[]});
- const [selected,setSelected]=useState(''),[requirements,setRequirements]=useState(''),[character,setCharacter]=useState(''),[role,setRole]=useState(''),[now,setNow]=useState(Date.now()),[message,setMessage]=useState('');
- useEffect(()=>api?.subscribe(setState),[api]);
+ const [selected,setSelected]=useState(''),[requirements,setRequirements]=useState(''),[character,setCharacter]=useState(''),[role,setRole]=useState(''),[now,setNow]=useState(Date.now()),[message,setMessage]=useState(''),[keepLogin,setKeepLogin]=useState(true);
+ useEffect(()=>{const unsub=api?.subscribe(setState);if(native&&!account)void api.restore();return unsub},[api,native,account]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),10000);return()=>clearInterval(t)},[]);
  const group=state.groups.find(g=>g.id===selected)||state.groups[0];
  const stale=state.status==='error'||state.status==='syncing'||now-state.fetchedAt>15*60000;
@@ -25,11 +26,11 @@ export function AccountGroups({native,account,copyText}){
  async function open(g){try{if(native)await invoke('group_open_roster',{slug:g.slug,id:g.id});else window.open(accountGroupUrl(g),'_blank','noopener,noreferrer')}catch{setMessage('打开报名失败，请通过 yanyun.app 查看该车。')}}
  if(!api)return <p className="note">请在 Windows Companion 登录已有燕云百业账号，读取自己的报名数据。</p>;
  return <div className="ga-account">
- <p className="note">使用原来的燕云百业账号。通过系统浏览器 Discord 登录并明确授权只读；不会自动报名或发游戏消息。凭据仅保留于本次运行。关闭软件后须重新登录。已报名车队在原生 HUD 显示开车提醒；可选系统语音依赖 Windows 语音库，最小化时可能延迟。</p>
- {['signedOut','authorizing'].includes(state.status)?<div className="ga-actions">
- {state.status==='authorizing'?<><button disabled>等待浏览器授权…</button><button onClick={()=>api.logout()}>取消</button></>:<button className="primary" onClick={()=>api.login()}>登录并同步我的百业 ↗</button>}
+ <p className="note">使用原来的燕云百业账号。通过系统浏览器 Discord 登录并明确授权只读；不会自动报名或发游戏消息。勾选记住登录后，只将刷新凭据保存到 Windows 凭据管理器（系统加密、本机当前用户）；下次启动自动恢复。未勾选或系统安全存储不可用时，仅保留本次运行。退出登录会清除保存凭据。已报名车队在原生 HUD 显示开车提醒；可选系统语音依赖 Windows 语音库，最小化时可能延迟。</p>
+ {['signedOut','authorizing','restoring'].includes(state.status)?<div className="ga-actions">
+ {state.status==='authorizing'?<><button disabled>等待浏览器授权…</button><button onClick={()=>api.logout()}>取消</button></>:state.status==='restoring'?<><button disabled>正在恢复登录…</button><button onClick={()=>api.logout()}>取消并清除</button></>:<><label><input type="checkbox" checked={keepLogin} onChange={e=>setKeepLogin(e.target.checked)}/>记住登录（Windows 本机）</label><button className="primary" onClick={()=>api.login(keepLogin)}>登录并同步我的百业 ↗</button>{state.restoreRetry&&<><button onClick={()=>api.restore(true)}>重试自动登录</button><button onClick={()=>api.logout()}>清除保存的登录</button></>}</>}
  </div>:<>
- <div className="ga-actions"><button onClick={()=>api.sync()} disabled={state.status==='syncing'}>{state.status==='syncing'?'同步中…':'刷新报名'}</button><button onClick={()=>api.logout()}>退出登录</button><label><input type="checkbox" checked={!!state.voice} onChange={e=>api.setVoice(e.target.checked)}/>我的车队系统语音提醒（15/5/0分钟，可选）</label></div>
+ <div className="ga-actions"><button onClick={()=>api.sync()} disabled={state.status==='syncing'}>{state.status==='syncing'?'同步中…':'刷新报名'}</button><button onClick={()=>api.logout()}>退出登录</button><span className="note">{state.remembered?'已记住登录':'仅本次登录'}</span><label><input type="checkbox" checked={!!state.voice} onChange={e=>api.setVoice(e.target.checked)}/>我的车队系统语音提醒（15/5/0分钟，可选）</label></div>
  <label>我的百业<select aria-label="我的百业" value={state.slug||''} onChange={e=>{setSelected('');setRequirements('');void api.sync(e.target.value)}} disabled={state.status==='syncing'}>{state.guilds.map(g=><option key={g.slug} value={g.slug}>{g.name}</option>)}</select></label>
  <p className="note">{state.fetchedAt?'上次同步 '+new Date(state.fetchedAt).toLocaleTimeString('zh-CN')+' · 每分钟刷新（软件开启时）':'等待读取报名'}</p>
  {state.status==='ready'&&!state.guilds.length&&<p>此账号没有可访问的百业。</p>}
@@ -49,6 +50,6 @@ export function AccountGroups({native,account,copyText}){
  {canCopy&&<><label>附加招募要求<input value={requirements} onChange={e=>setRequirements(e.target.value)} maxLength={80}/></label><textarea aria-label="百业招募喊话" readOnly value={recruit}/><div className="ga-actions"><button className="primary" onClick={()=>copy(recruit)}>一键复制百业喊话</button><button onClick={()=>copy(recruit+'｜'+accountGroupUrl(group))}>复制喊话＋报名链接</button></div></>}
  </div>}
  </>}
- {state.error&&<p role="alert" className="ga-error">{state.error}</p>}{message&&<p aria-live="polite">{message}</p>}
+ {state.storageWarning&&<p role="status" className="ga-error">{state.storageWarning}</p>}{state.error&&<p role="alert" className="ga-error">{state.error}</p>}{message&&<p aria-live="polite">{message}</p>}
  </div>
 }

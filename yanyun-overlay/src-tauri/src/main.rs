@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod group_oauth;
+mod group_credentials;
 use std::io::Write;
 #[cfg(target_os = "windows")]
 use std::{
@@ -263,11 +264,17 @@ fn companion_set_group_reminder(title: Option<String>, starts_at_ms: Option<u64>
     yanyun_companion::set_group_reminder(title, starts_at_ms)
 }
 
+mod portable_update;
+
 fn main() {
+    if portable_update::boot() { return; }
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_http::init())
         .invoke_handler(tauri::generate_handler![
+            portable_update::portable_update_check,
+            portable_update::portable_update_install,
+            portable_update::portable_update_rendered,
             desktop_action,
             companion_start,
             companion_stop,
@@ -283,6 +290,9 @@ fn main() {
             group_oauth::group_login_poll,
             group_oauth::group_login_cancel,
             group_oauth::group_open_roster,
+            group_credentials::group_credentials_save,
+            group_credentials::group_credentials_load,
+            group_credentials::group_credentials_clear,
             companion_set_group_reminder,
             companion_history,
             companion_session,

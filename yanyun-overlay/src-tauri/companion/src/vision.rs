@@ -19,6 +19,75 @@ pub const ENCOUNTERS: &[&str] = &[
     "Rouge & Rite", "Compass & Chime", "Pincer Paws", "Horizon's Chart",
     "Liminal Ascension", "Gilded Wolf", "Dream Jinming Pool", "Ye Wanshan",
 ];
+/// Names are independent from party size and difficulty. A bare exact HUD label
+/// can select a guide, never a calibrated difficulty profile.
+pub fn canonical_encounter(label: &str) -> Option<&'static str> {
+    let label = compact(label);
+    let aliases = [
+        ("定极分更", "Compass & Chime"), ("定極分更", "Compass & Chime"),
+        ("笃山衔蝉", "Pincer Paws"), ("篤山銜蟬", "Pincer Paws"),
+        ("鲲鹏图千山", "Horizon's Chart"), ("鯤鵬圖千山", "Horizon's Chart"),
+        ("玉魄染青苍", "Liminal Ascension"), ("玉魄染青蒼", "Liminal Ascension"),
+        ("白裳殁天狼", "Gilded Wolf"), ("白裳歿天狼", "Gilded Wolf"),
+        ("云梦金明池", "Dream Jinming Pool"), ("雲夢金明池", "Dream Jinming Pool"),
+        ("叶万山", "Ye Wanshan"), ("葉萬山", "Ye Wanshan"),
+    ];
+    ENCOUNTERS.iter().copied().find(|n| compact(n)==label)
+        .or_else(|| aliases.iter().find(|(n,_)| compact(n)==label).map(|(_,canonical)|*canonical))
+}
+pub fn encounter_display(name: &str) -> &str {
+    match name {
+        "Compass & Chime" => "定极分更",
+        "Pincer Paws" => "笃山衔蝉",
+        "Horizon's Chart" => "鲲鹏图千山",
+        "Liminal Ascension" => "玉魄染青苍",
+        "Gilded Wolf" => "白裳殁天狼",
+        "Dream Jinming Pool" => "云梦金明池",
+        "Ye Wanshan" => "叶万山",
+        _ => name,
+    }
+}
+pub fn boss_display(name: &str) -> &str {
+    match name {
+        "Wayfarer" => "天涯客",
+        "Peng" => "鹏",
+        "Halcyon" => "青",
+        "Bai Chuyu" => "柏楚玉",
+        "Rosy-Faced Swordsworn" => "桃靥剑姬",
+        "Yelu A'buli" => "耶律阿不里",
+        "Lodestar Swordmaster" => "司南剑客",
+        "Bell Toller" => "打更人",
+        "Cat Emperor" => "御猫大王",
+        "Inkpincer Scorpion" => "笃墨蝎",
+        "Gilded Lament" => "离思赋",
+        "Xiao Han" => "萧翰",
+        "Sleeping Daoist" => "睡道人",
+        "Murong Yuan" => "容鸢",
+        "Ye Wanshan" => "叶万山",
+        _ => name,
+    }
+}
+pub fn boss_module(boss: &str) -> Option<&'static str> {
+    crate::assistant::group_pack(boss).and_then(|p|p.split_once(" · ").map(|(_,name)|name))
+}
+/// Exact visible dungeon labels, optionally following the displayed field name.
+pub fn visible_encounter(text: &str) -> LabelReading {
+    let mut r=LabelReading::Absent;
+    for line in text.lines().take(60) {
+        for part in line.split(['·','•','|','｜']) {
+            let part=part.trim();
+            let field=part.split_once([':', '：']).filter(|(key,_)|
+                matches!(compact(key).as_str(),"encounter"|"dungeon"|"副本"|"侠境"|"俠境"|"试剑"|"試劍"));
+            let value=field.map(|(_,value)|value.trim()).unwrap_or(part);
+            if let Some(name)=canonical_encounter(value) {
+                if name!="Ye Wanshan" || field.is_some() {
+                    r=r.combine(LabelReading::Known(name));
+                }
+            }
+        }
+    }
+    r
+}
 pub const DIFFICULTIES: &[&str] = &[
     "Normal", "Hard", "Legend", "Hero", "Legendary", "Nightmare", "Expert", "Challenge",
     "Speedrun", "Supreme",
@@ -32,7 +101,7 @@ pub fn encounter_context(top: &str, timer: &str) -> EncounterReading {
     static BANNER_SIZE: OnceLock<Regex> = OnceLock::new();
     let size = SIZE.get_or_init(|| Regex::new(r"(?i)^(?:(?:raid size|party size)\s*[:：]\s*(5|10)(?:\s*(?:-\s*)?(?:players?|人))?|mode\s*[:：]\s*(5|10)\s*-\s*players?)$").unwrap());
     let banner_size = BANNER_SIZE.get_or_init(|| Regex::new(r"(?i)^(5|10)\s*(?:-\s*)?(?:players?|人)$").unwrap());
-    let exact_name = |candidate: &str| ENCOUNTERS.iter().copied().find(|name|name.eq_ignore_ascii_case(candidate));
+    let exact_name = |candidate: &str| canonical_encounter(candidate);
     let exact_diff = |candidate: &str| DIFFICULTIES.iter().copied().find(|d|d.eq_ignore_ascii_case(candidate));
     let mut names = BTreeSet::new();
     let mut sizes = BTreeSet::new();
@@ -77,6 +146,37 @@ pub fn encounter_context(top: &str, timer: &str) -> EncounterReading {
 mod encounter_tests {
     use super::*;
     #[test]
+    fn visible_names_are_independent_of_combat_and_mode() {
+        for (alias,name) in [("天涯客","Wayfarer"),("天涯客 丙申","Wayfarer"),("鹏","Peng"),("青","Halcyon"),("御猫大王","Cat Emperor"),("笃墨蝎","Inkpincer Scorpion"),("离思赋","Gilded Lament"),("萧翰","Xiao Han"),("驴道人","Sleeping Daoist")] {
+            assert_eq!(boss_label(alias,true).name(),Some(name));
+        }
+        assert_eq!(boss_label("天涯客\nWayfarer",true).name(),Some("Wayfarer"));
+        assert_eq!(boss_label("青山",true),LabelReading::Absent);
+        assert_eq!(boss_label("天涯客\n鹏",true),LabelReading::Ambiguous);
+        assert_eq!(visible_encounter("鲲鹏图千山").name(),Some("Horizon's Chart"));
+        assert_eq!(visible_encounter("副本：鲲鹏图千山").name(),Some("Horizon's Chart"));
+        assert_eq!(visible_encounter("挑战鲲鹏图千山！"),LabelReading::Absent);
+        assert_eq!(visible_encounter("鲲鹏图千山\n玉魄染青苍"),LabelReading::Ambiguous);
+        assert_eq!(encounter_context("鲲鹏图千山","57:39"),EncounterReading::Unknown);
+        let mut f=StableLabel::default();
+        assert_eq!(f.update(LabelReading::Known("Wayfarer")),None);
+        assert_eq!(f.update(LabelReading::Known("Wayfarer")),Some("Wayfarer"));
+        assert_eq!(f.update(LabelReading::Known("Peng")),None);
+        assert_eq!(f.update(LabelReading::Known("Peng")),Some("Peng"));
+        f.reset(); assert_eq!(f.update(LabelReading::Absent),None);
+    }
+    #[test]
+    fn name_roi_includes_live_1440p_and_4k_header() {
+        for (w,h) in [(1920,1080),(2560,1440),(3840,2160)] {
+            let r=boss_name_roi(w,h).unwrap();
+            // Real 2560×1440 target name occupies y=25–49, x=1238–1322.
+            assert_eq!(r.y,0);
+            assert!(r.h * 1440 >= 49*h);
+            assert!(r.x<=w*48/100 && r.x+r.w>=w*52/100);
+            assert!(r.w<=1600);
+        }
+    }
+    #[test]
     fn encounter_parser_requires_exact_fields_and_refuses_conflicts() {
         let expected=EncounterContext{encounter:"Horizon's Chart".into(),players:10,difficulty:"Hard".into()};
         assert_eq!(encounter_context("Horizon's Chart · 10 Players · Hard","05:10"),EncounterReading::Confirmed(expected.clone()));
@@ -112,6 +212,14 @@ pub fn boss_roi(w: u32, h: u32) -> Option<Rect> {
     })
 }
 /// Anchor timer detection to the actual right edge, not a centered third (which misses the outermost pixels at 4K).
+/// The actual Global client places the name *above* the full HP bar, near 2–3% of
+/// the screen height. On 1440p/4K the old capped centered region cut it away.
+pub fn boss_name_roi(w: u32, h: u32) -> Option<Rect> {
+    if w < 320 || h < 200 { return None; }
+    let cw=(w * 2 / 5).clamp(160, 1600).min(w);
+    let ch=(h * 45 / 1000).clamp(24, 130).min(h);
+    Some(Rect{x:(w-cw)/2,y:0,w:cw,h:ch})
+}
 pub fn timer_roi(w: u32, h: u32) -> Option<Rect> {
     if w < 480 || h < 270 {
         return None;
@@ -583,6 +691,8 @@ const BOSSES: &[&str] = &[
     "Cat Emperor",
     "Inkpincer Scorpion",
     "睡道人",
+    "驴道人",
+    "驢道人",
     "容鸢",
     "叶万山",
     "司南剑客",
@@ -591,6 +701,20 @@ const BOSSES: &[&str] = &[
     "桃靥剑姬",
     "耶律阿不里",
     "柏楚玉",
+    "天涯客",
+    "天涯客丙申",
+    "鹏",
+    "鵬",
+    "青",
+    "御猫大王",
+    "御貓大王",
+    "笃墨蝎",
+    "篤墨蠍",
+    "篤墨蝎",
+    "离思赋",
+    "離思賦",
+    "萧翰",
+    "蕭翰",
     "冯如之",
 ];
 const PROMPTS: &[&str] = &[
@@ -629,11 +753,61 @@ fn label_status(lines: &str, labels: &[&'static str]) -> (Option<&'static str>, 
 fn unique_label(lines: &str, labels: &[&'static str]) -> Option<&'static str> {
     label_status(lines, labels).0
 }
-pub fn boss_name(top_text: &str) -> Option<&'static str> {
-    unique_label(top_text, BOSSES)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LabelReading {
+    #[default]
+    Absent,
+    Known(&'static str),
+    Ambiguous,
 }
-pub fn ambiguous_boss_name(top_text: &str) -> bool {
-    label_status(top_text, BOSSES).1
+impl LabelReading {
+    pub fn combine(self, other: Self) -> Self {
+        match (self,other) {
+            (Self::Ambiguous,_)|(_,Self::Ambiguous)=>Self::Ambiguous,
+            (Self::Absent,x)|(x,Self::Absent)=>x,
+            (Self::Known(a),Self::Known(b)) if a==b=>Self::Known(a),
+            _=>Self::Ambiguous,
+        }
+    }
+    pub fn name(self)->Option<&'static str> {
+        if let Self::Known(s)=self {Some(s)} else {None}
+    }
+}
+/// Only full exact name lines in the dedicated crop; the old broad OCR crop
+/// is allowed as a compatibility fallback *only with independent bar evidence*.
+pub fn boss_label(text: &str, exact_only: bool) -> LabelReading {
+    let mut found=LabelReading::Absent;
+    for line in text.lines().take(60) {
+        let c=compact(line);
+        if c.is_empty() { continue; }
+        for &label in BOSSES {
+            let key=compact(label);
+            if c==key || (!exact_only && key.chars().count()>=8 && c.contains(&key)
+                && c.chars().count()<=key.chars().count()+20) {
+                found=found.combine(LabelReading::Known(crate::assistant::canonical_boss(label)));
+            }
+        }
+    }
+    found
+}
+pub fn boss_name(top_text: &str) -> Option<&'static str> {boss_label(top_text,false).name()}
+pub fn ambiguous_boss_name(top_text: &str) -> bool {boss_label(top_text,false)==LabelReading::Ambiguous}
+/// Two consecutive matching visible samples; clear immediately on conflict or
+/// different identity. A short OCR miss can retain display for one sample,
+/// but never carries a calibrated encounter through a foreground pause.
+#[derive(Debug, Default)]
+pub struct StableLabel {candidate: LabelReading,current: Option<&'static str>,count:u8}
+impl StableLabel {
+    pub fn update(&mut self, r: LabelReading) -> Option<&'static str> {
+        if matches!(r,LabelReading::Ambiguous) || matches!((self.current,r),(Some(a),LabelReading::Known(b)) if a!=b) {
+            self.current=None;
+        }
+        if self.candidate==r { self.count=self.count.saturating_add(1); }
+        else {self.candidate=r;self.count=1;}
+        if self.count>=2 { self.current=r.name(); }
+        self.current
+    }
+    pub fn reset(&mut self) {*self=Self::default();}
 }
 pub fn prompt(top_center: &str) -> Option<&'static str> {
     unique_label(top_center, PROMPTS)

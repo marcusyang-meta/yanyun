@@ -620,10 +620,17 @@ fn compact(s: &str) -> String {
 }
 pub(crate) fn canonical_boss(s: &str) -> &str {
     match s {
-        "睡道人" => "Sleeping Daoist",
+        "睡道人" | "驴道人" | "驢道人" => "Sleeping Daoist",
         "容鸢" => "Murong Yuan",
         "叶万山" => "Ye Wanshan",
         "柏楚玉" => "Bai Chuyu",
+        "天涯客" | "天涯客丙申" => "Wayfarer",
+        "鹏" | "鵬" => "Peng",
+        "青" => "Halcyon",
+        "御猫大王" | "御貓大王" => "Cat Emperor",
+        "笃墨蝎" | "篤墨蠍" | "篤墨蝎" => "Inkpincer Scorpion",
+        "离思赋" | "離思賦" => "Gilded Lament",
+        "萧翰" | "蕭翰" => "Xiao Han",
         "司南剑客" => "Lodestar Swordmaster",
         "打更人" => "Bell Toller",
         "桃靨劍姬" | "桃靥剑姬" => "Rosy-Faced Swordsworn",
@@ -663,9 +670,34 @@ pub fn recognize_cue(boss: &str, text: &str) -> Option<&'static str> {
     let mut found = None;
     for line in text.lines().take(60) {
         let mut key = compact(line);
-        if boss == "Sleeping Daoist" && matches!(key.as_str(), "幻象驴" | "幻象驢") {
-            key = compact("Illusion Donkey");
-        }
+        // Exact localized title aliases (not translations of chat text).
+        // CN community guide https://news.17173.com/content/02092026/102455999.shtml
+        // cross-referenced with Global mechanic names; actual live recognition still
+        // requires the same visible boss and exact cue. Do not conflate different
+        // variants or introduce fixed timings from another server.
+        let localized = match (boss,key.as_str()) {
+            ("Sleeping Daoist","幻象驴"|"幻象驢")=>Some("Illusion Donkey"),
+            ("Wayfarer","千机化伞"|"千機化傘")=>Some("Artifice Umbrella"),
+            ("Wayfarer","千机化伞破"|"千機化傘破")=>Some("Artifice Umbrella: Shatter"),
+            ("Wayfarer","暴雨梨花")=>Some("Hailbloom"),
+            ("Wayfarer","暴雨梨花破")=>Some("Hailbloom: Shatter"),
+            ("Wayfarer","流云无定"|"流雲無定")=>Some("Wayward Cloud"),
+            ("Wayfarer","千机化戟"|"千機化戟")=>Some("Artifice Halberd"),
+            ("Wayfarer","环刃断伞"|"環刃斷傘")=>Some("Umbrella Breaker"),
+            ("Wayfarer","龙脊碎岳"|"龍脊碎岳"|"龍脊碎嶽")=>Some("Dragonspine Sunderer"),
+            ("Wayfarer","龙脊碎岳极"|"龍脊碎岳極"|"龍脊碎嶽極")=>Some("Dragonspine Sunderer - Supreme"),
+            ("Wayfarer","龙脊碎岳破"|"龍脊碎岳破"|"龍脊碎嶽破")=>Some("Dragonspine Sunderer: Shatter"),
+            ("Wayfarer","神机化龙"|"神機化龍")=>Some("Dragon Rise"),
+            ("Peng","司南黜")=>Some("Lodestar - Expel"),
+            ("Peng","司南极"|"司南極")=>Some("Lodestar- Extreme"),
+            ("Peng","牢笼黜"|"牢籠黜")=>Some("Cage - Expel"),
+            ("Peng","牢笼浮"|"牢籠浮")=>Some("Cage - Float"),
+            ("Peng","牢笼联浮"|"牢籠聯浮")=>Some("Cage - Link"),
+            ("Peng","万磁天引"|"萬磁天引")=>Some("Magnetic Pull"),
+            ("Peng","磁能斩"|"磁能斬")=>Some("Magnetic Slash"),
+            _=>None,
+        };
+        if let Some(cue)=localized {key=compact(cue);}
         for r in RULES.iter().filter(|r| r.boss == boss || r.boss == "*") {
             if !key.is_empty() && key == compact(r.cue) {
                 if found.is_some_and(|old| old != r.cue) {
@@ -1326,4 +1358,21 @@ mod tests {
         assert!(e.view(4000).encounter_context.is_none());
     }
 
+}
+
+
+#[cfg(test)]
+mod localized_cue_tests {
+    use super::*;
+    #[test]
+    fn selected_current_raid_chinese_cues_are_exact_and_boss_scoped() {
+        assert_eq!(recognize_cue("天涯客","千机化伞"),Some("Artifice Umbrella"));
+        assert_eq!(recognize_cue("Wayfarer","龍脊碎嶽·極"),Some("Dragonspine Sunderer - Supreme"));
+        assert_eq!(recognize_cue("鹏","司南·极"),Some("Lodestar- Extreme"));
+        assert_eq!(recognize_cue("Peng","牢籠·聯·浮"),Some("Cage - Link"));
+        assert_eq!(recognize_cue("Peng","千机化伞"),None);
+        assert_eq!(recognize_cue("Wayfarer","快躲千机化伞"),None);
+        assert_eq!(recognize_cue("Wayfarer","千机化伞\n龙脊碎岳"),None);
+        assert_eq!(recognize_cue("Wayfarer","流云"),None);
+    }
 }
