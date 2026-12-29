@@ -374,6 +374,7 @@ fn reset_scene(s: &mut Status) {
     s.game_ocr_language = None;
     s.matched_dungeon = None;
     s.mechanic_prompt = None;
+    s.visible_mechanic_action = None;
     s.assistant = assistant::View::default();
 }
 fn phase(p: &str) {
@@ -772,6 +773,44 @@ impl GraphicsCaptureApiHandler for Capture {
         let visible_label=self.visible_boss.update(label_reading);
         let dungeon_label=vision::visible_encounter(&name_text).combine(vision::visible_encounter(&joined));
         let visible_dungeon=self.visible_dungeon.update(dungeon_label);
+        // Boss names and mechanic titles occupy different UI regions. The
+        // existing top crop can miss a later screen-centre warning (especially
+        // on 4K), so scan at most two extra bounded central bands only for a
+        // current known boss and only when the top held no exact cue.
+        let previous_boss=status().assistant.boss;
+        let cue_boss: Option<&str>=match label_reading {
+            vision::LabelReading::Ambiguous=>None,
+            _=>match label_reading.name().or(visible_label) {
+                Some(b)=>Some(b),
+                None if self.scene==Scene::Combat=>previous_boss.as_deref(),
+                None=>None,
+            }
+        };
+        let mut cue_text=top.clone();
+        if let Some(boss)=cue_boss {
+            if assistant::group_pack(boss).is_some() && assistant::recognize_cue(boss,&cue_text).is_none() {
+                let preferred=match self.game_language {
+                    Some(true)=>self.chinese_engine.as_ref().unwrap_or(&self.engine),
+                    Some(false)|None=>self.english_engine.as_ref().unwrap_or(&self.engine),
+                };
+                for r in vision::mechanic_rois(width,height) {
+                    if self.cancelled.load(Ordering::Acquire) || STOP.load(Ordering::Acquire) ||
+                        unsafe { GetForegroundWindow() as usize } != self.hwnd { return Ok(()); }
+                    let crop=frame.buffer_crop(r.x,r.y,r.x+r.w,r.y+r.h)?;
+                    let mut packed=Vec::new();
+                    let pixels=crop.as_nopadding_buffer(&mut packed);
+                    if let Ok(lines)=ocr_lines(preferred,pixels,r.w,r.h) {
+                        cue_text.push('\n');
+                        cue_text.push_str(&lines);
+                    }
+                    // Once an exact cue is seen no second crop or extra OCR is
+                    // needed. Never scan chat or interpret arbitrary prose.
+                    if assistant::recognize_cue(boss,&cue_text).is_some() {break;}
+                }
+            }
+        }
+        let visible_action=cue_boss.and_then(|b|assistant::recognize_cue(b,&cue_text)
+            .and_then(|cue|assistant::cue_action(b,cue)));
         let textual = classify(&joined);
         let mut raw = crate::scene_with_bar(textual, confirmed);
         let mut readings = if raw == Scene::Combat {
@@ -807,7 +846,7 @@ impl GraphicsCaptureApiHandler for Capture {
                 .boss
                 .as_deref()
                 .or(stable_boss.as_deref())
-                .and_then(|b| assistant::recognize_cue(b, &top));
+                .and_then(|b| assistant::recognize_cue(b, &cue_text));
             context.prompt = instant_cue
                 .or_else(|| vision::prompt(&top))
                 .map(str::to_string);
@@ -821,7 +860,7 @@ impl GraphicsCaptureApiHandler for Capture {
             let stable = status().assistant.boss;
             instant_cue = stable
                 .as_deref()
-                .and_then(|b| assistant::recognize_cue(b, &top));
+                .and_then(|b| assistant::recognize_cue(b, &cue_text));
             let visible = label_reading.name();
             if crate::phase_evidence(self.scene, textual, stable.as_deref(), visible, instant_cue) {
                 raw = Scene::Combat;
@@ -861,6 +900,7 @@ impl GraphicsCaptureApiHandler for Capture {
             s.visible_dungeon=visible_dungeon.map(str::to_string);
             if let Some(dungeon)=visible_dungeon { s.last_visible_dungeon=Some(dungeon.to_string()); }
             s.matched_dungeon=visible_label.and_then(vision::boss_module).map(str::to_string);
+            s.visible_mechanic_action=visible_action.map(str::to_string);
             s.game_ocr_language=self.game_language.map(|zh|if zh {"zh"} else {"en"}).map(str::to_string);
             s.error = None;
             s.samples = s.samples.saturating_add(1);
@@ -1035,6 +1075,23 @@ fn speech_file_probe() -> Result<usize, String> {
     let _ = std::fs::remove_file(path);
     out
 }
+// The same layout is used to size and paint the native click-through window.
+// Logical pixels scale with the owning game window DPI.
+const GUIDE_HEADER: i32 = 25;
+const GUIDE_ROW: i32 = 44;
+fn hud_main_height(s: &Status, now: u64) -> i32 {
+    if s.phase == "observing" && s.assistant.active &&
+        s.last_sample_ms.is_some_and(|t| now.saturating_sub(t) < 5000) {
+        146 + if s.assistant.warning.is_some() { 32 } else { 0 }
+            + s.assistant.timers.len().min(3) as i32 * 26
+            + if s.assistant.next_phase_hint.is_some() { 26 } else { 0 }
+    } else { 88 }
+}
+fn hud_height(s: &Status, now: u64) -> i32 {
+    hud_main_height(s, now) +
+        crate::quick_guide::rows(s, now).map_or(0, |rows| GUIDE_HEADER + rows.len() as i32 * GUIDE_ROW) +
+        if s.group_reminder.is_some() { 30 } else { 0 }
+}
 const HUD_TITLE: &str = "Yanyun Companion HUD";
 const HUD_CLASS: &str = "YanyunCompanionHudV1";
 unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1108,9 +1165,8 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         } else if let Some(dungeon)=s.matched_dungeon.as_deref() {
                             format!("对应攻略：{}{}",vision::encounter_display(dungeon),if metrics.is_empty(){String::new()}else{format!(" · {metrics}")})
                         } else if metrics.is_empty() { s.hint.clone() } else { metrics },
-                        s.mechanic_prompt
-                            .as_ref()
-                            .map(|p| format!("\n提示：{p}"))
+                        s.visible_mechanic_action.as_ref().or(s.mechanic_prompt.as_ref())
+                            .map(|p| format!("\n机制：{p}"))
                             .unwrap_or_default()
                     )
                 }
@@ -1276,6 +1332,24 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         &mut rr,
                         DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
                     );
+                }
+            }
+            if let Some(rows) = crate::quick_guide::rows(&s, now_ms()) {
+                let unit = |v: i32| v * dpi as i32 / 96;
+                let mut y = unit(hud_main_height(&s, now_ms()));
+                let mut heading = wide("副本速查 · 按游戏提示执行");
+                let mut header = RECT {left: rect.left, top: y, right: rect.right, bottom: y + unit(GUIDE_HEADER)};
+                SetTextColor(dc, 0x8FD4FF);
+                DrawTextW(dc, heading.as_mut_ptr(), -1, &mut header,
+                    DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+                y += unit(GUIDE_HEADER);
+                for row in rows {
+                    let mut label = wide(row);
+                    let mut block = RECT {left: rect.left, top: y, right: rect.right, bottom: y + unit(GUIDE_ROW)};
+                    SetTextColor(dc, 0xE7E7E7);
+                    DrawTextW(dc, label.as_mut_ptr(), -1, &mut block,
+                        DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX | DT_END_ELLIPSIS);
+                    y += unit(GUIDE_ROW);
                 }
             }
             if let Some(group)=s.group_reminder.as_ref() {
@@ -1469,17 +1543,7 @@ fn supervise(fixture: bool) {
             }
             refresh_assistant();
             let s = status();
-            let assistant_height = (if s.assistant.active {
-                146 + if s.assistant.warning.is_some() { 32 } else { 0 }
-                    + (s.assistant.timers.len() as i32) * 26
-                    + if s.assistant.next_phase_hint.is_some() {
-                        26
-                    } else {
-                        0
-                    }
-            } else {
-                88
-            }) + if s.group_reminder.is_some(){30}else{0};
+            let assistant_height = hud_height(&s, now_ms());
             let mut rect: RECT = unsafe { std::mem::zeroed() };
             unsafe { GetWindowRect(w.as_raw_hwnd(), &mut rect) };
             let bounds = (
@@ -1547,7 +1611,7 @@ fn supervise(fixture: bool) {
                 fresh,
                 s.readings,
                 (&s.boss_name,&s.visible_boss,&s.visible_dungeon,&s.matched_dungeon),
-                s.mechanic_prompt,
+                (&s.mechanic_prompt,&s.visible_mechanic_action),
                 (&s.assistant.warning, &s.assistant.phase, &s.group_reminder),
                 s.assistant.timers,
                 s.assistant.observed_seconds
@@ -1789,9 +1853,9 @@ unsafe extern "system" fn fixture_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
             let mut mechanic = wide("Illusion Donkey");
             let mut prompt_rect = RECT {
                 left: width / 3,
-                top: 68,
+                top: (r.bottom / 3).max(180),
                 right: width * 2 / 3,
-                bottom: 110,
+                bottom: (r.bottom / 3).max(180) + 42,
             };
             DrawTextW(
                 dc,
@@ -1940,6 +2004,7 @@ pub fn smoke() -> Result<(), String> {
             })
             && s.boss_name.as_deref() == Some("Sleeping Daoist")
             && s.mechanic_prompt.as_deref() == Some("Illusion Donkey")
+            && s.visible_mechanic_action.is_some()
             && s.readings
                 .iter()
                 .any(|r| r.metric == timeline::Metric::VisibleTimerSeconds && r.value == 3471)
@@ -2436,8 +2501,20 @@ mod tests {
             let s=status();
             if s.phase=="error"||s.assistant.active||s.scene==Scene::Combat {break;}
             if !pass&&s.visible_boss.as_deref()==Some("Wayfarer")&&s.matched_dungeon.as_deref()==Some("Horizon's Chart") {
+                let hud=unsafe { FindWindowW(wide(HUD_CLASS).as_ptr(),wide(HUD_TITLE).as_ptr()) };
+                let mut bounds: RECT=unsafe{std::mem::zeroed()};
+                let shown=!hud.is_null() && unsafe { IsWindowVisible(hud)!=0 && GetWindowRect(hud,&mut bounds)!=0 };
+                let dpi=unsafe{GetDpiForWindow(hwnd)}.max(96);
+                let expected=hud_height(&s,now_ms())*dpi as i32/96;
+                if !shown || bounds.bottom-bounds.top!=expected {
+                    thread::sleep(Duration::from_millis(120));continue;
+                }
+                let rows=crate::quick_guide::rows(&s,now_ms()).unwrap();
+                assert_eq!(rows.len(),4);
+                assert!(rows[1].contains("碰伞")&&rows[3].contains("二队"));
+                assert!(bounds.bottom-bounds.top>88*dpi as i32/96);
                 pass=true;
-                println!("NAME_GUI pre-pull Wayfarer recognized, matched guide, DBM inactive");
+                println!("NAME_GUI pre-pull Wayfarer recognized, matched guide, four HUD guide rows, DBM inactive");
                 if s.chinese_ocr_available {
                     FIXTURE_STAGE.store(8,Ordering::Relaxed);
                     chinese_start=Some(s.samples);

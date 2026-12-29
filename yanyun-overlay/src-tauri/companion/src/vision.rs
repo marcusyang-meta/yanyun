@@ -221,6 +221,14 @@ pub fn boss_name_roi(w: u32, h: u32) -> Option<Rect> {
     let ch=(h * 45 / 1000).clamp(24, 130).min(h);
     Some(Rect{x:(w-cw)/2,y:0,w:cw,h:ch})
 }
+/// Separate centre-screen mechanic cue band: no bottom chat or side panels.
+/// The second crop is used only if the first has no exact match.
+pub fn mechanic_rois(w: u32, h: u32) -> Vec<Rect> {
+    if w < 480 || h < 270 { return vec![]; }
+    let cw=(w * 2 / 5).clamp(240,1280).min(w);
+    let ch=(h / 4).clamp(90,540).min(h);
+    [h/8, h*3/8].into_iter().map(|y| Rect{x:(w-cw)/2,y:y.min(h-ch),w:cw,h:ch}).collect()
+}
 pub fn timer_roi(w: u32, h: u32) -> Option<Rect> {
     if w < 480 || h < 270 {
         return None;
@@ -1067,5 +1075,22 @@ mod tests {
         assert_eq!(visible_timer("57:51"), Some(3471));
         assert_eq!(visible_timer("57:51\n10:05"), None);
         assert_eq!(visible_timer("damage 12:20"), None);
+    }
+}
+
+#[cfg(test)]
+mod mechanic_crop_tests {
+    use super::*;
+    #[test]
+    fn centre_warning_rois_bounded_for_720p_and_4k() {
+        for (w,h) in [(1280,720),(3840,2160)] {
+            let r=mechanic_rois(w,h);
+            assert_eq!(r.len(),2);
+            for x in &r {
+                assert!(x.w<=1280&&x.h<=540&&x.x>=w/4&&x.x+x.w<=w*3/4);
+                assert!(x.y+x.h<=h*5/8);
+            }
+            assert!(r[0].y<=h/3&&r[0].y+r[0].h>=h/3);
+        }
     }
 }
