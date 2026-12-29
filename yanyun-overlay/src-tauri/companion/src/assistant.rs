@@ -659,6 +659,9 @@ fn get_rule(boss: &str, cue: &str) -> Option<&'static Rule> {
         .iter()
         .find(|r| (r.boss == boss || r.boss == "*") && r.cue == cue)
 }
+pub(crate) fn cue_action(boss: &str, cue: &str) -> Option<&'static str> {
+    get_rule(canonical_boss(boss), cue).map(|r| r.action)
+}
 pub(crate) fn is_boss_specific(boss: &str, cue: &str) -> bool {
     RULES.iter().any(|r| r.boss == boss && r.cue == cue)
 }

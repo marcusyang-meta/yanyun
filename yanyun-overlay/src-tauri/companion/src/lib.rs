@@ -6,6 +6,7 @@ pub mod group_oauth;
 pub mod group_credentials;
 pub use group_reminder::set_group_reminder;
 pub mod raid_triggers;
+mod quick_guide;
 #[cfg(test)]
 mod replay_fixture;
 pub mod timeline;
@@ -135,6 +136,7 @@ pub struct Status {
     pub chinese_ocr_available: bool,
     pub game_ocr_language: Option<String>,
     pub mechanic_prompt: Option<String>,
+    pub visible_mechanic_action: Option<String>,
     pub assistant: assistant::View,
     pub voice_enabled: bool,
     pub voice_pack: String,
@@ -171,6 +173,7 @@ impl Default for Status {
             chinese_ocr_available: false,
             game_ocr_language: None,
             mechanic_prompt: None,
+            visible_mechanic_action: None,
             assistant: assistant::View::default(),
             voice_enabled: true,
             voice_pack: "energetic".into(),
