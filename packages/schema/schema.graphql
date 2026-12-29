@@ -248,6 +248,22 @@ type GroupingCardBlock implements Block {
   # signup/cancel labels, composed server-side per locale. Clients
   # render these verbatim; no page-shell side channel.
   sealText: String
+  # B-card structure (UI unify 2026-12-29, additive): the same
+  # time-block / leader / avatar-stack / seats-left composition
+  # the web card renders. weekday/clock/date are viewer-local
+  # parts (empty for an undated car, whose time block prints
+  # undatedText); leaderText is the composed leader meta
+  # (label + bound-server nickname, null when no creator);
+  # seatedNicknames is the avatar stack (first five seats,
+  # overflow = occupiedCount - length); seatsLeftText is empty
+  # when the car is full or not open.
+  weekdayText: String!
+  clockText: String!
+  dateText: String!
+  undatedText: String!
+  leaderText: String
+  seatedNicknames: [String!]!
+  seatsLeftText: String!
   joinLabel: String
   proxyLabel: String
   leaveLabel: String
@@ -1981,6 +1997,15 @@ type SettingsPage {
   settingsThemeHint: String!
   settingsThemeClassicLabel: String!
   settingsThemeGlassLabel: String!
+  # Appearance (light / dark / system, UI unify 2026-12-29): the
+  # local appearance picker copy; the choice itself is stored
+  # on-device, seeded from themePref (glass -> dark, classic ->
+  # light) exactly like web.
+  settingsAppearanceLabel: String!
+  settingsAppearanceHint: String!
+  settingsAppearanceLightLabel: String!
+  settingsAppearanceDarkLabel: String!
+  settingsAppearanceSystemLabel: String!
   # 意见反馈: 个人资料内的入口 + 表单文案 (类别枚举见 FeedbackCategory)
   feedbackEntryLabel: String!
   feedbackTitle: String!

@@ -160,6 +160,28 @@ export class GroupingCardBlockShell extends BlockShell {
   // Leaf copy in-tree (Phase 1): same catalog entries the list page
   // shell served through the old pageText side channel.
   genSealText(){ return this.t('groupingList_seal'); }
+  // B-card structure (UI unify): the web card's time block,
+  // leader meta, avatar stack and seats-left, composed from the
+  // same grouping-shell sources the web list query reads, so
+  // both clients print identical values for the same car.
+  genWeekdayText(){ return this.g.genStartWeekdayText(); }
+  genClockText(){ return this.g.genStartClockText(); }
+  genDateText(){ return this.g.genStartDateText(); }
+  genUndatedText(){ return this.t('groupingList_undatedGroup'); }
+  async genLeaderText(){
+    const name = await this.g.genCreatorName();
+    return name ? `${this.t('seat_leader')} ${name}` : null;
+  }
+  async genSeatedNicknames(){
+    const members = await this.g.genSeatedMembers();
+    return members.map((m: any) => m.nickname);
+  }
+  genSeatsLeftText(){
+    const left = (this.g.ev.max_slots || 0) - this.data.occupied;
+    return this.g.ev.status === 'open' && left > 0
+      ? this.t('groupingList_seatsLeft', { n: left })
+      : '';
+  }
   genJoinLabel(){ return this.t('groupingList_join'); }
   genProxyLabel(){ return this.t('seat_proxyTab'); }
   genLeaveLabel(){ return this.t('seat_leaveConfirmTitle'); }
@@ -594,6 +616,11 @@ export const platformResolvers = {
     sealText: (p: GroupingCardBlockShell) => p.genSealText(), joinLabel: (p: GroupingCardBlockShell) => p.genJoinLabel(),
     proxyLabel: (p: GroupingCardBlockShell) => p.genProxyLabel(), leaveLabel: (p: GroupingCardBlockShell) => p.genLeaveLabel(),
     fullLabel: (p: GroupingCardBlockShell) => p.genFullLabel(),
+    weekdayText: (p: GroupingCardBlockShell) => p.genWeekdayText(), clockText: (p: GroupingCardBlockShell) => p.genClockText(),
+    dateText: (p: GroupingCardBlockShell) => p.genDateText(), undatedText: (p: GroupingCardBlockShell) => p.genUndatedText(),
+    leaderText: (p: GroupingCardBlockShell) => p.genLeaderText(),
+    seatedNicknames: (p: GroupingCardBlockShell) => p.genSeatedNicknames(),
+    seatsLeftText: (p: GroupingCardBlockShell) => p.genSeatsLeftText(),
     children: (p: any) => p.genChildren(),
   },
   SeatGridBlock: { js: (p: any, a: any) => a.module, seats: (p: any) => p.genSeats(),

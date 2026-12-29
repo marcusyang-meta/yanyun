@@ -219,6 +219,13 @@ type GroupingCardBlock implements Block {
   occupiedCount: Int!
   maxSlots: Int!
   sealText: String
+  weekdayText: String!
+  clockText: String!
+  dateText: String!
+  undatedText: String!
+  leaderText: String
+  seatedNicknames: [String!]!
+  seatsLeftText: String!
   joinLabel: String
   proxyLabel: String
   leaveLabel: String
@@ -1565,6 +1572,11 @@ type SettingsPage {
   settingsThemeHint: String!
   settingsThemeClassicLabel: String!
   settingsThemeGlassLabel: String!
+  settingsAppearanceLabel: String!
+  settingsAppearanceHint: String!
+  settingsAppearanceLightLabel: String!
+  settingsAppearanceDarkLabel: String!
+  settingsAppearanceSystemLabel: String!
   feedbackEntryLabel: String!
   feedbackTitle: String!
   feedbackCategoryLabel: String!

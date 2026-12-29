@@ -30,6 +30,11 @@ export type IdentityStringKey =
   | 'settings_themeLabel'
   | 'settings_themeHint'
   | 'settings_themeClassicLabel'
+  | 'settings_appearanceLabel'
+  | 'settings_appearanceHint'
+  | 'settings_appearanceLightLabel'
+  | 'settings_appearanceDarkLabel'
+  | 'settings_appearanceSystemLabel'
   | 'settings_themeGlassLabel'
   | 'settings_calendarSectionTitle'
   | 'settings_calendarHint'
@@ -170,6 +175,11 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'settings_themeLabel',
   'settings_themeHint',
   'settings_themeClassicLabel',
+  'settings_appearanceLabel',
+  'settings_appearanceHint',
+  'settings_appearanceLightLabel',
+  'settings_appearanceDarkLabel',
+  'settings_appearanceSystemLabel',
   'settings_themeGlassLabel',
   'settings_calendarSectionTitle',
   'settings_calendarHint',
