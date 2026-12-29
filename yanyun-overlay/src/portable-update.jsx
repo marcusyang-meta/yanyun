@@ -1,3 +1,4 @@
+import {Action,Surface} from './astryx-primitives.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import './portable-update.css';
@@ -56,8 +57,8 @@ export function PortableUpdateControl({native, disabled = false, command = invok
         installing:'正在下载并验证签名文件。验证通过后应用会退出并重新打开。',
         error:state.error,
       }[state.status]}</p>
-      <button disabled={pending || disabled} onClick={check}>{state.status==='checking'?'检查中…':'检查更新'}</button>
-      {state.status==='available' && <button className="primary" disabled={disabled} onClick={install}>下载并重启更新</button>}
+      <Action disabled={pending || disabled} onClick={check}>{state.status==='checking'?'检查中…':'检查更新'}</Action>
+      {state.status==='available' && <Action className="primary" disabled={disabled} onClick={install}>下载并重启更新</Action>}
     </section>
   </details>;
 }

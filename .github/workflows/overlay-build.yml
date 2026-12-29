@@ -7,6 +7,7 @@ on:
     branches: [master]
     paths:
       - 'yanyun-overlay/**'
+      - 'packages/theme/src/modern-theme.ts'
       - '.github/workflows/overlay-build.yml'
 permissions:
   contents: read

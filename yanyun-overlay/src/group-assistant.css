@@ -1,19 +1,11 @@
-.group-assistant {display:grid;gap:12px;background:#1b2d27;border:1px solid #4b6253;padding:16px;border-radius:13px;min-width:0}
-.group-assistant h2,.group-assistant h3 {margin:0}
-.group-assistant p {margin:0;line-height:1.45}
-.group-assistant .ga-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.group-assistant .ga-row {display:flex;gap:8px;align-items:end;flex-wrap:wrap;min-width:0}
-.group-assistant label {display:grid;gap:5px;min-width:0;flex:1;font-size:12px}
-.group-assistant input,.group-assistant textarea,.group-assistant select {width:100%;min-width:0;padding:9px;border-radius:8px;background:#15231f;color:inherit;border:1px solid #4b6253}
-.group-assistant textarea {min-height:62px;resize:vertical}
-.group-assistant .ga-card {display:grid;gap:8px;border:1px solid #446557;border-radius:12px;background:#162620;padding:13px;overflow-wrap:anywhere}
-.group-assistant .ga-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.group-assistant .ga-seat {text-align:center;padding:6px;border:1px solid #455c4f;border-radius:7px;color:#a4baa4;font-size:12px}
-.group-assistant .ga-seat.occupied {background:#335b43;border-color:#719d69;color:#f1f5db}
-.group-assistant .ga-mode button[aria-pressed=true] {border-color:#b8d690;background:#34583b}
-.group-assistant .ga-error {color:#ffcc99}
-.group-assistant .ga-account {display:grid;gap:10px}
-.group-assistant .ga-account .ga-grid button{white-space:normal;overflow-wrap:anywhere}
-.group-assistant .ga-account .ga-grid button[aria-pressed=true]{border-color:#b8d690;background:#34583b}
-.group-assistant .ga-account .ga-actions label{display:flex;flex:unset;align-items:center}
-.group-assistant .ga-account input[type=checkbox]{width:auto}
+.group-assistant{display:grid;gap:12px;padding:16px;border-radius:16px;min-width:0;background:var(--color-background-card);border:1px solid light-dark(rgba(0,0,0,.05),transparent);box-shadow:0 1px 2px light-dark(rgba(0,0,0,.04),transparent),0 4px 16px light-dark(rgba(0,0,0,.04),transparent);container-type:inline-size}
+.group-assistant h2,.group-assistant h3{margin:0}.group-assistant p{margin:0;line-height:1.5}
+.group-assistant .ga-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.group-assistant .ga-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;min-width:0}.group-assistant label{display:grid;gap:5px;min-width:0;flex:1;font-size:12px;color:var(--color-text-secondary)}
+.group-assistant input,.group-assistant textarea,.group-assistant select{width:100%;min-width:0}.group-assistant textarea{min-height:62px;resize:vertical}
+.group-assistant .ga-card{display:grid;gap:8px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-background-surface);padding:14px;overflow-wrap:anywhere}
+.group-assistant .ga-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.group-assistant .ga-seat{text-align:center;padding:7px;border:1px solid var(--color-border);background:var(--color-background-muted);border-radius:8px;color:var(--color-text-secondary);font-size:11px}
+.group-assistant .ga-seat.occupied{background:var(--color-success-muted);border-color:var(--color-border-success);color:var(--color-on-success-muted)}
+.group-assistant .ga-mode button[aria-pressed=true],.group-assistant .ga-account .ga-grid button[aria-pressed=true]{border-color:var(--color-accent);background:var(--color-accent-muted);color:var(--color-text-accent);font-weight:600}
+.group-assistant .ga-error{color:var(--color-text-error)}
+.group-assistant .ga-account{display:grid;gap:10px;min-width:0}.group-assistant .ga-account .ga-grid button{white-space:normal;overflow-wrap:anywhere}.group-assistant .ga-account .ga-actions label{display:flex;flex:unset;align-items:center}.group-assistant .ga-account input[type=checkbox]{width:auto}
+@container(max-width:420px){.group-assistant .ga-row label{flex-basis:125px}.group-assistant .ga-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.group-assistant .ga-seat{padding:5px 2px}}

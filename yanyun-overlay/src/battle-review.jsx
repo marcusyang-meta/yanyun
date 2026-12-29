@@ -1,3 +1,4 @@
+import {Action,Surface} from './astryx-primitives.jsx';
 import React,{useEffect,useMemo,useState} from 'react';
 import {buildBattleReview,battleReviewCsv} from './battle-review.mjs';
 
@@ -96,7 +97,7 @@ export function BattleReview({summary,events=EMPTY,schemaVersion=null,complete,c
   <p className="note">{active.encounter_context&&!active.encounter_context_invalidated?(active.calibration?active.calibration.learned_triggers>0?
    `同一上下文载入 ${active.calibration.learned_triggers} 条本机历史候选；并非本场准确性已验证。`:
    '本场未载入同一上下文的历史候选。':'本场没有保存该上下文的校准快照。')+(active.calibration_after_pull?` 结束后本机有 ${active.calibration_after_pull.learned_triggers} 条同上下文候选，可供下次预警尝试。`:''):'旧版/未知上下文的候选计数不作为当前可用预警证据。'} 只从完整、同一已确认上下文的可见记录学习，不把缺失记录当成机制样本。</p>
-  <div className="timeline-control"><button type="button" className="subtle" disabled={!canCopy||copyBusy} onClick={()=>copy('json')}>复制复盘 JSON</button><button type="button" className="subtle" disabled={!canCopy||copyBusy} onClick={()=>copy('csv')}>复制复盘 CSV</button></div>
+  <div className="timeline-control"><Action type="button" className="subtle" disabled={!canCopy||copyBusy} onClick={()=>copy('json')}>复制复盘 JSON</Action><Action type="button" className="subtle" disabled={!canCopy||copyBusy} onClick={()=>copy('csv')}>复制复盘 CSV</Action></div>
   {copyNotice&&<p role="status" className="note">{copyNotice}</p>}
   </>:<p className="note">还没有带画面证据的战斗片段。完成一段战斗观察后会自动整理，不需要手动计时。</p>}
   <p className="note">{review.limits} 仅在本机读取或复制，不自动上传。</p>
