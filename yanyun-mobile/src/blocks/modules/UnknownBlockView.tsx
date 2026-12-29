@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Text, View } from 'react-native';
-import { blockStyles } from './styles';
+import { useBlockStyles } from './styles';
 import { countUnknownHit } from '../../infra/blocksTelemetry';
 
 // Placeholder when no @module arm matches (MatchContainer fallback /
@@ -9,10 +9,11 @@ import { countUnknownHit } from '../../infra/blocksTelemetry';
 // Copy is a local host fallback, distinct from the backend copy of the
 // server-sent FallbackBlock.
 export default function UnknownBlockView() {
+  const bs = useBlockStyles();
   useEffect(() => { countUnknownHit(); }, []);
   return (
-    <View style={blockStyles.fallback}>
-      <Text style={blockStyles.fallbackText}>该内容需要更新 App 后显示</Text>
+    <View style={bs.fallback}>
+      <Text style={bs.fallbackText}>该内容需要更新 App 后显示</Text>
     </View>
   );
 }

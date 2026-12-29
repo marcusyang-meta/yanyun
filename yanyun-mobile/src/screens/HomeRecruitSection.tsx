@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { fonts, theme } from '../theme';
-import { CardFill, Seal } from '../components/ui';
+import { type Palette } from '../theme';
+import { GuildMark } from '../components/ui';
 import { useSession } from '../session';
+import { useTheme, useStyles } from '../appearance';
 import {
   applyToGuildRemote,
   type HomeRecruitData,
@@ -30,6 +31,7 @@ import {
 // same composed data (ApplicationBlock and NewcomerCard below,
 // shared with that page).
 function StatusChip({ label }: { label: string }) {
+  const s = useStyles(createStyles);
   return <Text style={s.statusChip}>{label}</Text>;
 }
 
@@ -38,6 +40,7 @@ export function ApplicationBlock({ section, slug, application }: {
   slug: string;
   application?: RecruitApplicationItem | null;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const { refresh, text } = useSession();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,9 +81,9 @@ export function ApplicationBlock({ section, slug, application }: {
               <Text style={s.muted}>{app.reviewedByName} · {app.reviewedAtText}</Text>
             )}
           </View>
-          {!!app.message && <Text style={[s.body, { color: theme.paper, marginTop: 6 }]}>{app.message}</Text>}
+          {!!app.message && <Text style={[s.body, { color: theme.text, marginTop: 6 }]}>{app.message}</Text>}
           {app.status === 'PENDING' && <Text style={[s.body, { marginTop: 6 }]}>{section.pendingHint}</Text>}
-          {app.status === 'APPROVED' && <Text style={[s.body, { color: theme.paper, marginTop: 6 }]}>{section.approvedNextStepText}</Text>}
+          {app.status === 'APPROVED' && <Text style={[s.body, { color: theme.text, marginTop: 6 }]}>{section.approvedNextStepText}</Text>}
           {app.status === 'REJECTED' && <Text style={[s.body, { marginTop: 6 }]}>{section.rejectedHint}</Text>}
         </View>
       )}
@@ -94,7 +97,7 @@ export function ApplicationBlock({ section, slug, application }: {
             maxLength={200}
             multiline
             placeholder={section.messagePlaceholder}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
             onChangeText={setMessage}
           />
           {!!error && <Text style={s.error}>{error}</Text>}
@@ -108,9 +111,9 @@ export function ApplicationBlock({ section, slug, application }: {
 }
 
 export function NewcomerCard({ section, entry }: { section: HomeRecruitData; entry: HomeRecruitNewcomerItem }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   return (
     <View style={s.card}>
-      <CardFill />
       <Text style={s.sectionTitle}>{entry.guildName}</Text>
       {!!entry.checklist && (
         <View>
@@ -121,7 +124,7 @@ export function NewcomerCard({ section, entry }: { section: HomeRecruitData; ent
           {entry.checklist.items.map((item) => (
             <View key={item.key} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
               <View style={[s.checkDot, item.done ? s.checkDotDone : null]}>
-                {!!item.done && <Text style={{ color: theme.goldHi, fontSize: 12 }}>✓</Text>}
+                {!!item.done && <Text style={{ color: theme.accentText, fontSize: 12 }}>✓</Text>}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.memberName}>{item.label}</Text>
@@ -136,6 +139,7 @@ export function NewcomerCard({ section, entry }: { section: HomeRecruitData; ent
 }
 
 function NewcomerSummary({ section, entry }: { section: HomeRecruitData; entry: HomeRecruitNewcomerItem }) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   const line = entry.checklist
     ? `${section.checklistTitle} · ${entry.checklist.progressText}`
@@ -145,7 +149,6 @@ function NewcomerSummary({ section, entry }: { section: HomeRecruitData; entry: 
       style={s.card}
       onPress={() => router.push({ pathname: '/home-recruit/[slug]', params: { slug: entry.slug, kind: 'newcomer' } })}
     >
-      <CardFill />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.gname}>{entry.guildName}</Text>
@@ -158,6 +161,7 @@ function NewcomerSummary({ section, entry }: { section: HomeRecruitData; entry: 
 }
 
 function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   const app = g.myApplicationSection?.application ?? null;
   const clickable = !!g.myApplicationSection;
@@ -167,12 +171,11 @@ function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
       disabled={!clickable}
       onPress={() => router.push({ pathname: '/home-recruit/[slug]', params: { slug: g.slug, kind: 'guild' } })}
     >
-      <CardFill />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         {g.avatarUrl ? (
           <Image source={{ uri: g.avatarUrl }} style={s.avatar} />
         ) : (
-          <Seal char="燕" size={48} />
+          <GuildMark char="燕" size={48} />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.gname}>{g.name}</Text>
@@ -186,6 +189,7 @@ function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
 }
 
 export default function HomeRecruitSection({ section }: { section: HomeRecruitData | null }) {
+  const s = useStyles(createStyles);
   if (!section) return null;
   if (section.guilds.length === 0 && section.myNewcomer.length === 0) return null;
   // Two independent sections, one per audience (ruling 2026-10-28,
@@ -220,48 +224,48 @@ export default function HomeRecruitSection({ section }: { section: HomeRecruitDa
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 12 },
-  sectionZh: { fontFamily: fonts.brush, color: theme.goldHi, fontSize: 22, letterSpacing: 2 },
-  sectionTitle: { fontFamily: fonts.brush, color: theme.gold, fontSize: 15, letterSpacing: 2, marginBottom: 10 },
-  subTitle: { fontFamily: fonts.serif, color: theme.gold, fontSize: 13, letterSpacing: 1, marginBottom: 8 },
-  subTitleNoMargin: { fontFamily: fonts.serif, color: theme.gold, fontSize: 13, letterSpacing: 1 },
+  sectionZh: { color: theme.accentText, fontSize: 22, letterSpacing: 2 },
+  sectionTitle: { color: theme.accent, fontSize: 15, letterSpacing: 2, marginBottom: 10 },
+  subTitle: { color: theme.accent, fontSize: 13, letterSpacing: 1, marginBottom: 8 },
+  subTitleNoMargin: { color: theme.accent, fontSize: 13, letterSpacing: 1 },
   card: {
     marginTop: 14, padding: 16, borderRadius: 14, borderWidth: 1, overflow: 'hidden',
-    borderColor: 'rgba(201,163,92,.22)', backgroundColor: 'rgba(236,226,203,.03)',
+    borderColor: theme.border, backgroundColor: theme.surface,
   },
   avatar: {
     width: 48, height: 48, borderRadius: 24,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.45)', backgroundColor: 'rgba(201,163,92,.08)',
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.accentMuted,
   },
-  gname: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 17, fontWeight: '600' },
-  slogan: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, marginTop: 3 },
-  chevron: { fontFamily: fonts.serif, color: theme.gold, fontSize: 19 },
-  body: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 20 },
-  muted: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5 },
-  memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  label: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginBottom: 6 },
+  gname: { color: theme.accentText, fontSize: 17, fontWeight: '600' },
+  slogan: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
+  chevron: { color: theme.accent, fontSize: 19 },
+  body: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
+  muted: { color: theme.textSecondary, fontSize: 12.5 },
+  memberName: { color: theme.text, fontSize: 14 },
+  label: { color: theme.textSecondary, fontSize: 12, marginBottom: 6 },
   input: {
-    fontFamily: fonts.serif, color: theme.paper, fontSize: 14, minHeight: 64,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.3)', borderRadius: 10,
+    color: theme.text, fontSize: 14, minHeight: 64,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 9, textAlignVertical: 'top',
   },
   statusChip: {
-    fontFamily: fonts.serif, fontSize: 11, color: theme.muted,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.3)', borderRadius: 999,
+    fontSize: 11, color: theme.textSecondary,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 999,
     paddingVertical: 1, paddingHorizontal: 8, overflow: 'hidden',
   },
   checkDot: {
     width: 22, height: 22, borderRadius: 11, marginTop: 1,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.3)',
+    borderWidth: 1, borderColor: theme.border,
     alignItems: 'center', justifyContent: 'center',
   },
-  checkDotDone: { borderColor: theme.gold, backgroundColor: 'rgba(201,163,92,.16)' },
-  error: { fontFamily: fonts.serif, color: '#e8a09a', fontSize: 13, marginTop: 8 },
+  checkDotDone: { borderColor: theme.accent, backgroundColor: theme.border },
+  error: { color: theme.danger, fontSize: 13, marginTop: 8 },
   goldBtn: {
     marginTop: 12, alignSelf: 'flex-start', borderRadius: 10,
-    backgroundColor: 'rgba(201,163,92,.18)', borderWidth: 1, borderColor: theme.gold,
+    backgroundColor: theme.border, borderWidth: 1, borderColor: theme.accent,
     paddingVertical: 9, paddingHorizontal: 24,
   },
-  goldBtnText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
+  goldBtnText: { color: theme.accentText, fontSize: 14 },
 });

@@ -2,10 +2,11 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { theme } from '../theme';
+import { type Palette } from '../theme';
 import { useChrome } from '../useChrome';
-import { ChromeBackdrop, TabFill } from './ui';
+import { ChromeBackdrop, AccentMutedFill } from './ui';
 import type { GuildTabEntry, GuildTabIcon } from '../guildTabEntries';
+import { useTheme, useStyles } from '../appearance';
 
 // Floating bottom capsule bar (IG-style main navigation for the guild
 // home): the ONE glass surface of the glass theme on this screen —
@@ -14,7 +15,7 @@ import type { GuildTabEntry, GuildTabIcon } from '../guildTabEntries';
 // margins and the screen's scroll views pad their content clear of it
 // (TAB_BAR_CLEARANCE).
 //
-// Material: classic renders the opaque ink capsule (chrome barFill).
+// Material: classic renders the opaque modern capsule (chrome barFill).
 // Glass prefers the native iOS liquid glass (expo-glass-effect's
 // GlassView over UIVisualEffectView) and falls back to the shared
 // expo-blur backdrop (ChromeBackdrop) everywhere else — Android,
@@ -64,8 +65,9 @@ export function GuildTabBar({
   entries: GuildTabEntry[];
   onSelect: (entry: GuildTabEntry) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const { chrome, isGlass } = useChrome();
+  const { chrome, isGlass, mode } = useChrome();
   const Glass = NativeGlassView;
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 8 }]}>
@@ -75,7 +77,7 @@ export function GuildTabBar({
             <Glass
               style={StyleSheet.absoluteFill}
               glassEffectStyle="regular"
-              colorScheme="dark"
+              colorScheme={mode}
               tintColor={chrome.barFill}
               pointerEvents="none"
             />
@@ -100,7 +102,7 @@ export function GuildTabBar({
                     <View style={s.lens}>
                       {isGlass
                         ? <View style={[StyleSheet.absoluteFill, s.lensGlass]} />
-                        : <TabFill />}
+                        : <AccentMutedFill />}
                     </View>
                   )}
                   {/* Every entry — profile included — renders its line
@@ -111,7 +113,7 @@ export function GuildTabBar({
                   <Ionicons
                     name={iconName}
                     size={24}
-                    color={entry.active ? theme.goldHi : 'rgba(236,226,203,.55)'}
+                    color={entry.active ? theme.accentText : theme.textSecondary}
                   />
                 </Pressable>
               );
@@ -123,7 +125,7 @@ export function GuildTabBar({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, zIndex: 20 },
   shadow: {
     borderRadius: 999,
@@ -133,12 +135,11 @@ const s = StyleSheet.create({
   capsule: { borderRadius: 999, borderWidth: 1, overflow: 'hidden', height: TAB_BAR_HEIGHT },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
   entry: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  // Selected-state lens (IG): a brighter glass pill behind the active
-  // icon — in glass a pale-gold translucent fill with a hairline gold
-  // edge; in classic the shared gold tab gradient (TabFill).
+  // Selected-state lens: an accent-muted pill behind the active
+  // icon in both materials.
   lens: {
     position: 'absolute', width: 54, height: 38, borderRadius: 999, overflow: 'hidden',
-    borderWidth: 1, borderColor: 'rgba(236,210,143,.38)',
+    borderWidth: 1, borderColor: theme.borderControl,
   },
-  lensGlass: { backgroundColor: 'rgba(236,210,143,.20)' },
+  lensGlass: { backgroundColor: theme.accentMuted },
 });

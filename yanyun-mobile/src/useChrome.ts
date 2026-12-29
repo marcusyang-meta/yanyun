@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { useSession } from './session';
-import { blurIntensityFor, chromeFor, isGlassChrome, type ChromeTokens, type ThemeVariant } from './theme';
+import { blurIntensityFor, chromeFor, isGlassChrome, type ChromeTokens, type Mode, type ThemeVariant } from './theme';
+import { useAppearance } from './appearance';
 
 // Chrome theme hook: the single place where the account theme variant
 // (session state, synced from Viewer.myThemePref) and the system
@@ -37,6 +38,8 @@ export function useReduceTransparency(): boolean {
 export type ChromeState = {
   // The account's chosen variant (before the accessibility fallback).
   themePref: ThemeVariant;
+  // The showing appearance mode the chrome tokens resolved for.
+  mode: Mode;
   reduceTransparency: boolean;
   chrome: ChromeTokens;
   // expo-blur intensity for the effective chrome (0 = no blur).
@@ -46,10 +49,12 @@ export type ChromeState = {
 
 export function useChrome(): ChromeState {
   const { themePref } = useSession();
+  const { mode } = useAppearance();
   const reduceTransparency = useReduceTransparency();
-  const chrome = chromeFor(themePref, reduceTransparency);
+  const chrome = chromeFor(themePref, mode, reduceTransparency);
   return {
     themePref,
+    mode,
     reduceTransparency,
     chrome,
     blurIntensity: blurIntensityFor(chrome),

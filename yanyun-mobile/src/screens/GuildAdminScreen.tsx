@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { fonts, theme } from '../theme';
-import { Backdrop } from '../components/ui';
+import { type Palette } from '../theme';
+import { PageBackdrop } from '../components/ui';
 import { LoadingView } from '../components/AsyncBoundary';
 import { GuildAdminQuery, SectOptionsQuery } from '../documents';
 import {
@@ -33,6 +33,7 @@ import { activeRecognizer, ocrPrepare, ocrEnhance, pickImageFiles } from '../gea
 import { fill } from '../gear/bits';
 import type { documentsGuildAdminQuery } from '../__generated__/documentsGuildAdminQuery.graphql';
 import type { documentsSectOptionsQuery } from '../__generated__/documentsSectOptionsQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Guild admin (mobile): isomorphic with the Web admin page — same
 // GraphQL surface, same backend copy (every label is a field on the
@@ -48,11 +49,12 @@ type Text_ = Admin;
 const ConfirmCtx = React.createContext('');
 
 export default function GuildAdminScreen({ slug }: { slug: string }) {
+  const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
   return (
     <View style={s.root}>
-      <Backdrop />
+      <PageBackdrop />
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <Suspense fallback={<LoadingView />}>
           <AdminLoader slug={slug} epoch={epoch} refresh={() => setEpoch((e) => e + 1)} />
@@ -63,6 +65,7 @@ export default function GuildAdminScreen({ slug }: { slug: string }) {
 }
 
 function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; refresh: () => void }) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   const data = useLazyLoadQuery<documentsGuildAdminQuery>(
     GuildAdminQuery,
@@ -94,6 +97,7 @@ function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; re
 function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
   admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; router: ReturnType<typeof useRouter>;
 }) {
+  const s = useStyles(createStyles);
   const [tab, setTab] = useState<'profile' | 'discord' | 'events' | 'guides' | 'stats' | 'insights' | 'tools' | 'season' | 'recruit'>('profile');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -164,6 +168,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
 /* ---------- shared atoms ---------- */
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const s = useStyles(createStyles);
   return (
     <View style={{ marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
@@ -172,9 +177,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 function TInput(props: React.ComponentProps<typeof TextInput>) {
-  return <TextInput {...props} style={[s.input, props.style]} placeholderTextColor={theme.muted} />;
+  const theme = useTheme(); const s = useStyles(createStyles);
+  return <TextInput {...props} style={[s.input, props.style]} placeholderTextColor={theme.textSecondary} />;
 }
 function SaveBtn({ label, savedLabel, onSave }: { label: string; savedLabel: string; onSave: () => void }) {
+  const s = useStyles(createStyles);
   const [saved, setSaved] = useState(false);
   return (
     <Pressable
@@ -188,13 +195,14 @@ function SaveBtn({ label, savedLabel, onSave }: { label: string; savedLabel: str
 function ConfirmBtn({ label, confirmLabel, onConfirm, small }: {
   label: string; confirmLabel: string; onConfirm: () => void; small?: boolean;
 }) {
+  const s = useStyles(createStyles);
   const [armed, setArmed] = useState(false);
   return (
     <Pressable
       style={[s.dangerBtn, small && s.dangerBtnSmall]}
       onPress={() => { if (armed) { setArmed(false); onConfirm(); } else { setArmed(true); setTimeout(() => setArmed(false), 2600); } }}
     >
-      <Text style={[s.dangerText, armed && { color: '#ff9c8a' }]}>{armed ? confirmLabel : label}</Text>
+      <Text style={[s.dangerText, armed && s.dangerArmed]}>{armed ? confirmLabel : label}</Text>
     </Pressable>
   );
 }
@@ -214,6 +222,7 @@ function ProfilePanel({ admin, run, flash }: {
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
   flash: (m: string) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const [name, setName] = useState(admin.name ?? '');
   const [slogan, setSlogan] = useState(admin.slogan ?? '');
@@ -282,6 +291,7 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
   unknownError: string;
   onError: (m: string) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const slug = admin.slug;
   const [webhook, setWebhook] = useState('');
   const [guildId, setGuildId] = useState(admin.discordGuildId ?? '');
@@ -333,9 +343,9 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
                   onPress={() => setOffsets((prev) => on ? prev.filter((x) => x !== m) : [...prev, m])}
                   style={{
                     paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1,
-                    borderColor: theme.gold, backgroundColor: on ? theme.gold : 'transparent',
+                    borderColor: theme.accent, backgroundColor: on ? theme.accent : 'transparent',
                   }}>
-                  <Text style={{ color: on ? '#1a1814' : theme.paper, fontSize: 13, fontFamily: fonts.serif }}>
+                  <Text style={{ color: on ? theme.onAccent : theme.text, fontSize: 13}}>
                     {fillTemplate(admin.adminReminderOffsetTemplate ?? '', { minutes: m })}
                   </Text>
                 </Pressable>
@@ -379,11 +389,11 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
                   style={{
                     flexDirection: 'row', alignItems: 'center', gap: 7,
                     paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1,
-                    borderColor: on ? theme.gold : 'rgba(201,163,92,.3)',
-                    backgroundColor: on ? 'rgba(201,163,92,.16)' : 'transparent',
+                    borderColor: on ? theme.accent : theme.border,
+                    backgroundColor: on ? theme.border : 'transparent',
                   }}>
                   <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: o.hex }} />
-                  <Text style={{ color: on ? '#ecd28f' : theme.muted, fontSize: 13, fontFamily: fonts.serif }}>{o.label}</Text>
+                  <Text style={{ color: on ? theme.accentText : theme.textSecondary, fontSize: 13}}>{o.label}</Text>
                 </Pressable>
               );
             })}
@@ -402,22 +412,22 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
       <Text style={s.sectionTitle}>{admin.adminCustomDomainTitle}</Text>
       <View style={s.card}>
         {cdLocked ? (<>
-          <Text style={{ color: theme.paper, fontSize: 14, fontFamily: fonts.serif }}>{cdLocked.premiumTitle}</Text>
+          <Text style={{ color: theme.text, fontSize: 14}}>{cdLocked.premiumTitle}</Text>
           <Text style={s.muted}>{cdLocked.premiumBody}</Text>
         </>) : cdFull ? (<>
           <Text style={s.muted}>{admin.adminCustomDomainHint}</Text>
-          <Text style={{ color: cdFull.status === 'ACTIVE' ? '#ecd28f' : theme.paper, fontSize: 14, fontFamily: fonts.serif }}>
+          <Text style={{ color: cdFull.status === 'ACTIVE' ? theme.accentText : theme.text, fontSize: 14}}>
             {cdFull.statusText}{cdBound && cdFull.hostname ? `  ${cdFull.hostname}` : ''}
           </Text>
           {!!cdFull.boundAtText && <Text style={s.muted}>{cdFull.boundAtText}</Text>}
           {!!cdFull.dnsCnameValue && (<>
-            <Text style={{ color: '#ecd28f', fontSize: 13, fontFamily: fonts.serif, marginTop: 6 }}>{admin.adminCustomDomainDnsTitle}</Text>
+            <Text style={{ color: theme.accentText, fontSize: 13, marginTop: 6 }}>{admin.adminCustomDomainDnsTitle}</Text>
             <Text style={s.muted}>{admin.adminCustomDomainCnameLabel}</Text>
-            <Text style={{ color: theme.paper, fontSize: 13 }}>{`${admin.adminCustomDomainRecordNameLabel}: ${cdFull.dnsCnameName}`}</Text>
-            <Text style={{ color: theme.paper, fontSize: 13 }}>{`${admin.adminCustomDomainRecordValueLabel}: ${cdFull.dnsCnameValue}`}</Text>
+            <Text style={{ color: theme.text, fontSize: 13 }}>{`${admin.adminCustomDomainRecordNameLabel}: ${cdFull.dnsCnameName}`}</Text>
+            <Text style={{ color: theme.text, fontSize: 13 }}>{`${admin.adminCustomDomainRecordValueLabel}: ${cdFull.dnsCnameValue}`}</Text>
             <Text style={s.muted}>{admin.adminCustomDomainTxtLabel}</Text>
-            <Text style={{ color: theme.paper, fontSize: 13 }}>{`${admin.adminCustomDomainRecordNameLabel}: ${cdFull.dnsTxtName}`}</Text>
-            <Text style={{ color: theme.paper, fontSize: 13 }}>{`${admin.adminCustomDomainRecordValueLabel}: ${cdFull.dnsTxtValue}`}</Text>
+            <Text style={{ color: theme.text, fontSize: 13 }}>{`${admin.adminCustomDomainRecordNameLabel}: ${cdFull.dnsTxtName}`}</Text>
+            <Text style={{ color: theme.text, fontSize: 13 }}>{`${admin.adminCustomDomainRecordValueLabel}: ${cdFull.dnsTxtValue}`}</Text>
           </>)}
           {!!cdFull.guidanceText && <Text style={s.muted}>{cdFull.guidanceText}</Text>}
           <Field label={admin.adminCustomDomainHostnameLabel}>
@@ -430,8 +440,8 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
               onSave={() => { if (cdHostname.trim()) run(adminBindCustomDomain(slug, cdHostname.trim())); }} />
             {cdFull.status === 'PENDING' && (
               <Pressable onPress={() => run(adminVerifyCustomDomain(slug))}
-                style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: theme.gold }}>
-                <Text style={{ color: '#ecd28f', fontSize: 13, fontFamily: fonts.serif }}>{admin.adminCustomDomainVerifyLabel}</Text>
+                style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: theme.accent }}>
+                <Text style={{ color: theme.accentText, fontSize: 13}}>{admin.adminCustomDomainVerifyLabel}</Text>
               </Pressable>
             )}
             {cdBound && (
@@ -470,6 +480,7 @@ function EventForm({ admin, initial, statusEditable, submitLabel, onSubmit }: {
   submitLabel: string;
   onSubmit: (input: any) => void;
 }) {
+  const s = useStyles(createStyles);
   const [title, setTitle] = useState(initial.title ?? '');
   const [type, setType] = useState<string>(initial.type ?? 'ACTIVITY');
   const [time, setTime] = useState(fmtLocalInput(initial.startsAtUtc));
@@ -531,6 +542,7 @@ function EventsPanel({ admin, run }: {
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const events = admin.events ?? [];
   return (
@@ -552,6 +564,7 @@ function EventCard({ admin, ev, run }: {
   admin: Admin; ev: AdminEventT;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const [open, setOpen] = useState(false);
   const [rTeam, setRTeam] = useState('');
@@ -600,7 +613,7 @@ function EventCard({ admin, ev, run }: {
           {(ev.results ?? []).map((r) => (
             <View key={r.id} style={s.memberRow}>
               <Text style={s.memberName}>{r.teamName}</Text>
-              <Text style={{ color: '#ecd28f', fontFamily: fonts.serif, fontSize: 13 }}>{r.timeText}</Text>
+              <Text style={s.accentInline}>{r.timeText}</Text>
               <Text style={s.muted}>{r.members}</Text>
               <Confirmer admin={admin} small onConfirm={() => run(adminDeleteResult(slug, r.id))} />
             </View>
@@ -627,6 +640,7 @@ function GuidesPanel({ admin, run }: {
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const schools = admin.schoolGuides?.schools ?? [];
   const { dexPage } = useLazyLoadQuery<documentsSectOptionsQuery>(
@@ -681,13 +695,14 @@ function BuildEditor({ admin, school, build, run }: {
   build: { build: string; attr?: string | null; rate?: string | null; bisJson?: string | null };
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const theme = useTheme();
   const slug = admin.slug;
   const [name, setName] = useState(build.build);
   const [attr, setAttr] = useState(build.attr ?? '');
   const [rate, setRate] = useState(build.rate ?? '');
   const [bisJson, setBisJson] = useState(build.bisJson ?? '');
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.15)', marginTop: 10, paddingTop: 10 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: theme.accentMuted, marginTop: 10, paddingTop: 10 }}>
       <Field label={admin.adminGuideBuildLabel}><TInput value={name} onChangeText={setName} /></Field>
       <Field label={admin.adminGuideAttrLabel}><TInput value={attr} onChangeText={setAttr} /></Field>
       <Field label={admin.adminGuideRateLabel}><TInput value={rate} onChangeText={setRate} /></Field>
@@ -705,10 +720,11 @@ function RotationEditor({ admin, school, rotationJson, run }: {
   admin: Admin; school: string; rotationJson: string;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const theme = useTheme();
   const slug = admin.slug;
   const [json, setJson] = useState(rotationJson);
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.15)', marginTop: 10, paddingTop: 10 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: theme.accentMuted, marginTop: 10, paddingTop: 10 }}>
       <Field label={admin.adminGuideRotationLabel}>
         <TInput value={json} onChangeText={setJson} multiline autoCapitalize="none"
           style={{ minHeight: 64, fontSize: 12 }} />
@@ -727,24 +743,25 @@ function PremiumLockedCard({ premium, slug, unknownError, onError }: {
   unknownError: string;
   onError: (m: string) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const [busy, setBusy] = useState(false);
   return (
     <View>
       <Text style={s.sectionTitle}>{premium.premiumTitle}</Text>
       <View style={s.card}>
-        <Text style={{ color: theme.paper, fontSize: 14, lineHeight: 21, fontFamily: fonts.serif }}>{premium.premiumBody}</Text>
+        <Text style={{ color: theme.text, fontSize: 14, lineHeight: 21}}>{premium.premiumBody}</Text>
         {!!premium.premiumPriceLabel && (
-          <Text style={{ color: '#ecd28f', fontSize: 22, marginTop: 12, fontFamily: fonts.serif }}>{premium.premiumPriceLabel}</Text>
+          <Text style={{ color: theme.accentText, fontSize: 22, marginTop: 12}}>{premium.premiumPriceLabel}</Text>
         )}
         {/* Tier pricing arrives composed from the backend (names +
             prices); the card renders what it is given. */}
         {(premium.premiumTierPlans || []).map((plan: any) => (
           <View key={plan.tier} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-            <Text style={{ color: theme.paper, fontSize: 14, fontFamily: fonts.serif }}>
+            <Text style={{ color: theme.text, fontSize: 14}}>
               {plan.name}
-              <Text style={{ color: theme.muted, fontSize: 12 }}> · {plan.subtitle}</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}> · {plan.subtitle}</Text>
             </Text>
-            <Text style={{ color: '#ecd28f', fontSize: 15, fontFamily: fonts.serif }}>{plan.priceLabel}</Text>
+            <Text style={{ color: theme.accentText, fontSize: 15}}>{plan.priceLabel}</Text>
           </View>
         ))}
         {premium.premiumComingSoonText ? (
@@ -761,8 +778,8 @@ function PremiumLockedCard({ premium, slug, unknownError, onError }: {
               } catch { onError(unknownError); }
               setBusy(false);
             }}
-            style={{ marginTop: 14, alignSelf: 'flex-start', backgroundColor: theme.gold, borderRadius: 8, paddingVertical: 9, paddingHorizontal: 22 }}>
-            <Text style={{ color: '#1a1814', fontSize: 14, fontFamily: fonts.serif }}>{premium.premiumCheckoutLabel}</Text>
+            style={{ marginTop: 14, alignSelf: 'flex-start', backgroundColor: theme.accent, borderRadius: 8, paddingVertical: 9, paddingHorizontal: 22 }}>
+            <Text style={{ color: theme.onAccent, fontSize: 14}}>{premium.premiumCheckoutLabel}</Text>
           </Pressable>
         )}
       </View>
@@ -771,18 +788,19 @@ function PremiumLockedCard({ premium, slug, unknownError, onError }: {
 }
 
 function PremiumActiveCard({ admin, premium }: { admin: Admin; premium: any }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   return (
     <View>
       <Text style={s.sectionTitle}>{admin.adminPremiumTitle}</Text>
       <View style={s.card}>
-        <Text style={{ color: theme.paper, fontSize: 14, fontFamily: fonts.serif }}>
+        <Text style={{ color: theme.text, fontSize: 14}}>
           {premium.premiumPlanLabel} · {premium.premiumSourceText}
         </Text>
         {!!premium.premiumPeriodEndText && (
           <Text style={[s.muted, { marginTop: 6 }]}>{premium.premiumPeriodEndText}</Text>
         )}
         {!!premium.premiumPastDueText && (
-          <Text style={{ color: '#e8a13a', fontSize: 13, marginTop: 6 }}>{premium.premiumPastDueText}</Text>
+          <Text style={{ color: theme.danger, fontSize: 13, marginTop: 6 }}>{premium.premiumPastDueText}</Text>
         )}
       </View>
     </View>
@@ -800,6 +818,7 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
   onError: (m: string) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const confirmLabel = React.useContext(ConfirmCtx);
   const checklist: any = (admin as any).seasonChecklist ?? null;
@@ -938,6 +957,7 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
 /* ---------- stats (attendance / activity, isomorphic with Web) ---------- */
 
 function StatBar({ ratio }: { ratio: number }) {
+  const s = useStyles(createStyles);
   const w = Math.max(0, Math.min(100, ratio * 100));
   return (
     <View style={s.statBarTrack}>
@@ -947,6 +967,7 @@ function StatBar({ ratio }: { ratio: number }) {
 }
 
 function StatMetric({ label, value }: { label: string; value: string }) {
+  const s = useStyles(createStyles);
   return (
     <View style={s.statMetric}>
       <Text style={s.statMetricLabel}>{label}</Text>
@@ -961,6 +982,7 @@ function StatBoard({ title, unitLabel, emptyText, rows }: {
   emptyText: string;
   rows: { discordId: string; displayName: string; count: number }[];
 }) {
+  const s = useStyles(createStyles);
   const top = rows.length ? rows[0].count : 0;
   return (
     <View>
@@ -988,6 +1010,7 @@ function StatsPanel({ admin, premiumLocked, unknownError, onError }: {
   unknownError: string;
   onError: (m: string) => void;
 }) {
+  const s = useStyles(createStyles);
   const statsResult: any = (admin as any).stats ?? null;
   if (statsResult?.__typename !== 'GuildAdminStats') {
     return premiumLocked
@@ -1061,6 +1084,7 @@ function InsightsPanel({ admin, run }: {
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const a: any = admin as any;
   const [label, setLabel] = useState('');
   const [minScore, setMinScore] = useState('80');
@@ -1113,7 +1137,7 @@ function InsightsPanel({ admin, run }: {
                 return (
                   <View key={hour} style={{
                     flex: 1, height: 13, borderRadius: 2,
-                    backgroundColor: count ? `rgba(201,163,92,${0.15 + (count / peak) * 0.85})` : 'rgba(236,226,203,.05)',
+                    backgroundColor: count ? `rgba(99,102,241,${0.15 + (count / peak) * 0.85})` : theme.mutedBg,
                   }} />
                 );
               })}
@@ -1141,7 +1165,7 @@ function InsightsPanel({ admin, run }: {
               {(std.members ?? []).filter((m: any) => !m.met).map((m: any) => (
                 <View key={m.discordId} style={s.statRow}>
                   <Text style={[s.statName, { flex: 1 }]} numberOfLines={1}>{m.displayName}</Text>
-                  <Text style={[s.muted, { color: '#e08a7a' }]}>{m.statusText}</Text>
+                  <Text style={[s.muted, { color: theme.danger }]}>{m.statusText}</Text>
                   <Text style={s.muted}>{a.adminInsightsGearScoreLabel} {m.hasBuild ? m.bestScore : '—'}</Text>
                   <Text style={s.muted}>{a.adminInsightsGearGapLabel} {m.gap}</Text>
                 </View>
@@ -1149,7 +1173,7 @@ function InsightsPanel({ admin, run }: {
               {(std.members ?? []).filter((m: any) => m.met).map((m: any) => (
                 <View key={m.discordId} style={s.statRow}>
                   <Text style={[s.statName, { flex: 1 }]} numberOfLines={1}>{m.displayName}</Text>
-                  <Text style={[s.muted, { color: '#9dc08b' }]}>{m.statusText}</Text>
+                  <Text style={[s.muted, { color: theme.success }]}>{m.statusText}</Text>
                   <Text style={s.muted}>{a.adminInsightsGearScoreLabel} {m.bestScore}</Text>
                 </View>
               ))}
@@ -1181,7 +1205,7 @@ function InsightsPanel({ admin, run }: {
             <Text style={s.muted}>{a.adminInsightsRaceEmptyText}</Text>
           ) : (race.seasons ?? []).map((season: any) => (
             <View key={season.season || 'none'}>
-              <Text style={[s.muted, { color: theme.goldHi, marginTop: 6 }]}>{season.seasonLabel}</Text>
+              <Text style={[s.muted, { color: theme.accentText, marginTop: 6 }]}>{season.seasonLabel}</Text>
               {(season.entries ?? []).map((e: any, i: number) => (
                 <View key={e.teamName} style={[s.statRow, i > 0 && s.statRowDiv]}>
                   <Text style={s.statRank}>{i + 1}</Text>
@@ -1202,6 +1226,7 @@ function InsightsPanel({ admin, run }: {
 /* ---------- activity tools (lottery, isomorphic with Web) ---------- */
 
 function ToolEntryChips({ entries, gold }: { entries: readonly any[]; gold?: boolean }) {
+  const s = useStyles(createStyles);
   return (
     <View style={s.chipWrap}>
       {entries.map((e: any) => (
@@ -1215,6 +1240,7 @@ function ToolsPanel({ admin, run }: {
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const confirmLabel = React.useContext(ConfirmCtx);
   const lotteries: readonly any[] = (admin as any).lotteries ?? [];
@@ -1357,13 +1383,14 @@ function ToolsPanel({ admin, run }: {
 /* ---------- recruit (F16 applications + F24 overview, isomorphic with Web) ---------- */
 
 function CheckDot({ done }: { done: boolean }) {
+  const theme = useTheme();
   return (
     <View style={{
       width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
-      borderWidth: 1, borderColor: done ? theme.gold : 'rgba(201,163,92,.3)',
-      backgroundColor: done ? 'rgba(201,163,92,.16)' : 'transparent',
+      borderWidth: 1, borderColor: done ? theme.accent : theme.border,
+      backgroundColor: done ? theme.border : 'transparent',
     }}>
-      <Text style={{ fontSize: 11, color: done ? theme.goldHi : theme.muted }}>{done ? '✓' : ''}</Text>
+      <Text style={{ fontSize: 11, color: done ? theme.accentText : theme.textSecondary }}>{done ? '✓' : ''}</Text>
     </View>
   );
 }
@@ -1372,6 +1399,7 @@ function RecruitPanel({ admin, run }: {
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
+  const s = useStyles(createStyles);
   const slug = admin.slug;
   const a: any = admin as any;
   const confirmLabel = React.useContext(ConfirmCtx);
@@ -1436,92 +1464,94 @@ function RecruitPanel({ admin, run }: {
 
 /* ---------- styles ---------- */
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   content: { paddingHorizontal: 18, paddingBottom: 48 },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  back: { color: theme.gold, fontSize: 30, lineHeight: 32, width: 22 },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.brush, color: theme.goldHi, fontSize: 22, letterSpacing: 3 },
+  back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
+  title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
-  tab: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(201,163,92,.3)' },
-  tabOn: { backgroundColor: 'rgba(201,163,92,.16)', borderColor: theme.gold },
-  tabText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5 },
-  tabTextOn: { color: theme.goldHi },
-  statBarTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(236,226,203,.10)', overflow: 'hidden' },
-  statBarFill: { height: '100%', backgroundColor: theme.gold, borderRadius: 3 },
+  tab: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: theme.border },
+  tabOn: { backgroundColor: theme.border, borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13.5 },
+  tabTextOn: { color: theme.accentText },
+  statBarTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: theme.mutedBg, overflow: 'hidden' },
+  statBarFill: { height: '100%', backgroundColor: theme.accent, borderRadius: 3 },
   statMetric: { minWidth: 62 },
-  statMetricLabel: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11, marginBottom: 2 },
-  statMetricValue: { fontFamily: fonts.serif, color: theme.paper, fontSize: 16 },
+  statMetricLabel: { color: theme.textSecondary, fontSize: 11, marginBottom: 2 },
+  statMetricValue: { color: theme.text, fontSize: 16 },
   statBoardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  statUnit: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11 },
+  statUnit: { color: theme.textSecondary, fontSize: 11 },
   statRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  statRowDiv: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.10)' },
-  statRank: { width: 22, fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
-  statName: { minWidth: 100, fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  statCount: { width: 36, textAlign: 'right', fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
+  statRowDiv: { borderTopWidth: 1, borderTopColor: theme.accentMuted },
+  statRank: { width: 22, color: theme.textSecondary, fontSize: 13 },
+  statName: { minWidth: 100, color: theme.text, fontSize: 14 },
+  statCount: { width: 36, textAlign: 'right', color: theme.accentText, fontSize: 14 },
   statWeekHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  statChip: { borderWidth: 1, borderColor: 'rgba(201,163,92,.5)', borderRadius: 999, paddingVertical: 1, paddingHorizontal: 8 },
-  statChipText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 11 },
+  statChip: { borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingVertical: 1, paddingHorizontal: 8 },
+  statChipText: { color: theme.accentText, fontSize: 11 },
   statMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   statFillRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  sectionTitle: { fontFamily: fonts.brush, color: theme.gold, fontSize: 16, letterSpacing: 2, marginTop: 20, marginBottom: 10 },
+  sectionTitle: { color: theme.accent, fontSize: 16, letterSpacing: 2, marginTop: 20, marginBottom: 10 },
   card: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.25)', borderRadius: 12,
-    padding: 14, marginBottom: 12, backgroundColor: 'rgba(255,255,255,.02)',
+    borderWidth: 1, borderColor: theme.border, borderRadius: 12,
+    padding: 14, marginBottom: 12, backgroundColor: theme.surface,
   },
-  label: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginBottom: 5 },
+  label: { color: theme.textSecondary, fontSize: 12, marginBottom: 5 },
   input: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.3)', borderRadius: 8,
-    paddingVertical: 9, paddingHorizontal: 11, color: theme.paper,
-    fontFamily: fonts.serif, fontSize: 14, backgroundColor: 'rgba(0,0,0,.25)',
+    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    paddingVertical: 9, paddingHorizontal: 11, color: theme.text,
+    fontSize: 14, backgroundColor: theme.neutral,
   },
   saveBtn: {
-    alignSelf: 'flex-start', backgroundColor: theme.gold, borderRadius: 8,
+    alignSelf: 'flex-start', backgroundColor: theme.accent, borderRadius: 8,
     paddingVertical: 9, paddingHorizontal: 20, marginTop: 2,
   },
-  saveBtnText: { color: '#171207', fontFamily: fonts.serif, fontSize: 14, fontWeight: '600' },
+  saveBtnText: { color: theme.onAccent, fontSize: 14, fontWeight: '600' },
   ghostBtn: {
-    alignSelf: 'flex-start', borderWidth: 1, borderColor: 'rgba(201,163,92,.4)',
+    alignSelf: 'flex-start', borderWidth: 1, borderColor: theme.border,
     borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14,
   },
-  ghostBtnText: { color: theme.muted, fontFamily: fonts.serif, fontSize: 13 },
+  ghostBtnText: { color: theme.textSecondary, fontSize: 13 },
   dangerBtn: {
-    alignSelf: 'flex-start', borderWidth: 1, borderColor: 'rgba(220,90,60,.5)',
+    alignSelf: 'flex-start', borderWidth: 1, borderColor: theme.danger,
     borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14,
   },
   dangerBtnSmall: { paddingVertical: 4, paddingHorizontal: 10 },
-  dangerText: { color: '#e0856e', fontFamily: fonts.serif, fontSize: 13 },
-  dangerInline: { color: '#e0856e', fontFamily: fonts.serif, fontSize: 12.5 },
-  muted: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5 },
-  saved: { fontFamily: fonts.serif, color: '#7fb069', fontSize: 13, marginBottom: 10 },
-  error: { fontFamily: fonts.serif, color: theme.danger, fontSize: 13, marginBottom: 10 },
-  avatarImg: { width: 72, height: 72, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(201,163,92,.4)' },
+  dangerText: { color: theme.danger, fontSize: 13 },
+  dangerArmed: { fontWeight: '700' },
+  accentInline: { color: theme.accentText, fontSize: 13, fontWeight: '600' },
+  dangerInline: { color: theme.danger, fontSize: 12.5 },
+  muted: { color: theme.textSecondary, fontSize: 12.5 },
+  saved: { color: theme.success, fontSize: 13, marginBottom: 10 },
+  error: { color: theme.danger, fontSize: 13, marginBottom: 10 },
+  avatarImg: { width: 72, height: 72, borderRadius: 12, borderWidth: 1, borderColor: theme.border },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  switchLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5, flex: 1, paddingRight: 12 },
+  switchLabel: { color: theme.text, fontSize: 14.5, flex: 1, paddingRight: 12 },
   memberRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-    borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.12)', paddingVertical: 7, marginTop: 4,
+    borderTopWidth: 1, borderTopColor: theme.accentMuted, paddingVertical: 7, marginTop: 4,
   },
-  memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13.5, minWidth: 70 },
+  memberName: { color: theme.text, fontSize: 13.5, minWidth: 70 },
   roleChip: {
-    fontFamily: fonts.serif, fontSize: 11, color: theme.muted,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.35)', borderRadius: 999,
+    fontSize: 11, color: theme.textSecondary,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 999,
     paddingVertical: 1, paddingHorizontal: 7, overflow: 'hidden',
   },
-  roleChipHeal: { color: '#ecd28f', borderColor: 'rgba(201,163,92,.6)' },
-  linkText: { color: theme.gold, fontFamily: fonts.serif, fontSize: 12.5 },
+  roleChipHeal: { color: theme.accentText, borderColor: theme.border },
+  linkText: { color: theme.accent, fontSize: 12.5 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(201,163,92,.3)' },
-  chipOn: { backgroundColor: 'rgba(201,163,92,.16)', borderColor: theme.gold },
-  chipText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5 },
-  chipTextOn: { color: theme.goldHi },
-  eventTitle: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
+  chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: theme.border },
+  chipOn: { backgroundColor: theme.border, borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 12.5 },
+  chipTextOn: { color: theme.accentText },
+  eventTitle: { color: theme.text, fontSize: 15 },
   statusChip: {
-    fontFamily: fonts.serif, fontSize: 11, color: theme.muted,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.4)', borderRadius: 999,
+    fontSize: 11, color: theme.textSecondary,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 999,
     paddingVertical: 1, paddingHorizontal: 8, overflow: 'hidden',
   },
   lockWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
-  lockTitle: { fontFamily: fonts.brush, color: theme.goldHi, fontSize: 20, letterSpacing: 2, textAlign: 'center' },
-  lockBody: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, lineHeight: 22, textAlign: 'center' },
+  lockTitle: { color: theme.accentText, fontSize: 20, letterSpacing: 2, textAlign: 'center' },
+  lockBody: { color: theme.textSecondary, fontSize: 14, lineHeight: 22, textAlign: 'center' },
 });

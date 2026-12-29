@@ -7,13 +7,15 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
+import { useStyles } from '../appearance';
 import {
   closeDialog, dialogStack, popDialogPage, subscribeDialog,
   type DialogPage,
 } from './dialog';
 
 export default function DialogHost() {
+  const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [stack, setStack] = useState<readonly DialogPage[]>(dialogStack());
   useEffect(() => subscribeDialog(setStack), []);
@@ -51,19 +53,19 @@ export default function DialogHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,.55)', justifyContent: 'flex-end' },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  scrim: { flex: 1, backgroundColor: theme.scrim, justifyContent: 'flex-end' },
   scrimTap: { flex: 1 },
   sheet: {
-    backgroundColor: theme.bg, borderTopWidth: 1, borderTopColor: theme.cardBorder,
+    backgroundColor: theme.bg, borderTopWidth: 1, borderTopColor: theme.border,
     borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '88%',
     paddingHorizontal: 20, paddingTop: 10,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   headerBtn: { width: 32, alignItems: 'center' },
-  headerGlyph: { color: theme.gold, fontSize: 24, lineHeight: 28 },
+  headerGlyph: { color: theme.accent, fontSize: 24, lineHeight: 28 },
   title: {
-    flex: 1, textAlign: 'center', fontFamily: fonts.serif, color: theme.goldHi,
+    flex: 1, textAlign: 'center', color: theme.accentText,
     fontSize: 16, fontWeight: '700', letterSpacing: 1,
   },
   titleSpacer: { flex: 1 },

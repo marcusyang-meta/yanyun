@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { TiaolvCalcMutation, TiaolvTextQuery } from '../documents';
-import { BtnGold, BtnMini, Lbl, SheetSelect, TextInp, fill, gearToast } from './bits';
+import { BtnPrimary, BtnMini, Lbl, SheetSelect, TextInp, fill, gearToast } from './bits';
 import type { documentsTiaolvTextQuery } from '../__generated__/documentsTiaolvTextQuery.graphql';
 import type { documentsTiaolvCalcMutation } from '../__generated__/documentsTiaolvCalcMutation.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Tuning tab (mirrors Web TiaolvTab): DIY 0.10.2 rules, per-cell entry of
 // the Excel K3:R24 tuning grid; backend calcTiaolv replicates the Excel
@@ -25,6 +26,7 @@ const TUNE_ROWS: [number, string][] = [
 const fmt = (v: number | null | undefined) => (v == null ? '—' : String(Math.round(v * 10) / 10));
 
 export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: string }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsTiaolvTextQuery>(TiaolvTextQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.tiaolvPage;
   const [xinfa, setXinfa] = useState<string[]>(['', '', '', '']);
@@ -131,7 +133,7 @@ export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: st
                     style={s.cellInput}
                     value={cells[cell] || ''}
                     placeholder="0"
-                    placeholderTextColor={theme.muted}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="decimal-pad"
                     onChangeText={(v) => setCells((prev) => ({ ...prev, [cell]: v }))}
                   />
@@ -143,7 +145,7 @@ export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: st
       </ScrollView>
 
       <View style={{ marginTop: 14, alignItems: 'flex-start' }}>
-        <BtnGold label={committing ? t.tlCalculatingLabel : t.tlCalcLabel} disabled={committing} onPress={calc} />
+        <BtnPrimary label={committing ? t.tlCalculatingLabel : t.tlCalcLabel} disabled={committing} onPress={calc} />
       </View>
 
       {rows && (
@@ -159,7 +161,7 @@ export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: st
               <Text style={[s.td, { width: 96 }]}>{r.label}</Text>
               <Text style={[s.td, { width: 72, textAlign: 'right' }]}>{fmt(r.base)}</Text>
               <Text style={[s.td, { width: 72, textAlign: 'right' }]}>{fmt(r.panel)}</Text>
-              <Text style={[s.td, { width: 72, textAlign: 'right', color: theme.goldHi, fontWeight: '700' }]}>{fmt(r.final)}</Text>
+              <Text style={[s.td, { width: 72, textAlign: 'right', color: theme.accentText, fontWeight: '700' }]}>{fmt(r.final)}</Text>
             </View>
           ))}
         </View>
@@ -168,25 +170,25 @@ export default function TiaolvTab({ sectSlug }: { sectSlug: string; sectName: st
   );
 }
 
-const s = StyleSheet.create({
-  intro: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, lineHeight: 21, marginBottom: 12 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  intro: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 21, marginBottom: 12 },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { flexBasis: '47%', flexGrow: 1 },
-  gridTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5, marginTop: 16, marginBottom: 8 },
+  gridTitle: { color: theme.accentText, fontSize: 13.5, marginTop: 16, marginBottom: 8 },
   tr: {
     flexDirection: 'row', gap: 4, alignItems: 'center',
-    paddingVertical: 2.5, borderBottomWidth: 1, borderBottomColor: 'rgba(201,163,92,.08)',
+    paddingVertical: 2.5, borderBottomWidth: 1, borderBottomColor: theme.accentMuted,
   },
   trHead: {
     flexDirection: 'row', gap: 4, alignItems: 'center',
-    paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: 'rgba(201,163,92,.25)',
+    paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  th: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
-  td: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5 },
-  tdLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12 },
+  th: { color: theme.textSecondary, fontSize: 11.5 },
+  td: { color: theme.text, fontSize: 12.5 },
+  tdLabel: { color: theme.text, fontSize: 12 },
   cellInput: {
-    width: 46, height: 30, borderWidth: 1, borderColor: 'rgba(201,163,92,.3)',
-    borderRadius: 6, backgroundColor: 'rgba(255,255,255,.05)',
-    color: theme.paper, fontFamily: fonts.serif, fontSize: 12, textAlign: 'center', paddingVertical: 0,
+    width: 46, height: 30, borderWidth: 1, borderColor: theme.border,
+    borderRadius: 6, backgroundColor: theme.neutral,
+    color: theme.text, fontSize: 12, textAlign: 'center', paddingVertical: 0,
   },
 });

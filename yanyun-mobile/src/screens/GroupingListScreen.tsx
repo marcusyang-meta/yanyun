@@ -3,8 +3,8 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
-import { Backdrop, GuildHeader, SiteChrome, TabFill } from '../components/ui';
+import { type Palette } from '../theme';
+import { PageBackdrop, GuildHeader, SiteChrome, AccentMutedFill } from '../components/ui';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildGuildTabEntries } from '../guildTabEntries';
 import { BLOCKS_VERSION } from '../config';
@@ -29,6 +29,7 @@ import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import type { documentsGroupingListBlocksQuery } from '../__generated__/documentsGroupingListBlocksQuery.graphql';
 import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
 import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
+import { useTheme, useStyles } from '../appearance';
 
 // App-infra migration (Phase 0): page shell copy is the screen query,
 // the block tree is a refetchable component. Same documents,
@@ -59,6 +60,7 @@ type Props = { slug: string; name: string; nick: string; gameVersion?: string; a
 type SectionKey = 'team' | 'dex' | 'sect' | 'insights';
 
 export default function GroupingListScreen({ slug, name, nick, gameVersion, avatarUrl }: Props) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
@@ -144,7 +146,7 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
 
   return (
     <View style={s.root}>
-      <Backdrop />
+      <PageBackdrop />
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
         <SiteChrome solid backLabel={guildItem?.pageBackLabel} />
         <Suspense fallback={<GuildHeader name={name} version={gameVersion} avatarUrl={avatarUrl} />}>
@@ -162,7 +164,7 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
               const on = section === key;
               return (
                 <Pressable key={key} onPress={() => setSection(key)} style={[s.tab, on && s.tabOn]}>
-                  {on && <TabFill />}
+                  {on && <AccentMutedFill />}
                   <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>
                 </Pressable>
               );
@@ -265,6 +267,7 @@ function ListBlocks({
   handlers: ActionHandlers;
   nick: string;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const variables = { slug, tab, weekOffset, blocksVersion: BLOCKS_VERSION };
   const { data, key: blocksKey } = useComponentQuery(groupingListBlocks, variables);
@@ -440,7 +443,7 @@ function ListBlocks({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); refresh(); }}
-            tintColor={theme.gold}
+            tintColor={theme.accent}
           />
         }
       >
@@ -452,7 +455,7 @@ function ListBlocks({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 20 },
   // Guide switch (dex/sect inside 攻略): same geometry as the old
@@ -462,11 +465,11 @@ const s = StyleSheet.create({
   tabsZone: { paddingHorizontal: 20, marginTop: 20, flexDirection: 'row' },
   guideSwitch: {
     flexDirection: 'row', gap: 4, padding: 4,
-    backgroundColor: theme.ink2, borderWidth: 1, borderColor: theme.border, borderRadius: 999,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, borderRadius: 999,
   },
   tab: { position: 'relative', overflow: 'hidden', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16 },
-  tabOn: { borderWidth: 1, borderColor: 'rgba(60,42,12,.55)' },
-  tabText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 15 },
-  tabTextOn: { color: theme.goldHi, fontWeight: '600' },
+  tabOn: { borderWidth: 1, borderColor: theme.borderControl },
+  tabText: { color: theme.textSecondary, fontSize: 15 },
+  tabTextOn: { color: theme.accentText, fontWeight: '600' },
   chromeZone: { paddingHorizontal: 20, marginTop: 14, gap: 10 },
 });

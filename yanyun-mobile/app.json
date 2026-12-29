@@ -2,16 +2,16 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0c0b09",
+        "backgroundColor": "#e9e6df",
         "backgroundImage": "./assets/android-icon-background.png",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "backgroundColor": "#0c0b09",
+      "backgroundColor": "#e9e6df",
       "package": "dev.tbdlab.yanyun",
       "predictiveBackGestureEnabled": false
     },
-    "backgroundColor": "#0c0b09",
+    "backgroundColor": "#e9e6df",
     "extra": {
       "apiUrl": "https://yanyun.app",
       "router": {
@@ -25,7 +25,7 @@
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "backgroundColor": "#0c0b09",
+      "backgroundColor": "#e9e6df",
       "bundleIdentifier": "dev.tbdlab.yanyun",
       "supportsTablet": false
     },
@@ -35,15 +35,14 @@
       "expo-notifications",
       "expo-web-browser",
       "expo-secure-store",
-      "expo-router",
-      "expo-font"
+      "expo-router"
     ],
     "scheme": "yanyun",
     "slug": "yanyun-mobile",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "version": "0.1.0",
     "web": {
-      "backgroundColor": "#0c0b09",
+      "backgroundColor": "#e9e6df",
       "favicon": "./assets/favicon.png"
     },
     "owner": "jyang285s-team",

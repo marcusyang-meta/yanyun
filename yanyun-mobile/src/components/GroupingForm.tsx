@@ -3,8 +3,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
-import { fonts, theme, SECTS } from '../theme';
-import { ChromeBackdrop, GoldFill } from './ui';
+import { SECTS, type Palette } from '../theme';
+import { ChromeBackdrop, AccentFill } from './ui';
 import { useChrome } from '../useChrome';
 import { LoadingView } from './AsyncBoundary';
 import { parseStartsAt } from '../week';
@@ -17,6 +17,7 @@ import { DetailPageTextQuery, FormDungeonsQuery, ListPageTextQuery } from '../do
 import type { documentsFormDungeonsQuery } from '../__generated__/documentsFormDungeonsQuery.graphql';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
 import type { documentsDetailPageTextQuery } from '../__generated__/documentsDetailPageTextQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Create/edit grouping form (same semantics and copy pack as Web
 // GroupingForm): all copy comes from the hosting page shell's form*
@@ -226,6 +227,7 @@ export function WheelColumn({ values, value, onChange, format }: {
   onChange: (n: number) => void;
   format: (n: number) => string;
 }) {
+  const s = useStyles(createStyles);
   const ref = useRef<React.ElementRef<typeof ScrollView>>(null);
   const laidOut = useRef(false);
   const index = Math.max(0, values.indexOf(value));
@@ -269,6 +271,7 @@ type GroupingTypeKey = (typeof TYPE_KEYS)[number];
 export default function GroupingForm({
   slug, text, unknownErrorText, mode, groupingId, initial, defaultType, defaultNickname, templates, onTemplatesChanged, onClose, onDone,
 }: Props) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const isEdit = mode === 'edit';
   const insets = useSafeAreaInsets();
   // Bottom-sheet shell chrome: fill / border / top radii come from the
@@ -526,7 +529,7 @@ export default function GroupingForm({
             borderTopRightRadius: Math.max(16, chrome.radius),
             ...(isGlass
               ? { overflow: 'hidden' as const, borderTopWidth: 1, borderTopColor: chrome.sheetBorder }
-              : { borderTopWidth: 2, borderTopColor: theme.gold }),
+              : { borderTopWidth: 2, borderTopColor: theme.accent }),
           },
         ]}
       >
@@ -564,7 +567,7 @@ export default function GroupingForm({
                           <Text style={s.tplAct}>{t.manageActions.editLabel}</Text>
                         </Pressable>
                         <Pressable hitSlop={6} onPress={() => confirmDeleteTemplate(t)}>
-                          <Text style={[s.tplAct, { color: '#e08080' }]}>{t.manageActions.deleteLabel}</Text>
+                          <Text style={[s.tplAct, { color: theme.danger }]}>{t.manageActions.deleteLabel}</Text>
                         </Pressable>
                       </>
                     )}
@@ -582,7 +585,7 @@ export default function GroupingForm({
                 style={[s.chip, type === k && s.chipOn, isEdit && { opacity: 0.55 }]}
                 onPress={() => { if (!isEdit) setType(k); }}
               >
-                {type === k && <GoldFill />}
+                {type === k && <AccentFill />}
                 <Text style={[s.chipText, type === k && s.chipTextOn]}>{typeLabels[k]}</Text>
               </Pressable>
             ))}
@@ -599,7 +602,7 @@ export default function GroupingForm({
                     style={[s.chip, exploreSize === n && s.chipOn]}
                     onPress={() => setExploreSize(n)}
                   >
-                    {exploreSize === n && <GoldFill />}
+                    {exploreSize === n && <AccentFill />}
                     <Text style={[s.chipText, exploreSize === n && s.chipTextOn]}>{fill(text.formSizeOptionTemplate, { n })}</Text>
                   </Pressable>
                 ))}
@@ -613,7 +616,7 @@ export default function GroupingForm({
             value={shownTitle}
             onChangeText={(v) => { setTitle(v); setTitleTouched(true); setTitleErr(false); }}
             placeholder={text.formTitlePlaceholder}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
           />
 
           <Text style={s.label}>{text.formStartsLabel}</Text>
@@ -631,7 +634,7 @@ export default function GroupingForm({
               const on = i === selectedStripIndex;
               return (
                 <Pressable key={d.getTime()} style={[s.dayCell, on && s.chipOn]} onPress={() => setPickedDay(d)}>
-                  {on && <GoldFill />}
+                  {on && <AccentFill />}
                   <Text style={[s.dayCellDate, on && s.chipTextOn]}>{`${d.getMonth() + 1}/${d.getDate()}`}</Text>
                   <Text style={[s.dayCellWeekday, on && s.chipTextOn]}>{weekdayFmt.format(d)}</Text>
                 </Pressable>
@@ -659,12 +662,12 @@ export default function GroupingForm({
               <Text style={s.label}>{text.formDungeonLabel}</Text>
               <View style={s.chips}>
                 <Pressable style={[s.chip, dungeonId === '' && s.chipOn]} onPress={() => setDungeonId('')}>
-                  {dungeonId === '' && <GoldFill />}
+                  {dungeonId === '' && <AccentFill />}
                   <Text style={[s.chipText, dungeonId === '' && s.chipTextOn]}>{text.formDungeonNoneLabel}</Text>
                 </Pressable>
                 {dungeons.map((d) => (
                   <Pressable key={d.id} style={[s.chip, dungeonId === d.id && s.chipOn]} onPress={() => setDungeonId(d.id)}>
-                    {dungeonId === d.id && <GoldFill />}
+                    {dungeonId === d.id && <AccentFill />}
                     <Text style={[s.chipText, dungeonId === d.id && s.chipTextOn]}>{d.name}</Text>
                   </Pressable>
                 ))}
@@ -680,13 +683,13 @@ export default function GroupingForm({
                 value={nickname}
                 editable={false}
                 placeholder={text.formNicknamePlaceholder}
-                placeholderTextColor={theme.muted}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={s.label}>{text.formSectLabel}</Text>
               <View style={s.chips}>
                 {SECTS.map((x) => (
                   <Pressable key={x} style={[s.chip, sect === x && s.chipOn]} onPress={() => setSect(x)}>
-                    {sect === x && <GoldFill />}
+                    {sect === x && <AccentFill />}
                     <Text style={[s.chipText, sect === x && s.chipTextOn]}>{x}</Text>
                   </Pressable>
                 ))}
@@ -715,10 +718,10 @@ export default function GroupingForm({
                       value={d.label}
                       onChangeText={(v) => setFieldDrafts(fieldDrafts.map((x, xi) => (xi === i ? { ...x, label: v } : x)))}
                       placeholder={text.formCustomFieldLabelPlaceholder}
-                      placeholderTextColor={theme.muted}
+                      placeholderTextColor={theme.textSecondary}
                     />
                     <Pressable hitSlop={6} onPress={() => setFieldDrafts(fieldDrafts.filter((_, xi) => xi !== i))}>
-                      <Text style={[s.tplAct, { color: '#e08080' }]}>{text.formCustomFieldRemoveLabel}</Text>
+                      <Text style={[s.tplAct, { color: theme.danger }]}>{text.formCustomFieldRemoveLabel}</Text>
                     </Pressable>
                   </View>
                   <View style={[s.chips, { marginTop: 10 }]}>
@@ -728,7 +731,7 @@ export default function GroupingForm({
                         style={[s.chip, d.fieldType === ft && s.chipOn]}
                         onPress={() => setFieldDrafts(fieldDrafts.map((x, xi) => (xi === i ? { ...x, fieldType: ft } : x)))}
                       >
-                        {d.fieldType === ft && <GoldFill />}
+                        {d.fieldType === ft && <AccentFill />}
                         <Text style={[s.chipText, d.fieldType === ft && s.chipTextOn]}>
                           {ft === 'TEXT' ? text.formCustomFieldTypeText : text.formCustomFieldTypeChoice}
                         </Text>
@@ -738,7 +741,7 @@ export default function GroupingForm({
                       style={[s.chip, d.required && s.chipOn]}
                       onPress={() => setFieldDrafts(fieldDrafts.map((x, xi) => (xi === i ? { ...x, required: !x.required } : x)))}
                     >
-                      {d.required && <GoldFill />}
+                      {d.required && <AccentFill />}
                       <Text style={[s.chipText, d.required && s.chipTextOn]}>{text.formCustomFieldRequiredLabel}</Text>
                     </Pressable>
                   </View>
@@ -748,7 +751,7 @@ export default function GroupingForm({
                       value={d.optionsText}
                       onChangeText={(v) => setFieldDrafts(fieldDrafts.map((x, xi) => (xi === i ? { ...x, optionsText: v } : x)))}
                       placeholder={text.formCustomFieldOptionsPlaceholder}
-                      placeholderTextColor={theme.muted}
+                      placeholderTextColor={theme.textSecondary}
                       multiline
                     />
                   )}
@@ -784,7 +787,7 @@ export default function GroupingForm({
                   value={templateName}
                   onChangeText={setTemplateName}
                   placeholder={text.templateNamePlaceholder}
-                  placeholderTextColor={theme.muted}
+                  placeholderTextColor={theme.textSecondary}
                 />
                 <Pressable style={[s.tplSaveBtn, tplBusy && { opacity: 0.6 }]} onPress={saveTemplate} disabled={tplBusy}>
                   <Text style={s.tplSaveText}>{editingTemplate ? text.templateUpdateLabel : text.templateSaveLabel}</Text>
@@ -798,7 +801,7 @@ export default function GroupingForm({
               <Text style={s.cancelText}>{text.formCancelLabel}</Text>
             </Pressable>
             <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
-              <GoldFill />
+              <AccentFill />
               <Text style={s.submitText}>
                 {busy ? text.formSubmittingLabel : isEdit ? text.formSubmitEditLabel : text.formSubmitCreateLabel}
               </Text>
@@ -826,6 +829,7 @@ export function CreateGroupingFormMount({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const s = useStyles(createStyles);
   return (
     <Suspense fallback={<View style={s.overlay}><LoadingView /></View>}>
       <CreateGroupingFormInner slug={slug} tab={tab} defaultNickname={defaultNickname} onClose={onClose} onDone={onDone} />
@@ -878,6 +882,7 @@ export function EditGroupingFormMount({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const s = useStyles(createStyles);
   return (
     <Suspense fallback={<View style={s.overlay}><LoadingView /></View>}>
       <EditGroupingFormInner slug={slug} id={id} onClose={onClose} onDone={onDone} />
@@ -913,10 +918,10 @@ function EditGroupingFormInner({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   // Bottom sheet (on mobile the Web form is a bottom sheet; a centered desktop dialog doesn't fit phones)
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, justifyContent: 'flex-end' },
-  dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.55)' },
+  dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.scrim },
   // Fill / border / top edge / top radii are supplied at render from
   // the chrome tokens (classic values are exactly the ones removed here).
   panel: {
@@ -925,83 +930,85 @@ const s = StyleSheet.create({
     paddingHorizontal: 20, paddingTop: 16, maxHeight: '88%',
   },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  headTitle: { flex: 1, fontFamily: fonts.brush, color: theme.goldHi, fontSize: 21, letterSpacing: 3 },
-  close: { color: theme.muted, fontSize: 20, paddingHorizontal: 6, paddingVertical: 2 },
+  headTitle: { flex: 1, color: theme.text, fontSize: 20, fontWeight: '700' },
+  close: { color: theme.textSecondary, fontSize: 20, paddingHorizontal: 6, paddingVertical: 2 },
   scroll: { flexShrink: 1 },
-  notice: { fontFamily: fonts.serif, color: theme.danger, fontSize: 13.5, marginTop: 8 },
-  label: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, letterSpacing: 1, marginTop: 16, marginBottom: 8 },
-  hint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 6 },
+  notice: { color: theme.danger, fontSize: 13.5, marginTop: 8 },
+  label: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginTop: 16, marginBottom: 8 },
+  hint: { color: theme.textSecondary, fontSize: 12, marginTop: 6 },
   input: {
-    backgroundColor: theme.inputFill, borderWidth: 1, borderColor: theme.border,
-    borderRadius: 10, color: theme.paper, fontFamily: fonts.serif, fontSize: 16,
-    paddingHorizontal: 16, paddingVertical: 13,
+    backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderControl,
+    borderRadius: 10, color: theme.text, fontSize: 16, minHeight: 48,
+    paddingHorizontal: 14, paddingVertical: 12,
   },
-  inputErr: { borderColor: theme.seal },
+  inputErr: { borderColor: theme.danger },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    position: 'relative', overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.border, borderRadius: 999,
-    paddingHorizontal: 15, paddingVertical: 9,
+    position: 'relative', overflow: 'hidden', backgroundColor: theme.card,
+    borderWidth: 1, borderColor: theme.borderControl, borderRadius: 999,
+    minHeight: 38, justifyContent: 'center',
+    paddingHorizontal: 15, paddingVertical: 8,
   },
-  chipOn: { borderColor: 'rgba(236,210,143,.5)' },
-  chipText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  chipTextOn: { color: theme.onGold, fontWeight: '700' },
+  chipOn: { borderColor: theme.accent },
+  chipText: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  chipTextOn: { color: theme.onAccent, fontWeight: '700' },
   stripRow: { flexDirection: 'row', gap: DATE_CELL_GAP, paddingVertical: 2 },
   dayCell: {
     position: 'relative', overflow: 'hidden', width: DATE_CELL_W,
-    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.card,
     paddingVertical: 8, alignItems: 'center',
   },
-  dayCellDate: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15.5 },
-  dayCellWeekday: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, marginTop: 2 },
+  dayCellDate: { color: theme.text, fontSize: 15.5 },
+  dayCellWeekday: { color: theme.textSecondary, fontSize: 11.5, marginTop: 2 },
   wheelsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   wheelCol: {
     flex: 1, height: WHEEL_ITEM_H * 3, position: 'relative', overflow: 'hidden',
     borderWidth: 1, borderColor: theme.border, borderRadius: 10,
-    backgroundColor: theme.inputFill,
+    backgroundColor: theme.card,
   },
   wheelBand: {
     position: 'absolute', top: WHEEL_ITEM_H, left: 8, right: 8, height: WHEEL_ITEM_H,
-    borderRadius: 8, borderWidth: 1, borderColor: 'rgba(236,210,143,.45)',
-    backgroundColor: 'rgba(201,163,92,.13)',
+    borderRadius: 8, borderWidth: 1, borderColor: theme.borderControl,
+    backgroundColor: theme.accentMuted,
   },
   wheelItem: { height: WHEEL_ITEM_H, justifyContent: 'center', alignItems: 'center' },
-  wheelItemText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 15 },
-  wheelItemTextOn: { color: theme.goldHi, fontSize: 17, fontWeight: '700' },
-  echoText: { fontFamily: fonts.serif, color: theme.gold, fontSize: 13.5, textAlign: 'center', marginTop: 12 },
+  wheelItemText: { color: theme.textSecondary, fontSize: 15 },
+  wheelItemTextOn: { color: theme.accentText, fontSize: 17, fontWeight: '700' },
+  echoText: { color: theme.accentText, fontSize: 13.5, fontWeight: '600', textAlign: 'center', marginTop: 12 },
   btns: { flexDirection: 'row', gap: 10, marginTop: 22 },
   cancelBtn: {
-    flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    flex: 1, borderWidth: 1, borderColor: theme.borderControl, borderRadius: 10,
+    backgroundColor: theme.card, minHeight: 48, justifyContent: 'center',
     paddingVertical: 13, alignItems: 'center',
   },
-  cancelText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 15 },
+  cancelText: { color: theme.text, fontSize: 15, fontWeight: '600' },
   submitBtn: {
     position: 'relative', overflow: 'hidden', flex: 2, borderRadius: 10,
-    borderWidth: 1, borderColor: 'rgba(236,210,143,.5)',
+    borderWidth: 1, borderColor: theme.accent, minHeight: 48, justifyContent: 'center',
     paddingVertical: 13, alignItems: 'center',
   },
-  submitText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 15, fontWeight: '700' },
-  tplNotice: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13, marginBottom: 8 },
+  submitText: { color: theme.onAccent, fontSize: 15, fontWeight: '600' },
+  tplNotice: { color: theme.accentText, fontSize: 13, marginBottom: 8 },
   tplCard: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 9, marginBottom: 8,
   },
-  tplCardOn: { borderColor: theme.gold, backgroundColor: 'rgba(201,163,92,.12)' },
+  tplCardOn: { borderColor: theme.accent, backgroundColor: theme.accentMuted },
   tplNameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  tplName: { flex: 1, fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14.5 },
-  tplWhen: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
-  tplTitle: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13.5, marginTop: 2 },
+  tplName: { flex: 1, color: theme.text, fontSize: 14.5, fontWeight: '600' },
+  tplWhen: { color: theme.textSecondary, fontSize: 12 },
+  tplTitle: { color: theme.text, fontSize: 13.5, marginTop: 2 },
   tplMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
-  tplMeta: { flex: 1, fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
-  tplAct: { fontFamily: fonts.serif, color: theme.gold, fontSize: 12.5, paddingVertical: 2 },
+  tplMeta: { flex: 1, color: theme.textSecondary, fontSize: 12 },
+  tplAct: { color: theme.accent, fontSize: 12.5, paddingVertical: 2 },
   tplEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  tplEditNotice: { flex: 1, fontFamily: fonts.serif, color: theme.goldHi, fontSize: 12.5 },
+  tplEditNotice: { flex: 1, color: theme.accentText, fontSize: 12.5 },
   tplSaveRow: { flexDirection: 'row', gap: 8 },
   tplSaveBtn: {
-    borderWidth: 1, borderColor: theme.gold, borderRadius: 10,
+    borderWidth: 1, borderColor: theme.accent, borderRadius: 10,
     paddingHorizontal: 18, justifyContent: 'center', alignItems: 'center',
   },
-  tplSaveText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
+  tplSaveText: { color: theme.accentText, fontSize: 14 },
   fieldCard: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     padding: 10, marginBottom: 10,

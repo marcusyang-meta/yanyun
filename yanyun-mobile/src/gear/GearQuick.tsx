@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { GearQuickCalcMutation, GearQuickQuery } from '../documents';
-import { BtnGold, BtnMini, Lbl, NumInput, fill, gearToast } from './bits';
+import { BtnPrimary, BtnMini, Lbl, NumInput, fill, gearToast } from './bits';
 import { fmt1 } from './gearStore';
 import type { documentsGearQuickQuery } from '../__generated__/documentsGearQuickQuery.graphql';
 import type { documentsGearQuickCalcMutation } from '../__generated__/documentsGearQuickCalcMutation.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Stat-ratio quick calculator (mirrors Web GearQuick, embedded in the
 // graduation view's ratio section, bench semantics): white->yellow
@@ -17,6 +18,7 @@ type Whites = { acc: number; crit: number; int: number; res: number } | null;
 type Status = { yellow: number; capped: boolean; over: number; lack: number; needWhite: number; bars: number };
 
 export default function GearQuick({ whites }: { whites: Whites }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGearQuickQuery>(GearQuickQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.gradPage;
   const [acc, setAcc] = useState('65');
@@ -46,9 +48,9 @@ export default function GearQuick({ whites }: { whites: Whites }) {
   const line = (label: string, st: Status, barName: string) => (
     <View style={s.line}>
       <Text style={s.lineLabel}>
-        {label} <Text style={{ color: theme.goldHi, fontWeight: '700' }}>{fmt1(st.yellow)}%</Text>
+        {label} <Text style={{ color: theme.accentText, fontWeight: '700' }}>{fmt1(st.yellow)}%</Text>
       </Text>
-      <Text style={[s.lineStatus, { color: st.capped ? '#9dc08b' : theme.muted }]}>
+      <Text style={[s.lineStatus, { color: st.capped ? theme.success : theme.textSecondary }]}>
         {st.capped
           ? t.gearQuickOkText + (st.over > 0.05 ? fill(t.gearQuickOverTemplate, { v: fmt1(st.over) }) : '')
           : fill(t.gearQuickGapTemplate, { lack: fmt1(st.lack), need: fmt1(st.needWhite), bars: st.bars, barName })}
@@ -82,7 +84,7 @@ export default function GearQuick({ whites }: { whites: Whites }) {
         </View>
       </View>
       <View style={{ marginTop: 10, alignItems: 'flex-start' }}>
-        <BtnGold label={t.gearCalcLabel} disabled={committing} onPress={run} />
+        <BtnPrimary label={t.gearCalcLabel} disabled={committing} onPress={run} />
       </View>
       {result && (
         <View style={{ marginTop: 6 }}>
@@ -95,16 +97,16 @@ export default function GearQuick({ whites }: { whites: Whites }) {
   );
 }
 
-const s = StyleSheet.create({
-  wrap: { marginTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.2)', paddingTop: 12 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  wrap: { marginTop: 14, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
+  title: { color: theme.accentText, fontSize: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   cell: { flexBasis: '47%', flexGrow: 1 },
   line: {
     flexDirection: 'row', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap',
-    paddingVertical: 5, borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.15)',
+    paddingVertical: 5, borderTopWidth: 1, borderTopColor: theme.accentMuted,
   },
-  lineLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13 },
-  lineStatus: { fontFamily: fonts.serif, fontSize: 13 },
+  lineLabel: { color: theme.text, fontSize: 13 },
+  lineStatus: { fontSize: 13 },
 });

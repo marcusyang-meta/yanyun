@@ -6,14 +6,15 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery } from 'react-relay';
 import { relayEnvironment } from '../relay';
-import { fonts, theme } from '../theme';
-import { Backdrop, GoldFill } from '../components/ui';
+import { type Palette } from '../theme';
+import { PageBackdrop, AccentFill } from '../components/ui';
 import { LoadingView } from '../components/AsyncBoundary';
 import { CreateGuildPageQuery, SlugAvailableQuery } from '../documents';
 import { createGuild, fetchViewer } from '../api';
 import { useSession } from '../session';
 import type { documentsCreateGuildPageQuery } from '../__generated__/documentsCreateGuildPageQuery.graphql';
 import type { documentsSlugAvailableQuery } from '../__generated__/documentsSlugAvailableQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Create guild (self-serve onboarding): mirrors Web CreateGuildPage and
 // its contract -- name + slug + binding one Discord server I can manage.
@@ -29,6 +30,7 @@ export default function CreateGuildScreen() {
 }
 
 function CreateGuildForm() {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsCreateGuildPageQuery>(
     CreateGuildPageQuery,
     {},
@@ -113,7 +115,7 @@ function CreateGuildForm() {
 
   return (
     <View style={s.root}>
-      <Backdrop />
+      <PageBackdrop />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 20 }}
@@ -132,7 +134,7 @@ function CreateGuildForm() {
             maxLength={20}
             onChangeText={setName}
             placeholder={viewer?.createNamePlaceholder ?? undefined}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
           />
 
           <Text style={s.label}>{viewer?.createSlugLabel}</Text>
@@ -144,7 +146,7 @@ function CreateGuildForm() {
             autoCorrect={false}
             onChangeText={onSlugChange}
             placeholder={viewer?.createSlugPlaceholder ?? undefined}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
           />
           <Text style={[
             s.slugStatus,
@@ -194,7 +196,7 @@ function CreateGuildForm() {
             onPress={submit}
             disabled={committing || servers.length === 0}
           >
-            <GoldFill />
+            <AccentFill />
             <Text style={s.submitText}>{committing ? viewer?.createSubmittingLabel : viewer?.createSubmitLabel}</Text>
           </Pressable>
         </View>
@@ -203,54 +205,54 @@ function CreateGuildForm() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
-  back: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14 },
+  back: { color: theme.textSecondary, fontSize: 14 },
   title: {
-    fontFamily: fonts.brush, color: theme.goldHi, fontSize: 32,
+    color: theme.accentText, fontSize: 32,
     letterSpacing: 3, marginTop: 22,
   },
-  subtitle: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5, marginTop: 6, marginBottom: 24 },
+  subtitle: { color: theme.textSecondary, fontSize: 13.5, marginTop: 6, marginBottom: 24 },
   card: {
-    backgroundColor: theme.ink2, borderWidth: 1, borderColor: theme.cardBorder,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
     borderRadius: 12, paddingHorizontal: 22, paddingTop: 8, paddingBottom: 26,
   },
   label: {
-    fontFamily: fonts.serif, color: theme.gold, fontSize: 13.5,
+    color: theme.accent, fontSize: 13.5,
     letterSpacing: 1, marginTop: 20, marginBottom: 8,
   },
   input: {
-    backgroundColor: theme.inputFill, borderWidth: 1, borderColor: theme.border,
-    borderRadius: 10, color: theme.paper, fontFamily: fonts.serif, fontSize: 16,
+    backgroundColor: theme.neutral, borderWidth: 1, borderColor: theme.border,
+    borderRadius: 10, color: theme.text, fontSize: 16,
     paddingHorizontal: 16, paddingVertical: 13,
   },
-  slugStatus: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, marginTop: 6 },
-  slugOk: { color: '#9db87c' },
-  slugBad: { color: '#d08a7a' },
+  slugStatus: { color: theme.textSecondary, fontSize: 12.5, marginTop: 6 },
+  slugOk: { color: theme.success },
+  slugBad: { color: theme.danger },
   noServers: {
-    borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,163,92,.3)',
+    borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border,
     borderRadius: 10, paddingVertical: 14, paddingHorizontal: 16,
   },
-  noServersText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5, lineHeight: 24 },
+  noServersText: { color: theme.textSecondary, fontSize: 13.5, lineHeight: 24 },
   serverList: { gap: 8 },
   serverRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
   },
-  serverRowOn: { backgroundColor: 'rgba(201,163,92,.14)', borderColor: theme.gold },
-  serverRowOff: { backgroundColor: 'rgba(255,255,255,.02)', borderColor: 'rgba(201,163,92,.25)' },
+  serverRowOn: { backgroundColor: theme.accentMuted, borderColor: theme.accent },
+  serverRowOff: { backgroundColor: theme.surface, borderColor: theme.border },
   serverIcon: { width: 34, height: 34, borderRadius: 17 },
   serverLetter: {
-    width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(201,163,92,.15)',
+    width: 34, height: 34, borderRadius: 17, backgroundColor: theme.accentMuted,
     alignItems: 'center', justifyContent: 'center',
   },
-  serverLetterText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15 },
-  serverName: { flex: 1, fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
-  serverCheck: { color: theme.goldHi, fontSize: 15 },
+  serverLetterText: { color: theme.accentText, fontSize: 15 },
+  serverName: { flex: 1, color: theme.text, fontSize: 15 },
+  serverCheck: { color: theme.accentText, fontSize: 15 },
   submit: {
     position: 'relative', overflow: 'hidden', borderRadius: 10,
     marginTop: 28, paddingVertical: 13, alignItems: 'center',
   },
   submitDisabled: { opacity: 0.5 },
-  submitText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 16, fontWeight: '700' },
+  submitText: { color: theme.onAccent, fontSize: 16, fontWeight: '700' },
 });

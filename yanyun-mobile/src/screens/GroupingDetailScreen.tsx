@@ -7,8 +7,8 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
-import { fonts, theme, SECTS } from '../theme';
-import { Backdrop, GoldFill, GuildHeader, SiteChrome } from '../components/ui';
+import { SECTS, type Palette } from '../theme';
+import { PageBackdrop, AccentFill, GuildHeader, SiteChrome } from '../components/ui';
 import { BLOCKS_VERSION } from '../config';
 import { DetailPageTextQuery, GroupingDetailBlocksQuery, GuildRosterQuery } from '../documents';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
@@ -32,6 +32,7 @@ import type { documentsGuildRosterQuery } from '../__generated__/documentsGuildR
 import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
 import { closeDialog, openDialogById, registerDialogPage } from '../infra/dialog';
 import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
+import { useTheme, useStyles } from '../appearance';
 
 // App-infra migration (Phase 0): page shell copy is the screen query,
 // the block tree is a refetchable component. Same documents,
@@ -59,6 +60,7 @@ function fill(template: string, params: Record<string, string | number>): string
 }
 
 export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVersion, proxySeat }: Props) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const env = useRelayEnvironment();
@@ -192,7 +194,7 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
 
   return (
     <View style={s.root}>
-      <Backdrop />
+      <PageBackdrop />
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
         <SiteChrome backLabel={guilds.find((g) => g.slug === slug)?.pageBackLabel} />
         {!!guildName && <GuildHeader name={guildName} version={gameVersion} />}
@@ -330,6 +332,7 @@ function SaveTemplateModal({
   unknownErrorText: string;
   onClose: () => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const ts = page.templateSave;
   const [name, setName] = useState(page.grouping?.title ?? '');
   const [notice, setNotice] = useState('');
@@ -359,7 +362,7 @@ function SaveTemplateModal({
             style={s.input}
             value={name}
             onChangeText={setName}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
           />
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
@@ -367,7 +370,7 @@ function SaveTemplateModal({
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
             <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doSave} disabled={busy}>
-              <GoldFill />
+              <AccentFill />
               <Text style={s.submitText}>{ts.submitLabel}</Text>
             </Pressable>
           </View>
@@ -395,6 +398,7 @@ function MergeModal({
   unknownErrorText: string;
   onClose: () => void;
 }) {
+  const s = useStyles(createStyles);
   const mg = page.merge;
   const [pick, setPick] = useState<MergeCandidate | null>(null);
   const [notice, setNotice] = useState('');
@@ -451,7 +455,7 @@ function MergeModal({
                   <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
                 </Pressable>
                 <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doMerge} disabled={busy}>
-                  <GoldFill />
+                  <AccentFill />
                   <Text style={s.submitText}>{mg.confirmSubmitLabel}</Text>
                 </Pressable>
               </View>
@@ -476,6 +480,7 @@ function StopRecurrenceModal({
   unknownErrorText: string;
   onClose: () => void;
 }) {
+  const s = useStyles(createStyles);
   const rc = page.recurrence;
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -506,7 +511,7 @@ function StopRecurrenceModal({
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
             <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doStop} disabled={busy}>
-              <GoldFill />
+              <AccentFill />
               <Text style={s.submitText}>{rc.buttonLabel}</Text>
             </Pressable>
           </View>
@@ -526,6 +531,7 @@ function NudgeModal({
   page: DetailPageData;
   onClose: () => void;
 }) {
+  const s = useStyles(createStyles);
   const nc = page.nudgeCopy;
   const [notice, setNotice] = useState('');
   if (!nc) return null;
@@ -552,7 +558,7 @@ function NudgeModal({
             </Pressable>
             {nc.text ? (
               <Pressable style={s.submitBtn} onPress={doCopy}>
-                <GoldFill />
+                <AccentFill />
                 <Text style={s.submitText}>{nc.copyLabel}</Text>
               </Pressable>
             ) : null}
@@ -581,6 +587,7 @@ function CloneGroupingModal({
   unknownErrorText: string;
   onClose: () => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const ca = page.cloneAction;
   const initDate = useMemo(
@@ -645,7 +652,7 @@ function CloneGroupingModal({
             value={title}
             onChangeText={setTitle}
             placeholder={page.formTitlePlaceholder ?? ''}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
           />
           <Text style={s.label}>{page.formStartsLabel ?? ''}</Text>
           <ScrollView
@@ -662,7 +669,7 @@ function CloneGroupingModal({
               const on = i === selectedStripIndex;
               return (
                 <Pressable key={d.getTime()} style={[s.cloneDayCell, on && s.cloneDayCellOn]} onPress={() => setPickedDay(d)}>
-                  {on && <GoldFill />}
+                  {on && <AccentFill />}
                   <Text style={[s.cloneDayCellDate, on && s.cloneCellTextOn]}>{`${d.getMonth() + 1}/${d.getDate()}`}</Text>
                   <Text style={[s.cloneDayCellWeekday, on && s.cloneCellTextOn]}>{weekdayFmt.format(d)}</Text>
                 </Pressable>
@@ -690,7 +697,7 @@ function CloneGroupingModal({
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
             <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doClone} disabled={busy}>
-              <GoldFill />
+              <AccentFill />
               <Text style={s.submitText}>{page.formSubmitCreateLabel ?? ''}</Text>
             </Pressable>
           </View>
@@ -721,6 +728,7 @@ function JoinModal({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsDetailPageTextQuery>(
     DetailPageTextQuery,
     { slug, id },
@@ -781,7 +789,7 @@ function JoinModal({
       style={[s.memberRow, selected?.discordId === m.discordId && s.memberRowOn]}
       onPress={() => pickMember(m)}
     >
-      {selected?.discordId === m.discordId && <GoldFill />}
+      {selected?.discordId === m.discordId && <AccentFill />}
       {m.avatarUrl ? (
         <Image source={{ uri: m.avatarUrl }} style={s.memberAvatar} />
       ) : (
@@ -851,7 +859,7 @@ function JoinModal({
                 style={[s.chip, mode === m && s.chipOn]}
                 onPress={() => setMode(m)}
               >
-                {mode === m && <GoldFill />}
+                {mode === m && <AccentFill />}
                 <Text style={[s.chipText, mode === m && s.chipTextOn]}>
                   {m === 'self' ? (page?.seatSelfTabLabel ?? '') : (page?.seatProxyTabLabel ?? '')}
                 </Text>
@@ -873,7 +881,7 @@ function JoinModal({
                 value={search}
                 onChangeText={setSearch}
                 placeholder={page?.seatProxySearchPlaceholder ?? ''}
-                placeholderTextColor={theme.muted}
+                placeholderTextColor={theme.textSecondary}
               />
               {filtered.length === 0 ? (
                 <Text style={s.hint}>{page?.seatProxyEmptyText ?? ''}</Text>
@@ -906,7 +914,7 @@ function JoinModal({
                       style={[s.chip, answers[f.id] === o && s.chipOn]}
                       onPress={() => setAnswers({ ...answers, [f.id]: o })}
                     >
-                      {answers[f.id] === o && <GoldFill />}
+                      {answers[f.id] === o && <AccentFill />}
                       <Text style={[s.chipText, answers[f.id] === o && s.chipTextOn]}>{o}</Text>
                     </Pressable>
                   ))}
@@ -928,7 +936,7 @@ function JoinModal({
                 style={[s.chip, sect === x && s.chipOn]}
                 onPress={() => setSect(x)}
               >
-                {sect === x && <GoldFill />}
+                {sect === x && <AccentFill />}
                 <Text style={[s.chipText, sect === x && s.chipTextOn]}>{x}</Text>
               </Pressable>
             ))}
@@ -942,7 +950,7 @@ function JoinModal({
               <Switch
                 value={autoSignupNext}
                 onValueChange={setAutoSignupNext}
-                trackColor={{ false: theme.border, true: theme.gold }}
+                trackColor={{ false: theme.border, true: theme.accent }}
               />
             </View>
           ) : null}
@@ -952,7 +960,7 @@ function JoinModal({
               <Text style={s.cancelText}>{page?.seatCancelLabel ?? '取消'}</Text>
             </Pressable>
             <Pressable style={[s.submitBtn, joining && { opacity: 0.6 }]} onPress={() => { void doJoin(); }} disabled={joining}>
-              <GoldFill />
+              <AccentFill />
               <Text style={s.submitText}>
                 {joining ? (page?.seatJoiningLabel ?? '报名中…') : (page?.seatConfirmJoinLabel ?? '确认报名')}
               </Text>
@@ -977,6 +985,7 @@ function AutoSignupToggle({ groupingId, ctl, unknownErrorText, onChanged }: {
   unknownErrorText: string;
   onChanged: () => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const [enabled, setEnabled] = useState<boolean>(!!ctl.enabled);
   const [busy, setBusy] = useState(false);
   return (
@@ -989,7 +998,7 @@ function AutoSignupToggle({ groupingId, ctl, unknownErrorText, onChanged }: {
         <Switch
           value={enabled}
           disabled={busy}
-          trackColor={{ false: theme.border, true: theme.gold }}
+          trackColor={{ false: theme.border, true: theme.accent }}
           onValueChange={(next) => {
             setEnabled(next);
             setBusy(true);
@@ -1028,6 +1037,7 @@ function DetailBlocks({
   refresh: () => void;
   handlers: ActionHandlers;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const variables = { slug, id, blocksVersion: BLOCKS_VERSION };
   const { data, key: blocksKey } = useComponentQuery(groupingDetailBlocks, variables);
@@ -1093,7 +1103,7 @@ function DetailBlocks({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => { setRefreshing(true); refresh(); }}
-          tintColor={theme.gold}
+          tintColor={theme.accent}
         />
       }
     >
@@ -1129,13 +1139,13 @@ function DetailBlocks({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 20 },
   chromeZone: { paddingHorizontal: 20, marginTop: 12, marginBottom: 4 },
   // Seat dialog mirrors the Web modal: centered over a dark scrim; panel with ink-2 background, gold border and 2px gold top edge
   overlay: {
-    flex: 1, backgroundColor: 'rgba(6,5,4,.72)',
+    flex: 1, backgroundColor: theme.scrim,
     alignItems: 'center', justifyContent: 'center', padding: 20,
   },
   // Fill / border / top edge / radius are supplied by SheetPanel from
@@ -1144,9 +1154,9 @@ const s = StyleSheet.create({
     width: '100%', maxWidth: 420, maxHeight: '88%',
     borderWidth: 1, borderRadius: 14, padding: 24,
   },
-  formTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 18, marginBottom: 4 },
-  formSub: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginBottom: 16 },
-  formNotice: { fontFamily: fonts.serif, color: theme.danger, fontSize: 12.5, marginTop: 4 },
+  formTitle: { color: theme.accentText, fontSize: 18, marginBottom: 4 },
+  formSub: { color: theme.textSecondary, fontSize: 12, marginBottom: 16 },
+  formNotice: { color: theme.danger, fontSize: 12.5, marginTop: 4 },
   // Clone dialog start picker: same values as the create form's
   // date strip + echo line (GroupingForm styles).
   cloneStripRow: { flexDirection: 'row', gap: CLONE_CELL_GAP, paddingVertical: 2 },
@@ -1155,17 +1165,17 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     paddingVertical: 8, alignItems: 'center',
   },
-  cloneDayCellOn: { borderColor: 'rgba(236,210,143,.5)' },
-  cloneDayCellDate: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15.5 },
-  cloneDayCellWeekday: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, marginTop: 2 },
-  cloneCellTextOn: { color: theme.onGold, fontWeight: '700' },
+  cloneDayCellOn: { borderColor: theme.borderControl },
+  cloneDayCellDate: { color: theme.text, fontSize: 15.5 },
+  cloneDayCellWeekday: { color: theme.textSecondary, fontSize: 11.5, marginTop: 2 },
+  cloneCellTextOn: { color: theme.onAccent, fontWeight: '700' },
   cloneWheelsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  cloneEchoText: { fontFamily: fonts.serif, color: theme.gold, fontSize: 13.5, textAlign: 'center', marginTop: 12 },
-  nameErr: { fontFamily: fonts.serif, color: '#e08080', fontSize: 12, marginTop: 4 },
-  label: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13, marginTop: 14, marginBottom: 6 },
+  cloneEchoText: { color: theme.accent, fontSize: 13.5, textAlign: 'center', marginTop: 12 },
+  nameErr: { color: theme.danger, fontSize: 12, marginTop: 4 },
+  label: { color: theme.text, fontSize: 13, marginTop: 14, marginBottom: 6 },
   input: {
-    backgroundColor: theme.inputFill, borderWidth: 1, borderColor: theme.border,
-    borderRadius: 8, color: theme.paper, fontFamily: fonts.serif, fontSize: 15,
+    backgroundColor: theme.neutral, borderWidth: 1, borderColor: theme.border,
+    borderRadius: 8, color: theme.text, fontSize: 15,
     paddingHorizontal: 12, paddingVertical: 10,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
@@ -1175,31 +1185,31 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8,
   },
-  chipOn: { borderColor: 'rgba(236,210,143,.5)' },
-  chipText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13 },
-  chipTextOn: { color: theme.onGold, fontWeight: '700' },
+  chipOn: { borderColor: theme.borderControl },
+  chipText: { color: theme.text, fontSize: 13 },
+  chipTextOn: { color: theme.onAccent, fontWeight: '700' },
   formBtns: { flexDirection: 'row', gap: 12, justifyContent: 'flex-end' },
   cancelBtn: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingVertical: 8, paddingHorizontal: 20, alignItems: 'center',
   },
-  cancelText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14 },
+  cancelText: { color: theme.textSecondary, fontSize: 14 },
   submitBtn: {
     position: 'relative', overflow: 'hidden', borderRadius: 8,
-    borderWidth: 1, borderColor: 'rgba(236,210,143,.5)',
+    borderWidth: 1, borderColor: theme.borderControl,
     paddingVertical: 8, paddingHorizontal: 20, alignItems: 'center',
   },
-  submitText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 14, fontWeight: '700' },
+  submitText: { color: theme.onAccent, fontSize: 14, fontWeight: '700' },
   // Signup identity: locked-name box for self signup / hint row / roster list for proxy signup
   lockedNameBox: {
-    backgroundColor: 'rgba(201,163,92,.08)', borderWidth: 1, borderColor: theme.border,
+    backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.border,
     borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
   },
-  lockedName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15 },
-  hint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 4 },
+  lockedName: { color: theme.accentText, fontSize: 15 },
+  hint: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
   rosterList: { maxHeight: 260, marginTop: 8 },
   rosterSection: {
-    fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, letterSpacing: 1.5,
+    color: theme.textSecondary, fontSize: 11.5, letterSpacing: 1.5,
     marginTop: 8, marginBottom: 6,
   },
   memberRow: {
@@ -1207,33 +1217,33 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6,
   },
-  memberRowOn: { borderColor: 'rgba(236,210,143,.5)' },
+  memberRowOn: { borderColor: theme.borderControl },
   memberAvatar: { width: 28, height: 28, borderRadius: 14 },
   memberAvatarFallback: {
-    backgroundColor: 'rgba(201,163,92,.18)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center',
   },
-  memberAvatarText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13 },
-  memberName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, flex: 1 },
-  memberSub: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
-  memberCheck: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
+  memberAvatarText: { color: theme.accentText, fontSize: 13 },
+  memberName: { color: theme.text, fontSize: 14, flex: 1 },
+  memberSub: { color: theme.textSecondary, fontSize: 12 },
+  memberCheck: { color: theme.accentText, fontSize: 14 },
   autoSignupRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, marginBottom: 16,
   },
-  autoSignupLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
+  autoSignupLabel: { color: theme.text, fontSize: 14 },
   autoSignupWrap: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 12, marginTop: 18,
   },
   rosterWrap: { marginTop: 22 },
-  rosterTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, letterSpacing: 2, marginBottom: 10 },
+  rosterTitle: { color: theme.accentText, fontSize: 15, letterSpacing: 2, marginBottom: 10 },
   rosterRow: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'baseline',
     borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8,
   },
-  rosterName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5 },
-  rosterField: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5 },
-  rosterValue: { flex: 1, fontFamily: fonts.serif, color: theme.paper, fontSize: 13.5 },
+  rosterName: { color: theme.accentText, fontSize: 13.5 },
+  rosterField: { color: theme.textSecondary, fontSize: 13.5 },
+  rosterValue: { flex: 1, color: theme.text, fontSize: 13.5 },
 });
