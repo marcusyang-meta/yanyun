@@ -34,11 +34,11 @@ test('anonymous transport submits only sharedGrouping query with fixed endpoint 
  await assert.rejects(loadSharedGrouping(async()=>{throw Error('不应访问')},'invalid format'),/分享链接/);
 });
 test('recruit and join text use reported data, not invented guild or in-game player names',()=>{
- const group=parseSharedGrouping(fixture,code);
- assert.match(buildRecruit(group,{requirements:'来奶',leader:'车头A',timeZone:'Asia/Shanghai'}),/已报 7\/10，缺 3 人.*来奶.*车头A/);
- assert.ok(!buildRecruit(group).includes('https://'));
- assert.match(buildRecruit(group,{link:true}),new RegExp('https://yanyun.app/c/'+code));
- assert.match(buildJoin(group,{role:'奶',character:'角色A'}),/角色A.*流派\/职责 奶.*麻烦拉一下/);
+ const group=parseSharedGrouping(fixture,code); const now=Number(group.startsAt)*1000-60000;
+ assert.match(buildRecruit(group,{requirements:'来奶',leader:'车头A',timeZone:'Asia/Shanghai',now}),/已报 7\/10，缺 3 人.*来奶.*车头A/);
+ assert.ok(!buildRecruit(group,{now}).includes('https://'));
+ assert.match(buildRecruit(group,{link:true,now}),new RegExp('https://yanyun.app/c/'+code));
+ assert.match(buildJoin(group,{role:'奶',character:'角色A',now}),/角色A.*流派\/职责 奶.*麻烦拉一下/);
  assert.equal(buildRecruit({...group,status:'closed'}),'');
  assert.equal(buildJoin({...group,occupied:10}),'');
  assert.equal(groupingCountdown('1798848000',1798848000000),'计划开车时间已到');
@@ -50,4 +50,12 @@ test('manual mode fails closed if count omitted/invalid; allows intentional 0/10
  const manual=manualGrouping({title:'自定义\n双十车', startsAt:'今晚八点', occupied:0});
  assert.equal(manual.occupied,0);assert.equal(manual.seats,null);
  assert.match(buildRecruit(manual,{link:true}),/自定义 双十车.*缺 10 人/);assert.ok(!buildRecruit(manual,{link:true}).includes('https://'));
+});
+
+test('a day-old open signup cannot silently generate a fresh recruitment or join request',()=>{
+ const g=parseSharedGrouping(fixture,code);
+ const start=Number(g.startsAt)*1000;
+ assert.ok(buildRecruit(g,{now:start+15*60_000}));
+ assert.equal(buildRecruit(g,{now:start+24*60*60_000}),'');
+ assert.equal(buildJoin(g,{now:start+24*60*60_000}),'');
 });

@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod group_oauth;
 use std::io::Write;
 #[cfg(target_os = "windows")]
 use std::{
@@ -215,6 +216,11 @@ async fn desktop_action(payload: serde_json::Value) -> Result<serde_json::Value,
         Err("Desktop automation requires Windows.".into())
     }
 }
+#[tauri::command]
+fn companion_set_group_reminder(title: Option<String>, starts_at_ms: Option<u64>) -> Result<(), String> {
+    yanyun_companion::set_group_reminder(title, starts_at_ms)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -229,6 +235,12 @@ fn main() {
             companion_preview_voice,
             companion_open_tools,
             companion_open_grouping,
+            group_oauth::group_login_begin,
+            group_oauth::group_login_open,
+            group_oauth::group_login_poll,
+            group_oauth::group_login_cancel,
+            group_oauth::group_open_roster,
+            companion_set_group_reminder,
             companion_history,
             companion_session,
             companion_export
