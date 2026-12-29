@@ -1,6 +1,12 @@
-# Yanyun Overlay / Companion 0.4.7
+# Yanyun Overlay / Companion 0.4.8
 
-同一安装包现包含只读游戏 Companion 和原有兑换码助手。解压运行 `yanyun-code-overlay.exe`，首页点击「开启游戏 Companion」，设置窗最小化。在已获准使用外部屏幕辅助的游戏环境中，将燕云切到前台即可等待识别；无边框全屏推荐。独占全屏、捕获内容受保护时不能保证可用。切走游戏立即停止采集并隐藏 HUD，重新回到游戏自动重连；在设置界面点击停止可完全关闭。
+同一便携版现包含只读游戏 Companion 和原有兑换码助手。解压运行 `yanyun-code-overlay.exe`，首页点击「开启游戏 Companion」，设置窗最小化。在已获准使用外部屏幕辅助的游戏环境中，将燕云切到前台即可等待识别；无边框全屏推荐。独占全屏、捕获内容受保护时不能保证可用。切走游戏立即停止采集并隐藏 HUD，重新回到游戏自动重连；在设置界面点击停止可完全关闭。
+
+## 0.4.8 · Astryx 统一界面
+
+- 网页和桌面共享 `packages/theme/src/modern-theme.ts` 的 Astryx Core 0.7.25 主题定义，统一暖灰浅色、深灰深色、靛蓝强调色、字体、卡片和导航。桌面使用 Astryx SideNav、Button、Card 和 SegmentedControl；可切换浅色、深色和跟随系统，偏好保存在本机。
+- 侧栏在较窄窗口自动转换为顶栏，原生游戏 HUD 保持独立且不抢焦点。便携 EXE 无安装器；已签名的 OTA 渠道启用后方可接收自动更新。
+- CSP 保持原有严格限制，仅允许固定版本 Astryx 内置 anchor-positioning CSS 的精确哈希。升级 Astryx 时需重新验证哈希与主题生成。
 
 ## 0.4.1 · 国际服 5 人剑试 / 10 人侠境优先
 - 机制模块按组队副本覆盖，重点包括 5 人 Rouge & Rite、Compass & Chime、Pincer Paws；10 人 Horizon's Chart、Liminal Ascension、Gilded Wolf；另含 Dream Jinming Pool 两种人数与旧剑试。新增 Halcyon、Bai Chuyu、Lodestar Swordmaster、Bell Toller、Cat Emperor、Inkpincer Scorpion、Murong Yuan 的部分特定提示。
@@ -84,7 +90,7 @@
 - 社区资料截至 2026-12-28，各 Boss 内有直接参考链接；实际难度与机制以游戏为准。当前覆盖为已配置 15 Boss，不代表所有国际服副本，未逐一实战确认。
 
 
-## 0.4.7 · 实机中文名称识别
+## 0.4.8 · 实机中文名称识别
 - 真实国际服 2560×1440 游戏界面中，天涯客名字位于顶部 2–3%，原 OCR 截取范围从下方开始；改为顶部小区域独立 OCR。支持已知 Boss 的中文简体/繁体与英文名，显式选择系统已安装的中文识别器；缺失时明确提示，不自动安装系统组件。
 - 连续两次独立可见名称匹配后显示 Boss，并标出对应攻略。直接可见的副本名称与按 Boss 匹配的攻略分开。未确认人数、难度时仍不启用跨场校准；名字出现不等于开怪，不从单独名称开始计时。
 - 首次 OAuth 仍经系统浏览器；可主动勾选记住登录，Windows 凭据管理器保存只读刷新凭据；退出清除，无新后端。

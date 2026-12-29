@@ -1,3 +1,4 @@
+import {Action,Surface} from './astryx-primitives.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
@@ -53,14 +54,14 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
   }catch{setError('打开失败，可复制报名链接后在浏览器打开。')}
  }
  return <section className="group-assistant" aria-label="双十组队助手">
-  <div className="listhead"><div><div className="eyebrow">GROUP · 双十</div><h2>双十组队助手</h2></div><button className="subtle" onClick={open}>打开报名 ↗</button></div>
+  <div className="listhead"><div><div className="eyebrow">GROUP · 双十</div><h2>双十组队助手</h2></div><Action className="subtle" onClick={open}>打开报名 ↗</Action></div>
   <p className="note">同步自己的百业报名，或查看公开报名摘要。只读数据，不发送游戏消息、不点击进组。</p>
-  <div className="ga-actions ga-mode"><button aria-pressed={mode==='account'} onClick={()=>switchMode('account')}>我的百业</button><button aria-pressed={mode==='share'} onClick={()=>switchMode('share')}>报名链接</button><button aria-pressed={mode==='manual'} onClick={()=>switchMode('manual')}>离线手填</button></div>
+  <div className="ga-actions ga-mode"><Action aria-pressed={mode==='account'} onClick={()=>switchMode('account')}>我的百业</Action><Action aria-pressed={mode==='share'} onClick={()=>switchMode('share')}>报名链接</Action><Action aria-pressed={mode==='manual'} onClick={()=>switchMode('manual')}>离线手填</Action></div>
   {mode==='account'?<AccountGroups native={native} account={account} copyText={copyText}/>:<>
   {mode==='share'?<div className="ga-row">
    <label>车队分享链接／分享码<input aria-label="车队分享链接" value={link} placeholder="https://yanyun.app/c/…" onChange={e=>editLink(e.target.value)} maxLength={512}/></label>
-   <button className="primary" disabled={!sourceCode||busy} onClick={refresh}>{busy?'正在同步…':'读取报名'}</button>
-   {sourceCode&&<button className="subtle" onClick={()=>copy(signupUrl(sourceCode))}>复制报名链接</button>}
+   <Action className="primary" disabled={!sourceCode||busy} onClick={refresh}>{busy?'正在同步…':'读取报名'}</Action>
+   {sourceCode&&<Action className="subtle" onClick={()=>copy(signupUrl(sourceCode))}>复制报名链接</Action>}
   </div>:<div className="ga-row">
    <label>标题<input aria-label="车队标题" value={manual.title} onChange={e=>setManual(x=>({...x,title:e.target.value}))} maxLength={100}/></label>
    <label>计划开车时间<input aria-label="计划开车时间" placeholder="例如 今晚 8:30" value={manual.startsAt} onChange={e=>setManual(x=>({...x,startsAt:e.target.value}))} maxLength={80}/></label>
@@ -77,10 +78,10 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
   {ready&&<>
    <div className="ga-row"><label>招募需求（可选）<input aria-label="招募需求" placeholder="来奶 / 来输出 / 速通" value={requirements} onChange={e=>setRequirements(e.target.value)} maxLength={80}/></label><label>车头角色（可选）<input aria-label="车头角色" value={leader} onChange={e=>setLeader(e.target.value)} maxLength={24}/></label></div>
    <label>招募喊话（游戏聊天）<textarea aria-label="招募喊话" readOnly value={recruit}/></label>
-   <div className="ga-actions"><button className="primary" onClick={()=>copy(recruit)}>一键复制喊话</button>{group.source==='share'&&<button onClick={()=>copy(recruitShare)}>复制喊话＋报名链接</button>}</div>
+   <div className="ga-actions"><Action className="primary" onClick={()=>copy(recruit)}>一键复制喊话</Action>{group.source==='share'&&<Action onClick={()=>copy(recruitShare)}>复制喊话＋报名链接</Action>}</div>
    <div className="ga-row"><label>我的角色名（可选）<input aria-label="我的角色名" value={character} onChange={e=>setCharacter(e.target.value)} maxLength={24}/></label><label>流派／职责（可选）<input aria-label="流派职责" placeholder="例如 破竹·风 / 奶" value={role} onChange={e=>setRole(e.target.value)} maxLength={24}/></label></div>
    <label>申请入队喊话<textarea aria-label="申请入队喊话" readOnly value={join}/></label>
-   <div className="ga-actions"><button onClick={()=>copy(join)}>一键复制入队申请</button></div>
+   <div className="ga-actions"><Action onClick={()=>copy(join)}>一键复制入队申请</Action></div>
   </>}
   </>}
   {message&&<p aria-live="polite">{message}</p>}
