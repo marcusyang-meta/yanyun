@@ -15,6 +15,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
+import { Token } from '@astryxdesign/core/Token';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
@@ -233,16 +234,7 @@ function BossDetail({ bossId, unknownErrorText, onBack }: {
 
       {tab === 'mech' ? (
         <VStack gap={3}>
-          {(boss.mechanics ?? []).length === 0 ? (
-            <EmptyState title={page.bossNoMechanicsText} />
-          ) : (boss.mechanics as Rec[]).map((m, i) => (
-            <Card key={i} padding={4} elevation="low">
-              <VStack gap={1}>
-                <Text weight="semibold">{m.phase ? `${m.phase} · ` : ''}{m.title}</Text>
-                <MultilineText text={m.description ?? ''} color="secondary" />
-              </VStack>
-            </Card>
-          ))}
+          <MechanicCheatSheet page={page} table={boss.mechanicTable ?? null} />
           {(boss.shouts ?? []).length > 0 ? (
             <VStack gap={2}>
               <Heading level={3}>{page.bossShoutsTitle}</Heading>
@@ -278,6 +270,103 @@ function BossDetail({ bossId, unknownErrorText, onBack }: {
           )}
         </VStack>
       )}
+    </VStack>
+  );
+}
+
+/* Mechanic cheat sheet (variant B): core-loop banner, then a dense
+ * 机制 / 看到什么 / 怎么做 / 危险度 table scannable pre-pull, with
+ * the guide source note demoted to a footer. All structure and copy
+ * are server-derived (Boss.mechanicTable + BossPage labels); the
+ * danger pill color is the only client-side mapping, keyed by the
+ * server level. Layout lives in app.css (.mech-*) because Astryx
+ * has no dense cheat-sheet table; narrow widths stack each row
+ * with the column labels inline. */
+const DANGER_TOKEN_COLOR: Record<string, 'red' | 'orange' | 'yellow' | 'default'> = {
+  CRITICAL: 'red',
+  HIGH: 'orange',
+  KEY: 'yellow',
+  NORMAL: 'default',
+};
+
+function MechanicCheatSheet({ page, table }: { page: Rec; table: Rec | null }) {
+  const rows: Rec[] = table?.rows ?? [];
+  const dangerLabel = (level: string) => ({
+    CRITICAL: page.bossDangerCriticalLabel,
+    HIGH: page.bossDangerHighLabel,
+    KEY: page.bossDangerKeyLabel,
+    NORMAL: page.bossDangerNormalLabel,
+  } as Record<string, string>)[level] ?? page.bossDangerNormalLabel;
+
+  if (!table?.coreLine && rows.length === 0 && !table?.sourceNote) {
+    return <EmptyState title={page.bossNoMechanicsText} />;
+  }
+  return (
+    <VStack gap={3}>
+      {table?.coreLine ? (
+        <div className="mech-core">
+          <Text>
+            <Text weight="semibold">{page.bossCoreLabel}：</Text>
+            {table.coreLine}
+          </Text>
+        </div>
+      ) : null}
+      {rows.length > 0 ? (
+        <div className="mech-table">
+          <div className="mech-row mech-head" aria-hidden="true">
+            <Text type="supporting" color="secondary">{page.bossTabMechanicsLabel}</Text>
+            <Text type="supporting" color="secondary">{page.bossColSeeLabel}</Text>
+            <Text type="supporting" color="secondary">{page.bossColDoLabel}</Text>
+            <Text type="supporting" color="secondary">{page.bossColDangerLabel}</Text>
+          </div>
+          {rows.map((m, i) => (
+            <div className="mech-row" key={i}>
+              <div className="mech-cell mech-title">
+                <Text weight="semibold">{m.phase ? `${m.phase} · ` : ''}{m.title}</Text>
+              </div>
+              <div className="mech-cell">
+                {m.seeText ? (
+                  <>
+                    <span className="mech-cell-label">
+                      <Text type="supporting" color="secondary">{page.bossColSeeLabel}：</Text>
+                    </span>
+                    <MultilineText text={m.seeText} color="secondary" />
+                  </>
+                ) : null}
+              </div>
+              <div className="mech-cell">
+                {m.doText ? (
+                  <>
+                    <span className="mech-cell-label">
+                      <Text type="supporting" color="secondary">{page.bossColDoLabel}：</Text>
+                    </span>
+                    <MultilineText text={m.doText} />
+                  </>
+                ) : null}
+                {m.noteText ? (
+                  <div className="mech-note">
+                    <Text type="supporting" color="secondary">
+                      {page.bossNoteLabel}：{m.noteText}
+                    </Text>
+                  </div>
+                ) : null}
+              </div>
+              <div className="mech-cell mech-danger">
+                <Token
+                  label={dangerLabel(m.dangerLevel)}
+                  size="sm"
+                  color={DANGER_TOKEN_COLOR[m.dangerLevel] ?? 'default'}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {table?.sourceNote ? (
+        <Text type="supporting" color="secondary">
+          {page.bossSourceNoteLabel}：{table.sourceNote}
+        </Text>
+      ) : null}
     </VStack>
   );
 }
