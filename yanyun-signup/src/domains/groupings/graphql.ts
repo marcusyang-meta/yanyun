@@ -99,7 +99,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
+import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, JoinActionShell, LeaveActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
 import { DungeonShell, DexPageShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
@@ -1457,11 +1457,20 @@ export class GroupingDetailPageShell extends ShellBase {
       for (let i = 0; i < ev.max_slots; i++) {
         entries.push(new SeatEntryShell(this.ctx, { row: rows[i] || null, index: i, ev, access, creatorDiscordId }));
       }
+      // Detail structure mirrors web (UI unify): title, type/status
+      // chips, big viewer-local time, dungeon/people meta, state
+      // hint, action row (only 报名 primary), roster card with
+      // collapsed empty seats, then advice/manage entries.
       const blocks = [];
       blocks.push(new TextBlockShell(this.ctx, { text: ev.title, variant: 'title' }));
       blocks.push(new ChipRowBlockShell(this.ctx, { evType: ev.type, dungeonName: ev.dungeon || null, status: ev.status }));
+      const grouping = await this.genGrouping();
+      const startTimeText = grouping.genStartTimeText();
+      if (startTimeText) {
+        blocks.push(new TextBlockShell(this.ctx, { text: startTimeText, variant: 'time' }));
+      }
       blocks.push(new TextBlockShell(this.ctx, {
-        variant: 'meta', epoch: startsAtEpoch(ev), occupied: rows.length, max: ev.max_slots,
+        variant: 'meta', epoch: null, occupied: rows.length, max: ev.max_slots,
       }));
       // Same state rule as genDetailOpenHint: completed explains
       // itself, open invites or reports full, closed stays silent.
@@ -1471,6 +1480,43 @@ export class GroupingDetailPageShell extends ShellBase {
         : 'groupingDetail_openHint';
       if (hintRef) {
         blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', textRef: [hintRef] }));
+      }
+      // Action row: join (primary) or leave (secondary), plus the
+      // independent proxy entry — the same verdicts the web detail
+      // action row and the list card compose (grouping shell
+      // genJoinAction/genLeaveAction/genProxyAction; presence is
+      // the verdict, mutations re-verify). Share/manage entries
+      // stay in the chrome tree, as on web's more-menu.
+      const [join, leave, proxy] = await Promise.all([
+        grouping.genJoinAction(), grouping.genLeaveAction(), grouping.genProxyAction(),
+      ]);
+      const actionEntries: BlockShell[] = [];
+      if (join) {
+        actionEntries.push(new ActionButtonBlockShell(this.ctx, {
+          labelRef: ['groupingList_join'], style: 'primary',
+          action: new JoinActionShell(this.ctx, {
+            groupingId: String(ev.id), seatIndex: join.seatIndex, defaultWeapon: join.defaultWeapon,
+          }),
+        }));
+      } else if (leave) {
+        actionEntries.push(new ActionButtonBlockShell(this.ctx, {
+          labelRef: ['seat_leaveConfirmTitle'], style: 'ghost',
+          action: new LeaveActionShell(this.ctx, {
+            groupingId: String(ev.id), uid: leave.uid, nickname: leave.nickname,
+          }),
+        }));
+      }
+      if (proxy) {
+        actionEntries.push(new ActionButtonBlockShell(this.ctx, {
+          labelRef: ['seat_proxyTab'], style: 'ghost',
+          action: new ProxyJoinActionShell(this.ctx, {
+            groupingId: String(ev.id), seatIndex: proxy.seatIndex,
+          }),
+        }));
+      }
+      if (actionEntries.length) {
+        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: actionEntries }));
+        blocks.push(new SpacerBlockShell(this.ctx, { size: 14 }));
       }
       // Vocabulary v5 actually served (Phase 1): the roster section
       // is a CardBlock for v5+ clients; older clients keep the
@@ -1482,19 +1528,6 @@ export class GroupingDetailPageShell extends ShellBase {
       blocks.push(v >= 5
         ? new CardBlockShell(this.ctx, { title: null, variant: 'default', children: rosterChildren })
         : new SectionBlockShell(this.ctx, { title: null, children: rosterChildren }));
-      // Proxy signup entry, independent of the viewer's own seat:
-      // one-click self signup intercepts the invite row, so proxy
-      // needs its own button or it is only reachable after
-      // signing yourself up.
-      if (access.canWrite && ev.status === 'open' && rows.length < (ev.max_slots || 0)) {
-        blocks.push(new SpacerBlockShell(this.ctx, { size: 10 }));
-        blocks.push(new ActionButtonBlockShell(this.ctx, {
-          labelRef: ['seat_proxyTab'], style: 'ghost',
-          action: new ProxyJoinActionShell(this.ctx, {
-            groupingId: String(ev.id), seatIndex: rows.length,
-          }),
-        }));
-      }
       const manage = await this.genManageVerdict();
       // Premium T2 scheduling advice (P3/P4/P5 summary lines for
       // mobile): managers only, composed by tierSurfaceState —
@@ -1534,29 +1567,30 @@ export class GroupingDetailPageShell extends ShellBase {
         } catch { /* advice is additive: never break the detail blocks */ }
       }
       if (manage.canManage && access.canWrite) {
+        // Manage entries as one wrapping row, like web's action row
+        // + more-menu tail (edit / complete / disband; completed
+        // cars offer only restore).
         blocks.push(new SpacerBlockShell(this.ctx, { size: 18 }));
-        if (ev.status === 'completed') {
-          // Completed: only the reopen entry is offered (edit/disband/complete are no longer sent).
-          blocks.push(new ActionButtonBlockShell(this.ctx, {
-            labelRef: ['groupingDetail_restore'], style: 'ghost',
-            action: new UncompleteActionShell(this.ctx, { groupingId: String(ev.id) }),
-          }));
-        } else {
-          blocks.push(new ActionButtonBlockShell(this.ctx, {
-            labelRef: ['groupingDetail_edit'], style: 'ghost',
-            action: new EditActionShell(this.ctx, { groupingId: String(ev.id) }),
-          }));
-          blocks.push(new SpacerBlockShell(this.ctx, { size: 10 }));
-          blocks.push(new ActionButtonBlockShell(this.ctx, {
-            labelRef: ['groupingDetail_complete'], style: 'ghost',
-            action: new CompleteActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
-          }));
-          blocks.push(new SpacerBlockShell(this.ctx, { size: 10 }));
-          blocks.push(new ActionButtonBlockShell(this.ctx, {
-            labelRef: ['groupingDetail_disband'], style: 'danger',
-            action: new DisbandActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
-          }));
-        }
+        const manageEntries: BlockShell[] = ev.status === 'completed'
+          ? [new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_restore'], style: 'ghost',
+              action: new UncompleteActionShell(this.ctx, { groupingId: String(ev.id) }),
+            })]
+          : [
+              new ActionButtonBlockShell(this.ctx, {
+                labelRef: ['groupingDetail_edit'], style: 'ghost',
+                action: new EditActionShell(this.ctx, { groupingId: String(ev.id) }),
+              }),
+              new ActionButtonBlockShell(this.ctx, {
+                labelRef: ['groupingDetail_complete'], style: 'ghost',
+                action: new CompleteActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
+              }),
+              new ActionButtonBlockShell(this.ctx, {
+                labelRef: ['groupingDetail_disband'], style: 'danger',
+                action: new DisbandActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
+              }),
+            ];
+        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: manageEntries }));
       }
       return substituteForVersion(blocks, v, () => new FallbackBlockShell(this.ctx));
     });

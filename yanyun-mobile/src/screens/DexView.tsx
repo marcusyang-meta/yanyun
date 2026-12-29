@@ -12,7 +12,7 @@ import type { documentsBossPageQuery } from '../__generated__/documentsBossPageQ
 import { useTheme, useStyles } from '../appearance';
 
 // Dex + boss guides: mirrors Web BossDex -- the dex groups by game
-// category (server categories); a dungeon row shows seal + name + Lv/
+// category (server categories); a dungeon row shows mark + name + Lv/
 // size chips + content badges + boss count. Tapping a dungeon: no boss
 // -> hint copy; one boss -> straight to the guide; multiple -> boss list.
 // Boss page: mechanics/talents tabs + shout card (copyable); all copy and
@@ -20,8 +20,9 @@ import { useTheme, useStyles } from '../appearance';
 // (original Chinese, never translated or rewritten -- same source as Web).
 // The Web toast is a bottom floating pill here (copy also server fields).
 
-// Same SEAL_MAP as Web BossDex (dungeon name -> two seal characters); missing names fall back to the first two characters.
-const SEAL_MAP: Record<string, string> = {
+// Boss mark text comes from the server (dexSealBossText); the mark
+// tile is the modern GuildMark, not a seal stamp.
+const MARK_MAP: Record<string, string> = {
   '玉魄染青苍': '玉魄', '定极分更': '定极', '点雪断恩仇': '点雪', '俣俣神浒': '俣俣',
 };
 
@@ -146,7 +147,7 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
           : fill(dex?.dexLabelPendingTemplate ?? '', { count: bossCount });
     return (
       <Pressable key={d.id} style={s.row} onPress={() => openDungeon(d)}>
-        <GuildMark char={SEAL_MAP[d.name] ?? d.name.slice(0, 2)} size={44} />
+        <GuildMark char={MARK_MAP[d.name] ?? d.name.slice(0, 2)} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={s.rowNameLeft}>{d.name}</Text>
           <View style={[s.tag, { borderColor: inCurrent ? theme.accent : theme.textSecondary }]}>

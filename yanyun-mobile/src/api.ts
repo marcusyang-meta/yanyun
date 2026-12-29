@@ -56,8 +56,16 @@ import {
   PreviewRosterImportAdminMutation,
   ConfirmRosterImportAdminMutation,
   DeleteGuildRosterEntryAdminMutation,
+  GuildAlliesEndMutation,
+  GuildAlliesInviteMutation,
+  GuildAlliesRespondMutation,
+  GuildAlliesJoinMutation,
 } from './documents';
 import type { documentsViewerQuery } from './__generated__/documentsViewerQuery.graphql';
+import type { documentsGuildAlliesEndMutation } from './__generated__/documentsGuildAlliesEndMutation.graphql';
+import type { documentsGuildAlliesInviteMutation } from './__generated__/documentsGuildAlliesInviteMutation.graphql';
+import type { documentsGuildAlliesRespondMutation } from './__generated__/documentsGuildAlliesRespondMutation.graphql';
+import type { documentsGuildAlliesJoinMutation } from './__generated__/documentsGuildAlliesJoinMutation.graphql';
 import type { documentsJoinGroupingMutation } from './__generated__/documentsJoinGroupingMutation.graphql';
 import type { documentsLeaveGroupingMutation } from './__generated__/documentsLeaveGroupingMutation.graphql';
 import type { documentsDisbandGroupingMutation } from './__generated__/documentsDisbandGroupingMutation.graphql';
@@ -98,13 +106,17 @@ export type GuildItem = {
   slogan?: string | null;
   gameVersion?: string | null;
   memberCount: number;
-  // Guild avatar (backend avatarUrl; null = none, display falls back to the seal glyph)
+  // Guild avatar (backend avatarUrl; null = none, display falls back to the guild mark)
   avatarUrl?: string | null;
   viewerNick?: string | null;
   // Guild home tab labels (supplied by the Guild shell per locale; same source as Web GuildHome)
   homeTabTeamLabel?: string | null;
   homeTabDexLabel?: string | null;
   homeTabSectLabel?: string | null;
+  // Gated section labels (null = surface does not exist for this
+  // guild, same verdict as the web sidebar).
+  homeTabAlliesLabel?: string | null;
+  homeTabInsightsLabel?: string | null;
   // Premium insights board tab (P15): the label plus the board's
   // composed variant — the guild screen shows the tab only when the
   // variant is the full RaceSeasonBoard (tier verdict as type).
@@ -621,3 +633,28 @@ async function rosterRun(mutation: any, variables: any, key: string): Promise<Ro
 }
 export const adminPreviewRosterImport = (slug: string, lines: string[], imageCount: number) => rosterRun(PreviewRosterImportAdminMutation, { slug, lines, imageCount }, 'previewRosterImport');
 export const adminConfirmRosterImport = (slug: string, batchId: string, rowIds: string[]) => rosterRun(ConfirmRosterImportAdminMutation, { slug, batchId, rowIds }, 'confirmRosterImport');
+
+// Allied guilds (P20): same mutations the web allies section runs;
+// composition (adminSection presence, shared rows) is the verdict,
+// mutations re-verify server-side.
+export type AlliancePayload = { ok: boolean; error?: string | null };
+
+export async function endAlliance(slug: string, allianceId: string): Promise<AlliancePayload> {
+  const r = await commit<documentsGuildAlliesEndMutation>(GuildAlliesEndMutation, { slug, allianceId });
+  return r.endAlliance;
+}
+
+export async function inviteAlliance(slug: string, targetSlug: string): Promise<AlliancePayload> {
+  const r = await commit<documentsGuildAlliesInviteMutation>(GuildAlliesInviteMutation, { slug, targetSlug });
+  return r.inviteAlliance;
+}
+
+export async function respondAlliance(slug: string, allianceId: string, accept: boolean): Promise<AlliancePayload> {
+  const r = await commit<documentsGuildAlliesRespondMutation>(GuildAlliesRespondMutation, { slug, allianceId, accept });
+  return r.respondAlliance;
+}
+
+export async function joinAllyGrouping(slug: string, groupingId: string, weapon: string): Promise<AlliancePayload> {
+  const r = await commit<documentsGuildAlliesJoinMutation>(GuildAlliesJoinMutation, { slug, groupingId, weapon });
+  return r.joinAllyGrouping;
+}

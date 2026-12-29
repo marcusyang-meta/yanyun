@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<0ca0d3db94feec1c3ecde03b2e4057c8>>
+ * @generated SignedSource<<f11bb103dc56324567aa6610e10a6f8e>>
  * @lightSyntaxTransform
  */
 
@@ -390,7 +390,49 @@ return {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
-      "name": "sealText",
+      "name": "weekdayText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "clockText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "dateText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "undatedText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaderText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "seatedNicknames",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "seatsLeftText",
       "storageKey": null
     },
     {
@@ -465,6 +507,6 @@ return {
 };
 })();
 
-(node as any).hash = "15f55fab5b12c34a450b2e759e488f91";
+(node as any).hash = "2ef7d9e827b01fd2de8515c6e3c6fbef";
 
 export default node;

@@ -207,7 +207,7 @@ type SectionHeaderBlock implements Block {
 
 type TextBlock implements Block {
   text: String!
-  variant: String! # title | meta | muted | body
+  variant: String! # title | time | meta | muted | body
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }

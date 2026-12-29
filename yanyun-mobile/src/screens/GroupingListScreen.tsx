@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import { type Palette } from '../theme';
-import { PageBackdrop, GuildHeader, SiteChrome, AccentMutedFill } from '../components/ui';
+import { PageBackdrop, GuildHeader, SiteChrome } from '../components/ui';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildGuildTabEntries } from '../guildTabEntries';
 import { BLOCKS_VERSION } from '../config';
@@ -18,6 +18,7 @@ import { registerDialogPage } from '../infra/dialog';
 import DexView from './DexView';
 import SectView from './SectView';
 import GuildInsightsSection from './GuildInsightsSection';
+import GuildAlliesSection from './GuildAlliesSection';
 import { useSession } from '../session';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
 import { BlockNode1View } from '../blocks/BlockRenderer';
@@ -43,11 +44,11 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 // icon is this screen's one personal entry) -> guild name
 // (calligraphy 42) + version row -> the active
 // section panel. Section switching lives in the floating bottom
-// capsule (GuildTabBar, IG-style): 组队/攻略/我的, built
-// from the Guild shell's homeTab*Label fields (same source as Web);
-// 攻略 covers both guide sections, with an opaque in-section switch
-// between DexView and SectView. Grouping panel = new-grouping gold
-// button (right-aligned) -> type ghost chips -> week nav row -> the
+// capsule (GuildTabBar): 组队/攻略/流派攻略/盟友/洞察/我的 —
+// same names and order as the web sidebar, built from the Guild
+// shell's homeTab*Label fields (gated labels simply absent).
+// Grouping panel = new-grouping secondary button (right-aligned)
+// -> type segmented chips -> week nav row -> the
 // server-supplied typed block tree (GroupingListPage.blocks). The
 // surfaces switch in-page (like Web's in-page tabs), not via routing,
 // so session and current guild persist.
@@ -57,7 +58,7 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 type TabKey = 'ALL' | 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
 type Props = { slug: string; name: string; nick: string; gameVersion?: string; avatarUrl?: string };
 
-type SectionKey = 'team' | 'dex' | 'sect' | 'insights';
+type SectionKey = 'team' | 'dex' | 'sect' | 'allies' | 'insights';
 
 export default function GroupingListScreen({ slug, name, nick, gameVersion, avatarUrl }: Props) {
   const s = useStyles(createStyles);
@@ -107,21 +108,27 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
     uncomplete: () => {},
   };
 
-  // Section pill labels: the shell labels for this guild in the session
-  // (same fields as Web GuildHome); tabs render only when all three are
-  // present (never fake them) -- otherwise only the grouping surface shows.
+  // Section labels: the shell labels for this guild in the session
+  // (same fields and order as the web sidebar); tabs render only
+  // when the primary three are present (never fake them) --
+  // otherwise only the grouping surface shows. Allies/insights
+  // labels are null when the surface does not exist for this
+  // guild (paygate verdict), and no entry renders then.
   const guildItem = guilds.find((g) => g.slug === slug);
+  const insightsLabel = guildItem?.raceSeasonBoard?.__typename === 'RaceSeasonBoard'
+    ? (guildItem.homeTabInsightsLabel ?? guildItem.homeInsightsRaceTitle)
+    : null;
   const sectionLabels: [SectionKey, string][] | null =
     guildItem?.homeTabTeamLabel && guildItem?.homeTabDexLabel && guildItem?.homeTabSectLabel
       ? [
         ['team', guildItem.homeTabTeamLabel],
         ['dex', guildItem.homeTabDexLabel],
         ['sect', guildItem.homeTabSectLabel],
-        // Insights tab (P15 board + own P9 status): exists only when
-        // the session payload's board composed the full variant —
-        // the tier verdict is the type, exactly like Web's home tab.
-        ...(guildItem.raceSeasonBoard?.__typename === 'RaceSeasonBoard' && guildItem.homeInsightsRaceTitle
-          ? [['insights', guildItem.homeInsightsRaceTitle] as [SectionKey, string]]
+        ...(guildItem.homeTabAlliesLabel
+          ? [['allies', guildItem.homeTabAlliesLabel] as [SectionKey, string]]
+          : []),
+        ...(insightsLabel
+          ? [['insights', insightsLabel] as [SectionKey, string]]
           : []),
       ]
       : null;
@@ -141,8 +148,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
       setSection(entry.key as SectionKey);
     }
   };
-  const dexLabel = sectionLabels?.find(([k]) => k === 'dex')?.[1];
-  const sectLabel = sectionLabels?.find(([k]) => k === 'sect')?.[1];
 
   return (
     <View style={s.root}>
@@ -153,25 +158,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
           <GuildHeaderLive slug={slug} name={name} fallbackVersion={gameVersion} avatarUrl={avatarUrl} />
         </Suspense>
       </View>
-
-      {(section === 'dex' || section === 'sect') && dexLabel && sectLabel && (
-        // The 攻略 capsule entry covers both guide sections; switching
-        // between them is this in-section control — an opaque row in
-        // both themes (the capsule is the screen's only glass surface).
-        <View style={s.tabsZone}>
-          <View style={s.guideSwitch}>
-            {([['dex', dexLabel], ['sect', sectLabel]] as [SectionKey, string][]).map(([key, label]) => {
-              const on = section === key;
-              return (
-                <Pressable key={key} onPress={() => setSection(key)} style={[s.tab, on && s.tabOn]}>
-                  {on && <AccentMutedFill />}
-                  <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      )}
 
       {section === 'team' && (
         <AsyncBoundary key={`${tab}:${weekOffset}:${epoch}`} onRetry={retry}>
@@ -203,6 +189,14 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         <AsyncBoundary key={`sect:${epoch}`} onRetry={retry}>
           <Suspense fallback={<LoadingView />}>
             <SectView />
+          </Suspense>
+        </AsyncBoundary>
+      )}
+
+      {section === 'allies' && (
+        <AsyncBoundary key={`allies:${epoch}`} onRetry={retry}>
+          <Suspense fallback={<LoadingView />}>
+            <GuildAlliesSection slug={slug} />
           </Suspense>
         </AsyncBoundary>
       )}
@@ -458,18 +452,5 @@ function ListBlocks({
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 20 },
-  // Guide switch (dex/sect inside 攻略): same geometry as the old
-  // section pills (padding 4/gap 4, tabs 9/16 at 15px, active = gold
-  // gradient + bright gold text 600 + inner border) but an opaque
-  // ink surface in both themes — never glass.
-  tabsZone: { paddingHorizontal: 20, marginTop: 20, flexDirection: 'row' },
-  guideSwitch: {
-    flexDirection: 'row', gap: 4, padding: 4,
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, borderRadius: 999,
-  },
-  tab: { position: 'relative', overflow: 'hidden', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16 },
-  tabOn: { borderWidth: 1, borderColor: theme.borderControl },
-  tabText: { color: theme.textSecondary, fontSize: 15 },
-  tabTextOn: { color: theme.accentText, fontWeight: '600' },
   chromeZone: { paddingHorizontal: 20, marginTop: 14, gap: 10 },
 });

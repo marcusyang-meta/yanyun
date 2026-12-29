@@ -48,6 +48,8 @@ export const ViewerQuery = graphql`
         homeTabTeamLabel
         homeTabDexLabel
         homeTabSectLabel
+        homeTabAlliesLabel
+        homeTabInsightsLabel
         homeInsightsRaceTitle
         raceSeasonBoard { __typename }
         pageBackLabel
@@ -226,6 +228,87 @@ export const GuildInsightsBoardQuery = graphql`
   }
 `;
 
+export const GuildAlliesQuery = graphql`
+  query documentsGuildAlliesQuery($slug: String!) {
+    viewer {
+      commonUnknownErrorText
+      guildAllies(slug: $slug) {
+        __typename
+        ... on GuildAlliesLocked {
+          lockedTitle
+          lockedBody
+        }
+        ... on GuildAlliesPage {
+          alliesTitle
+          alliesBody
+          activeTitle
+          activeEmptyText
+          sharedTitle
+          sharedEmptyText
+          visitorJoinLabel
+          visitorJoinedLabel
+          allies { slug name }
+          adminSection {
+            adminTitle
+            inviteLabel
+            inviteHint
+            inviteButtonLabel
+            incomingTitle
+            outgoingTitle
+            acceptLabel
+            rejectLabel
+            endLabel
+            relations {
+              id
+              otherSlug
+              otherName
+              status
+              statusLabel
+              outgoing
+              requestedByName
+            }
+            candidates { slug name }
+          }
+          sharedGroupings {
+            id
+            hostName
+            hostPattern
+            title
+            dungeon
+            startsAtText
+            visitorLeftPattern
+            joined
+          }
+        }
+      }
+    }
+  }
+`;
+
+export const GuildAlliesEndMutation = graphql`
+  mutation documentsGuildAlliesEndMutation($slug: String!, $allianceId: ID!) {
+    endAlliance(slug: $slug, allianceId: $allianceId) { ok error errorCode }
+  }
+`;
+
+export const GuildAlliesInviteMutation = graphql`
+  mutation documentsGuildAlliesInviteMutation($slug: String!, $targetSlug: String!) {
+    inviteAlliance(slug: $slug, targetSlug: $targetSlug) { ok error errorCode }
+  }
+`;
+
+export const GuildAlliesRespondMutation = graphql`
+  mutation documentsGuildAlliesRespondMutation($slug: String!, $allianceId: ID!, $accept: Boolean!) {
+    respondAlliance(slug: $slug, allianceId: $allianceId, accept: $accept) { ok error errorCode }
+  }
+`;
+
+export const GuildAlliesJoinMutation = graphql`
+  mutation documentsGuildAlliesJoinMutation($slug: String!, $groupingId: ID!, $weapon: String!) {
+    joinAllyGrouping(slug: $slug, groupingId: $groupingId, weapon: $weapon) { ok error errorCode }
+  }
+`;
+
 export const JoinGroupingMutation = graphql`
   mutation documentsJoinGroupingMutation($input: JoinGroupingInput!) {
     joinGrouping(input: $input) {
@@ -329,7 +412,6 @@ export const ListPageTextQuery = graphql`
       tabRaceLabel
       tabTowerLabel
       tabExploreLabel
-      sealText
       statusOpenLabel
       joinLabel
       seatProxyTabLabel
