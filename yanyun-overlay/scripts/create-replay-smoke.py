@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate disposable, entirely synthetic BGRA frames for the native CI replay transport."""
-import json, pathlib, sys
+import json, pathlib, sys, zlib
 out=pathlib.Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=False)
 width,height=890,500
@@ -18,6 +18,12 @@ for i,percent in enumerate([75]*4+[50]*4+[8]*4):
     # Make each frame actually change, outside the OCR regions.
     pixels[-4:]=bytes((i*11,50,50,255))
     name=f"frame-{i:03d}.bgra"
-    (out/name).write_bytes(pixels)
+    # Exercise the same uninterrupted native WGC session with both input
+    # encodings, including transitions from raw to compressed and back.
+    if i % 2:
+        name += ".zlib"
+        (out/name).write_bytes(zlib.compress(pixels))
+    else:
+        (out/name).write_bytes(pixels)
     frames.append({"offset_ms":i*850,"display_ms":850,"file":name})
 (out/"manifest.json").write_text(json.dumps({"schema_version":1,"mode":"timed","width":width,"height":height,"frames":frames}),encoding="utf-8")
