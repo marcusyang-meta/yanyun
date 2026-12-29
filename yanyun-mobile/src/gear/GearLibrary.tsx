@@ -3,7 +3,7 @@ import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
 import { fetchQuery } from 'relay-runtime';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { relayEnvironment } from '../relay';
 import {
   GearLibraryAddItemMutation, GearLibraryDeleteBuildMutation, GearLibraryDeleteItemMutation,
@@ -12,7 +12,7 @@ import {
   GearLibraryUpdateItemMutation,
 } from '../documents';
 import {
-  BtnGold, BtnGhost, BtnMini, Card, CheckRow, GearConfirmDialog, Lbl, NumInput,
+  BtnPrimary, BtnGhost, BtnMini, Card, CheckRow, GearConfirmDialog, Lbl, NumInput,
   SecTitle, SheetSelect, TextInp, fill, gearToast,
 } from './bits';
 import {
@@ -25,7 +25,7 @@ import { dingyinMax, dingyinOptions, dingyinSlotChange } from './gearDingyin';
 import type { OcrMaps, OcrParsed , OcrEngine } from './GearOcr';
 import GearOcrBatch from './GearOcrBatch';
 import { exportTextFile, pickImageFiles, pickTextFile, runOcrFile } from './GearOcrEngine';
-import { JadePendant, VerdictSeal, goldDustBurst } from './GearSeal';
+import { VerdictBadge, celebrationBurst } from './GearVerdict';
 import type { documentsGearLibraryQuery } from '../__generated__/documentsGearLibraryQuery.graphql';
 import type { documentsGearLibraryPasteMutation } from '../__generated__/documentsGearLibraryPasteMutation.graphql';
 import type { documentsGearLibraryAddItemMutation } from '../__generated__/documentsGearLibraryAddItemMutation.graphql';
@@ -36,6 +36,7 @@ import type { documentsGearLibrarySaveBuildMutation } from '../__generated__/doc
 import type { documentsGearLibraryDeleteBuildMutation } from '../__generated__/documentsGearLibraryDeleteBuildMutation.graphql';
 import type { documentsGearLibraryShareBuildMutation } from '../__generated__/documentsGearLibraryShareBuildMutation.graphql';
 import type { documentsGearLibraryRevokeShareMutation } from '../__generated__/documentsGearLibraryRevokeShareMutation.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // The single UI implementation for the gear library + my builds (server
 // D1, per Discord account; mirrors Web GearLibrary): the bench (bench
@@ -104,6 +105,7 @@ export default function GearLibrary(props: {
   onLoadBuild?: (b: SavedBuild) => void;
   ocrEngine?: OcrEngine;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const { mode } = props;
   const data = useLazyLoadQuery<documentsGearLibraryQuery>(GearLibraryQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.gradPage;
@@ -630,7 +632,7 @@ export default function GearLibrary(props: {
         <SecTitle>{libHeading}</SecTitle>
         <Text style={s.countText}>{loggedIn ? fill(t.gearUsageTemplate, { n: t.gearUsageCount, limit: t.gearUsageLimit }) : fill(t.gearLibCountTemplate, { n: items.length })}</Text>
         <View style={{ marginLeft: 'auto' }}>
-          <BtnGold label={t.gearEntryLabel} disabled={!loggedIn} onPress={() => (addMode ? setAddMode(null) : setAddMode('paste'))} />
+          <BtnPrimary label={t.gearEntryLabel} disabled={!loggedIn} onPress={() => (addMode ? setAddMode(null) : setAddMode('paste'))} />
         </View>
       </View>
       {loggedIn && t.gearUsageLimit > 0 && t.gearUsageCount / t.gearUsageLimit >= 0.9 && (
@@ -666,7 +668,7 @@ export default function GearLibrary(props: {
           placeholder={t.gearPastePlaceholder}
         />
         <View style={[s.btnRow, { marginTop: 8, marginBottom: 0 }]}>
-          <BtnGold label={t.gearPasteButtonLabel} disabled={!loggedIn} onPress={runPaste} />
+          <BtnPrimary label={t.gearPasteButtonLabel} disabled={!loggedIn} onPress={runPaste} />
           <BtnGhost label={t.gearPasteDemoLabel} onPress={fillDemoPaste} />
         </View>
         </>)}
@@ -743,7 +745,7 @@ export default function GearLibrary(props: {
               <CheckRow label={t.gearOcrEquipLabel} checked={review.equip} onChange={(v) => setReview({ ...review, equip: v })} />
             </View>
             <View style={[s.btnRow, { marginTop: 8, marginBottom: 0 }]}>
-              <BtnGold label={t.gearOcrConfirmLabel} disabled={!loggedIn} onPress={confirmReview} />
+              <BtnPrimary label={t.gearOcrConfirmLabel} disabled={!loggedIn} onPress={confirmReview} />
               <BtnGhost label={t.gearOcrCancelLabel} onPress={() => setReview(null)} />
             </View>
           </View>
@@ -820,7 +822,7 @@ export default function GearLibrary(props: {
           </View>
         )}
         <View style={[s.btnRow, { marginTop: 10, marginBottom: 0 }]}>
-          <BtnGold label={form.id != null ? t.gearUpdateGearLabel : t.gearAddGearLabel} disabled={!loggedIn} onPress={submitForm} />
+          <BtnPrimary label={form.id != null ? t.gearUpdateGearLabel : t.gearAddGearLabel} disabled={!loggedIn} onPress={submitForm} />
           {form.id != null && <BtnGhost label={t.gearCancelEditLabel} onPress={() => setForm(blankForm())} />}
         </View>
         </>)}
@@ -873,8 +875,8 @@ export default function GearLibrary(props: {
             const atCy = a ? l.val >= a.cy : false;
             return (
               <View key={ix} style={s.gearLineRow}>
-                <Text style={[s.gearLineLabel, isMain && { color: theme.goldHi, fontWeight: '700' }]}>{a ? a.label : l.key}</Text>
-                <Text style={[s.gearLineVal, (atCy || isMain) && { color: theme.goldHi }, isMain && { fontWeight: '800' }]}>{fmt1(l.val)}</Text>
+                <Text style={[s.gearLineLabel, isMain && { color: theme.accentText, fontWeight: '700' }]}>{a ? a.label : l.key}</Text>
+                <Text style={[s.gearLineVal, (atCy || isMain) && { color: theme.accentText }, isMain && { fontWeight: '800' }]}>{fmt1(l.val)}</Text>
               </View>
             );
           };
@@ -884,17 +886,16 @@ export default function GearLibrary(props: {
               style={[s.gearCard, isHeirloom && s.gearCardHeirloom, !isHeirloom && topTier && s.gearCardQTop]}
               onPress={(e) => {
                 if (isHeirloom) {
-                  goldDustBurst(e.nativeEvent.pageX || 0, e.nativeEvent.pageY || 0, 24, 90);
+                  celebrationBurst(e.nativeEvent.pageX || 0, e.nativeEvent.pageY || 0, 24, 90);
                 }
               }}
             >
-              {isHeirloom && <JadePendant />}
               <View style={s.gearHead}>
                 <Text style={s.gearSlot}>{g.slot}</Text>
                 {pos && <Text style={s.gearPos}>{t.gearEquippedTag} · {pos}</Text>}
                 {ev && (
                   <View style={{ marginLeft: 'auto' }}>
-                    <VerdictSeal verdict={ev.verdict} heirloomLabel={t.gearVerdictHeirloom} dudLabel={t.gearVerdictDud} />
+                    <VerdictBadge verdict={ev.verdict} heirloomLabel={t.gearVerdictHeirloom} dudLabel={t.gearVerdictDud} />
                   </View>
                 )}
               </View>
@@ -904,8 +905,8 @@ export default function GearLibrary(props: {
                 {g.lines.map((l, i) => (i === mainIdx ? null : lineRow(l, i)))}
                 {g.dingyin && (
                   <View style={s.gearLineRow}>
-                    <Text style={[s.gearLineLabel, { color: theme.goldHi }]}>{g.dingyin.name}</Text>
-                    <Text style={[s.gearLineVal, { color: theme.goldHi }]}>{fmt1(g.dingyin.val)}</Text>
+                    <Text style={[s.gearLineLabel, { color: theme.accentText }]}>{g.dingyin.name}</Text>
+                    <Text style={[s.gearLineVal, { color: theme.accentText }]}>{fmt1(g.dingyin.val)}</Text>
                   </View>
                 )}
               </View>
@@ -954,7 +955,7 @@ export default function GearLibrary(props: {
           onChangeText={setSchemeName}
           placeholder={fill(t.gearSchemeNameTemplate, { n: builds.length + 1 })}
         />
-        <BtnGold
+        <BtnPrimary
           label={t.gearSchemeSaveLabel}
           disabled={!loggedIn || (mode === 'profile' && savedCompCount === 0)}
           onPress={saveScheme}
@@ -1026,63 +1027,63 @@ export default function GearLibrary(props: {
   );
 }
 
-const s = StyleSheet.create({
-  loginHint: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 12.5 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  loginHint: { color: theme.accentText, fontSize: 12.5 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chipRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 10 },
   quietRow: { flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginBottom: 10, paddingHorizontal: 2 },
-  quietText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, textDecorationLine: 'underline' },
-  countText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12 },
+  quietText: { color: theme.textSecondary, fontSize: 11.5, textDecorationLine: 'underline' },
+  countText: { color: theme.textSecondary, fontSize: 12 },
   btnRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 8 },
-  cardTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13, marginBottom: 6 },
+  cardTitle: { color: theme.accentText, fontSize: 13, marginBottom: 6 },
   drop: {
-    marginTop: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,163,92,.45)',
+    marginTop: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border,
     borderRadius: 8, paddingVertical: 14, paddingHorizontal: 10, alignItems: 'center',
   },
-  dropText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 12.5, textAlign: 'center' },
-  reviewZone: { marginTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.2)', paddingTop: 10 },
+  dropText: { color: theme.accentText, fontSize: 12.5, textAlign: 'center' },
+  reviewZone: { marginTop: 10, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   gridCell: { flexBasis: '47%', flexGrow: 1 },
   lineRow: { flexDirection: 'row', gap: 6, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' },
-  lowConf: { fontFamily: fonts.serif, color: theme.seal, fontSize: 11 },
-  refText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11 },
+  lowConf: { color: theme.danger, fontSize: 11 },
+  refText: { color: theme.textSecondary, fontSize: 11 },
   schoolRow: { flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' },
-  schoolLbl: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
-  unknowns: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 8 },
+  schoolLbl: { color: theme.textSecondary, fontSize: 11.5 },
+  unknowns: { color: theme.textSecondary, fontSize: 12, marginTop: 8 },
   filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginVertical: 12 },
-  emptyText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, marginBottom: 8 },
+  emptyText: { color: theme.textSecondary, fontSize: 12.5, marginBottom: 8 },
   gearCard: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.22)', borderRadius: 10,
-    paddingVertical: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,.25)',
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    paddingVertical: 8, paddingHorizontal: 12, backgroundColor: theme.neutral,
     position: 'relative',
   },
   gearCardHeirloom: {
-    borderColor: theme.gold,
-    shadowColor: theme.gold, shadowOpacity: 0.25, shadowRadius: 7, shadowOffset: { width: 0, height: 0 },
+    borderColor: theme.accent,
+    shadowColor: theme.accent, shadowOpacity: 0.25, shadowRadius: 7, shadowOffset: { width: 0, height: 0 },
   },
   gearHead: { flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' },
-  gearName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15.5, fontWeight: '700', letterSpacing: 1, marginTop: 1 },
-  gearSlot: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11 },
-  gearPos: { fontFamily: fonts.serif, color: '#9dc08b', fontSize: 11 },
-  gearScoreLine: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11, marginTop: 4 },
+  gearName: { color: theme.accentText, fontSize: 15.5, fontWeight: '700', letterSpacing: 1, marginTop: 1 },
+  gearSlot: { color: theme.textSecondary, fontSize: 11 },
+  gearPos: { color: theme.success, fontSize: 11 },
+  gearScoreLine: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   gearCardQTop: {
-    borderColor: 'rgba(236,210,143,.8)',
-    shadowColor: theme.gold, shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 2,
+    borderColor: theme.borderControl,
+    shadowColor: theme.accent, shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 2,
   },
   gearLineRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'baseline', marginTop: 3 },
-  gearLineLabel: { fontFamily: fonts.serif, fontSize: 12.5, color: theme.paper },
-  gearLineVal: { fontFamily: fonts.serif, fontSize: 12.5, color: theme.paper, fontWeight: '600' },
-  gearWarn: { fontFamily: fonts.serif, color: theme.seal, fontSize: 11, marginTop: 3 },
+  gearLineLabel: { fontSize: 12.5, color: theme.text },
+  gearLineVal: { fontSize: 12.5, color: theme.text, fontWeight: '600' },
+  gearWarn: { color: theme.danger, fontSize: 11, marginTop: 3 },
   gearBtns: { flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' },
   groupHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingTop: 9, paddingBottom: 3 },
-  groupSchool: { fontFamily: fonts.serif, color: theme.goldHi, fontWeight: '700', fontSize: 13.5 },
-  groupCount: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
+  groupSchool: { color: theme.accentText, fontWeight: '700', fontSize: 13.5 },
+  groupCount: { color: theme.textSecondary, fontSize: 11.5 },
   buildCard: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.22)', borderRadius: 10,
-    paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,.25)', marginTop: 9,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    paddingVertical: 10, paddingHorizontal: 12, backgroundColor: theme.neutral, marginTop: 9,
   },
-  buildTotal: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 23, fontWeight: '700' },
-  buildTarget: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
-  buildName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5 },
-  buildMeta: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12, marginTop: 2 },
+  buildTotal: { color: theme.accentText, fontSize: 23, fontWeight: '700' },
+  buildTarget: { color: theme.textSecondary, fontSize: 11.5 },
+  buildName: { color: theme.accentText, fontSize: 13.5 },
+  buildMeta: { color: theme.text, fontSize: 12, marginTop: 2 },
 });

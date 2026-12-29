@@ -1,19 +1,20 @@
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, theme } from '../theme';
-import { Backdrop, CardFill, GoldFill, Seal, UserBar } from '../components/ui';
+import { type Palette } from '../theme';
+import { PageBackdrop, AccentFill, GuildMark, UserBar } from '../components/ui';
 import { useSession } from '../session';
 import type { GuildItem } from '../api';
 import HomeRecruitSection from './HomeRecruitSection';
+import { useTheme, useStyles } from '../appearance';
 
 // Guild picker mirrors Web GuildPicker: hero (centered brand title/
 // subtitle, avatar circle floating top-right) -> section head
 // (Chinese calligraphy + EN small label) -> seal cards (seal + guild
 // name + slogan). All copy comes from viewer fields.
 function GuildCard({ g }: { g: GuildItem }) {
+  const s = useStyles(createStyles);
   const router = useRouter();
   return (
     <Pressable
@@ -29,11 +30,10 @@ function GuildCard({ g }: { g: GuildItem }) {
         },
       })}
     >
-      <CardFill />
       {g.avatarUrl ? (
         <Image source={{ uri: g.avatarUrl }} style={s.avatar} />
       ) : (
-        <Seal char="燕" size={48} />
+        <GuildMark char="燕" size={48} />
       )}
       <View style={s.cardMain}>
         <View style={s.nameRow}>
@@ -47,6 +47,7 @@ function GuildCard({ g }: { g: GuildItem }) {
 }
 
 function SectionHead({ zh, en, first = false }: { zh?: string | null; en?: string | null; first?: boolean }) {
+  const s = useStyles(createStyles);
   return (
     <View style={[s.sectionHead, first ? s.sectionFirst : s.sectionNext]}>
       <Text style={s.sectionZh}>{zh ?? ''}</Text>
@@ -56,29 +57,19 @@ function SectionHead({ zh, en, first = false }: { zh?: string | null; en?: strin
 }
 
 export default function GuildsScreen() {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const { guilds, homeRecruit, text } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <View style={s.root}>
-      <Backdrop />
+      <PageBackdrop />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
       >
-        {/* .yy-hero: landscape band + centered brand title/subtitle, avatar circle floating top-right */}
+        {/* Brand header: centered title/subtitle on the page ground, login entry top-right when signed out */}
         <View style={[s.hero, { paddingTop: 34 + insets.top }]}>
-          <Image
-            source={require('../../assets/hero.jpg')}
-            style={[StyleSheet.absoluteFill, s.heroImg]}
-            resizeMode="cover"
-          />
-          <LinearGradient
-            colors={['rgba(12,11,9,.12)', 'rgba(12,11,9,.02)', 'rgba(12,11,9,.5)']}
-            locations={[0, 0.55, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
           <View style={[s.avatarSlot, { top: 12 + insets.top }]}>
             <UserBar />
           </View>
@@ -91,12 +82,11 @@ export default function GuildsScreen() {
           {guilds.length === 0
             ? (
               <View style={s.emptyCard}>
-                <CardFill />
                 <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? '还没有加入任何百业'}</Text>
                 <Text style={s.emptyBody}>{text.pickerEmptyBody ?? '你所在的 Discord 服务器绑定百业后会出现在这里。'}</Text>
                 {/* Same spot as the Web picker: gold button inside the empty-state card -> create guild */}
                 <Pressable style={s.createBtn} onPress={() => router.push('/create')}>
-                  <GoldFill />
+                  <AccentFill />
                   <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? '创建百业'}</Text>
                 </Pressable>
               </View>
@@ -125,60 +115,57 @@ export default function GuildsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   avatar: {
     width: 48, height: 48, borderRadius: 24,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.45)', backgroundColor: 'rgba(201,163,92,.08)',
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.accentMuted,
   },
   hero: {
     position: 'relative', overflow: 'hidden',
     alignItems: 'center', paddingHorizontal: 20, paddingBottom: 48,
   },
-  heroImg: { top: '-30%' }, // Approximates Web object-position: center 32%
   avatarSlot: { position: 'absolute', right: 16, zIndex: 2 },
   heroTitle: {
-    fontFamily: fonts.brush, color: theme.goldHi, fontSize: 56,
-    letterSpacing: 10, textAlign: 'center',
-    textShadowColor: 'rgba(201,163,92,.25)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 32,
+    color: theme.text, fontSize: 36, fontWeight: '700',
+    textAlign: 'center',
   },
   heroSub: {
-    fontFamily: fonts.serif, color: theme.paper, opacity: 0.85, fontSize: 15,
-    letterSpacing: 2, marginTop: 18, textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,.85)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 14,
+    color: theme.textSecondary, fontSize: 14, lineHeight: 21,
+    marginTop: 12, textAlign: 'center',
   },
   body: { paddingHorizontal: 20 },
-  // .yy-section-head: Chinese calligraphy 28 + EN 11px with .3em tracking, baseline aligned
+  // Section head: heading + EN companion, baseline aligned
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 20 },
   sectionFirst: { marginTop: 40 },
   sectionNext: { marginTop: 34 },
-  sectionZh: { fontFamily: fonts.brush, color: theme.goldHi, fontSize: 28, letterSpacing: 3 },
+  sectionZh: { color: theme.text, fontSize: 20, fontWeight: '700' },
   // .yy-section-head .en uses text-transform: uppercase; the server text is Title Case
-  sectionEn: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11, letterSpacing: 3, marginLeft: 12, textTransform: 'uppercase' },
+  sectionEn: { color: theme.textSecondary, fontSize: 11, letterSpacing: 3, marginLeft: 12, textTransform: 'uppercase' },
   cards: { gap: 14 },
   card: {
     position: 'relative', overflow: 'hidden',
-    flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: theme.ink2,
-    borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: theme.surface,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 12,
     paddingVertical: 18, paddingHorizontal: 20,
   },
   cardMain: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  gname: { fontFamily: fonts.serif, fontWeight: '600', color: theme.goldHi, fontSize: 18 },
-  slogan: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, marginTop: 4 },
-  arrow: { color: theme.gold, fontSize: 22 },
+  gname: { fontWeight: '600', color: theme.text, fontSize: 17 },
+  slogan: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
+  arrow: { color: theme.accent, fontSize: 22 },
   emptyCard: {
     position: 'relative', overflow: 'hidden', alignItems: 'center',
-    backgroundColor: theme.ink2, borderWidth: 1, borderColor: theme.cardBorder,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
     borderRadius: 12, paddingVertical: 36, paddingHorizontal: 24,
   },
-  emptyTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 18, textAlign: 'center' },
-  emptyBody: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, lineHeight: 27, textAlign: 'center', marginTop: 10 },
+  emptyTitle: { color: theme.text, fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  emptyBody: { color: theme.textSecondary, fontSize: 14, lineHeight: 27, textAlign: 'center', marginTop: 10 },
   createBtn: {
     position: 'relative', overflow: 'hidden', borderRadius: 10,
     marginTop: 22, paddingVertical: 12, paddingHorizontal: 32, alignItems: 'center',
   },
-  createBtnText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 15, fontWeight: '700' },
+  createBtnText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
   moreWrap: { alignItems: 'center', marginTop: 16, paddingVertical: 4 },
-  moreText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5 },
+  moreText: { color: theme.textSecondary, fontSize: 13.5 },
 });

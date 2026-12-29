@@ -2,22 +2,23 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useFragment } from 'react-relay';
 import { ActionButtonBlockFragment } from '../fragments';
-import { GoldFill } from '../../components/ui';
+import { AccentFill } from '../../components/ui';
 import type { ActionHandlers, fragments_ActionButtonBlock$key } from '@yanyun/blocks-core';
 import ActionPressable from './ActionPressable';
-import { blockStyles } from './styles';
+import { useBlockStyles } from './styles';
 
 export default function ActionButtonBlockView(props: {
   ActionButtonBlock: fragments_ActionButtonBlock$key;
   handlers: ActionHandlers;
 }) {
+  const bs = useBlockStyles();
   const { handlers } = props;
   const data = useFragment(ActionButtonBlockFragment, props.ActionButtonBlock);
-  const btnStyle = data.style === 'danger' ? blockStyles.btnDanger : data.style === 'ghost' ? blockStyles.btnGhost : blockStyles.btnPrimary;
-  const txtStyle = data.style === 'danger' ? blockStyles.btnDangerText : data.style === 'ghost' ? blockStyles.btnGhostText : blockStyles.btnPrimaryText;
+  const btnStyle = data.style === 'danger' ? bs.btnDanger : data.style === 'ghost' ? bs.btnGhost : bs.btnPrimary;
+  const txtStyle = data.style === 'danger' ? bs.btnDangerText : data.style === 'ghost' ? bs.btnGhostText : bs.btnPrimaryText;
   const label = (
     <>
-      {data.style !== 'danger' && data.style !== 'ghost' ? <GoldFill /> : null}
+      {data.style !== 'danger' && data.style !== 'ghost' ? <AccentFill /> : null}
       <Text style={txtStyle}>{data.label}</Text>
     </>
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import {
   GearBenchAutoMutation, GearBenchPlanMutation, GearBenchQuery,
 } from '../documents';
@@ -16,11 +16,12 @@ import {
 } from './gearStore';
 import GearLibrary from './GearLibrary';
 import {
-  JadePendant, VerdictSeal, createHeirloomParty, fireHeirloomCelebrationAt, goldDustBurst,
-} from './GearSeal';
+  VerdictBadge, createHeirloomParty, fireHeirloomCelebrationAt, celebrationBurst,
+} from './GearVerdict';
 import type { documentsGearBenchQuery } from '../__generated__/documentsGearBenchQuery.graphql';
 import type { documentsGearBenchPlanMutation } from '../__generated__/documentsGearBenchPlanMutation.graphql';
 import type { documentsGearBenchAutoMutation } from '../__generated__/documentsGearBenchAutoMutation.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Gear bench (mirrors Web GearBench): target/bow/extra/base values,
 // loadout, panel and graduation live here; library and builds live in
@@ -33,6 +34,7 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
   onWhites?: (w: { acc: number; crit: number; int: number; res: number }) => void;
   defaultTargetSect?: string;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGearBenchQuery>(GearBenchQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.gradPage;
   const [items, setItems] = useState<GearItem[]>([]);
@@ -373,7 +375,7 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
                     )}
                   >
                     {f.label}
-                    {modified ? <Text style={{ color: theme.seal }}> · {t.gearModifiedTag}</Text> : null}
+                    {modified ? <Text style={{ color: theme.danger }}> · {t.gearModifiedTag}</Text> : null}
                   </Lbl>
                   <NumInput
                     value={val != null ? String(val) : ''}
@@ -427,17 +429,16 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
               key={pos}
               style={[s.slotBox, isHeirloom && s.slotBoxHeirloom]}
               onPress={(e) => {
-                if (isHeirloom) goldDustBurst(e.nativeEvent.pageX || 0, e.nativeEvent.pageY || 0, 24, 90);
+                if (isHeirloom) celebrationBurst(e.nativeEvent.pageX || 0, e.nativeEvent.pageY || 0, 24, 90);
               }}
             >
-              {isHeirloom && <JadePendant />}
               <Text style={s.slotPos}>{pos}</Text>
               <View style={s.slotNameRow}>
-                <Text style={{ color: g ? theme.paper : theme.muted, fontSize: 13, fontFamily: fonts.serif }}>
+                <Text style={{ color: g ? theme.text : theme.textSecondary, fontSize: 13}}>
                   {g ? (g.name || g.slot) : t.gearSlotEmptyText}
-                  {ev && <Text style={{ color: theme.goldHi, fontWeight: '700' }}> · {ev.score}</Text>}
+                  {ev && <Text style={{ color: theme.accentText, fontWeight: '700' }}> · {ev.score}</Text>}
                 </Text>
-                {ev && <VerdictSeal verdict={ev.verdict} heirloomLabel={t.gearVerdictHeirloom} dudLabel={t.gearVerdictDud} />}
+                {ev && <VerdictBadge verdict={ev.verdict} heirloomLabel={t.gearVerdictHeirloom} dudLabel={t.gearVerdictDud} />}
               </View>
               <View style={s.slotBtns}>
                 <BtnMini label={t.gearEquipLabel} onPress={() => setPickerPos(pickerPos === pos ? null : pos)} />
@@ -474,9 +475,9 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
           <View style={{ gap: 12 }}>
             <Card>
               <View style={s.gradHead}>
-                <Text style={{ color: theme.goldHi, fontSize: 14, fontFamily: fonts.serif }}>{t.gearGradLabel}</Text>
+                <Text style={{ color: theme.accentText, fontSize: 14}}>{t.gearGradLabel}</Text>
                 <View ref={scoreRef} collapsable={false}>
-                  <Text style={{ color: theme.goldHi, fontSize: 26, fontWeight: '700', fontFamily: fonts.serif }}>{ratioPct1(grad.total)}</Text>
+                  <Text style={{ color: theme.accentText, fontSize: 26, fontWeight: '700'}}>{ratioPct1(grad.total)}</Text>
                 </View>
                 <View style={{ marginLeft: 'auto' }}>
                   <CheckRow
@@ -488,9 +489,9 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
               </View>
               <Text style={s.gradLine}>
                 {t.gearGradCountLabel} {ratioPct1(grad.a)} · {t.gearGradValueLabel} {ratioPct1(grad.b)} · {t.gearGradDyLabel} {ratioPct1(grad.d)}
-                <Text style={{ color: theme.muted }}> · {grad.got}/{grad.totalBars}</Text>
+                <Text style={{ color: theme.textSecondary }}> · {grad.got}/{grad.totalBars}</Text>
               </Text>
-              <Text style={[s.gradLine, { color: theme.muted }]}>
+              <Text style={[s.gradLine, { color: theme.textSecondary }]}>
                 {t.gearLoanLabel}：{ratioPct1(plan.loanGrad.total)}
                 {simActive && <Text> · {t.gearSimActiveTag}（{ratioPct1(plan.realGrad.total)}）</Text>}
               </Text>
@@ -514,12 +515,12 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
               </Text>
               {grad.dingyinRows.length > 0 && (
                 <View style={{ marginTop: 8 }}>
-                  <Text style={{ color: theme.goldHi, fontSize: 13, fontFamily: fonts.serif, marginBottom: 3 }}>{t.gearDySummaryTitle}</Text>
+                  <Text style={{ color: theme.accentText, fontSize: 13, marginBottom: 3 }}>{t.gearDySummaryTitle}</Text>
                   {grad.dingyinRows.map((d, i) => (
                     <Text key={i} style={s.dyLine}>
                       {d.slot}：{d.has ? `${d.name || ''} ${d.val != null ? fmt1(d.val) : ''}` : '—'}
                       {d.has && (
-                        <Text style={{ color: d.correct ? '#9dc08b' : theme.seal }}>
+                        <Text style={{ color: d.correct ? theme.success : theme.danger }}>
                           {' '}{d.correct ? t.gearDyCorrectText : t.gearDyWrongText}
                         </Text>
                       )}
@@ -538,7 +539,7 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
                   {grad.rows.map((r) => (
                     <View key={r.cls} style={s.diffRow}>
                       <Text style={s.diffLabel}>{r.label} {r.cur}/{r.n}</Text>
-                      <Text style={{ color: r.cur < r.n ? theme.seal : r.cur > r.n ? theme.muted : '#9dc08b', fontFamily: fonts.serif, fontSize: 12.5 }}>
+                      <Text style={{ color: r.cur < r.n ? theme.danger : r.cur > r.n ? theme.textSecondary : theme.success, fontSize: 12.5 }}>
                         {r.cur < r.n ? fill(t.gearDiffLackTemplate, { n: r.n - r.cur }) : r.cur > r.n ? fill(t.gearDiffOverTemplate, { n: r.cur - r.n }) : t.gearDiffExactText}
                       </Text>
                     </View>
@@ -554,9 +555,9 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
                     </Text>
                   )}
                   {plan.panel.invalidLines.length > 0
-                    ? <Text style={{ color: theme.seal, fontFamily: fonts.serif, fontSize: 12.5, marginTop: 4 }}>{fill(t.gearDiffInvalidTemplate, { n: plan.panel.invalidLines.length })}</Text>
+                    ? <Text style={{ color: theme.danger, fontSize: 12.5, marginTop: 4 }}>{fill(t.gearDiffInvalidTemplate, { n: plan.panel.invalidLines.length })}</Text>
                     : (grad.got >= grad.totalBars && plan.extraClasses.length === 0 && grad.lowLines.length === 0)
-                      && <Text style={{ color: '#9dc08b', fontFamily: fonts.serif, fontSize: 12.5, marginTop: 4 }}>{t.gearDiffDoneText}</Text>}
+                      && <Text style={{ color: theme.success, fontSize: 12.5, marginTop: 4 }}>{t.gearDiffDoneText}</Text>}
                 </View>
               )}
               <Text style={[s.cardTitle, { marginTop: 12 }]}>{t.gearSuggestTitle}</Text>
@@ -564,7 +565,7 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
                 <Text style={s.noteText}>{t.gearSuggestNoneText}</Text>
               ) : (
                 <View>
-                  <Text style={{ color: theme.goldHi, fontFamily: fonts.serif, fontSize: 12.5 }}>
+                  <Text style={{ color: theme.accentText, fontSize: 12.5 }}>
                     {fill(t.gearSuggestHeadTemplate, {
                       cur: Math.round(plan.suggestions.cur * 1000) / 10,
                       final: Math.round(plan.suggestions.final * 1000) / 10,
@@ -579,7 +580,7 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
                           from: classLabel.get(sg.fromCls || '') || sg.fromCls || '',
                           to: classLabel.get(sg.toCls || '') || sg.toCls || '',
                         })}
-                      <Text style={{ color: '#9dc08b' }}> +{(sg.gain * 100).toFixed(2)}</Text>
+                      <Text style={{ color: theme.success }}> +{(sg.gain * 100).toFixed(2)}</Text>
                     </Text>
                   ))}
                 </View>
@@ -603,40 +604,40 @@ export default function GearBench({ onWhites, defaultTargetSect }: {
   );
 }
 
-const s = StyleSheet.create({
-  intro: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, lineHeight: 21, marginBottom: 10 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  intro: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 21, marginBottom: 10 },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridCell: { flexBasis: '47%', flexGrow: 1 },
-  cardTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5, marginBottom: 8 },
-  noteText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 20 },
+  cardTitle: { color: theme.accentText, fontSize: 13.5, marginBottom: 8 },
+  noteText: { color: theme.textSecondary, fontSize: 12, lineHeight: 20 },
   baseHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   baseGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   baseCell: { flexBasis: '30%', flexGrow: 1, minWidth: 104 },
-  lockText: { fontFamily: fonts.serif, color: theme.gold, fontSize: 11 },
+  lockText: { color: theme.accent, fontSize: 11 },
   loadoutHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, flexWrap: 'wrap' },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   slotBox: {
     flexBasis: '47%', flexGrow: 1, minWidth: 150,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.22)', borderRadius: 10,
-    paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,.25)',
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    paddingVertical: 10, paddingHorizontal: 12, backgroundColor: theme.neutral,
     position: 'relative',
   },
   slotBoxHeirloom: {
-    borderColor: theme.gold,
-    shadowColor: theme.gold, shadowOpacity: 0.25, shadowRadius: 7, shadowOffset: { width: 0, height: 0 },
+    borderColor: theme.accent,
+    shadowColor: theme.accent, shadowOpacity: 0.25, shadowRadius: 7, shadowOffset: { width: 0, height: 0 },
   },
-  slotPos: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
+  slotPos: { color: theme.textSecondary, fontSize: 11.5 },
   slotNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginVertical: 3, minHeight: 18 },
   slotBtns: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
-  picker: { marginTop: 7, borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.25)', paddingTop: 6, gap: 4 },
+  picker: { marginTop: 7, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 6, gap: 4 },
   gradHead: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  gradLine: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5, marginTop: 4 },
+  gradLine: { color: theme.text, fontSize: 12.5, marginTop: 4 },
   panelGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
-  panelCell: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13, flexBasis: '50%', paddingVertical: 2 },
-  panelVal: { color: theme.goldHi, fontWeight: '700' },
-  whiteLine: { fontFamily: fonts.serif, marginTop: 6, fontSize: 12, color: theme.muted, lineHeight: 20 },
-  dyLine: { fontFamily: fonts.serif, fontSize: 12.5, color: theme.paper, lineHeight: 22 },
+  panelCell: { color: theme.text, fontSize: 13, flexBasis: '50%', paddingVertical: 2 },
+  panelVal: { color: theme.accentText, fontWeight: '700' },
+  whiteLine: { marginTop: 6, fontSize: 12, color: theme.textSecondary, lineHeight: 20 },
+  dyLine: { fontSize: 12.5, color: theme.text, lineHeight: 22 },
   diffRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 2 },
-  diffLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5 },
-  suggestLine: { fontFamily: fonts.serif, fontSize: 12.5, lineHeight: 23, color: theme.paper },
+  diffLabel: { color: theme.text, fontSize: 12.5 },
+  suggestLine: { fontSize: 12.5, lineHeight: 23, color: theme.text },
 });

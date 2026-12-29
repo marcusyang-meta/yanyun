@@ -7,7 +7,7 @@ import { fetchQuery } from 'relay-runtime';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
-import { fonts, resolveThemeVariant, theme, type ThemeVariant } from '../theme';
+import { appearanceForThemePref, resolveThemeVariant, type Appearance, type ThemeVariant, type Palette } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { ProfilePageQuery } from '../documents';
 import GearLibraryDialog from './GearLibraryDialog';
@@ -23,6 +23,7 @@ import { reauthWithDiscord } from '../auth';
 import { emitLocaleChanged, writePrefMirror } from '../locale';
 import { useSession } from '../session';
 import type { documentsProfilePageQuery } from '../__generated__/documentsProfilePageQuery.graphql';
+import { useAppearance, useTheme, useStyles } from '../appearance';
 
 // Profile (same content and switch semantics as Web Profile; a push page
 // on mobile): identity (avatar + nickname + Discord account) + locale
@@ -42,6 +43,7 @@ import type { documentsProfilePageQuery } from '../__generated__/documentsProfil
 // value catches up the override is dropped; on failure the override is
 // dropped and the server error is shown.
 export default function ProfileScreen() {
+  const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
   return (
@@ -56,6 +58,7 @@ export default function ProfileScreen() {
 }
 
 function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset: number }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { user, signOut, setThemePref } = useSession();
   const data = useLazyLoadQuery<documentsProfilePageQuery>(
@@ -261,6 +264,18 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
     } finally { setInFlight(false); }
   };
 
+  // Appearance (light/dark/system): local-only, stored on-device;
+  // until picked it follows the account theme seed (glass -> dark,
+  // classic -> light), the web rule. The picker shows the effective
+  // choice so the seed is visible, not hidden state.
+  const { appearance, setAppearance } = useAppearance();
+  const currentAppearance: Appearance = appearance ?? appearanceForThemePref(currentTheme);
+  const appearanceOptions: { value: Appearance; label: string }[] = [
+    { value: 'light', label: page.settingsAppearanceLightLabel },
+    { value: 'dark', label: page.settingsAppearanceDarkLabel },
+    { value: 'system', label: page.settingsAppearanceSystemLabel },
+  ];
+
   const themeOptions: { value: ThemeVariant; label: string }[] = [
     { value: 'classic', label: page.settingsThemeClassicLabel },
     { value: 'glass', label: page.settingsThemeGlassLabel },
@@ -357,6 +372,29 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
       </View>
       {saved && <Text style={s.saved}>✓ {page.settingsSavedText}</Text>}
       {!!error && <Text style={s.error}>{error}</Text>}
+
+      {/* Appearance picker: light / dark / system, local-only (see
+          currentAppearance above). Copy is the settingsPage shell's
+          settingsAppearance* fields. */}
+      <View style={s.gearZone}>
+        <Text style={s.langLabel}>{page.settingsAppearanceLabel}</Text>
+        <Text style={s.langHint}>{page.settingsAppearanceHint}</Text>
+        <View style={s.options}>
+          {appearanceOptions.map((opt) => {
+            const active = opt.value === currentAppearance;
+            return (
+              <Pressable
+                key={opt.value}
+                style={[s.option, active && s.optionOn]}
+                onPress={() => setAppearance(opt.value)}
+              >
+                <Text style={[s.optionText, active && s.optionTextOn]}>{opt.label}</Text>
+                {active && <Text style={s.optionDot}>●</Text>}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
       {/* Theme picker: same shape as the language picker above; the
           choice is the account chrome theme (classic / glass), stored
@@ -459,7 +497,7 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
               value={typedName}
               onChangeText={setTypedName}
               placeholder={user?.name || ''}
-              placeholderTextColor={theme.muted}
+              placeholderTextColor={theme.textSecondary}
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -528,101 +566,101 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 22 },
-  back: { color: theme.gold, fontSize: 30, lineHeight: 32, width: 22 },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.brush, color: theme.goldHi, fontSize: 22, letterSpacing: 3 },
+  back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
+  title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 },
-  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: theme.gold },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(201,163,92,.12)' },
-  avatarInitial: { color: theme.goldHi, fontSize: 15, fontFamily: fonts.serif },
-  userName: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
-  userMeta: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 2 },
-  langLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 16, marginBottom: 6 },
-  langHint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 22, marginBottom: 16 },
+  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: theme.accent },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accentMuted },
+  avatarInitial: { color: theme.accentText, fontSize: 15},
+  userName: { color: theme.text, fontSize: 15 },
+  userMeta: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  langLabel: { color: theme.text, fontSize: 16, marginBottom: 6 },
+  langHint: { color: theme.textSecondary, fontSize: 13, lineHeight: 22, marginBottom: 16 },
   options: { gap: 8 },
   option: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,.02)', borderWidth: 1, borderColor: 'rgba(201,163,92,.25)',
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  optionOn: { backgroundColor: 'rgba(201,163,92,.14)', borderColor: theme.gold },
-  optionText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5 },
-  optionTextOn: { color: theme.goldHi },
-  optionDot: { color: theme.gold, fontSize: 13 },
-  saved: { fontFamily: fonts.serif, color: '#7fb069', fontSize: 13, marginTop: 14 },
-  error: { fontFamily: fonts.serif, color: theme.danger, fontSize: 13, marginTop: 14 },
-  gearZone: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.22)', marginTop: 26, paddingTop: 18 },
+  optionOn: { backgroundColor: theme.accentMuted, borderColor: theme.accent },
+  optionText: { color: theme.text, fontSize: 14.5 },
+  optionTextOn: { color: theme.accentText },
+  optionDot: { color: theme.accent, fontSize: 13 },
+  saved: { color: theme.success, fontSize: 13, marginTop: 14 },
+  error: { color: theme.danger, fontSize: 13, marginTop: 14 },
+  gearZone: { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 26, paddingTop: 18 },
   entryRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,.02)', borderWidth: 1, borderColor: 'rgba(201,163,92,.25)',
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  entryText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5 },
-  entryChevron: { fontFamily: fonts.serif, color: theme.gold, fontSize: 19, lineHeight: 21 },
-  acctHint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, lineHeight: 20, marginTop: 8, marginBottom: 14 },
+  entryText: { color: theme.text, fontSize: 14.5 },
+  entryChevron: { color: theme.accent, fontSize: 19, lineHeight: 21 },
+  acctHint: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 20, marginTop: 8, marginBottom: 14 },
   pendingBox: {
-    borderWidth: 1, borderColor: 'rgba(229,141,127,.45)', borderRadius: 10,
-    padding: 14, backgroundColor: 'rgba(229,141,127,.06)',
+    borderWidth: 1, borderColor: theme.accentMuted, borderRadius: 10,
+    padding: 14, backgroundColor: theme.accentMuted,
   },
-  pendingTitle: { fontFamily: fonts.serif, color: theme.danger, fontSize: 15, marginBottom: 6 },
-  pendingBody: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 21, marginBottom: 12 },
+  pendingTitle: { color: theme.danger, fontSize: 15, marginBottom: 6 },
+  pendingBody: { color: theme.textSecondary, fontSize: 13, lineHeight: 21, marginBottom: 12 },
   consequences: { marginBottom: 12, gap: 2 },
-  consequence: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 21 },
-  inlineLink: { color: theme.gold, textDecorationLine: 'underline' },
+  consequence: { color: theme.textSecondary, fontSize: 13, lineHeight: 21 },
+  inlineLink: { color: theme.accent, textDecorationLine: 'underline' },
   nameInput: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.35)', borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,.03)', color: theme.paper,
-    fontFamily: fonts.serif, fontSize: 14, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 14,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    backgroundColor: theme.surface, color: theme.text,
+    fontSize: 14, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 14,
   },
   confirmRow: { flexDirection: 'row', gap: 10 },
   backBtn: {
-    flex: 1, borderWidth: 1, borderColor: 'rgba(201,163,92,.35)', borderRadius: 8,
+    flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingVertical: 11, alignItems: 'center',
   },
-  backText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
+  backText: { color: theme.text, fontSize: 14 },
   dangerBtn: {
-    borderWidth: 1, borderColor: 'rgba(229,141,127,.45)', borderRadius: 10,
-    backgroundColor: 'rgba(229,141,127,.06)', paddingVertical: 12, alignItems: 'center',
+    borderWidth: 1, borderColor: theme.accentMuted, borderRadius: 10,
+    backgroundColor: theme.accentMuted, paddingVertical: 12, alignItems: 'center',
   },
   submitDangerBtn: {
-    flex: 1, borderWidth: 1, borderColor: 'rgba(229,141,127,.6)', borderRadius: 8,
-    backgroundColor: 'rgba(229,141,127,.14)', paddingVertical: 11, alignItems: 'center',
+    flex: 1, borderWidth: 1, borderColor: theme.accentMuted, borderRadius: 8,
+    backgroundColor: theme.accentMuted, paddingVertical: 11, alignItems: 'center',
   },
   btnDisabled: { opacity: 0.45 },
-  dangerText: { fontFamily: fonts.serif, color: theme.danger, fontSize: 14.5 },
+  dangerText: { color: theme.danger, fontSize: 14.5 },
   cancelDeletionBtn: {
-    borderWidth: 1, borderColor: theme.gold, borderRadius: 8,
+    borderWidth: 1, borderColor: theme.accent, borderRadius: 8,
     paddingVertical: 10, alignItems: 'center',
   },
-  cancelDeletionText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5 },
-  calHint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 20, marginBottom: 12 },
+  cancelDeletionText: { color: theme.accentText, fontSize: 13.5 },
+  calHint: { color: theme.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 12 },
   calUrl: {
-    fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.25)', borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,.03)', paddingVertical: 10, paddingHorizontal: 12,
+    color: theme.text, fontSize: 12.5,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    backgroundColor: theme.surface, paddingVertical: 10, paddingHorizontal: 12,
     marginBottom: 10,
   },
   calRow: { flexDirection: 'row', gap: 8 },
   calCopyBtn: {
-    flex: 1, borderWidth: 1, borderColor: theme.gold, borderRadius: 8,
+    flex: 1, borderWidth: 1, borderColor: theme.accent, borderRadius: 8,
     paddingVertical: 10, alignItems: 'center',
   },
-  calCopyText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13.5 },
+  calCopyText: { color: theme.accentText, fontSize: 13.5 },
   calResetBtn: {
-    flex: 1, borderWidth: 1, borderColor: 'rgba(201,163,92,.3)', borderRadius: 8,
+    flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 8,
     paddingVertical: 10, alignItems: 'center',
   },
-  calResetText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13.5 },
-  logoutZone: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.22)', marginTop: 26, paddingTop: 18 },
+  calResetText: { color: theme.textSecondary, fontSize: 13.5 },
+  logoutZone: { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 26, paddingTop: 18 },
   logoutBtn: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.4)', borderRadius: 10,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
     paddingVertical: 13, alignItems: 'center',
   },
-  logoutText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
+  logoutText: { color: theme.text, fontSize: 15 },
   footer: { marginTop: 30 },
-  footerText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  footerText: { color: theme.textSecondary, fontSize: 11, lineHeight: 16, textAlign: 'center' },
   footerLinks: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 10 },
-  footerLink: { fontFamily: fonts.serif, color: theme.gold, fontSize: 13 },
+  footerLink: { color: theme.accent, fontSize: 13 },
 });

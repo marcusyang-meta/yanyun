@@ -1,9 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { useSession } from '../session';
 import { checkAndApplyUpdate, isUpdateRequiredError } from '../updateRequired';
+import { useStyles } from '../appearance';
 
 // Relay surface boundary: a query error (incl. blocks field errors) shows
 // a native retry state instead of a blank screen; retry is triggered by
@@ -46,6 +47,7 @@ export class AsyncBoundary extends React.Component<
 }
 
 function UpdateRequiredView({ message }: { message: string }) {
+  const styles = useStyles(createStyles);
   const { text } = useSession();
   const [checking, setChecking] = React.useState(false);
   const [unavailable, setUnavailable] = React.useState(false);
@@ -76,6 +78,7 @@ function UpdateRequiredView({ message }: { message: string }) {
 }
 
 function BoundaryError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const styles = useStyles(createStyles);
   const { text } = useSession();
   const tpl = text.commonRenderErrorTemplate;
   const main = tpl ? tpl.split('{message}').join(message) : '加载失败，请检查网络后重试';
@@ -91,6 +94,7 @@ function BoundaryError({ message, onRetry }: { message: string; onRetry: () => v
 }
 
 export function LoadingView({ label = '加载中…' }: { label?: string }) {
+  const styles = useStyles(createStyles);
   return (
     <View style={styles.box}>
       <Text style={styles.loadingText}>{label}</Text>
@@ -98,11 +102,11 @@ export function LoadingView({ label = '加载中…' }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   box: { paddingVertical: 48, alignItems: 'center', gap: 16 },
-  text: { fontFamily: fonts.serif, color: '#e08080', fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
-  loadingText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14 },
-  hint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, textAlign: 'center', paddingHorizontal: 24 },
+  text: { color: theme.danger, fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
+  hint: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', paddingHorizontal: 24 },
   btn: { borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 22 },
-  btnText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14, fontWeight: '600' },
+  btnText: { color: theme.accentText, fontSize: 14, fontWeight: '600' },
 });

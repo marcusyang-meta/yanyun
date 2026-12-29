@@ -13,13 +13,14 @@ import type {
   fragments_WheelPickerBlock$key,
 } from '@yanyun/blocks-core';
 import { fieldVisible, useFormRuntime } from '../formContext';
-import { GoldFill } from '../../components/ui';
+import { AccentFill } from '../../components/ui';
 import { WheelColumn } from '../../components/GroupingForm';
 import {
   dateStripDays, dateStripIndex, minuteWheelValues, startOfLocalDay, localEchoParts,
 } from '../../groupingTime';
 import { effectiveLocaleTag } from '../../locale';
-import { fonts, theme } from '../../theme';
+import type { Palette } from '../../theme';
+import { useTheme, useStyles } from '../../appearance';
 
 // Vocabulary v6 field leaves: labels/options/placeholders are the
 // tree's; values live in the FormBlockView's engine via context.
@@ -27,10 +28,12 @@ import { fonts, theme } from '../../theme';
 // its initial value rather than crashing.
 
 function Label({ text }: { text: string }) {
+  const s = useStyles(createStyles);
   return <Text style={s.label}>{text}</Text>;
 }
 
 export function TextInputBlockView(props: { TextInputBlock: fragments_TextInputBlock$key }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useFragment(TextInputBlockFragment, props.TextInputBlock);
   const runtime = useFormRuntime();
   if (!fieldVisible(runtime, data.visibleWhenField, data.visibleWhenValues)) return null;
@@ -44,7 +47,7 @@ export function TextInputBlockView(props: { TextInputBlock: fragments_TextInputB
         value={value}
         onChangeText={(v) => runtime?.setValue(data.fieldKey, v)}
         placeholder={data.placeholder ?? undefined}
-        placeholderTextColor={theme.muted}
+        placeholderTextColor={theme.textSecondary}
       />
       {!!error && <Text style={s.error}>{error}</Text>}
     </View>
@@ -56,6 +59,7 @@ function OptionChips({ options, value, onPick }: {
   value: string;
   onPick: (value: string) => void;
 }) {
+  const s = useStyles(createStyles);
   return (
     <View style={s.chips}>
       {options.map((option) => {
@@ -66,7 +70,7 @@ function OptionChips({ options, value, onPick }: {
             style={[s.chip, on && s.chipOn]}
             onPress={() => onPick(option.value)}
           >
-            {on && <GoldFill />}
+            {on && <AccentFill />}
             <Text style={[s.chipText, on && s.chipTextOn]}>{option.label}</Text>
           </Pressable>
         );
@@ -93,6 +97,7 @@ export function SegmentedBlockView(props: { SegmentedBlock: fragments_SegmentedB
 }
 
 export function SelectBlockView(props: { SelectBlock: fragments_SelectBlock$key }) {
+  const s = useStyles(createStyles);
   const data = useFragment(SelectBlockFragment, props.SelectBlock);
   const runtime = useFormRuntime();
   if (!fieldVisible(runtime, data.visibleWhenField, data.visibleWhenValues)) return null;
@@ -112,6 +117,7 @@ export function SelectBlockView(props: { SelectBlock: fragments_SelectBlock$key 
 }
 
 export function ToggleBlockView(props: { ToggleBlock: fragments_ToggleBlock$key }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useFragment(ToggleBlockFragment, props.ToggleBlock);
   const runtime = useFormRuntime();
   if (!fieldVisible(runtime, data.visibleWhenField, data.visibleWhenValues)) return null;
@@ -125,7 +131,7 @@ export function ToggleBlockView(props: { ToggleBlock: fragments_ToggleBlock$key 
       <Switch
         value={value}
         onValueChange={(v) => runtime?.setValue(data.fieldKey, v)}
-        trackColor={{ false: theme.border, true: theme.gold }}
+        trackColor={{ false: theme.border, true: theme.accent }}
       />
     </View>
   );
@@ -140,6 +146,7 @@ const CELL_GAP = 8;
 const HOURS: readonly number[] = Array.from({ length: 24 }, (_, i) => i);
 
 export function WheelPickerBlockView(props: { WheelPickerBlock: fragments_WheelPickerBlock$key }) {
+  const s = useStyles(createStyles);
   const data = useFragment(WheelPickerBlockFragment, props.WheelPickerBlock);
   const runtime = useFormRuntime();
   const locale = effectiveLocaleTag();
@@ -185,7 +192,7 @@ export function WheelPickerBlockView(props: { WheelPickerBlock: fragments_WheelP
               style={[s.dayCell, on && s.dayCellOn]}
               onPress={() => emit(d, hour, minute)}
             >
-              {on && <GoldFill />}
+              {on && <AccentFill />}
               <Text style={[s.dayCellDate, on && s.cellTextOn]}>{`${d.getMonth() + 1}/${d.getDate()}`}</Text>
               <Text style={[s.dayCellWeekday, on && s.cellTextOn]}>{weekdayFmt.format(d)}</Text>
             </Pressable>
@@ -211,41 +218,42 @@ export function WheelPickerBlockView(props: { WheelPickerBlock: fragments_WheelP
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   label: {
-    fontFamily: fonts.serif, color: theme.gold, fontSize: 13,
-    fontWeight: '700', letterSpacing: 1, marginTop: 16, marginBottom: 8,
+    color: theme.textSecondary, fontSize: 13,
+    fontWeight: '600', marginTop: 16, marginBottom: 8,
   },
   input: {
-    fontFamily: fonts.serif, color: theme.paper, fontSize: 15,
-    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
-    paddingVertical: 10, paddingHorizontal: 14, backgroundColor: theme.ink2,
+    color: theme.text, fontSize: 15, minHeight: 44,
+    borderWidth: 1, borderColor: theme.borderControl, borderRadius: 10,
+    paddingVertical: 10, paddingHorizontal: 12, backgroundColor: theme.card,
   },
-  error: { fontFamily: fonts.serif, color: theme.danger, fontSize: 12.5, marginTop: 6 },
+  error: { color: theme.danger, fontSize: 12.5, marginTop: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     position: 'relative', overflow: 'hidden', borderWidth: 1,
-    borderColor: theme.chipBorder, borderRadius: 999,
+    borderColor: theme.borderControl, borderRadius: 999, backgroundColor: theme.card,
+    minHeight: 36, justifyContent: 'center',
     paddingVertical: 6, paddingHorizontal: 14,
   },
-  chipOn: { borderColor: theme.gold },
-  chipText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
-  chipTextOn: { color: theme.onGold, fontWeight: '700' },
+  chipOn: { borderColor: theme.accent },
+  chipText: { color: theme.text, fontSize: 13.5, fontWeight: '600' },
+  chipTextOn: { color: theme.onAccent, fontWeight: '700' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 },
-  toggleLabel: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5 },
-  hint: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, marginTop: 2 },
+  toggleLabel: { color: theme.text, fontSize: 14.5 },
+  hint: { color: theme.textSecondary, fontSize: 12.5, marginTop: 2 },
   stripRow: { flexDirection: 'row', gap: CELL_GAP, paddingVertical: 2 },
   dayCell: {
     position: 'relative', overflow: 'hidden', width: CELL_W, paddingVertical: 8,
-    borderRadius: 10, borderWidth: 1, borderColor: theme.border, alignItems: 'center',
+    borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card, alignItems: 'center',
   },
-  dayCellOn: { borderColor: theme.gold },
-  dayCellDate: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, fontWeight: '700' },
-  dayCellWeekday: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5, marginTop: 2 },
-  cellTextOn: { color: theme.onGold },
+  dayCellOn: { borderColor: theme.accent },
+  dayCellDate: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  dayCellWeekday: { color: theme.textSecondary, fontSize: 11.5, marginTop: 2 },
+  cellTextOn: { color: theme.onAccent },
   wheelsRow: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 8 },
   echo: {
-    fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5,
+    color: theme.textSecondary, fontSize: 12.5,
     textAlign: 'center', marginTop: 6,
   },
 });

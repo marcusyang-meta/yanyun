@@ -16,8 +16,9 @@ import {
   FormProvider, registerFormRuntime, registerFormSubmit, submitRegisteredForm,
   type FormRuntime,
 } from '../formContext';
-import { GoldFill } from '../../components/ui';
-import { fonts, theme } from '../../theme';
+import { AccentFill } from '../../components/ui';
+import type { Palette } from '../../theme';
+import { useStyles } from '../../appearance';
 
 // FormBlock renderer (vocabulary v6): builds the form engine from
 // the tree's field descriptors, renders field children through the
@@ -69,6 +70,7 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
   descriptors: readonly FieldDescriptor[];
   children: ReactNode;
 }) {
+  const s = useStyles(createStyles);
   const [, setTick] = useState(0);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -147,7 +149,7 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
             onPress={() => { void onSubmit(); }}
             disabled={busy}
           >
-            <GoldFill />
+            <AccentFill />
             <Text style={s.submitText}>{submitLabel}</Text>
           </Pressable>
         </View>
@@ -196,17 +198,19 @@ export function FormNode2View(props: {
   );
 }
 
-const s = StyleSheet.create({
-  notice: { fontFamily: fonts.serif, color: theme.danger ?? theme.gold, fontSize: 13, marginTop: 12 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  notice: { color: theme.danger, fontSize: 13, marginTop: 12 },
   btns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
   cancelBtn: {
+    minHeight: 44, justifyContent: 'center',
     paddingVertical: 10, paddingHorizontal: 20, borderRadius: 10,
-    borderWidth: 1, borderColor: theme.border,
+    borderWidth: 1, borderColor: theme.borderControl, backgroundColor: theme.card,
   },
-  cancelText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
+  cancelText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   submitBtn: {
-    position: 'relative', overflow: 'hidden', paddingVertical: 10, paddingHorizontal: 22,
-    borderRadius: 10, borderWidth: 1, borderColor: 'rgba(236,210,143,.5)',
+    position: 'relative', overflow: 'hidden', minHeight: 44, justifyContent: 'center',
+    paddingVertical: 10, paddingHorizontal: 22,
+    borderRadius: 10, borderWidth: 1, borderColor: theme.accent,
   },
-  submitText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 14, fontWeight: '700' },
+  submitText: { color: theme.onAccent, fontSize: 14, fontWeight: '600' },
 });

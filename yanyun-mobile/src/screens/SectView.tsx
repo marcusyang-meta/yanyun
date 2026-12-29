@@ -2,16 +2,16 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
-import { CardFill } from '../components/ui';
+import { type Palette } from '../theme';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { SectPageQuery } from '../documents';
 import TiaolvTab from '../gear/TiaolvTab';
 import GradCalc from '../gear/GradCalc';
 import { GearSectRecipes } from '../gear/GearRefs';
 import { GearToastHost } from '../gear/bits';
-import { GoldDustHost } from '../gear/GearSeal';
+import { ConfettiHost } from '../gear/GearVerdict';
 import type { documentsSectPageQuery } from '../__generated__/documentsSectPageQuery.graphql';
+import { useStyles } from '../appearance';
 
 // Sect guides mirror Web SectDetail, with server-provided family groups.
 // A sect's detail has BiS (per-slot cards + affix chips, with the tier-100 recipe below)
@@ -36,12 +36,13 @@ export default function SectView() {
         <SectList sectSlug={sectSlug} setSectSlug={setSectSlug} />
       </ScrollView>
       <GearToastHost />
-      <GoldDustHost />
+      <ConfettiHost />
     </>
   );
 }
 
 function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectSlug: (s: string | null) => void }) {
+  const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsSectPageQuery>(SectPageQuery, {}, { fetchPolicy: 'store-or-network' });
   const page = data.sectPage;
   const sects: readonly SectRow[] = page?.sects ?? [];
@@ -66,7 +67,6 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
           <View style={s.cardWrap}>
             {sects.filter((sect) => sect.groupKey === g.key).map((sect) => (
               <Pressable key={sect.slug} style={s.sectCard} onPress={() => setSectSlug(sect.slug)}>
-                <CardFill />
                 <Text style={s.sectName}>{sect.name}</Text>
                 <Text style={s.sectType}>{sect.buildType}</Text>
               </Pressable>
@@ -79,6 +79,7 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
 }
 
 function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onBack: () => void }) {
+  const s = useStyles(createStyles);
   const [stab, setStab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
 
   const bisSlots: [string | null | undefined, readonly string[]][] = sect.bis ? [
@@ -127,7 +128,6 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
           {!bisSlots.length && <Text style={s.emptySmall}>{text?.sectNoBisText}</Text>}
           {bisSlots.map(([slot, affixes]) => (
             <View key={slot ?? ''} style={s.card}>
-              <CardFill />
               <Text style={s.cardTitle}>{slot}</Text>
               <View style={s.chipWrap}>
                 {affixes.map((a, i) => (
@@ -149,7 +149,6 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
           {!sect.gradBuilds.length && <Text style={s.emptySmall}>{text?.sectAffixEmptyText}</Text>}
           {sect.gradBuilds.map((b) => (
             <View key={b.name + '|' + b.setName} style={s.card}>
-              <CardFill />
               <View style={s.affixHead}>
                 <Text style={s.affixBuildName}>{b.name}</Text>
                 <View style={s.catChip}>
@@ -193,14 +192,12 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
           )}
           {rotItems.filter(([, c]) => c).map(([title, content]) => (
             <View key={title ?? ''} style={s.card}>
-              <CardFill />
               <Text style={s.cardTitle}>{title}</Text>
               <Text style={s.rotText}>{content}</Text>
             </View>
           ))}
           {sect.rotation?.videoUrl && (
             <View style={s.card}>
-              <CardFill />
               <Text style={s.cardTitle}>{text?.sectRotVideoLabel}</Text>
               <Text selectable style={s.videoText}>{sect.rotation.videoUrl}</Text>
             </View>
@@ -210,7 +207,6 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
 
       {stab === 'rate' && (
         <View style={s.card}>
-          <CardFill />
           {!sect.rateTargets ? (
             <Text style={s.emptySmall}>{text?.sectNoRatesText}</Text>
           ) : (
@@ -254,65 +250,65 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
   );
 }
 
-const s = StyleSheet.create({
-  empty: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, textAlign: 'center', padding: 32 },
-  emptySmall: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, textAlign: 'center', padding: 24 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  empty: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', padding: 32 },
+  emptySmall: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', padding: 24 },
   // Family section header mirrors Web: 16px bright gold, tracking 4, + gold rule
   secHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 20, marginBottom: 12 },
-  secTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 16, letterSpacing: 4 },
-  secRule: { flex: 1, height: 1, backgroundColor: 'rgba(201,163,92,.25)' },
+  secTitle: { color: theme.accentText, fontSize: 16, letterSpacing: 4 },
+  secRule: { flex: 1, height: 1, backgroundColor: theme.border },
   // Sect card mirrors Web: hug-width card, padding 12/20, name in bright gold + build type at 11 plain
   cardWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   sectCard: {
     position: 'relative', overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10,
-    backgroundColor: theme.ink2, paddingVertical: 12, paddingHorizontal: 20,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    backgroundColor: theme.surface, paddingVertical: 12, paddingHorizontal: 20,
   },
-  sectName: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15 },
-  sectType: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11, marginTop: 4 },
-  back: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, marginBottom: 12 },
-  h2: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
-  meta: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, marginBottom: 16 },
+  sectName: { color: theme.accentText, fontSize: 15 },
+  sectType: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
+  back: { color: theme.accent, fontSize: 15, marginBottom: 12 },
+  h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
+  meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  tabBtn: { borderWidth: 1, borderColor: theme.gold, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 20 },
-  tabBtnOn: { backgroundColor: theme.gold },
-  tabBtnText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  tabBtnTextOn: { color: theme.onGold, fontWeight: '600' },
+  tabBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 20 },
+  tabBtnOn: { backgroundColor: theme.accent },
+  tabBtnText: { color: theme.text, fontSize: 14 },
+  tabBtnTextOn: { color: theme.onAccent, fontWeight: '600' },
   card: {
     position: 'relative', overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10,
-    backgroundColor: theme.ink2, padding: 16,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    backgroundColor: theme.surface, padding: 16,
   },
-  cardTitle: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, fontWeight: '600', marginBottom: 10 },
+  cardTitle: { color: theme.accent, fontSize: 15, fontWeight: '600', marginBottom: 10 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   affixChip: {
-    backgroundColor: 'rgba(201,163,92,.12)', borderWidth: 1, borderColor: 'rgba(201,163,92,.3)',
+    backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.border,
     borderRadius: 6, paddingVertical: 4, paddingHorizontal: 10,
   },
-  affixText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12 },
-  rotText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 25 },
-  videoText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13 },
+  affixText: { color: theme.text, fontSize: 12 },
+  rotText: { color: theme.text, fontSize: 14, lineHeight: 25 },
+  videoText: { color: theme.text, fontSize: 13 },
   rateRow: { flexDirection: 'row', gap: 12 },
-  rateLabel: { fontFamily: fonts.serif, color: theme.gold, fontSize: 14, fontWeight: '600', minWidth: 40 },
-  rateValue: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  rateNote: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 22, marginTop: 4 },
+  rateLabel: { color: theme.accent, fontSize: 14, fontWeight: '600', minWidth: 40 },
+  rateValue: { color: theme.text, fontSize: 14 },
+  rateNote: { color: theme.textSecondary, fontSize: 13, lineHeight: 22, marginTop: 4 },
   // Graduation-affix tab mirrors Web: build card + composition table
   affixHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 },
-  affixBuildName: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, fontWeight: '600' },
-  catChip: { borderWidth: 1, borderColor: 'rgba(201,163,92,.4)', borderRadius: 999, paddingVertical: 2, paddingHorizontal: 9 },
-  catChipText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 11 },
-  affixMeta: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5, lineHeight: 24 },
-  affixMetaLabel: { color: theme.goldHi },
-  affixRecipe: { fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5, lineHeight: 22, marginTop: 2, marginBottom: 8 },
-  affixRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(201,163,92,.1)' },
-  affixRowHead: { borderBottomColor: 'rgba(201,163,92,.25)' },
-  affixHeadText: { color: theme.muted, fontSize: 11.5 },
-  affixCellLabel: { flex: 1, fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5 },
-  affixCellNum: { width: 52, textAlign: 'right', fontFamily: fonts.serif, color: theme.paper, fontSize: 12.5 },
-  affixName: { color: theme.goldHi },
-  affixFlex: { color: theme.muted, fontSize: 11.5 },
-  affixNote: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 20, marginTop: 8 },
-  affixSource: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 20 },
+  affixBuildName: { color: theme.accent, fontSize: 15, fontWeight: '600' },
+  catChip: { borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 9 },
+  catChipText: { color: theme.accentText, fontSize: 11 },
+  affixMeta: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 24 },
+  affixMetaLabel: { color: theme.accentText },
+  affixRecipe: { color: theme.text, fontSize: 12.5, lineHeight: 22, marginTop: 2, marginBottom: 8 },
+  affixRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border },
+  affixRowHead: { borderBottomColor: theme.border },
+  affixHeadText: { color: theme.textSecondary, fontSize: 11.5 },
+  affixCellLabel: { flex: 1, color: theme.text, fontSize: 12.5 },
+  affixCellNum: { width: 52, textAlign: 'right', color: theme.text, fontSize: 12.5 },
+  affixName: { color: theme.accentText },
+  affixFlex: { color: theme.textSecondary, fontSize: 11.5 },
+  affixNote: { color: theme.textSecondary, fontSize: 12, lineHeight: 20, marginTop: 8 },
+  affixSource: { color: theme.textSecondary, fontSize: 12, lineHeight: 20 },
 });
 
 function fmtVal(v: number): string {

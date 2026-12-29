@@ -2,13 +2,14 @@ import React, { Suspense, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
-import { CardFill, Seal } from '../components/ui';
+import { type Palette } from '../theme';
+import { GuildMark } from '../components/ui';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { BossPageQuery, DexPageQuery } from '../documents';
 import type { documentsDexPageQuery } from '../__generated__/documentsDexPageQuery.graphql';
 import type { documentsBossPageQuery } from '../__generated__/documentsBossPageQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Dex + boss guides: mirrors Web BossDex -- the dex groups by game
 // category (server categories); a dungeon row shows seal + name + Lv/
@@ -36,6 +37,7 @@ type BossRow = DungeonRow['bosses'][number];
 type Notify = (msg?: string | null) => void;
 
 export default function DexView() {
+  const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [dungeonId, setDungeonId] = useState<string | null>(null);
   const [bossId, setBossId] = useState<string | null>(null);
@@ -84,6 +86,7 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
   onBoss: (id: string) => void;
   notify: Notify;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsDexPageQuery>(DexPageQuery, {}, { fetchPolicy: 'store-or-network' });
   const dex = data.dexPage;
   const categories = dex?.categories ?? [];
@@ -110,8 +113,7 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
           <View style={{ gap: 10 }}>
             {d.bosses.map((b) => (
               <Pressable key={b.id} style={s.row} onPress={() => onBoss(b.id)}>
-                <CardFill />
-                <Seal char={dex?.dexSealBossText ?? ''} size={32} brush={false} />
+                <GuildMark char={dex?.dexSealBossText ?? ''} size={32} />
                 <Text style={s.rowName}>{b.name}</Text>
                 <Text style={s.chev}>›</Text>
               </Pressable>
@@ -144,12 +146,11 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
           : fill(dex?.dexLabelPendingTemplate ?? '', { count: bossCount });
     return (
       <Pressable key={d.id} style={s.row} onPress={() => openDungeon(d)}>
-        <CardFill />
-        <Seal char={SEAL_MAP[d.name] ?? d.name.slice(0, 2)} size={44} brush={false} />
+        <GuildMark char={SEAL_MAP[d.name] ?? d.name.slice(0, 2)} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={s.rowNameLeft}>{d.name}</Text>
-          <View style={[s.tag, { borderColor: inCurrent ? theme.gold : theme.muted }]}>
-            <Text style={[s.tagText, { color: inCurrent ? theme.goldHi : theme.muted }]}>{levelTag}{sizeTag}</Text>
+          <View style={[s.tag, { borderColor: inCurrent ? theme.accent : theme.textSecondary }]}>
+            <Text style={[s.tagText, { color: inCurrent ? theme.accentText : theme.textSecondary }]}>{levelTag}{sizeTag}</Text>
           </View>
           <Text style={s.dexLabel}>{dexLabel}</Text>
         </View>
@@ -190,6 +191,7 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
 /* Boss guide detail (mirrors Web BossDetail) */
 
 function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => void; notify: Notify }) {
+  const s = useStyles(createStyles);
   const [btab, setBtab] = useState<'mech' | 'talent'>('mech');
   const data = useLazyLoadQuery<documentsBossPageQuery>(BossPageQuery, { bossId }, { fetchPolicy: 'store-or-network' });
   const page = data.bossPage;
@@ -216,7 +218,6 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
 
   const talentCard = (t: (typeof b.talents)[number]) => (
     <View key={t.code} style={s.card}>
-      <CardFill />
       <Text style={s.cardTitle}>
         {fill(page?.bossTalentTitleTemplate ?? '', { code: t.code })}{t.verified ? '' : page?.bossTalentPendingSuffix}
       </Text>
@@ -253,7 +254,6 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
           <MechanicCheatSheet page={page} table={b.mechanicTable} />
           {b.shouts.length > 0 && (
             <View style={s.card}>
-              <CardFill />
               <Text style={s.cardTitle}>{page?.bossShoutsTitle}</Text>
               {b.shouts.map((sh, i) => (
                 <View key={i} style={s.shoutRow}>
@@ -290,14 +290,18 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
 type BossPageData = documentsBossPageQuery['response']['bossPage'];
 type MechanicTableData = BossPageData['boss']['mechanicTable'];
 
-const DANGER_COLORS: Record<string, { border: string; text: string }> = {
-  CRITICAL: { border: theme.danger, text: theme.danger },
-  HIGH: { border: '#d99a4e', text: '#e8b06a' },
-  KEY: { border: theme.gold, text: theme.goldHi },
-  NORMAL: { border: theme.muted, text: theme.muted },
-};
+function dangerColors(theme: Palette): Record<string, { border: string; text: string }> {
+  return {
+    CRITICAL: { border: theme.danger, text: theme.danger },
+    HIGH: { border: '#d99a4e', text: '#e8b06a' },
+    KEY: { border: theme.accent, text: theme.accentText },
+    NORMAL: { border: theme.textSecondary, text: theme.textSecondary },
+  };
+}
 
 function MechanicCheatSheet({ page, table }: { page: BossPageData; table: MechanicTableData }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
+  const DANGER_COLORS = dangerColors(theme);
   const dangerLabel = (level: string) => ({
     CRITICAL: page?.bossDangerCriticalLabel,
     HIGH: page?.bossDangerHighLabel,
@@ -312,7 +316,6 @@ function MechanicCheatSheet({ page, table }: { page: BossPageData; table: Mechan
     <View style={{ gap: 12 }}>
       {table.coreLine ? (
         <View style={s.mechCore}>
-          <CardFill />
           <Text style={s.mechCoreText}>
             <Text style={s.mechCoreLabel}>{page?.bossCoreLabel}：</Text>
             {table.coreLine}
@@ -321,7 +324,6 @@ function MechanicCheatSheet({ page, table }: { page: BossPageData; table: Mechan
       ) : null}
       {table.rows.length > 0 && (
         <View style={s.card}>
-          <CardFill />
           {table.rows.map((m, i) => {
             const danger = DANGER_COLORS[m.dangerLevel] ?? DANGER_COLORS.NORMAL;
             return (
@@ -361,82 +363,82 @@ function MechanicCheatSheet({ page, table }: { page: BossPageData; table: Mechan
   );
 }
 
-const s = StyleSheet.create({
-  back: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, marginBottom: 12 },
-  h2: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
-  meta: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, marginBottom: 16 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  back: { color: theme.accent, fontSize: 15, marginBottom: 12 },
+  h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
+  meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   // Section header mirrors Web SecHead: 16px bright gold + 11px sub + 1px gold rule
   secHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 20, marginBottom: 12 },
-  secTitle: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 16, letterSpacing: 2 },
-  secSub: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11 },
-  secRule: { flex: 1, height: 1, backgroundColor: 'rgba(201,163,92,.25)' },
+  secTitle: { color: theme.accentText, fontSize: 16, letterSpacing: 2 },
+  secSub: { color: theme.textSecondary, fontSize: 11 },
+  secRule: { flex: 1, height: 1, backgroundColor: theme.border },
   // Dungeon/boss row mirrors Web rowBtn: row gap 12, padding 14/16, radius 10, card gradient
   row: {
     position: 'relative', overflow: 'hidden',
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10,
-    backgroundColor: theme.ink2, paddingVertical: 14, paddingHorizontal: 16,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    backgroundColor: theme.surface, paddingVertical: 14, paddingHorizontal: 16,
   },
-  rowName: { flex: 1, fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
-  rowNameLeft: { fontFamily: fonts.serif, color: theme.paper, fontSize: 15 },
+  rowName: { flex: 1, color: theme.text, fontSize: 15 },
+  rowNameLeft: { color: theme.text, fontSize: 15 },
   tag: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 4, paddingVertical: 1, paddingHorizontal: 6, marginTop: 4 },
-  tagText: { fontFamily: fonts.serif, fontSize: 11 },
-  dexLabel: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, marginTop: 4 },
-  bossCount: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 14 },
-  bossUnit: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11 },
-  chev: { fontFamily: fonts.serif, color: theme.gold, fontSize: 18 },
-  empty: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, textAlign: 'center', padding: 32 },
-  emptySmall: { fontFamily: fonts.serif, color: theme.muted, fontSize: 14, textAlign: 'center', padding: 24 },
+  tagText: { fontSize: 11 },
+  dexLabel: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
+  bossCount: { color: theme.accentText, fontSize: 14 },
+  bossUnit: { color: theme.textSecondary, fontSize: 11 },
+  chev: { color: theme.accent, fontSize: 18 },
+  empty: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', padding: 32 },
+  emptySmall: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', padding: 24 },
   // Tabs mirror Web BossDetail: gold-outline buttons; active = solid gold fill + ink text 600
   tabRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  tabBtn: { borderWidth: 1, borderColor: theme.gold, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 24 },
-  tabBtnOn: { backgroundColor: theme.gold },
-  tabBtnText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  tabBtnTextOn: { color: theme.onGold, fontWeight: '600' },
+  tabBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 24 },
+  tabBtnOn: { backgroundColor: theme.accent },
+  tabBtnText: { color: theme.text, fontSize: 14 },
+  tabBtnTextOn: { color: theme.onAccent, fontWeight: '600' },
   // Content card mirrors Web card: padding 16, radius 10, border + card gradient
   card: {
     position: 'relative', overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 10,
-    backgroundColor: theme.ink2, padding: 16,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    backgroundColor: theme.surface, padding: 16,
   },
-  cardTitle: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, fontWeight: '600', marginBottom: 8 },
+  cardTitle: { color: theme.accent, fontSize: 15, fontWeight: '600', marginBottom: 8 },
   // Cheat sheet: core banner (gold rule + card fill), dense rows
   // split by hairlines inside one card, danger pill at the title's
   // right edge, source note as a muted footer.
   mechCore: {
     position: 'relative', overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.cardBorder, borderLeftWidth: 3, borderLeftColor: theme.gold,
-    borderRadius: 10, backgroundColor: theme.ink2, padding: 14,
+    borderWidth: 1, borderColor: theme.border, borderLeftWidth: 3, borderLeftColor: theme.accent,
+    borderRadius: 10, backgroundColor: theme.surface, padding: 14,
   },
-  mechCoreText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 22 },
-  mechCoreLabel: { color: theme.goldHi, fontWeight: '600' },
+  mechCoreText: { color: theme.text, fontSize: 14, lineHeight: 22 },
+  mechCoreLabel: { color: theme.accentText, fontWeight: '600' },
   mechRow: { paddingVertical: 10 },
-  mechRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.18)' },
+  mechRowDivider: { borderTopWidth: 1, borderTopColor: theme.border },
   mechRowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 4 },
-  mechTitle: { flex: 1, fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, fontWeight: '600' },
+  mechTitle: { flex: 1, color: theme.accentText, fontSize: 15, fontWeight: '600' },
   dangerPill: { borderWidth: 1, borderRadius: 999, paddingVertical: 1, paddingHorizontal: 8 },
-  dangerPillText: { fontFamily: fonts.serif, fontSize: 11 },
-  mechColLabel: { color: theme.muted },
-  mechSee: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 20 },
-  mechDo: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 22, marginTop: 2 },
-  mechNote: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 19, marginTop: 3 },
-  mechSource: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 19 },
-  talentDesc: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13, lineHeight: 22 },
+  dangerPillText: { fontSize: 11 },
+  mechColLabel: { color: theme.textSecondary },
+  mechSee: { color: theme.textSecondary, fontSize: 13, lineHeight: 20 },
+  mechDo: { color: theme.text, fontSize: 14, lineHeight: 22, marginTop: 2 },
+  mechNote: { color: theme.textSecondary, fontSize: 12, lineHeight: 19, marginTop: 3 },
+  mechSource: { color: theme.textSecondary, fontSize: 12, lineHeight: 19 },
+  talentDesc: { color: theme.text, fontSize: 13, lineHeight: 22 },
   shoutRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8,
-    backgroundColor: 'rgba(201,163,92,.08)', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12,
+    backgroundColor: theme.accentMuted, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12,
   },
-  shoutText: { flex: 1, fontFamily: fonts.serif, color: theme.paper, fontSize: 13 },
-  copyBtn: { backgroundColor: theme.gold, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 12 },
-  copyBtnText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 12 },
+  shoutText: { flex: 1, color: theme.text, fontSize: 13 },
+  copyBtn: { backgroundColor: theme.accent, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 12 },
+  copyBtnText: { color: theme.onAccent, fontSize: 12 },
   // Talent grid stays two columns (Web grid 1fr 1fr), even on narrow screens
   talentGrid: { flexDirection: 'row', gap: 12 },
   talentCol: { flex: 1, gap: 12 },
   // Toast overlay (the app counterpart of Web .yy-toast)
   toast: {
     position: 'absolute', alignSelf: 'center', maxWidth: '86%',
-    backgroundColor: 'rgba(20,18,14,.96)', borderWidth: 1, borderColor: 'rgba(201,163,92,.45)',
+    backgroundColor: theme.popover, borderWidth: 1, borderColor: theme.border,
     borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18,
   },
-  toastText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13, textAlign: 'center' },
+  toastText: { color: theme.accentText, fontSize: 13, textAlign: 'center' },
 });

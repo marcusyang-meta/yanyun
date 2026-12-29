@@ -2,15 +2,16 @@ import React, { Suspense, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { ChromeBackdrop } from '../components/ui';
 import { useChrome } from '../useChrome';
 import { GearPageQuery } from '../documents';
 import GearLibrary from '../gear/GearLibrary';
 import { GearToastHost } from '../gear/bits';
-import { GoldDustHost } from '../gear/GearSeal';
+import { ConfettiHost } from '../gear/GearVerdict';
 import type { documentsGearPageQuery } from '../__generated__/documentsGearPageQuery.graphql';
+import { useStyles } from '../appearance';
 
 // Gear library as a dialog PAGE (marcus, 2026-10-27), replacing the /gear
 // push route: a single page-level Modal that Profile opens in place.
@@ -24,6 +25,7 @@ import type { documentsGearPageQuery } from '../__generated__/documentsGearPageQ
 // bench uses — no second implementation. Toast and gold-dust hosts live
 // inside the Modal so library feedback renders within this layer.
 export default function GearLibraryDialog({ onClose }: { onClose: () => void }) {
+  const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
   // Full-screen sheet shell: classic keeps the opaque page background;
@@ -40,7 +42,7 @@ export default function GearLibraryDialog({ onClose }: { onClose: () => void }) 
           </Suspense>
         </AsyncBoundary>
         <GearToastHost />
-        <GoldDustHost />
+        <ConfettiHost />
       </View>
     </Modal>
   );
@@ -51,6 +53,7 @@ function GearInner({ topInset, bottomInset, onClose }: {
   bottomInset: number;
   onClose: () => void;
 }) {
+  const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGearPageQuery>(
     GearPageQuery, {}, { fetchPolicy: 'store-or-network' },
   );
@@ -77,9 +80,9 @@ function GearInner({ topInset, bottomInset, onClose }: {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 22 },
-  back: { color: theme.gold, fontSize: 30, lineHeight: 32, width: 22 },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.brush, color: theme.goldHi, fontSize: 22, letterSpacing: 3 },
+  back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
+  title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
 });

@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image, PanResponder, Pressable, StyleSheet, Text, View,
 } from 'react-native';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import {
-  BtnGold, BtnMini, CheckRow, Lbl, NumInput, SheetSelect, TextInp, fill, gearToast,
+  BtnPrimary, BtnMini, CheckRow, Lbl, NumInput, SheetSelect, TextInp, fill, gearToast,
 } from './bits';
 import type { GearItem } from './gearStore';
 import { dingyinOptions, dingyinSlotChange } from './gearDingyin';
@@ -14,6 +14,7 @@ import {
 } from './GearOcr';
 import { defaultOcrEngine, objectUrlForBlob, pickImageFiles, revokeObjectUrl } from './GearOcrEngine';
 import type { documentsGearLibraryQuery } from '../__generated__/documentsGearLibraryQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Batch screenshot recognition (same flow and copy as Web GearOcrBatch):
 // queue multiple images -> recognize locally one by one (auto panel box,
@@ -73,6 +74,7 @@ function BatchAdjuster(props: {
   applyLabel: string;
   onRerun: (box: PanelBox) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const [edit, setEditState] = useState<PanelBox | null>(props.box);
   const editRef = useRef<PanelBox | null>(props.box);
   const setEdit = (b: PanelBox | null) => { editRef.current = b; setEditState(b); };
@@ -144,13 +146,13 @@ function BatchAdjuster(props: {
         {props.url ? (
           <Image source={{ uri: props.url }} style={s.adjusterImg} resizeMode="contain" />
         ) : (
-          <View style={{ height: 160, backgroundColor: 'rgba(255,255,255,.04)', borderRadius: 6 }} />
+          <View style={{ height: 160, backgroundColor: theme.neutral, borderRadius: 6 }} />
         )}
         {edit && props.imgW > 0 && (
           <View
             pointerEvents="none"
             style={{
-              position: 'absolute', borderWidth: 2, borderColor: theme.goldHi, borderRadius: 2,
+              position: 'absolute', borderWidth: 2, borderColor: theme.accentText, borderRadius: 2,
               left: `${pct(edit.x, props.imgW)}%`, top: `${pct(edit.y, props.imgH)}%`,
               width: `${pct(edit.w, props.imgW)}%`, height: `${pct(edit.h, props.imgH)}%`,
             }}
@@ -182,6 +184,7 @@ export default function GearOcrBatch(props: {
     meta: { source: string; imageCount: number; onFailed: () => void },
   ) => void;
 }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const t = props.t;
   const engine = props.engine ?? defaultOcrEngine;
   const [rows, setRows] = useState<BatchRow[]>([]);
@@ -366,13 +369,13 @@ export default function GearOcrBatch(props: {
                 {r.url ? (
                   <Image source={{ uri: r.url }} style={s.thumb} resizeMode="cover" />
                 ) : (
-                  <View style={[s.thumb, { backgroundColor: 'rgba(255,255,255,.05)' }]} />
+                  <View style={[s.thumb, { backgroundColor: theme.neutral }]} />
                 )}
                 {r.box && r.imgW > 0 && (
                   <View
                     pointerEvents="none"
                     style={{
-                      position: 'absolute', borderWidth: 1.5, borderColor: theme.goldHi,
+                      position: 'absolute', borderWidth: 1.5, borderColor: theme.accentText,
                       left: `${(r.box.x / r.imgW) * 100}%`, top: `${(r.box.y / r.imgH) * 100}%`,
                       width: `${(r.box.w / r.imgW) * 100}%`, height: `${(r.box.h / r.imgH) * 100}%`,
                     }}
@@ -388,12 +391,12 @@ export default function GearOcrBatch(props: {
 
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={s.rowHead}>
-                <Text style={{ color: r.status === 'failed' ? theme.seal : theme.goldHi, fontSize: 12.5, fontFamily: fonts.serif }}>
+                <Text style={{ color: r.status === 'failed' ? theme.danger : theme.accentText, fontSize: 12.5}}>
                   {statusText(r)}
                 </Text>
                 {dup && <Text style={s.tagDup}>{t.gearOcrBatchDupTag}</Text>}
                 {dup && (
-                  <Text style={{ color: theme.seal, fontSize: 11.5, fontFamily: fonts.serif }}>
+                  <Text style={{ color: theme.danger, fontSize: 11.5}}>
                     {dup === 'lib' ? t.gearOcrBatchDupLibText : t.gearOcrBatchDupRowText}
                   </Text>
                 )}
@@ -505,7 +508,7 @@ export default function GearOcrBatch(props: {
 
       {rows.some((r) => r.status === 'ready') && (
         <View style={{ flexDirection: 'row', marginTop: 10 }}>
-          <BtnGold
+          <BtnPrimary
             label={fill(t.gearOcrBatchImportTemplate, { n: importable.length })}
             disabled={!props.loggedIn || importing || importable.length === 0}
             onPress={doImport}
@@ -516,36 +519,36 @@ export default function GearOcrBatch(props: {
   );
 }
 
-const s = StyleSheet.create({
-  wrap: { marginTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.2)', paddingTop: 10 },
-  title: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13, marginBottom: 4 },
+const createStyles = (theme: Palette) => StyleSheet.create({
+  wrap: { marginTop: 12, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 },
+  title: { color: theme.accentText, fontSize: 13, marginBottom: 4 },
   drop: {
-    marginTop: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,163,92,.45)',
+    marginTop: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border,
     borderRadius: 8, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center',
   },
-  dropText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 12.5 },
+  dropText: { color: theme.accentText, fontSize: 12.5 },
   row: {
     flexDirection: 'row', gap: 10, marginTop: 10,
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.22)', borderRadius: 8,
-    paddingVertical: 8, paddingHorizontal: 10, backgroundColor: 'rgba(0,0,0,.18)',
+    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    paddingVertical: 8, paddingHorizontal: 10, backgroundColor: theme.neutral,
   },
   thumbCol: { width: 92 },
   thumbWrap: { position: 'relative', width: 92 },
   thumb: { width: 92, height: 64, borderRadius: 5 },
-  thumbNote: { fontFamily: fonts.serif, fontSize: 11, color: theme.muted, marginTop: 4 },
+  thumbNote: { fontSize: 11, color: theme.textSecondary, marginTop: 4 },
   rowHead: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   tagDup: {
-    fontFamily: fonts.serif, fontSize: 11, color: theme.seal,
-    borderWidth: 1, borderColor: theme.seal, borderRadius: 5, paddingVertical: 1, paddingHorizontal: 6,
+    fontSize: 11, color: theme.danger,
+    borderWidth: 1, borderColor: theme.danger, borderRadius: 5, paddingVertical: 1, paddingHorizontal: 6,
   },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   gridCell: { flexBasis: '47%', flexGrow: 1 },
   lineRow: { flexDirection: 'row', gap: 6, marginTop: 5, alignItems: 'center' },
-  lowConf: { fontFamily: fonts.serif, color: theme.seal, fontSize: 11 },
-  noLines: { fontFamily: fonts.serif, color: theme.seal, fontSize: 12, marginTop: 6 },
+  lowConf: { color: theme.danger, fontSize: 11 },
+  noLines: { color: theme.danger, fontSize: 12, marginTop: 6 },
   schoolRow: { flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 7, alignItems: 'center' },
-  schoolLbl: { fontFamily: fonts.serif, color: theme.muted, fontSize: 11.5 },
-  unknowns: { fontFamily: fonts.serif, color: theme.seal, fontSize: 12, marginTop: 6 },
+  schoolLbl: { color: theme.textSecondary, fontSize: 11.5 },
+  unknowns: { color: theme.danger, fontSize: 12, marginTop: 6 },
   checkLine: { flexDirection: 'row', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 },
   adjusterWrap: { position: 'relative', width: '100%', maxWidth: 560 },
   adjusterImg: { width: '100%', height: 300, borderRadius: 6 },

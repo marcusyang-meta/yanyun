@@ -2,7 +2,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
-import { blockStyles } from './styles';
+import { useBlockStyles } from './styles';
 
 // Vocabulary v5 container shells (shared by both @module layers of
 // each container). Gap/align/variant arrive as semantic tiers and
@@ -15,11 +15,12 @@ const ALIGN_TIERS: Record<string, ViewStyle['alignItems']> = {
 export function CardView({ title, variant, children }: {
   title: string | null; variant: string; children: ReactNode;
 }) {
-  const extra = variant === 'muted' ? blockStyles.genericCardMuted
-    : variant === 'accent' ? blockStyles.genericCardAccent : null;
+  const bs = useBlockStyles();
+  const extra = variant === 'muted' ? bs.genericCardMuted
+    : variant === 'accent' ? bs.genericCardAccent : null;
   return (
-    <View style={[blockStyles.genericCard, extra]}>
-      {title ? <Text style={blockStyles.genericCardTitle}>{title}</Text> : null}
+    <View style={[bs.genericCard, extra]}>
+      {title ? <Text style={bs.genericCardTitle}>{title}</Text> : null}
       {children}
     </View>
   );

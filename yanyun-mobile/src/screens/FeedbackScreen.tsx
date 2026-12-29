@@ -3,11 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { FeedbackPageQuery } from '../documents';
 import { submitFeedback, type FeedbackCategoryInput } from '../api';
 import type { documentsFeedbackPageQuery } from '../__generated__/documentsFeedbackPageQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Feedback (the mobile form of the Web Profile feedback view; a push
 // page reached from Profile): category chips + free text, submitted
@@ -16,6 +17,7 @@ import type { documentsFeedbackPageQuery } from '../__generated__/documentsFeedb
 // localized error returns on the payload and the success text is a
 // settingsPage field — this file holds no UI copy.
 export default function FeedbackScreen() {
+  const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
   return (
@@ -30,6 +32,7 @@ export default function FeedbackScreen() {
 }
 
 function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInset: number }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const data = useLazyLoadQuery<documentsFeedbackPageQuery>(
     FeedbackPageQuery, {}, { fetchPolicy: 'store-or-network' },
@@ -107,7 +110,7 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
             value={text}
             onChangeText={setText}
             placeholder={page.feedbackPlaceholder}
-            placeholderTextColor={theme.muted}
+            placeholderTextColor={theme.textSecondary}
             multiline
             textAlignVertical="top"
           />
@@ -127,31 +130,31 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 22 },
-  back: { color: theme.gold, fontSize: 30, lineHeight: 32, width: 22 },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.brush, color: theme.goldHi, fontSize: 22, letterSpacing: 3 },
-  label: { fontFamily: fonts.serif, color: theme.paper, fontSize: 16, marginBottom: 10 },
+  back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
+  title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
+  label: { color: theme.text, fontSize: 16, marginBottom: 10 },
   chips: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   chip: {
     paddingVertical: 9, paddingHorizontal: 18, borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,.02)', borderWidth: 1, borderColor: 'rgba(201,163,92,.25)',
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  chipOn: { backgroundColor: 'rgba(201,163,92,.16)', borderColor: theme.gold },
-  chipText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  chipTextOn: { color: theme.goldHi },
+  chipOn: { backgroundColor: theme.border, borderColor: theme.accent },
+  chipText: { color: theme.text, fontSize: 14 },
+  chipTextOn: { color: theme.accentText },
   input: {
-    minHeight: 130, borderWidth: 1, borderColor: 'rgba(201,163,92,.25)', borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,.03)', paddingHorizontal: 14, paddingVertical: 12,
-    fontFamily: fonts.serif, color: theme.paper, fontSize: 14.5, lineHeight: 22,
+    minHeight: 130, borderWidth: 1, borderColor: theme.border, borderRadius: 10,
+    backgroundColor: theme.surface, paddingHorizontal: 14, paddingVertical: 12,
+    color: theme.text, fontSize: 14.5, lineHeight: 22,
   },
-  error: { fontFamily: fonts.serif, color: theme.danger, fontSize: 13, marginTop: 12 },
-  success: { fontFamily: fonts.serif, color: '#7fb069', fontSize: 15, marginTop: 18 },
+  error: { color: theme.danger, fontSize: 13, marginTop: 12 },
+  success: { color: theme.success, fontSize: 15, marginTop: 18 },
   submitBtn: {
-    marginTop: 20, borderWidth: 1, borderColor: theme.gold, borderRadius: 10,
-    backgroundColor: 'rgba(201,163,92,.16)', paddingVertical: 13, alignItems: 'center',
+    marginTop: 20, borderWidth: 1, borderColor: theme.accent, borderRadius: 10,
+    backgroundColor: theme.border, paddingVertical: 13, alignItems: 'center',
   },
   submitDisabled: { opacity: 0.45 },
-  submitText: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, letterSpacing: 1 },
+  submitText: { color: theme.accentText, fontSize: 15, letterSpacing: 1 },
 });

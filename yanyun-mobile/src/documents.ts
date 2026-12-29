@@ -790,6 +790,11 @@ export const ProfilePageQuery = graphql`
       settingsThemeHint
       settingsThemeClassicLabel
       settingsThemeGlassLabel
+      settingsAppearanceLabel
+      settingsAppearanceHint
+      settingsAppearanceLightLabel
+      settingsAppearanceDarkLabel
+      settingsAppearanceSystemLabel
       feedbackEntryLabel
       localePref
       effectiveLocale

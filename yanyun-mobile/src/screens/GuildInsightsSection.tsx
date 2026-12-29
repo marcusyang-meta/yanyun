@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLazyLoadQuery } from 'react-relay';
-import { fonts, theme } from '../theme';
+import { type Palette } from '../theme';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { GuildInsightsBoardQuery } from '../documents';
 import type { documentsGuildInsightsBoardQuery } from '../__generated__/documentsGuildInsightsBoardQuery.graphql';
+import { useTheme, useStyles } from '../appearance';
 
 // Guild home insights section (mobile member surface, Premium T1):
 // the P15 race season board plus the viewer's own P9 gear readiness
@@ -13,6 +14,7 @@ import type { documentsGuildInsightsBoardQuery } from '../__generated__/document
 // state, because a locked guild's home has no insights tab at all.
 // All copy arrives on the guild shell; numbers are data.
 export default function GuildInsightsSection({ slug }: { slug: string }) {
+  const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGuildInsightsBoardQuery>(
     GuildInsightsBoardQuery,
     { slug },
@@ -50,7 +52,7 @@ export default function GuildInsightsSection({ slug }: { slug: string }) {
           {selfEntries.map((e: any, i: number) => (
             <View key={e.standardId} style={[s.row, i > 0 && s.rowDiv]}>
               <Text style={[s.name, { flex: 1 }]} numberOfLines={1}>{e.label}</Text>
-              <Text style={[s.muted, { color: e.met ? '#9dc08b' : '#e08a7a' }]}>{e.statusText}</Text>
+              <Text style={[s.muted, { color: e.met ? theme.success : theme.danger }]}>{e.statusText}</Text>
               <Text style={s.muted}>{g.homeInsightsGearScoreLabel} {e.myScore ?? '—'}</Text>
               <Text style={s.muted}>{g.homeInsightsGearMinScoreLabel} {e.minScore}</Text>
             </View>
@@ -61,14 +63,14 @@ export default function GuildInsightsSection({ slug }: { slug: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (theme: Palette) => StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingBottom: TAB_BAR_CLEARANCE + 16 },
-  title: { fontFamily: fonts.brush, color: theme.gold, fontSize: 16, letterSpacing: 2, marginTop: 20, marginBottom: 10 },
-  seasonLabel: { fontFamily: fonts.serif, color: theme.goldHi, fontSize: 12.5, marginTop: 6, marginBottom: 2 },
+  title: { color: theme.accent, fontSize: 16, letterSpacing: 2, marginTop: 20, marginBottom: 10 },
+  seasonLabel: { color: theme.accentText, fontSize: 12.5, marginTop: 6, marginBottom: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  rowDiv: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.10)' },
-  rank: { width: 22, fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
-  name: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14 },
-  muted: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12.5 },
-  best: { width: 64, textAlign: 'right', fontFamily: fonts.serif, color: theme.goldHi, fontSize: 13 },
+  rowDiv: { borderTopWidth: 1, borderTopColor: theme.accentMuted },
+  rank: { width: 22, color: theme.textSecondary, fontSize: 13 },
+  name: { color: theme.text, fontSize: 14 },
+  muted: { color: theme.textSecondary, fontSize: 12.5 },
+  best: { width: 64, textAlign: 'right', color: theme.accentText, fontSize: 13 },
 });
