@@ -1165,9 +1165,10 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
             rect.top += pad;
             rect.right -= pad;
             let s = status();
+            let paint_now = now_ms();
             let line = if s.phase == "observing"
                 && s.last_sample_ms
-                    .is_some_and(|t| now_ms().saturating_sub(t) < 5000)
+                    .is_some_and(|t| paint_now.saturating_sub(t) < 5000)
             {
                 {
                     let metrics = s
@@ -1220,7 +1221,7 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
             if s.phase == "observing"
                 && s.assistant.active
                 && s.last_sample_ms
-                    .is_some_and(|t| now_ms().saturating_sub(t) < 5000)
+                    .is_some_and(|t| paint_now.saturating_sub(t) < 5000)
             {
                 let scale = dpi as i32;
                 let unit = |v: i32| v * scale / 96;
@@ -1368,9 +1369,9 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     );
                 }
             }
-            if let Some(rows) = crate::quick_guide::rows(&s, now_ms()) {
+            if let Some(rows) = crate::quick_guide::rows(&s, paint_now) {
                 let unit = |v: i32| v * dpi as i32 / 96;
-                let mut y = unit(hud_main_height(&s, now_ms()));
+                let mut y = unit(hud_main_height(&s, paint_now));
                 let mut heading = wide("副本速查 · 按游戏提示执行");
                 let mut header = RECT {left: rect.left, top: y, right: rect.right, bottom: y + unit(GUIDE_HEADER)};
                 SetTextColor(dc, 0x8FD4FF);
@@ -1398,6 +1399,8 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 SetTextColor(dc,0xFFFFFF);
                 DrawTextW(dc,label.as_mut_ptr(),-1,&mut tr,DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX|DT_END_ELLIPSIS);
             }
+            #[cfg(test)]
+            trace_replay_hud(&s, paint_now);
             SelectObject(dc, prev);
             DeleteObject(font);
             EndPaint(hwnd, &ps);
@@ -1699,12 +1702,35 @@ struct ReplayPaint {
     painted: std::collections::BTreeSet<usize>,
     paint_error: bool,
     capture_samples_during_picture: u64,
+    source_started: Option<Instant>,
+    hud_trace: Vec<serde_json::Value>,
+    hud_trace_truncated: bool,
 }
 #[cfg(test)]
 static REPLAY_PAINT: OnceLock<Mutex<Option<ReplayPaint>>> = OnceLock::new();
 #[cfg(test)]
 fn replay_paint() -> &'static Mutex<Option<ReplayPaint>> {
     REPLAY_PAINT.get_or_init(|| Mutex::new(None))
+}
+#[cfg(test)]
+fn trace_replay_hud(s:&Status, paint_now:u64){
+    let mut lock=replay_paint().lock().unwrap();
+    let Some(p)=lock.as_mut() else{return;};
+    let Some(started)=p.source_started else{return;};
+    let fresh=s.phase=="observing" && s.last_sample_ms.is_some_and(|t|paint_now.saturating_sub(t)<5000);
+    let rows=crate::quick_guide::rows(s,paint_now);
+    let boss=if fresh{s.visible_boss.as_deref().or(s.assistant.boss.as_deref()).or(s.boss_name.as_deref())}else{None};
+    let warning=s.assistant.warning.as_ref().filter(|w|fresh&&s.assistant.active&&!w.estimated&&w.source=="visible");
+    let payload=serde_json::json!({
+        "boss":boss,"guide_rows":rows.map_or(0,|r|r.len()),
+        "guide_text":rows,
+        "visible_action":if fresh{s.visible_mechanic_action.as_deref()}else{None},
+        "warning_cue":warning.map(|w|&w.cue),"warning_action":warning.map(|w|&w.text)
+    });
+    if p.hud_trace.last().is_some_and(|last|last["state"]==payload){return;}
+    if p.hud_trace.len()>=4096 {p.hud_trace_truncated=true;return;}
+    p.hud_trace.push(serde_json::json!({"at_ms":started.elapsed().as_millis() as u64,
+        "source_frame_index":p.current_index,"state":payload}));
 }
 #[cfg(test)]
 unsafe fn paint_replay(hwnd: HWND, dc: HDC) -> bool {
@@ -2335,6 +2361,9 @@ fn run_picture_replay(manifest: &Path) -> Result<(), String> {
         painted: std::collections::BTreeSet::new(),
         paint_error: false,
         capture_samples_during_picture: 0,
+        source_started: None,
+        hud_trace: Vec::new(),
+        hud_trace_truncated: false,
     });
     let dir = std::env::temp_dir().join(format!(
         "Yanyun-Picture-Replay-{}-{}",
@@ -2377,6 +2406,7 @@ fn run_picture_replay(manifest: &Path) -> Result<(), String> {
             .map(elapsed)
             .ok_or("Missing replay session")?;
         let start = Instant::now();
+        if let Some(state)=replay_paint().lock().unwrap().as_mut(){state.source_started=Some(start);}
         let mut active_frame = None;
         let mut rendered = std::collections::BTreeSet::new();
         let mut max_lateness = 0u64;
@@ -2419,13 +2449,15 @@ fn run_picture_replay(manifest: &Path) -> Result<(), String> {
             thread::sleep(Duration::from_millis(25));
         }
         let s = status();
-        let (painted, paint_error, picture_samples) = {
+        let (painted, paint_error, picture_samples, hud_trace, hud_trace_truncated) = {
             let state = replay_paint().lock().unwrap();
             let state = state.as_ref().ok_or("Replay state lost")?;
             (
                 state.painted.clone(),
                 state.paint_error,
                 state.capture_samples_during_picture,
+                state.hud_trace.clone(),
+                state.hud_trace_truncated,
             )
         };
         let id = s
@@ -2439,7 +2471,8 @@ fn run_picture_replay(manifest: &Path) -> Result<(), String> {
             "scheduled_frames":replay.frame_count(),"submitted_frame_indices":rendered,"painted_frame_indices":painted,
             "gdi_paint_error":paint_error,"capture_samples_started_while_picture_painted":picture_samples,
             "max_submit_lateness_ms":max_lateness,"unexpected_focus_losses":unexpected_focus,
-            "capture_samples_including_preroll":s.samples,"session_id":id
+            "capture_samples_including_preroll":s.samples,"session_id":id,
+            "hud_trace":hud_trace,"hud_trace_truncated":hud_trace_truncated
         }))
     })();
     // Run cleanup even when loading pixels or the capture fails.

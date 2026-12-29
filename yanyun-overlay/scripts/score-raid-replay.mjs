@@ -1,0 +1,87 @@
+// Test-only acceptance scorer. Never treats synthetic fixtures/stills as a
+// public-video pass; timing comes from the annotated source and painted HUD,
+// not a guessed boss rotation or expected gameplay timestamps.
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+
+const invalid=m=>{throw new Error(m)};
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const stateAt=(trace,t)=>trace.findLast(x=>x.at_ms<=t)?.state??{};
+const allIndices=(arr,n)=>Array.isArray(arr)&&arr.length===n&&arr.every((x,i)=>x===i);
+function partition(trace,key) {
+ const episodes=[];let previous=new Set();
+ for(const entry of trace) {
+  const now=new Map(key(entry.state).map(x=>[JSON.stringify(x),x]));
+  for(const [id,v] of now) if(!previous.has(id))episodes.push({at_ms:entry.at_ms,...v});
+  previous=new Set(now.keys());
+ }
+ return episodes;
+}
+export function scoreReplay(manifestBytes,report,truth){
+ const m=JSON.parse(manifestBytes.toString());
+ if(m.mode!=='timed'||report.mode!=='Timed'||truth.source_kind!=='public_real_video'||truth.reviewed_full_fight!==true)invalid('需要经人工标注的完整真实录像，不接受模拟、截帧或剪辑');
+ if(truth.manifest_sha256!==sha(manifestBytes)||truth.source_duration_ms!==report.source_duration_ms)invalid('标注与回放来源不一致');
+ const n=m.frames?.length;
+ if(!integer(n)||n===0||report.scheduled_frames!==n||!allIndices(report.submitted_frame_indices,n)||!allIndices(report.painted_frame_indices,n)||
+   report.gdi_paint_error!==false||report.unexpected_focus_losses!==0||report.hud_trace_truncated!==false||
+   !integer(report.capture_samples_started_while_picture_painted)||report.capture_samples_started_while_picture_painted<1)invalid('实际回放输送或 HUD 采集不完整');
+ let end=0;
+ if(m.width!==report.width||m.height!==report.height||m.width<960||m.height<540)invalid('录像分辨率不适合机制文字验收');
+ // Reject sparse snapshots: at most 250ms between source frames and no gaps.
+ for(const f of m.frames){
+  if(!integer(f.offset_ms)||!integer(f.display_ms)||f.display_ms<1||f.display_ms>250||f.offset_ms!==end)invalid('录像存在时间间隙或过度抽帧');
+  end+=f.display_ms;
+ }
+ const maxDelay=truth.max_latency_ms;
+ if(end!==report.source_duration_ms||!integer(maxDelay)||maxDelay<100||maxDelay>1500)invalid('录像时长或延迟上限不合格');
+ const tr=report.hud_trace;
+ if(!Array.isArray(tr)||!tr.length||tr.some((x,i)=>!integer(x.at_ms)||!x.state||typeof x.state!=='object'||(i>0&&x.at_ms<tr[i-1].at_ms)))invalid('缺少 HUD 实际绘制记录');
+ const expected=truth.mechanics,guides=truth.guides;
+ if(!Array.isArray(expected)||!expected.length||!Array.isArray(guides)||!guides.length)invalid('必须事先标注所有机制事件及攻略可见区间');
+ const ids=new Set();
+ for(const x of [...expected,...guides]){
+  if(typeof x.id!=='string'||!x.id||ids.has(x.id)||typeof x.boss!=='string'||!x.boss||!integer(x.start_ms)||!integer(x.end_ms)||x.start_ms>=x.end_ms||x.end_ms>end)invalid('标注区间或唯一 ID 不合格');
+  ids.add(x.id);
+ }
+ for(const x of expected)if(typeof x.action!=='string'||!x.action)invalid('每个机制必须有独立审核的预期操作文案');
+ for(const x of guides)if(!integer(x.min_rows)||x.min_rows<1)invalid('每段攻略必须要求可见的实际内容');
+ // Match onscreen actions, not timers. If the same warning and visible
+ // action are painted at once they are one event. A reappearance after a
+ // clear is a new event and counts as a duplicate unless independently labelled.
+ const episodes=partition(tr.filter(x=>x.at_ms<=end+maxDelay),s=>{
+  if(!s.boss)return [];
+  const actions=[s.visible_action,s.warning_action].filter(x=>typeof x==='string'&&x.length);
+  return [...new Set(actions)].map(action=>({boss:s.boss,action}));
+ });
+ const consumed=new Set(),hits=[],missed=[];
+ for(const ex of [...expected].sort((a,b)=>a.start_ms-b.start_ms)){
+  const ix=episodes.findIndex((o,i)=>!consumed.has(i)&&o.boss===ex.boss&&o.action===ex.action&&o.at_ms>=ex.start_ms&&o.at_ms<=Math.min(ex.end_ms+maxDelay,ex.start_ms+maxDelay));
+  if(ix<0)missed.push(ex.id);
+  else{consumed.add(ix);hits.push({id:ex.id,at_ms:episodes[ix].at_ms,latency_ms:episodes[ix].at_ms-ex.start_ms});}
+ }
+ const false_alerts=episodes.filter((_,i)=>!consumed.has(i));
+ // Every labelled guide must appear by the deadline. From the deadline to
+ // the end of its visible interval, any wrong or cleared guide is a failure.
+ const guide_failures=[];
+ for(const g of guides){
+  const deadline=Math.min(g.start_ms+maxDelay,g.end_ms);
+  const correct=s=>s.boss===g.boss&&Number.isInteger(s.guide_rows)&&s.guide_rows>=g.min_rows&&Array.isArray(s.guide_text)&&s.guide_text.length>=g.min_rows;
+  if(!correct(stateAt(tr,deadline))||tr.some(x=>x.at_ms>=deadline&&x.at_ms<g.end_ms&&!correct(x.state)))guide_failures.push(g.id);
+ }
+ // Guides outside annotated windows or for the wrong boss are also failures.
+ const wrong_guides=tr.filter(x=>x.at_ms<=end&&x.state.guide_rows>0&&!guides.some(g=>x.at_ms>=g.start_ms&&x.at_ms<=g.end_ms&&x.state.boss===g.boss)).map(x=>({at_ms:x.at_ms,boss:x.state.boss}));
+ return {pass:missed.length===0&&false_alerts.length===0&&guide_failures.length===0&&wrong_guides.length===0,
+  expected_mechanics:expected.length,hits,missed,false_alerts,guide_failures,wrong_guides,
+  recall: hits.length/expected.length,max_latency_ms:maxDelay,
+  scope:'Only this entire annotated recording; not a guarantee for unseen footage or invisible game events'};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ try{
+  const [manifest,report,truth]=process.argv.slice(2);
+  if(!manifest||!report||!truth)invalid('Usage: node scripts/score-raid-replay.mjs manifest.json report.json annotations.json');
+  const r=scoreReplay(readFileSync(manifest),JSON.parse(readFileSync(report,'utf8')),JSON.parse(readFileSync(truth,'utf8')));
+  console.log(JSON.stringify(r,null,2));process.exitCode=r.pass?0:1;
+ }catch(e){console.error(String(e.message||e));process.exitCode=2;}
+}
