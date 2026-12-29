@@ -13,8 +13,8 @@ describe('offline raid guide',()=>{
   fireEvent.click(screen.getByRole('button',{name:'10 人侠境',exact:true}));
   expect(screen.queryByRole('button',{name:/桃靥剑姬/})).toBeNull();
   fireEvent.change(screen.getByRole('textbox',{name:'搜索副本攻略'}),{target:{value:'Peng'}});
-  fireEvent.click(screen.getByRole('button',{name:/Peng · 电站机制/}));
-  expect(screen.getByRole('heading',{name:'Peng · 电站机制'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:/鹏 · 电站机制/}));
+  expect(screen.getByRole('heading',{name:'鹏 · 电站机制'})).toBeTruthy();
   expect(screen.getByText('磁力护盾',{selector:'.guide-chip'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'治疗',exact:true}));
   expect(screen.getByText(/笼中队友、磁力群伤/)).toBeTruthy();
@@ -31,6 +31,7 @@ describe('offline raid guide',()=>{
   expect(screen.getAllByRole('link').every(a=>a.href.startsWith('https://'))).toBe(true);
   expect(matchesRaid('Sleeping Daoist','5','睡道人')).toBe(true);
   expect(matchesRaid('Sleeping Daoist','10','睡道人')).toBe(true);
+  expect(matchesRaid('Peng','10','鲲鹏图千山')).toBe(true);
  });
  it('opens a boss from live reminder and does not pass stale identity',()=>{
   const onGuide=vi.fn(),status={assistant:{active:true,boss:'Wayfarer',group_pack:"10 人侠境 · Horizon's Chart"},voice_enabled:true};
@@ -46,6 +47,6 @@ describe('offline raid guide',()=>{
   fireEvent.change(screen.getByRole('textbox',{name:'搜索副本攻略'}),{target:{value:'nonexistent'}});
   expect(screen.getByRole('heading',{name:'未找到攻略'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'清除筛选'}));
-  expect(screen.getByRole('heading',{name:'Wayfarer · 伞机制'})).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'天涯客 · 伞机制'})).toBeTruthy();
  });
 });
