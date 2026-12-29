@@ -19438,6 +19438,66 @@
         }
       ],
       "types": []
+    },
+    "iq9LHgkvnJSzTRgL3AQLuw==": {
+      "description": "Field label for the profile settings dialog, used for the light / dark / system appearance selector.",
+      "id": "identity/settings_appearanceLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Appearance",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7ACgqScPIeZs3k5QbPym/Q==": {
+      "description": "Hint text for the appearance selector in profile settings, used to explain that light, dark, or follow-system is stored on this device, matching the web appearance rule.",
+      "id": "identity/settings_appearanceHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Light, dark, or follow the system; stored on this device, same rule as web.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "jIZZQkGOhBtfi7StdXEwHw==": {
+      "description": "Option label for the appearance selector, used for the light appearance.",
+      "id": "identity/settings_appearanceLightLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Light",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PJxcvqU9Hl8o+FMgXYP3Xw==": {
+      "description": "Option label for the appearance selector, used for the dark appearance.",
+      "id": "identity/settings_appearanceDarkLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dark",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lXALIvuE7uOT7gmgH1eLJA==": {
+      "description": "Option label for the appearance selector, used for following the system appearance.",
+      "id": "identity/settings_appearanceSystemLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Follow system",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

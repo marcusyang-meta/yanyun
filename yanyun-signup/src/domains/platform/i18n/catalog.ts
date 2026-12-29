@@ -275,6 +275,26 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "经典",
       "en": "Classic"
     },
+    "appearanceLabel": {
+      "zh-CN": "外观",
+      "en": "Appearance"
+    },
+    "appearanceHint": {
+      "zh-CN": "浅色、深色或跟随系统；保存在这台设备上，与网页同一口径。",
+      "en": "Light, dark, or follow the system; stored on this device, same rule as web."
+    },
+    "appearanceLightLabel": {
+      "zh-CN": "浅色",
+      "en": "Light"
+    },
+    "appearanceDarkLabel": {
+      "zh-CN": "深色",
+      "en": "Dark"
+    },
+    "appearanceSystemLabel": {
+      "zh-CN": "跟随系统",
+      "en": "Follow system"
+    },
     "themeGlassLabel": {
       "zh-CN": "玻璃",
       "en": "Glass"

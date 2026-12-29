@@ -142,6 +142,21 @@ export abstract class SettingsFbtUtils {
 	static themeClassicLabel(fbs: FbsRuntime) {
 		return fbs._("经典", null, { hk: "3up6za" });
 	}
+	static appearanceLabel(fbs: FbsRuntime) {
+		return fbs._("外观", null, { hk: "1iHmAn" });
+	}
+	static appearanceHint(fbs: FbsRuntime) {
+		return fbs._("浅色、深色或跟随系统；保存在这台设备上，与网页同一口径。", null, { hk: "149QEo" });
+	}
+	static appearanceLightLabel(fbs: FbsRuntime) {
+		return fbs._("浅色", null, { hk: "3OqMNX" });
+	}
+	static appearanceDarkLabel(fbs: FbsRuntime) {
+		return fbs._("深色", null, { hk: "2ZPkS3" });
+	}
+	static appearanceSystemLabel(fbs: FbsRuntime) {
+		return fbs._("跟随系统", null, { hk: "1lXhA4" });
+	}
 	static themeGlassLabel(fbs: FbsRuntime) {
 		return fbs._("玻璃", null, { hk: "4iODFR" });
 	}
@@ -5060,6 +5075,11 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"settings_themeLabel": SettingsFbtUtils.themeLabel,
 	"settings_themeHint": SettingsFbtUtils.themeHint,
 	"settings_themeClassicLabel": SettingsFbtUtils.themeClassicLabel,
+	"settings_appearanceLabel": SettingsFbtUtils.appearanceLabel,
+	"settings_appearanceHint": SettingsFbtUtils.appearanceHint,
+	"settings_appearanceLightLabel": SettingsFbtUtils.appearanceLightLabel,
+	"settings_appearanceDarkLabel": SettingsFbtUtils.appearanceDarkLabel,
+	"settings_appearanceSystemLabel": SettingsFbtUtils.appearanceSystemLabel,
 	"settings_themeGlassLabel": SettingsFbtUtils.themeGlassLabel,
 	"settings_calendarSectionTitle": SettingsFbtUtils.calendarSectionTitle,
 	"settings_calendarHint": SettingsFbtUtils.calendarHint,
