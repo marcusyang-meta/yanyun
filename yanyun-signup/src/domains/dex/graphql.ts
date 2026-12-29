@@ -239,16 +239,23 @@ export function parseGuideStructured(guide: any) {
 
 /* ---------- Guide seasons/categories (user ruling, 2026-10-24) ----------
  * In-game categories map 1:1 to season level tiers: 试锋=S1(51/56/61/66/71)
- * 梦洄=S2(81/86) 鉴心=S3(91) 铸矩=S4(96) 传薪=S5(100, current). Only S1 has
+ * 梦洄=S2(81/86) 鉴心=S3(91) 铸矩=S4(96) 传薪=S5(100). Only S1 has
  * an official Chinese season name, 「出鞘之刃」 (PS Blog); S2–S5 were never
  * officially named in Chinese, so English names are used. Never use the
  * CN-server season names (different cadence). Category/season/level all
- * come from the backend; the frontend hardcodes none of them. */
+ * come from the backend; the frontend hardcodes none of them.
+ *
+ * S6 (intl-v2.6, from 2027-01-07): the in-game category/season name is
+ * not confirmed from the client, and the tier must not sit under the
+ * S5 传薪 heading (user ruling 2026-12-28: 更新到2.6里面去), so the
+ * S6 dungeons carry the version itself as their category until the
+ * client confirms the real name. Which category is current derives
+ * from the current version code, never a hardcoded category. */
 export const SEASON_NAMES: Record<string, string> = {
   S1: '出鞘之刃', S2: 'Rewind', S3: 'Seek Within', S4: 'Forge Ahead', S5: 'Ever Aflame',
 };
-export const DEX_CATEGORY_ORDER = ['传薪', '铸矩', '鉴心', '梦洄', '试锋'];
-export const DEX_CATEGORY_SEASON: Record<string, string> = { '传薪': 'S5', '铸矩': 'S4', '鉴心': 'S3', '梦洄': 'S2', '试锋': 'S1' };
+export const DEX_CATEGORY_ORDER = ['V2.6', '传薪', '铸矩', '鉴心', '梦洄', '试锋'];
+export const DEX_CATEGORY_SEASON: Record<string, string> = { 'V2.6': 'S6', '传薪': 'S5', '铸矩': 'S4', '鉴心': 'S3', '梦洄': 'S2', '试锋': 'S1' };
 
 /* ---------- Event creator identity (user ruling, 2026-10-24: only the creator may disband) ----------
  * events.creator_discord_id is written from the session discord_id when a
@@ -401,17 +408,26 @@ export class DexPageShell extends ShellBase {
         // Current is decided by version code (compared with game_version_code, not the display string); there is no is_current boolean.
         (d.version === versionCode ? current : past).push(dd);
       }
-      // In-game category order: 传薪 (current) -> 铸矩 -> 鉴心 -> 梦洄 -> 试锋; within a category, level descending, 10-player dungeons first on ties.
+      // Category order newest first (V2.6 -> 传薪 -> 铸矩 -> 鉴心 ->
+      // 梦洄 -> 试锋); within a category, level descending, 10-player
+      // dungeons first on ties. The current category is the one
+      // holding the current version's dungeons — derived, so a tier
+      // rotation moves the heading with the rows.
       const categories: any[] = [];
       for (const cat of DEX_CATEGORY_ORDER) {
         const season = DEX_CATEGORY_SEASON[cat];
+        const rows = (results || []).filter((d) => d.category === cat);
         const ds = all
           .filter((x: any) => x.genCategory() === cat)
           .sort((a: any, b: any) => ((b.genLevel() ?? -1) - (a.genLevel() ?? -1)) || (b.genPlayerCount() - a.genPlayerCount()) || (Number(a.genId()) - Number(b.genId())));
         if (ds.length) {
           categories.push(new DexCategoryShell(this.ctx, {
-            category: cat, season, seasonName: SEASON_NAMES[season],
-            isCurrent: cat === '传薪', dungeons: ds,
+            category: cat, season,
+            // No confirmed season name (S6): the category itself is
+            // the label, never an invented name.
+            seasonName: SEASON_NAMES[season] ?? cat,
+            isCurrent: rows.some((d) => d.version === versionCode),
+            dungeons: ds,
           }));
         }
       }

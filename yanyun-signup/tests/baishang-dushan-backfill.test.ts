@@ -11,10 +11,12 @@
 //     holder) and 霜催落月 (size-5 holder), seeded in their
 //     production shape, are cleared in the same run.
 //   - Field rulings: version intl-v2.6, level 100, season S6, and
-//     the 传薪 category on both rows until the client confirms the
-//     new in-game category name (the dex page only renders known
-//     categories, so this is what keeps the new tier visible; the
-//     current/past split follows the derived version code).
+//     the V2.6 category on both rows (the in-game category name is
+//     unconfirmed; the tier belongs under 2.6, not the S5 传薪
+//     heading — user ruling 2026-12-28). The header version label
+//     advances to 国际服 V2.6(1月7日上线) in the same run, seeded
+//     here with the stale V2.5 production label; the current
+//     category derives from the version code.
 //   - Guide text is the frozen researched draft plus the talent
 //     sections topped up from Bilibili talent-panel frames /
 //     narration (2026-12-28): six talent rows per boss, the
@@ -38,7 +40,9 @@ import { describe, it, expect } from 'vitest';
 import { yoga } from '../src/graphql.ts';
 import {
   runBaishangDushanDexBackfill, runBossGuideStructuredMigration,
+  runKunpengDexBackfill,
 } from '../src/domains/platform/admin-backfills.ts';
+import { getSettingValue, setSettingValue } from '../src/domains/guilds/index.ts';
 import {
   getDungeonByName, insertDungeonDex, updateDungeonFields, countDungeons,
   getBossById, listBossesFullByDungeon, countBosses,
@@ -75,6 +79,9 @@ const kunpengMeta = await insertDungeonDex(db, { name: '鲲鹏图千山', size: 
 await updateDungeonFields(db, kunpengMeta.last_row_id, { version: 'intl-v2.4', sort_order: 9, is_current: 1 });
 const shuangcuiMeta = await insertDungeonDex(db, { name: '霜催落月', size: 5, season: 'S5', category: '传薪', level: 100 });
 await updateDungeonFields(db, shuangcuiMeta.last_row_id, { version: 'intl-v2.4', sort_order: 11, is_current: 1 });
+// The stale hand-written header label production carried into the
+// S6 rotation; the tier backfill must advance it automatically.
+await setSettingValue(db, 0, 'game_version', '国际服 V2.5(12月10日上线)');
 
 const ADMIN_UID = await upsertUserOnLogin(db, { discordId: 'BADMIN1', username: '超管丁', avatar: '', guildsJson: '[]', checkedAtSec: 1760000000 });
 const PLAIN_UID = await upsertUserOnLogin(db, { discordId: 'BUSER1', username: '路人丁', avatar: '', guildsJson: '[]', checkedAtSec: 1760000000 });
@@ -85,6 +92,7 @@ const plainUser = { userId: PLAIN_UID, discordId: 'BUSER1', name: '路人丁', g
 const MUT = `mutation($dryRun: Boolean!) {
   platformAdminBackfillBaishangDushanDex(dryRun: $dryRun) {
     ok error errorCode dryRun dungeonsCreated bossesCreated previousCurrentsCleared
+    versionLabel versionLabelUpdated
     dungeons { name created previousCurrentCleared }
     bosses { id name dungeon created guideWritten mechanics talents shouts }
   }
@@ -152,6 +160,10 @@ describe('baishang/dushan dex backfill', () => {
     expect(await countBosses(db)).toBe(0);
     expect((await getDungeonByName(db, '鲲鹏图千山'))?.is_current).toBe(1);
     expect((await getDungeonByName(db, '霜催落月'))?.is_current).toBe(1);
+    // Dry run reports the label it would write, writes nothing.
+    expect(report.versionLabel).toBe('国际服 V2.6(1月7日上线)');
+    expect(report.versionLabelUpdated).toBe(true);
+    expect(await getSettingValue(db, 0, 'game_version')).toBe('国际服 V2.5(12月10日上线)');
   });
 
   it('mutation dryRun (admin) is ok and still writes nothing', async () => {
@@ -174,6 +186,10 @@ describe('baishang/dushan dex backfill', () => {
     expect(p.dungeonsCreated).toBe(2);
     expect(p.bossesCreated).toBe(4);
     expect(p.previousCurrentsCleared).toBe(2);
+    // The tier rotation advances the header label in the same run.
+    expect(p.versionLabel).toBe('国际服 V2.6(1月7日上线)');
+    expect(p.versionLabelUpdated).toBe(true);
+    expect(await getSettingValue(db, 0, 'game_version')).toBe('国际服 V2.6(1月7日上线)');
     for (const boss of p.bosses) {
       expect(boss.id).toBeGreaterThan(0);
       expect([boss.mechanics, boss.talents, boss.shouts]).toEqual(EXPECTED_COUNTS[boss.name]);
@@ -181,12 +197,12 @@ describe('baishang/dushan dex backfill', () => {
 
     const baishang = await getDungeonByName(db, '白裳殁天狼');
     expect(baishang).toMatchObject({
-      size: 10, season: 'S6', category: '传薪', level: 100,
+      size: 10, season: 'S6', category: 'V2.6', level: 100,
       version: 'intl-v2.6', sort_order: 10, is_current: 1,
     });
     const dushan = await getDungeonByName(db, '笃山衔蝉');
     expect(dushan).toMatchObject({
-      size: 5, season: 'S6', category: '传薪', level: 100,
+      size: 5, season: 'S6', category: 'V2.6', level: 100,
       version: 'intl-v2.6', sort_order: 12, is_current: 1,
     });
     expect((await getDungeonByName(db, '鲲鹏图千山'))?.is_current).toBe(0);
@@ -240,26 +256,36 @@ describe('baishang/dushan dex backfill', () => {
     expect(String(entry!.actor)).toBe(String(ADMIN_UID));
   });
 
-  it('dex page shows the new tier as current under the 传薪 category', async () => {
+  it('dex page shows the new tier as current under the V2.6 category', async () => {
     const res = await gql(`query {
       dexPage {
+        currentVersion
         current { name version bosses { name } }
         past { name }
-        categories { category isCurrent dungeons { name } }
+        categories { category season seasonName isCurrent dungeons { name } }
       }
     }`, {}, null);
     expect(res.errors).toBeUndefined();
     const dex = res.data.dexPage;
+    expect(dex.currentVersion).toBe('国际服 V2.6(1月7日上线)');
     // Current/past follows the version code derived from the newest
     // dungeon row (intl-v2.6 after the insert).
     expect(dex.current.map((d: { name: string }) => d.name).sort())
       .toEqual(['白裳殁天狼', '笃山衔蝉']);
     expect(dex.past.map((d: { name: string }) => d.name).sort())
       .toEqual(['霜催落月', '鲲鹏图千山']);
+    // The S6 tier sits under its own V2.6 category (current,
+    // derived from the version code); 传薪 is now a past category
+    // holding only the S5 holders.
+    expect(dex.categories[0].category).toBe('V2.6');
+    const v26 = dex.categories.find((c: { category: string }) => c.category === 'V2.6');
+    expect(v26).toMatchObject({ season: 'S6', seasonName: 'V2.6', isCurrent: true });
+    expect(v26.dungeons.map((d: { name: string }) => d.name).sort())
+      .toEqual(['白裳殁天狼', '笃山衔蝉']);
     const chuanxin = dex.categories.find((c: { category: string }) => c.category === '传薪');
-    expect(chuanxin.isCurrent).toBe(true);
-    expect(chuanxin.dungeons.map((d: { name: string }) => d.name))
-      .toEqual(expect.arrayContaining(['白裳殁天狼', '笃山衔蝉']));
+    expect(chuanxin).toMatchObject({ season: 'S5', seasonName: 'Ever Aflame', isCurrent: false });
+    expect(chuanxin.dungeons.map((d: { name: string }) => d.name).sort())
+      .toEqual(['霜催落月', '鲲鹏图千山']);
     const baishang = dex.current.find((d: { name: string }) => d.name === '白裳殁天狼');
     expect(baishang.bosses.map((b: { name: string }) => b.name)).toEqual(['离思赋', '萧翰']);
   });
@@ -278,11 +304,34 @@ describe('baishang/dushan dex backfill', () => {
     expect(await countBosses(db)).toBe(4);
     expect((await getDungeonByName(db, '白裳殁天狼'))?.is_current).toBe(1);
     expect((await getDungeonByName(db, '笃山衔蝉'))?.is_current).toBe(1);
+    // Same-version richer label is kept, not rewritten.
+    expect(report.versionLabelUpdated).toBe(false);
+    expect(await getSettingValue(db, 0, 'game_version')).toBe('国际服 V2.6(1月7日上线)');
     // The structured migration stays a pure function of guide text.
     const again = await runBossGuideStructuredMigration(db);
     for (const [name, counts] of Object.entries(EXPECTED_COUNTS)) {
       const entry = again.migrated.find((m) => m.name === name)!;
       expect([entry.mechanics, entry.talents, entry.shouts]).toEqual(counts);
     }
+  });
+
+  it('rows inserted under the old category converge on re-run', async () => {
+    // Production shape before the category ruling: S6 rows sitting
+    // under 传薪. A backfill re-run converges them to V2.6.
+    for (const name of ['白裳殁天狼', '笃山衔蝉']) {
+      const row = await getDungeonByName(db, name);
+      await updateDungeonFields(db, row!.id, { category: '传薪' });
+    }
+    await runBaishangDushanDexBackfill(db, false);
+    for (const name of ['白裳殁天狼', '笃山衔蝉']) {
+      expect((await getDungeonByName(db, name))?.category).toBe('V2.6');
+    }
+  });
+
+  it('re-running an older tier never downgrades the label', async () => {
+    const report = await runKunpengDexBackfill(db, false);
+    expect(report.versionLabel).toBe('国际服 V2.3');
+    expect(report.versionLabelUpdated).toBe(false);
+    expect(await getSettingValue(db, 0, 'game_version')).toBe('国际服 V2.6(1月7日上线)');
   });
 });
