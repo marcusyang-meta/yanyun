@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
@@ -24,7 +24,7 @@ import { useTheme, useStyles } from '../appearance';
 // module must degrade to blur, never crash). Reduce Transparency
 // resolves to classic inside useChrome, so no glass layer renders
 // then at all.
-export const TAB_BAR_HEIGHT = 60;
+export const TAB_BAR_HEIGHT = 54;
 // Bottom clearance a scroll view needs so its last card can scroll
 // fully out from behind the capsule: float gap + capsule height + a
 // breathing margin, on top of the safe-area inset the caller adds.
@@ -116,9 +116,17 @@ export function GuildTabBar({
                       app's one personal entry. */}
                   <Ionicons
                     name={iconName}
-                    size={24}
+                    size={21}
                     color={entry.active ? theme.accentText : theme.textSecondary}
                   />
+                  {entry.label ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[s.label, entry.active && s.labelActive]}
+                    >
+                      {entry.label}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -138,11 +146,13 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   },
   capsule: { borderRadius: 999, borderWidth: 1, overflow: 'hidden', height: TAB_BAR_HEIGHT },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  entry: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
+  entry: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
+  label: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '600', lineHeight: 13 },
+  labelActive: { color: theme.accentText, fontWeight: '700' },
   // Selected-state lens: an accent-muted pill behind the active
   // icon in both materials.
   lens: {
-    position: 'absolute', width: 54, height: 38, borderRadius: 999, overflow: 'hidden',
+    position: 'absolute', width: 52, height: 44, borderRadius: 999, overflow: 'hidden',
     borderWidth: 1, borderColor: theme.borderControl,
   },
   lensGlass: { backgroundColor: theme.accentMuted },

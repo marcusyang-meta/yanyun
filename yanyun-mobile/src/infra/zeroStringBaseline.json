@@ -3,7 +3,6 @@
   "src/blocks/modules/GroupingCardBlockView.tsx": 2,
   "src/blocks/modules/SeatGridBlockView.tsx": 8,
   "src/blocks/modules/UnknownBlockView.tsx": 10,
-  "src/blocks/modules/styles.ts": 9,
   "src/components/AsyncBoundary.tsx": 17,
   "src/components/GroupingForm.tsx": 4,
   "src/components/ui.tsx": 8,
