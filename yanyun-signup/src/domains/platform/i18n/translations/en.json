@@ -7453,18 +7453,6 @@
       ],
       "types": []
     },
-    "Rzq/niX8Ug0b4VE1x82GlA==": {
-      "description": "Field label for the guild profile form, used for the guild announcement input.",
-      "id": "guilds/guildAdmin_announcementLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "rzCYJ8uO3wLuf1GfS9KeXA==": {
       "description": "Field label for the guild profile form, used for the guild slogan input.",
       "id": "guilds/guildAdmin_sloganLabel",
@@ -9805,522 +9793,6 @@
       ],
       "types": []
     },
-    "dPOpsts5s4iDBZWYbkek4A==": {
-      "description": "Title text for the guild schedule tab, used as the tab heading.",
-      "id": "groupings/schedule_title",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Scheduling",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "MmusW77ifKujZKwNdizdEQ==": {
-      "description": "Title text for the personal availability page, used as the heading of the weekly availability editor inside profile settings.",
-      "id": "groupings/schedule_myTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "My availability",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "o5nxJIM183Yg1WPgR8XOZQ==": {
-      "description": "Hint text for the personal availability editor, used to explain that weekly recurring windows are shown in the viewer's timezone and read by admins and leaders when scheduling.",
-      "id": "groupings/schedule_myHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Enter the weekly times you are regularly free, shown in your own timezone; admins and grouping leaders use them to pick times.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d1i/hqQw9zCoibie4BkpUA==": {
-      "description": "Range text pattern for availability slots, used to render one weekly window, where {start} and {end} are the formatted boundary times.",
-      "id": "groupings/schedule_slotRange",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{start}–{end}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "t4IpsyFi7D/vvbUns5m0xw==": {
-      "description": "Button label for the availability editor, used to add a weekly window.",
-      "id": "groupings/schedule_addSlotLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Add time slot",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "nz9XXOtvtvPO4dVlpG8fvA==": {
-      "description": "Button label for availability slot rows, used to delete the window.",
-      "id": "groupings/schedule_removeLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Remove",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "zw9NFIR0pCx4+Os6iSsUrA==": {
-      "description": "Button label for the availability editor, used to save the weekly windows.",
-      "id": "groupings/schedule_saveLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Save",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "1rG8qRSilRWeYK57eAG53A==": {
-      "description": "Confirmation text for the availability editor, used after the windows are saved.",
-      "id": "groupings/schedule_savedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Availability saved",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3E01LTSEohAY5F6bbCOLBA==": {
-      "description": "Error text for the availability editor, used when saving fails, where {error} is the failure reason.",
-      "id": "groupings/schedule_saveFailedTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Save failed: {error}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xD/E7aBX4oLWgUERVziXjQ==": {
-      "description": "Empty-state text for the availability editor, used when the user has not entered availability yet.",
-      "id": "groupings/schedule_emptyMineText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You have not entered your availability yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KufDzhs1VXP/fSJqqQrTxA==": {
-      "description": "Title text for the member availability summary in the guild schedule tab, used as the section heading.",
-      "id": "groupings/schedule_summaryTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Member availability summary",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "D+DxZazdi295ddJ7VOYLqw==": {
-      "description": "Hint text for the availability summary, used to state that only guild admins and members who have led a squad can see it, for scheduling purposes.",
-      "id": "groupings/schedule_summaryHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The summary is visible only to guild admins and members who have led a grouping, for scheduling.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "VHUrq77fCRjj2xdEB+rQ5w==": {
-      "description": "Empty-state text for the availability summary, used when no member has entered availability yet.",
-      "id": "groupings/schedule_summaryEmptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No member has entered availability yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dQqFAlSSfT1cDIAXlOfMdw==": {
-      "description": "Title text for the time polls section in the guild schedule tab, used as the section heading.",
-      "id": "groupings/schedule_pollsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Activity time polls",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "e3oI3g7rBGozifebqWlwKA==": {
-      "description": "Hint text for the time polls section, used to explain that members tick every time they can join and the slot with the most available members suits scheduling best.",
-      "id": "groupings/schedule_pollsHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Offer a few candidate times and members tick every time they can make; the time with the most available members wins.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "8uR6qSbe7793iEW2rra2XQ==": {
-      "description": "Empty-state text for the time polls section, used when no polls exist yet.",
-      "id": "groupings/schedule_pollEmptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No time polls yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "QTZezBBEDinGtxmeBIymBQ==": {
-      "description": "Button label for the time polls section, used to open the poll creation form.",
-      "id": "groupings/schedule_pollCreateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Start a poll",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "AEgUijmsEcRxPe5kGCgI5A==": {
-      "description": "Field label for the poll creation form, used for the poll title input.",
-      "id": "groupings/schedule_pollTitleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Poll title",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "hEU1n0ZYMkGXwbBn8A6v4Q==": {
-      "description": "Placeholder text for the poll creation form, used in the title input with an example title.",
-      "id": "groupings/schedule_pollTitlePlaceholder",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "e.g. This week's raid time",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "E8HS3v+1w7WsxFqdki4tPg==": {
-      "description": "Field label for the poll creation form, used for the candidate time list.",
-      "id": "groupings/schedule_pollCandidatesLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Candidate times",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "sjEx1AZyxsC1QOK6XtP8EA==": {
-      "description": "Button label for the poll creation form, used to add a candidate time.",
-      "id": "groupings/schedule_pollAddCandidateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Add candidate",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KDdICcVHe1U/SB1f1Aqmow==": {
-      "description": "Button label for the poll creation form, used to publish the poll.",
-      "id": "groupings/schedule_pollSubmitLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publish poll",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "baaFiktngcivnJ37ZCBhPw==": {
-      "description": "Button label for poll cards, used to submit or resubmit the viewer's votes.",
-      "id": "groupings/schedule_pollVoteLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Submit vote",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "h0vXzFqTayAm4YGqRcbOTw==": {
-      "description": "Status text for poll cards, used when the viewer has voted and may still change and resubmit.",
-      "id": "groupings/schedule_pollVotedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Voted — you can change your picks and resubmit.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ytd2Lj/6ziZ+8P59sFrARg==": {
-      "description": "Status label for poll cards, used for a poll that is still open.",
-      "id": "groupings/schedule_pollStatusOpenText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Open",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Ixy8GVaOxfYUjw5ZHhsJ0A==": {
-      "description": "Status label for poll cards, used for a poll that has been closed.",
-      "id": "groupings/schedule_pollStatusClosedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Closed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "D27mYUUhUxoI97BeETVMRw==": {
-      "description": "Button label for poll cards, used by the poll creator or a guild admin to close the poll.",
-      "id": "groupings/schedule_pollCloseLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Close poll",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "0ok/kaMSZrF8Yx0q4JJlUg==": {
-      "description": "Count text for poll candidate rows, used to show how many members can join at that time, where {count} is the number of available members.",
-      "id": "groupings/schedule_pollVoteCountTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{count} can make it",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "88BsEW2T2GEXmRnq3Dx0Gg==": {
-      "description": "Button label for poll candidate rows, used to create a squad at that candidate time with the form prefilled.",
-      "id": "groupings/schedule_pollLaunchLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Create grouping at this time",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "w7PHdMCumR9ieWsQUULpoQ==": {
-      "description": "Button label for the poll creation form, used to abandon creating a poll.",
-      "id": "groupings/schedule_pollCancelLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Cancel",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "vPJebVhaNH87AQ506l2sXg==": {
-      "description": "Toast message for time polls, used after a poll is published.",
-      "id": "groupings/schedule_toastPollCreated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Poll published",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "GdqD3lsywizdwrifryhRTw==": {
-      "description": "Toast message for time polls, used after votes are submitted.",
-      "id": "groupings/schedule_toastVoted",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Submitted",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DG2xoRJ0WLQXLitIZadEaA==": {
-      "description": "Toast message for time polls, used after a poll is closed.",
-      "id": "groupings/schedule_toastClosed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Poll closed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ksEKxnASG0ShPfGbT0o6mg==": {
-      "description": "Toast message for schedule actions, used when an availability or poll operation fails, where {error} is the failure reason.",
-      "id": "groupings/schedule_toastFailedTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Action failed: {error}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "snw2Hh45aISLoQZGMyxhiw==": {
-      "description": "Tab label for the guild home page, used to switch to the schedule tab.",
-      "id": "guilds/guildHome_tabSchedule",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Scheduling",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "+MHcjyKP72Igwop723oiJw==": {
-      "description": "Error message for availability settings, used when a submitted availability slot is invalid, such as a reversed or out-of-range window.",
-      "id": "platform/errors_availabilitySlotInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "That availability slot is invalid",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DVnlW9b9DBOSldcXqShdjw==": {
-      "description": "Error message for availability settings, used when more than twenty-one availability slots are submitted.",
-      "id": "platform/errors_availabilityTooManySlots",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Too many availability slots (max 21)",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "reIPRHuQJwPd3khoJ2GKNQ==": {
-      "description": "Error message for time polls, used when a poll is created without a title.",
-      "id": "platform/errors_pollTitleRequired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Enter a poll title",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "yvcXHxzf8muLRgfB/qkgfQ==": {
-      "description": "Error message for time polls, used when the candidate times are not two to eight distinct future times.",
-      "id": "platform/errors_pollOptionsInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Candidate times are invalid (need 2–8 distinct future times)",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "71ERxtkQB/8kxZqsvSCguw==": {
-      "description": "Error message for time polls, used when an operation references a poll that does not exist.",
-      "id": "platform/errors_pollNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Poll not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "l9dPlSO1YF5hHLm18aeoHg==": {
-      "description": "Error message for time polls, used when voting on or closing a poll that is already closed.",
-      "id": "platform/errors_pollClosed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This poll is closed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "FVb3RJZAnB/B1CQNNSMXIg==": {
-      "description": "Error message for time polls, used when a vote targets a candidate time that is not part of the poll.",
-      "id": "platform/errors_pollOptionInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "A picked time does not belong to this poll",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "l7ylzuEiEnNOJIKkuI2fcg==": {
-      "description": "Error message for time polls, used when someone other than the poll creator or a guild admin tries to close the poll.",
-      "id": "platform/errors_pollForbidden",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Only the poll creator or a guild admin can close it",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "VjjbNeNURaqG4j0V+e3QLA==": {
       "description": "Error message for signup form fields, used when a custom field definition is invalid.",
       "id": "platform/errors_customFieldInvalid",
@@ -10417,90 +9889,6 @@
       ],
       "types": []
     },
-    "VHV1bWG25+66ZPtuAL8+pA==": {
-      "description": "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first.",
-      "id": "platform/errors_menteeAlreadyPaired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This newcomer already has an active pairing — end it before re-pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lY9p9DkCcs3Z0bFXwxZw3g==": {
-      "description": "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster.",
-      "id": "platform/errors_menteeNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected newcomer is not on this guild's roster",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "msEqpxKRcPEEKJxS0WjvRg==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild.",
-      "id": "platform/errors_mentorNotDesignated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected mentor is not in this guild’s mentor pool — designate them first",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EeVN/C44x1+gL+ZajwpSmQ==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor is not on the guild roster.",
-      "id": "platform/errors_mentorNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The selected mentor is not on this guild's roster",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "i8DNud+QCi/qQvjncwbIqA==": {
-      "description": "Error message for mentor pairing, used when the mentor and the newcomer are the same person.",
-      "id": "platform/errors_mentorSelfPairing",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor and mentee cannot be the same person",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3kZCKMO7c5c1pKhq6pxzsw==": {
-      "description": "Error message for mentor pairing, used when ending a pairing that has already ended.",
-      "id": "platform/errors_pairingAlreadyEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This pairing has already ended",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d+x4+X+pFJmixGT65ozb4g==": {
-      "description": "Error message for mentor pairing, used when an operation references a pairing that does not exist.",
-      "id": "platform/errors_pairingNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pairing not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "OIG9/RQ+L8wGi8Jj38frag==": {
       "description": "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting.",
       "id": "platform/errors_recruitUnavailable",
@@ -10508,18 +9896,6 @@
       "translations": [
         {
           "translation": "This guild has not bound a Discord server yet, so applications are not open",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mu1tQd/1O5XLHhtDlWLWNA==": {
-      "description": "Tab label for the guild admin page, used to switch to the recruiting and mentors tab.",
-      "id": "guilds/guildAdmin_tabRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Recruiting & Mentors",
           "variations": {}
         }
       ],
@@ -10561,42 +9937,6 @@
       ],
       "types": []
     },
-    "H6N+sLZ5JcF3PaoRtbebuA==": {
-      "description": "Field label for the pairing creation form, used for the newcomer selector.",
-      "id": "guilds/recruit_adminMenteeSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pick a newcomer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "IVe+vwFC+nRv5Z+OrsQH+A==": {
-      "description": "Title text for the mentor pool section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminMentorPoolTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor pool",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Sy2bkNqf1xnq/9cUkHyemA==": {
-      "description": "Field label for the pairing creation form, used for the mentor selector.",
-      "id": "guilds/recruit_adminMentorSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pick a mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "BzmAlkg3yACaQFH2E2JtNg==": {
       "description": "Empty-state text for the newcomer progress section, used when no newcomers have unfinished checklists.",
       "id": "guilds/recruit_adminNewcomersEmpty",
@@ -10621,54 +9961,6 @@
       ],
       "types": []
     },
-    "cedCy+z2fKE1y57SkH4gnw==": {
-      "description": "Button label for the pairing creation form, used to create a mentor pairing.",
-      "id": "guilds/recruit_adminPairingCreateButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Create pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Qe455N/f4oOJ251VGKEwxA==": {
-      "description": "Button label for pairing rows, used to end a pairing.",
-      "id": "guilds/recruit_adminPairingEndButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "End pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xCmYjdTOTGdBHhKYiNQelA==": {
-      "description": "Empty-state text for the mentor pairings section, used when the guild has no pairings.",
-      "id": "guilds/recruit_adminPairingsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No pairings yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "RdqqEi9xN9KRZPxnH+8agA==": {
-      "description": "Title text for the mentor pairings section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor pairings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "j3irCovJYfz4qZESFFriyQ==": {
       "description": "Button label for application review rows, used to reject an application.",
       "id": "guilds/recruit_adminRejectButton",
@@ -10676,30 +9968,6 @@
       "translations": [
         {
           "translation": "Reject",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DvKFyxmU1EGkC+zVrdDgqQ==": {
-      "description": "Button label for mentor pool rows, used to designate a roster member as a mentor.",
-      "id": "guilds/recruit_adminSetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Make mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "tRhPfrZKtP0a4TWrESiLAg==": {
-      "description": "Button label for mentor pool rows, used to remove a member's mentor designation.",
-      "id": "guilds/recruit_adminUnsetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Remove mentor",
           "variations": {}
         }
       ],
@@ -10777,30 +10045,6 @@
       ],
       "types": []
     },
-    "imQuyGVC4g/ggHz/seBTHA==": {
-      "description": "Hint text for the onboarding checklist, used for the mentor item to explain it completes once a guild admin pairs the newcomer with a mentor.",
-      "id": "guilds/recruit_itemMentorHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ticks automatically once a guild admin pairs you with a mentor.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CtOSyQxF3tu8rZk+/RrbzA==": {
-      "description": "Item label for the onboarding checklist, used for the mentor pairing item.",
-      "id": "guilds/recruit_itemMentorLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Get a mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "aGr8AolTrs1JCGCkVKpwUA==": {
       "description": "Hint text for the onboarding checklist, used for the profile item to explain it completes on the first signup with a sect and the timezone syncs automatically.",
       "id": "guilds/recruit_itemProfileHint",
@@ -10820,30 +10064,6 @@
       "translations": [
         {
           "translation": "Complete school / timezone",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "a5xDA1WogLeTZNnnsfDAQw==": {
-      "description": "Role label for mentor pairings, used next to the newcomer's name.",
-      "id": "guilds/recruit_menteeRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Newcomer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KsMciJIa4bkZ4xQUY+9bfQ==": {
-      "description": "Role label for mentor pairings, used next to the mentor's name.",
-      "id": "guilds/recruit_mentorRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentor",
           "variations": {}
         }
       ],
@@ -10880,42 +10100,6 @@
       "translations": [
         {
           "translation": "My application",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dH7GdKEP5tUJWoTiIT2ndQ==": {
-      "description": "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings.",
-      "id": "guilds/recruit_myPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "My mentor pairings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HnLh1NLl3jjRbhFNMNqWTg==": {
-      "description": "Status label for mentor pairings, used for a pairing in progress.",
-      "id": "guilds/recruit_pairingStatusActive",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Active",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "irGy8muYWCGhe/fwxipjag==": {
-      "description": "Status label for mentor pairings, used for an ended pairing.",
-      "id": "guilds/recruit_pairingStatusEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Ended",
           "variations": {}
         }
       ],
@@ -11024,18 +10208,6 @@
       "translations": [
         {
           "translation": "Recruiting",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "rD8dsjh2qaXf2YHIzaAjow==": {
-      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist and mentor pairings.",
-      "id": "guilds/recruit_newcomerTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Newcomers",
           "variations": {}
         }
       ],
@@ -11595,66 +10767,6 @@
       ],
       "types": []
     },
-    "7zMfMidZwvxZT/UBQJf9ow==": {
-      "description": "Link label for the guild schedule tab, used on the line that points members to the availability editor in their profile settings.",
-      "id": "groupings/schedule_settingsLinkLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Set it in your profile settings",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "9/vCrCvNojQj/WODTw18JQ==": {
-      "description": "Empty-state text for the personal availability page, used when the user belongs to no guild yet and must join one before entering availability.",
-      "id": "groupings/schedule_noGuildsText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You have not joined any guild yet — once you do, you can fill in your availability here.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "MwZ7/1MI4Bk2ahLsEgdtcA==": {
-      "description": "Item label for the onboarding checklist, used for the availability entry item.",
-      "id": "guilds/recruit_itemAvailabilityLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill in your availability",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "X/Lc+9CVrvzoIlzJFXmGlQ==": {
-      "description": "Hint text for the onboarding checklist, used for the availability item to explain it is filled in profile settings, can be skipped now and completed later.",
-      "id": "guilds/recruit_itemAvailabilityHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill in the times you are regularly free each week under your profile settings, so admins and squad leaders can schedule around you. You can skip this for now and add it any time.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Vq/g/028poiaT40dHtZOWg==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist and mentor pairing here.",
-      "id": "guilds/recruit_homeBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist and mentor pairing here.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "LK1XPaqB33+2RSAOigdomg==": {
       "description": "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here.",
       "id": "guilds/recruit_homeLoginHint",
@@ -11674,18 +10786,6 @@
       "translations": [
         {
           "translation": "Recruitment open",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LLK2vsaneXpgCS2YLeHtWQ==": {
-      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications, member checklists and mentor pairings stay unaffected.",
-      "id": "guilds/recruit_adminRecruitOpenHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists and mentor pairings are unaffected).",
           "variations": {}
         }
       ],
@@ -12227,13 +11327,13 @@
       ],
       "types": []
     },
-    "A/yyEZhfRCMQXVhJD8/MHg==": {
+    "9JPRVyqCVPrRnzmbxgDRlQ==": {
       "description": "Body text for the governance locked panel, used to explain that officer delegation, the officer private board and the guild audit log belong to the top tier and no governance data is served below it.",
       "id": "guilds/governance_lockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Fine-grained permissions, the officer private area and the guild audit log are top-tier (T3) governance features. This guild has not reached that tier, so no governance data is served.",
+          "translation": "Fine-grained permissions, the officer private area and the guild audit log are top-tier governance features. This guild has not reached that tier, so no governance data is served.",
           "variations": {}
         }
       ],
@@ -12567,18 +11667,6 @@
       ],
       "types": []
     },
-    "WW5Rke7ZX8/7AwMA4bXX5w==": {
-      "description": "Capability label for officer grants, used for the capability that covers posting and deleting guild announcements.",
-      "id": "guilds/governance_capAnnounce",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcements",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "vIBbGpxwyJo7pdb1jixUVA==": {
       "description": "Capability label for officer grants, used for the capability that covers viewing the guild activity statistics surface.",
       "id": "guilds/governance_capStats",
@@ -12610,18 +11698,6 @@
       "translations": [
         {
           "translation": "Season management",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Pe7WmHipNj2BY2uM59woXg==": {
-      "description": "Capability label for officer grants, used for the capability that covers join-application review, mentor designation and mentor pairings.",
-      "id": "guilds/governance_capRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Recruiting review",
           "variations": {}
         }
       ],
@@ -12843,30 +11919,6 @@
       ],
       "types": []
     },
-    "fG0ANVYe3diRWJ6t20qtXg==": {
-      "description": "Audit action label for the guild audit log, used when a guild announcement is posted.",
-      "id": "guilds/governance_actionAnnouncementPost",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Post announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "63gNLOSQtDkcmQ1hm+PTkw==": {
-      "description": "Audit action label for the guild audit log, used when a guild announcement is deleted.",
-      "id": "guilds/governance_actionAnnouncementDelete",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Delete announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "3L9h8yS2ncAnjHTydMYmyg==": {
       "description": "Audit action label for the guild audit log, used when a join application is approved.",
       "id": "guilds/governance_actionApplicationApprove",
@@ -12886,54 +11938,6 @@
       "translations": [
         {
           "translation": "Reject join application",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bNb+/IBWapgILu0dAy6cRA==": {
-      "description": "Audit action label for the guild audit log, used when a member is designated as a mentor.",
-      "id": "guilds/governance_actionMentorSet",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Designate mentor",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ersDT3I9wX9d6A/w9yqr4w==": {
-      "description": "Audit action label for the guild audit log, used when a member's mentor designation is removed.",
-      "id": "guilds/governance_actionMentorUnset",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Remove mentor designation",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d9i+70cWbrDsc4d8LBRCYg==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is created.",
-      "id": "guilds/governance_actionPairingCreate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Create mentor pairing",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Idvd78X+t2KCWH6h9++9Uw==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is ended.",
-      "id": "guilds/governance_actionPairingEnd",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "End mentor pairing",
           "variations": {}
         }
       ],
@@ -13095,13 +12099,13 @@
       ],
       "types": []
     },
-    "cbZTqCizXRVdwBdCp7mrEA==": {
+    "bFetPQNUQhmLphSmwpk1jQ==": {
       "description": "Error message for governance operations, used when a guild below tier 3 attempts to grant officer capabilities or use the officer board.",
       "id": "platform/errors_governanceTierRequired",
       "tokens": [],
       "translations": [
         {
-          "translation": "Governance features require the guild to be on the top tier (T3).",
+          "translation": "Governance features require the guild to be on the top tier.",
           "variations": {}
         }
       ],
@@ -13287,13 +12291,13 @@
       ],
       "types": []
     },
-    "YEsdjfMBqzBP+A5EnRTj+w==": {
+    "iQwAssGGbx81rbxxl6bE7Q==": {
       "description": "Body text for the allied guilds tier locked page, used to explain alliances, viewing allies and joining shared squads need the top tier, while dissolving an existing alliance stays unrestricted.",
       "id": "guilds/allies_tierLockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier (T3). Dissolving an existing alliance is not restricted by tier.",
+          "translation": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier. Dissolving an existing alliance is not restricted by tier.",
           "variations": {}
         }
       ],
@@ -13306,30 +12310,6 @@
       "translations": [
         {
           "translation": "燕",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "l06NPW6bDSfHTgWnjE2Ulw==": {
-      "description": "Tab label for the guild home page, used to switch to the announcements tab.",
-      "id": "guilds/guildHome_tabAnnouncements",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcements",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CWeV2OKkC9WbCGJxfBIweg==": {
-      "description": "Tab label for the guild home page, used to switch to the fill-in market tab.",
-      "id": "guilds/guildHome_tabMarket",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Market",
           "variations": {}
         }
       ],
@@ -13978,246 +12958,6 @@
       "translations": [
         {
           "translation": "You have reached today's feedback limit; please come back tomorrow",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "XhHaLjGkWu4eVPuAD4fmeQ==": {
-      "description": "Error message for announcements, used when an announcement is submitted without a title.",
-      "id": "platform/errors_announcementTitleRequired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Please enter an announcement title",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "kthRJmrvFob8r6GkdIss6g==": {
-      "description": "Error message for announcements, used when an announcement title exceeds eighty characters.",
-      "id": "platform/errors_announcementTitleTooLong",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The announcement title is too long; please trim it to 80 characters or fewer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "UFgmCqxuADnkvGJSJ14dNw==": {
-      "description": "Error message for announcements, used when an announcement body exceeds two thousand characters.",
-      "id": "platform/errors_announcementBodyTooLong",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The announcement body is too long; please trim it to 2,000 characters or fewer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3fw9MEcUzhcdU+9u/8dnAg==": {
-      "description": "Error message for announcements, used when an operation references an announcement that does not exist.",
-      "id": "platform/errors_announcementNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CwY71iE4RXo/p/L6ZRtbOg==": {
-      "description": "Error message for multilingual announcements, used when generating translations before the translation provider is configured.",
-      "id": "platform/errors_translationNotConfigured",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Multilingual translation is not configured yet",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "zEOtduZlHKV4FFy3AhPcbw==": {
-      "description": "Error message for multilingual announcements, used when the guild's tier does not include multilingual announcements.",
-      "id": "platform/errors_translationTierLocked",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Multilingual announcements require a higher guild tier",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Hvb3IE55QCWoGs1j8Iz03A==": {
-      "description": "Error message for announcements, used when the guild reaches its daily announcement quota, where {limit} is the number of announcements allowed per day.",
-      "id": "platform/errors_announcementDailyLimit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Today's announcement limit is reached ({limit} per day); try again tomorrow",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "qVpHkPsxgcUtVX8WI/lFnQ==": {
-      "description": "Error message for urgent calls, used when the guild reaches its daily urgent-call quota, where {limit} is the number of calls allowed per day.",
-      "id": "platform/errors_urgentCallDailyLimit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Today's urgent call limit is reached ({limit} per day); try again tomorrow",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LUozk/7TWPOPi4y6pyHE4w==": {
-      "description": "Error message for fill-in offers, used when a member publishes while an earlier offer is still open.",
-      "id": "platform/errors_fillOfferExists",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You already have an open fill-in offer; withdraw it before publishing a new one",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dp4HNc1t7sbfyA/wVCJpcg==": {
-      "description": "Error message for fill-in offers, used when an offer or request is submitted without a school.",
-      "id": "platform/errors_fillSchoolRequired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Please enter a sect",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "UDQLkeD0G58Lfp70WUW7MA==": {
-      "description": "Error message for fill-in offers, used when a submitted availability window is invalid, such as a reversed or out-of-range window.",
-      "id": "platform/errors_fillWindowsInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Invalid fill-in availability window",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "FLTPzWsp8udqGO3HZGYcvQ==": {
-      "description": "Error message for fill requests, used when an operation references a request that does not exist in this guild.",
-      "id": "platform/errors_fillRequestNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill request not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "UsftiCdJt8HrThnMwiPYyA==": {
-      "description": "Error message for fill requests, used when acting on a request that is no longer open.",
-      "id": "platform/errors_fillRequestNotOpen",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This fill request has been matched or closed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dWNi2nWa4Fh0QD5CXsrx3A==": {
-      "description": "Error message for fill invitations, used when inviting a supplier whose offer is no longer open.",
-      "id": "platform/errors_fillOfferNotOpen",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This fill-in offer has been withdrawn",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "c0oxeY0SeOJ/XKd0hpIq9w==": {
-      "description": "Error message for fill invitations, used when a live invitation already exists for this request and supplier.",
-      "id": "platform/errors_fillInviteExists",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You have already invited this fill-in candidate",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bhxFeXzU1TsW8cl2gvKF4g==": {
-      "description": "Error message for fill invitations, used when an operation references an invitation that does not exist.",
-      "id": "platform/errors_fillInviteNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill invitation not found",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "K9TRjJ8NSNG9uFCvWRxmHQ==": {
-      "description": "Error message for fill invitations, used when answering an invitation that was already accepted, declined or expired.",
-      "id": "platform/errors_fillInviteNotPending",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This invitation has already been answered",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "VQfUd3InVJi5xPJSuPAGaQ==": {
-      "description": "Error message for fill seating, used when seating a supplier whose invitation is not in the accepted state.",
-      "id": "platform/errors_fillInviteNotAccepted",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "The supplier has not accepted the invitation yet, so they cannot be seated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3NnFoDM75eKx7GVUSl55RQ==": {
-      "description": "Error message for fill invitations, used when a leader tries to invite their own offer.",
-      "id": "platform/errors_fillSelfInvite",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You cannot invite yourself as a fill-in",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "PBA9aXbttvqyO946Y16e9Q==": {
-      "description": "Error message for fill requests, used when someone other than the squad leader or a guild admin tries to post, invite or seat for that squad.",
-      "id": "platform/errors_marketManageOnly",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Only the squad leader or a guild admin can manage fill requests for this squad",
           "variations": {}
         }
       ],
@@ -15195,18 +13935,6 @@
       ],
       "types": []
     },
-    "Xtgl4M8MoOODC/wc2iJUsg==": {
-      "description": "Tab label for the guild admin page, used to switch to the announcements broadcast tab.",
-      "id": "guilds/guildAdmin_tabAnnouncements",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement Broadcast",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "z1AaD0Nr4W01QOpbTtI04g==": {
       "description": "Heading text for the landing page, used as the title of the feature overview section shown to public visitors.",
       "id": "identity/landing_featuresTitle",
@@ -15418,510 +14146,6 @@
       "translations": [
         {
           "translation": "Received — thank you for your feedback.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "4cDh/zAUYsNEG98ChXrCzA==": {
-      "description": "Title text for the announcements tab, used as the tab heading.",
-      "id": "guilds/announcements_title",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Guild Announcements",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Zqfk9XIukSvswoCaclAz5Q==": {
-      "description": "Empty-state text for the announcements tab, used when the guild has no announcements.",
-      "id": "guilds/announcements_emptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No announcements yet",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lZlCVgvJJ6bQfO/lWpXe8w==": {
-      "description": "Kind label for announcements, used to mark an urgent call announcement.",
-      "id": "guilds/announcements_urgentLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Urgent Call",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lReIq3l/kf3tPlS69ur+zw==": {
-      "description": "Kind label for announcements, used to mark a standard announcement.",
-      "id": "guilds/announcements_standardLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "tSR7C2HLlW4nFJnsx55h4w==": {
-      "description": "Read-state label for announcement cards, used to mark an announcement the viewer has not read.",
-      "id": "guilds/announcements_unreadLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Unread",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "NObuTWFDpRMVqG3crOAsVA==": {
-      "description": "Read-state label for announcement cards, used to mark an announcement the viewer has read.",
-      "id": "guilds/announcements_readLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Read",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "/i/Fn1CMsUb0sTw0IQs5lA==": {
-      "description": "Title text for the announcement composer, used as the form heading shown to guild admins.",
-      "id": "guilds/announcements_composeTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Post Announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CBHX6idjkuH0wtdbfBinvQ==": {
-      "description": "Field label for the announcement composer, used for the announcement kind selector.",
-      "id": "guilds/announcements_kindLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Type",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "C114FphRVqfbOg/wRx16iQ==": {
-      "description": "Option label for the announcement kind selector, used for a standard announcement.",
-      "id": "guilds/announcements_kindStandardLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Standard Announcement",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "fYbdQ743IRF2YHwnKBeGIA==": {
-      "description": "Option label for the announcement kind selector, used for an urgent call.",
-      "id": "guilds/announcements_kindUrgentLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Urgent Call",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "b4/kTSqVJFsRgdGb4r/XPw==": {
-      "description": "Field label for the announcement composer, used for the title input.",
-      "id": "guilds/announcements_titleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Title",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HSaiwEeiRIN9JMeLK1UJQw==": {
-      "description": "Placeholder text for the announcement composer, used in the title input.",
-      "id": "guilds/announcements_titlePlaceholder",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement title",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "H9JqVor/lPgiiTe4rmf+/A==": {
-      "description": "Field label for the announcement composer, used for the body textarea.",
-      "id": "guilds/announcements_bodyLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Body",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "FxggIWJH6QPrHK+gkfz3VA==": {
-      "description": "Placeholder text for the announcement composer, used in the body textarea.",
-      "id": "guilds/announcements_bodyPlaceholder",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement body",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "j9KTnQk5/djTv32G4bD8og==": {
-      "description": "Button label for the announcement composer, used to publish and push the announcement.",
-      "id": "guilds/announcements_postLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publish & Push",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "x2hbWcwNMt4UbFi889NYHQ==": {
-      "description": "Button label for the announcement composer, used while publishing is in progress.",
-      "id": "guilds/announcements_postingLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publishing…",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "a+p4minMl+HlDbZOeQXuWA==": {
-      "description": "Confirmation text for the announcement composer, used after an announcement is published.",
-      "id": "guilds/announcements_postedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement published",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "9a9JPrt1pXaDVXFJFtyeYQ==": {
-      "description": "Button label for announcement cards, used by admins to delete an announcement.",
-      "id": "guilds/announcements_deleteLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Delete",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "I2QHayhH4fZMMG3eZE/gaQ==": {
-      "description": "Title text for the announcement deletion confirmation, used as the confirmation dialog heading.",
-      "id": "guilds/announcements_deleteConfirmTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Delete this announcement?",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "llbkmW5mZmYzbVg8HIJ7wA==": {
-      "description": "Confirmation message for deleting an announcement, used in the dialog to warn that read records are deleted with it, where {title} is the announcement title.",
-      "id": "guilds/announcements_deleteConfirmMessage",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Delete the announcement “{title}”? Its read records will be deleted with it.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "0tyV+/SqS9czxYpuu+UbcQ==": {
-      "description": "Confirmation text for announcements, used after an announcement is deleted.",
-      "id": "guilds/announcements_deletedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Announcement deleted",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "QDDkDxpg8I7Ua0/0EuotEg==": {
-      "description": "Title text for the announcement read receipts section, used above the read and unread member lists shown to admins.",
-      "id": "guilds/announcements_receiptsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Read Receipts",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "9fxQI674HyEQLoKdccrthw==": {
-      "description": "Count text for announcement receipts, used to show read members against the guild total, where {read} is the read count and {total} the member total.",
-      "id": "guilds/announcements_readCountTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Read {read} / {total}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "pTSGs5hlsbUo08r5MlnB9Q==": {
-      "description": "List label for announcement receipts, used above the members who have read the announcement.",
-      "id": "guilds/announcements_readListLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Read by",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "nDKDNPQGdyZtRvszv8zLng==": {
-      "description": "List label for announcement receipts, used above the members who have not read the announcement.",
-      "id": "guilds/announcements_unreadListLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Not read by",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "zCkc0BTBX/PO/YlqtGwvwA==": {
-      "description": "Author line pattern for announcement cards, used to show who published the announcement, where {name} is the author's name.",
-      "id": "guilds/announcements_authorTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Posted by {name}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "/Br+SPF8f3zdbDrQ0HWMsg==": {
-      "description": "Note text for the announcement composer, used to explain that publishing pushes a notification to all members and the announcement stays visible here for members without push enabled.",
-      "id": "guilds/announcements_pushNote",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publishing pushes a notification to all members; members without push enabled can still see it here.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "YslaaHXZWGPDB4EnVlAsEg==": {
-      "description": "Note text for the announcement composer, used to warn that urgent calls are for emergencies only and capped at two per day.",
-      "id": "guilds/announcements_urgentNote",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Urgent calls are for emergencies such as last-minute gatherings only — at most 2 per day.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "utVx8pLREpcD+/YJyOJ3BA==": {
-      "description": "Quota text for the announcement composer, used to show how many announcements can still be published today, where {remaining} is the remaining daily count.",
-      "id": "guilds/announcements_dailyLimitTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{remaining} more can be posted today",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "H22+FFG/88w0GNxIoKepsw==": {
-      "description": "Source label for announcement cards, used to mark that the displayed text is a translation of the original announcement.",
-      "id": "guilds/announcements_translatedSourceLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Translated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "X7dEK7DMF8VrvI16pGbJ9A==": {
-      "description": "Source label for announcement cards, used to mark that the displayed text is the original announcement text.",
-      "id": "guilds/announcements_originalSourceLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Original",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "nlWuQJvF/d8by4rVoiydYA==": {
-      "description": "Button label for announcement cards on the admin surface, used to generate the multilingual versions of an announcement.",
-      "id": "guilds/announcements_generateTranslationsLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Generate Translations",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "NaV9fTpVH59YATQsR/2orQ==": {
-      "description": "Button label for announcement cards on the admin surface, used while the multilingual versions are being generated.",
-      "id": "guilds/announcements_generatingTranslationsLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Generating…",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bYqeHYpbxEBhuSJTXEAAVw==": {
-      "description": "Confirmation text for the admin announcement surface, used after an announcement's multilingual versions finish generating.",
-      "id": "guilds/announcements_translationsGeneratedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Translations generated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SUR9yFXgggZGzJ98iZ9r2w==": {
-      "description": "Notice text for the admin announcement surface, used when some locales of an announcement's multilingual versions failed to generate.",
-      "id": "guilds/announcements_translationsPartialText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Some translations failed to generate; you can retry",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Gggjms1r5r+cR3wID0s+bw==": {
-      "description": "Note text for the admin announcement surface, used when the guild's tier includes multilingual announcements but the translation provider is not configured yet.",
-      "id": "guilds/announcements_translationUnavailableText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Multilingual translation is not configured yet. Once it is, you will be able to generate multilingual announcements.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "PycsGjZJHRrmpC4CfAOXYA==": {
-      "description": "Status text for announcement cards on the admin surface, used when no multilingual version of the announcement has been generated.",
-      "id": "guilds/announcements_translationStatusNone",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Translations: not generated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "wXWMiT6+jkI4lmKyYEPXLg==": {
-      "description": "Status text for announcement cards on the admin surface, used to show how many locales of the multilingual version are generated, where {done} is the generated locale count and {total} the target locale count.",
-      "id": "guilds/announcements_translationStatusDoneTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Translations: {done} / {total} generated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "wMhKUQMuBKysSgqrnFKXAw==": {
-      "description": "Status text for announcement cards on the admin surface, used when generating the multilingual version of the announcement failed.",
-      "id": "guilds/announcements_translationStatusFailed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Translations: generation failed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "uMprDFu3zP8L24tUFZtArg==": {
-      "description": "Status label for one locale of an announcement's multilingual version, used in the per-locale translation list on the admin surface.",
-      "id": "guilds/announcements_translationLocaleDoneLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Generated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DBN+0AZMlokYARZ81T3e+Q==": {
-      "description": "Status label for one locale of an announcement's multilingual version, used in the per-locale translation list on the admin surface.",
-      "id": "guilds/announcements_translationLocaleFailedLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Failed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xV2/7UA8F5qV05WpPCH9GQ==": {
-      "description": "Status label for one locale of an announcement's multilingual version, used in the per-locale translation list on the admin surface.",
-      "id": "guilds/announcements_translationLocalePendingLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Not generated",
           "variations": {}
         }
       ],
@@ -16335,18 +14559,6 @@
       ],
       "types": []
     },
-    "7jDXHN793/WE+I9PryA9qg==": {
-      "description": "Hint text for the contribution points section, used to explain which actions earn points, that there is no historical backfill, and the member-versus-officer visibility split.",
-      "id": "guilds/ops_pointsHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Points only count real actions on the platform: attending a completed squad, leading a completed squad, and becoming a mentor. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "imD7Q44mYt+z/ONLus4/hw==": {
       "description": "Label text for the attendance point rule, used for the action of attending a completed grouping.",
       "id": "guilds/ops_ruleAttendance",
@@ -16366,18 +14578,6 @@
       "translations": [
         {
           "translation": "Leading",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3zseqO8h/4JH8EuegV2ysw==": {
-      "description": "Label text for the mentoring point rule, used for the action of becoming a mentor on a pairing.",
-      "id": "guilds/ops_ruleMentoring",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mentoring",
           "variations": {}
         }
       ],
@@ -16462,690 +14662,6 @@
       "translations": [
         {
           "translation": "Total {points} points",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "5h/14SvtsIllwTWHiTEIBw==": {
-      "description": "Title text for the fill-in market page, used as the heading of the cross-guild substitute market.",
-      "id": "guilds/market_title",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Market",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EQJgIXiDzXMNOCfs5mkhAA==": {
-      "description": "Intro text for the fill-in market page, used to explain the supply side is free for every member, the demand side belongs to top-tier guild leaders and admins, and seating always stays a manual step by the squad leader.",
-      "id": "guilds/market_body",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Short a player? Find a fill-in here: any member can publish their own fill-in supply for free; squad leaders and admins of Guildmaster-tier guilds can post requests for a squad's gaps and invite fill-ins. The market only matches — whether someone takes a seat is always confirmed manually by the squad leader in the squad.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Xzowpwip2RYRbICcOhtlPw==": {
-      "description": "Title text for the fill-in market locked page, used when the viewer is signed out or not a member of the guild.",
-      "id": "guilds/market_lockedTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Market Unavailable",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SOv4lAXHobBffB2uIg0UyA==": {
-      "description": "Body text for the fill-in market locked page, used to explain that signing in as a guild member unlocks publishing supply and handling invitations.",
-      "id": "guilds/market_lockedBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Sign in and become a member of this guild to publish fill-in supply and handle invitations you receive.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Es4gHR8O7N4un+bKRFgzxQ==": {
-      "description": "Section heading for the my-supply area of the fill-in market page, used above the viewer's own fill-in offer.",
-      "id": "guilds/market_supplyTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "My Fill-In Supply",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "qwn4dbaUecsZFSSpUFAp5Q==": {
-      "description": "Hint text for the my-supply area, used to explain publishing is free on every tier and only the school, windows and home guild name are shown publicly.",
-      "id": "guilds/market_supplyHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publishing supply is free and does not depend on your guild's tier. Public listings only show your school, your fill-in windows and your home guild's name — never any contact details.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SeXU68jDBG3yuNK0Efh8xQ==": {
-      "description": "Empty-state text for the my-supply area, used when the viewer has no open fill-in offer.",
-      "id": "guilds/market_supplyEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "You have not published any fill-in supply yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xlO34rZ8wHlg1z6PSXWwrA==": {
-      "description": "Field label for the fill-in offer form, used for the school input.",
-      "id": "guilds/market_schoolLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "School",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "WDpDVuOeJU26eUAnVA1yfg==": {
-      "description": "Field label for the fill-in offer form, used for the weekly availability windows input.",
-      "id": "guilds/market_windowsLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Windows",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "6IONu7yMSCzpM2r0oVl9TQ==": {
-      "description": "Field label for the fill-in offer form, used for the short self-description input.",
-      "id": "guilds/market_noteLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "About Me",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "2UwNE33OGsETu3CNIwbXPQ==": {
-      "description": "Placeholder text for the fill-in offer form, used in the self-description input.",
-      "id": "guilds/market_notePlaceholder",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "A line about you: dungeons you are good at, your gear situation…",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "721JYy1LngQ61VS8HRcT0g==": {
-      "description": "Button label for the fill-in offer form, used to publish the viewer's fill-in offer.",
-      "id": "guilds/market_publishButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Publish Supply",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HpAtfBzcZ+v4iCt2G+f4OQ==": {
-      "description": "Button label for the my-supply area, used to withdraw the viewer's open fill-in offer.",
-      "id": "guilds/market_withdrawButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Withdraw Supply",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "eBFNyF0Kh0xWfcr2/UVe4A==": {
-      "description": "Status label for fill-in offers, used for an offer currently open on the market.",
-      "id": "guilds/market_offerStatusOpen",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Published",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "YyGOrNm+W4m0rgQ0t8TjMw==": {
-      "description": "Home guild line pattern for fill-in offers, used to show which guild the supplier belongs to, where {name} is the guild name.",
-      "id": "guilds/market_homeGuildPattern",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Home guild: {name}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "r+qLgk0TgA2FrI0mpISxZw==": {
-      "description": "Availability window line pattern for fill-in offers, used to render one weekly window, where {day} is the weekday label and {start} / {end} are local clock times.",
-      "id": "guilds/market_windowLine",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{day} {start}–{end}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Lh799x+BB1wh4i94fiBzmA==": {
-      "description": "Weekday label for fill-in offer windows, used for Sunday.",
-      "id": "guilds/market_weekday0",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Sun",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KNbKzP/MiMhil2y3EuLbdw==": {
-      "description": "Weekday label for fill-in offer windows, used for Monday.",
-      "id": "guilds/market_weekday1",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Mon",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bW0rmvDv7DR43h2t9jwaBw==": {
-      "description": "Weekday label for fill-in offer windows, used for Tuesday.",
-      "id": "guilds/market_weekday2",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Tue",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EAVV9FcklEvhRIBlGLmvGw==": {
-      "description": "Weekday label for fill-in offer windows, used for Wednesday.",
-      "id": "guilds/market_weekday3",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Wed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dTl7jOiU27azoTv/H7kdgg==": {
-      "description": "Weekday label for fill-in offer windows, used for Thursday.",
-      "id": "guilds/market_weekday4",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Thu",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "45PHzO07gcp58XgCv+QHyQ==": {
-      "description": "Weekday label for fill-in offer windows, used for Friday.",
-      "id": "guilds/market_weekday5",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fri",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lcrVnF1GWlS4EPpaiRdBGQ==": {
-      "description": "Weekday label for fill-in offer windows, used for Saturday.",
-      "id": "guilds/market_weekday6",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Sat",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "hGL5ob6tn48ZaqtXDQSZJw==": {
-      "description": "Section heading for the invitation inbox on the fill-in market page, used above the invitations addressed to the viewer.",
-      "id": "guilds/market_inboxTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Invitations Received",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "qbdMsl6/fx/tafSYkmBb5Q==": {
-      "description": "Empty-state text for the invitation inbox, used when the viewer has no fill-in invitations.",
-      "id": "guilds/market_inboxEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No fill-in invitations yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ahYPn0e3XAdOWEu1Hl9dpQ==": {
-      "description": "Button label for invitation rows, used to accept a fill-in invitation.",
-      "id": "guilds/market_acceptButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Accept Invitation",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "vvMUZzd7vSnk5lSToF+Aow==": {
-      "description": "Button label for invitation rows, used to decline a fill-in invitation.",
-      "id": "guilds/market_declineButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Decline",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SbERCN7w60gezT/hpHemXg==": {
-      "description": "Status label for fill-in invitations, used for an invitation awaiting the supplier's answer.",
-      "id": "guilds/market_inviteStatusPending",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Pending",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "IKxq9QkrhP/9S5aw9aLn4A==": {
-      "description": "Status label for fill-in invitations, used for an accepted invitation.",
-      "id": "guilds/market_inviteStatusAccepted",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Accepted",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "quTPMfPb++tFUDtqW3lh/A==": {
-      "description": "Status label for fill-in invitations, used for a declined invitation.",
-      "id": "guilds/market_inviteStatusDeclined",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Declined",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KU23L7lctJOPYMC77W3fbw==": {
-      "description": "Status label for fill-in invitations, used when the request matched someone else or closed.",
-      "id": "guilds/market_inviteStatusExpired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Expired",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dBWG1a42aZqzaReb3H9S0w==": {
-      "description": "Invitation source line pattern, used to show which guild and squad an invitation belongs to, where {guild} is the demanding guild's name and {title} the squad title.",
-      "id": "guilds/market_inviteFromPattern",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "From {guild} · {title}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Gv4ZDQLkJfWlNzuxMu9SWg==": {
-      "description": "Section heading for the demand area of the fill-in market page, used above the guild's fill requests and the supplier browse list.",
-      "id": "guilds/market_demandTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill Requests",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "E2sD/yI4vkAWfV2AfiEwFw==": {
-      "description": "Title text for the locked demand area, used when the guild is below the top premium tier.",
-      "id": "guilds/market_demandLockedTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill Requests Are a Guildmaster-Tier Feature",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "7ySJLa6TOEVXFIyhQa/Zew==": {
-      "description": "Body text for the locked demand area, used to explain posting requests and inviting suppliers needs the top tier while publishing supply and answering invitations stay free.",
-      "id": "guilds/market_demandLockedBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Posting fill requests, browsing and inviting fill-in candidates requires your guild to be on the Guildmaster tier. Publishing fill-in supply and answering invitations you receive are not tier-limited and stay free for all members.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "fnd3dUxKY5v9iyFzBi2c0g==": {
-      "description": "Hint text for the demand area, used when the viewer is a guild member but leads no squad and is not an admin.",
-      "id": "guilds/market_demandNoManageHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Only this guild's squad leaders and admins can post requests and send invitations.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "M1d5HslPYpEvEEiGv4k+aQ==": {
-      "description": "Subheading for the demand area, used above the guild's own fill requests.",
-      "id": "guilds/market_requestsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This Guild's Fill Requests",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "NUpZnltOqKn4BeDemkc6jg==": {
-      "description": "Empty-state text for the demand area, used when the guild has no fill requests.",
-      "id": "guilds/market_requestsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No fill requests yet. Post one against a gap in a squad's detail page, or create one here.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "YSO3JR2uqZcq+ZXGZeUbjg==": {
-      "description": "Subheading for the request creation form in the demand area, used above the form.",
-      "id": "guilds/market_createRequestTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Post a Fill Request",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "G9j898DQWzMuBVFKHkSwVQ==": {
-      "description": "Field label for the request creation form, used for the squad selector.",
-      "id": "guilds/market_groupingLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Squad Short a Player",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "H+tNAqy7pBHWKdvbILTDzA==": {
-      "description": "Field label for the request creation form, used for the needed role selector.",
-      "id": "guilds/market_neededRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Role Needed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EsXp3/x6qBHuwmQ24ohRaw==": {
-      "description": "Field label for the request creation form, used for the optional school input.",
-      "id": "guilds/market_neededSchoolLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "School (optional)",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "+PJmKnQWQh5IlI8gGAE9ow==": {
-      "description": "Field label for the request creation form, used for the request note input.",
-      "id": "guilds/market_requestNoteLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Request Note",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "NkHQZILwnKUG/uihkHLizw==": {
-      "description": "Button label for the request creation form, used to post a fill request.",
-      "id": "guilds/market_createRequestButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Post Request",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bOWDg1K8GFwg5PGvR+Ycsg==": {
-      "description": "Button label for request rows, used to close a fill request.",
-      "id": "guilds/market_closeRequestButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Close Request",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "laDqLhIYBPQ3hhuh9h3MTw==": {
-      "description": "Status label for fill requests, used for a request still looking for a supplier.",
-      "id": "guilds/market_requestStatusOpen",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Recruiting",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "P9SE1ozYOSVSa2Qd487D9g==": {
-      "description": "Status label for fill requests, used when a supplier accepted an invitation.",
-      "id": "guilds/market_requestStatusMatched",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Matched",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lLa7ZwaZ/zSMM6Ztyn9+SA==": {
-      "description": "Status label for fill requests, used for a closed request.",
-      "id": "guilds/market_requestStatusClosed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Closed",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "k08+wmanMqoaM0whzSksNg==": {
-      "description": "Subheading for the demand area, used above the browsable supplier list.",
-      "id": "guilds/market_offersTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill-In Candidates",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "r5HLSAspTUSs0wyw8VdEjw==": {
-      "description": "Empty-state text for the supplier browse list, used when no offers are open.",
-      "id": "guilds/market_offersEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No fill-in supply on the market right now.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "hVrKDz5G+X9LTRaH8AAwaQ==": {
-      "description": "Button label for supplier rows, used to invite that supplier to the selected request.",
-      "id": "guilds/market_inviteButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Send Invitation",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "GJ6Ej/u+VKIeSMLMq9o75Q==": {
-      "description": "Status text for supplier rows, used when an invitation is already pending or accepted for the selected request.",
-      "id": "guilds/market_invitedLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Invited",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "pZX325qjYQI6A+TjwKbhPw==": {
-      "description": "Button label for accepted invitation rows, used by the squad leader to manually seat the matched supplier into the squad.",
-      "id": "guilds/market_seatButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Seat into Squad",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "fYok9z8uh3wdkCQyRBCb8Q==": {
-      "description": "Status text for accepted invitation rows, used once the supplier sits in the squad.",
-      "id": "guilds/market_seatedLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Seated",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "RoMdVHVoPhEDziVgeACzwQ==": {
-      "description": "Role label for fill requests and offers, used for the healer role.",
-      "id": "guilds/market_roleHealer",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Healer",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LZMm5DwaGfVAgbYBz3yksA==": {
-      "description": "Role label for fill requests and offers, used for the damage role.",
-      "id": "guilds/market_roleDps",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "DPS",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "jhQ3UWuwtpEQSxW4/mgrjg==": {
-      "description": "Back link for the fill-in market page, used at the top to return to the guild home page.",
-      "id": "guilds/market_backLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Back to Guild Home",
           "variations": {}
         }
       ],
@@ -18399,18 +15915,6 @@
       ],
       "types": []
     },
-    "aIajN8EUiuS7MFGhdtVVXQ==": {
-      "description": "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade.",
-      "id": "groupings/schedulingAdvice_lockedBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier (T2) benefits — upgrade to use them.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "Mkihfn5UF+an3ighmavK0w==": {
       "description": "Title text for the scheduling advice panel, used as the section heading on squad and schedule surfaces.",
       "id": "groupings/schedulingAdvice_title",
@@ -18502,54 +16006,6 @@
       "translations": [
         {
           "translation": "Rotation basis saved for the record",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "cCa8lL2YdIgjGl/dKJ0MXA==": {
-      "description": "Title text for the best-slot advice, used as the heading of the top candidate time windows on the schedule page.",
-      "id": "groupings/schedulingAdvice_bestSlotsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Best Slot Recommendations",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "M+ax/4Ueerk7jl6KOqOkRg==": {
-      "description": "Empty-state text for the best-slot advice, used when no member availability data exists and no slot can be recommended.",
-      "id": "groupings/schedulingAdvice_bestSlotsEmptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No members have filled in their availability yet, so no slot can be recommended.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "U9oSz/z4bMg3CvHTJT2KtQ==": {
-      "description": "Count text for best-slot advice rows, used to show how many members are available in that window, where {count} is the number of available members.",
-      "id": "groupings/schedulingAdvice_bestSlotCoverTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{count} members available",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "QWboA5InqchVY7i1kfD46w==": {
-      "description": "Button label for best-slot advice rows, used to open the create-squad form prefilled with that window.",
-      "id": "groupings/schedulingAdvice_bestSlotUseLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Start a Squad in This Slot",
           "variations": {}
         }
       ],
@@ -18694,42 +16150,6 @@
       "translations": [
         {
           "translation": "No participation history; scored neutrally",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "SxQ6R2mnDznmSOd/EjRxWQ==": {
-      "description": "Reason text for scheduling advice entries, used when the member's saved availability covers the squad time.",
-      "id": "groupings/schedulingAdvice_reasonAvailable",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This slot falls within their availability",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "XUA04HEO5c1MfzyplZqbXQ==": {
-      "description": "Reason text for scheduling advice entries, used when the member's saved availability does not cover the squad time.",
-      "id": "groupings/schedulingAdvice_reasonUnavailable",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "This slot is outside their availability",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "cvPsHQGnj9pS2UvMT9ldTw==": {
-      "description": "Reason text for scheduling advice entries, used when the member has not saved availability.",
-      "id": "groupings/schedulingAdvice_reasonAvailabilityUnknown",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Availability not filled in",
           "variations": {}
         }
       ],
@@ -21431,13 +18851,13 @@
       ],
       "types": []
     },
-    "RinXVI6n7ZKLoUDs5rkV5Q==": {
-      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+    "02Lx+Fc0xJYwGeps/YI/vw==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat and notifies the member without double-booking, and that leaving this squad does not switch it off.",
       "id": "groupings/groupingDetail_autoSignupHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
+          "translation": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped and you are notified — never double-booked. Leaving this squad does not switch it off.",
           "variations": {}
         }
       ],
@@ -21666,6 +19086,354 @@
       "translations": [
         {
           "translation": "No member matches that search",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "X0Aeugc50VQ/kB1gS1fnig==": {
+      "description": "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid.",
+      "id": "identity/login_sessionExpiredTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Your session has expired",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MyZZHJ/yCkzkyLu2ZE+EUw==": {
+      "description": "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page.",
+      "id": "identity/login_sessionExpiredBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Your sign-in is no longer valid. Sign in again in the new window, then come back to this page and retry — anything you have not submitted yet stays on this page.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C9VpkZ2Jmj9EW+2oBoHA5Q==": {
+      "description": "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet.",
+      "id": "identity/login_sessionExpiredStayLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Not now",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Becuw7as0JIiPjTxElTAnQ==": {
+      "description": "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server.",
+      "id": "platform/common_updateRequiredAction",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Update now",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6yAKkTXstnh+6H5rDXNRfg==": {
+      "description": "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later.",
+      "id": "platform/common_updateRequiredUnavailable",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No update is available yet. Please close and reopen the app, or try again later.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZrBKYpbdwbGMNoojjN0AGA==": {
+      "description": "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry.",
+      "id": "platform/errors_updateRequired",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "This version is too old. Please update to the latest version and try again (close and reopen the app to get the update).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6pjA+iaxTea9FA7UTpqa6g==": {
+      "description": "Error message for grouping management, used when someone other than the squad leader or a guild admin tries to change that squad's settings.",
+      "id": "platform/errors_groupingManageOnly",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Only this squad's leader or a guild admin can manage this squad",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "B+EtqAj7a8doyK/ZbdJ/Gg==": {
+      "description": "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade.",
+      "id": "groupings/schedulingAdvice_lockedBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Smart team drafts, substitute recommendations, seat rotation and cross-squad scheduling advice are Steward tier benefits — upgrade to use them.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lpxmd8Bp9CeULoG4byJ+lA==": {
+      "description": "Scope bullet for the agent OAuth consent page, used to describe the proxy tier: signing fellow guild members up, with the seat landing on their identity and the member recorded as the proxy signer.",
+      "id": "identity/agent_consentScopeProxy",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sign fellow guild members up on their behalf — the seat lands on their identity, with you recorded as the proxy signer",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pEhgkC1skSXefYkezDgPDQ==": {
+      "description": "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up and proxy sign up.",
+      "id": "identity/agent_scopesProxyLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read + sign-up + proxy",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RYnJBlCWO7TUUyKMTm76aA==": {
+      "description": "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up, proxy sign up and create squads.",
+      "id": "identity/agent_scopesProxyCreateLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read + sign-up + proxy + create",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Yg8X3powDHdGw3tBwJuJuA==": {
+      "description": "Audit action label for the guild audit log, used when a member's authorized agent proxy-signs a fellow guild member up for a squad.",
+      "id": "guilds/governance_actionAgentProxy",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Proxy signup via agent",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "noxOSz+KuqYmdlxm4ke06g==": {
+      "description": "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab.",
+      "id": "guilds/guildAdmin_tabRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Recruiting & Newcomers",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lgFj+RP+PZihrW964kjVJA==": {
+      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist.",
+      "id": "guilds/recruit_newcomerTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Newcomers",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "T8Hk9ZObVFaTUL2uDAPPww==": {
+      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+      "id": "guilds/recruit_homeBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cIlwj9Vblgq2C7hw1xvS0g==": {
+      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications and member checklists stay unaffected.",
+      "id": "guilds/recruit_adminRecruitOpenHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists are unaffected).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wgGuNmQWIfmYluTkMlSDIw==": {
+      "description": "Capability label for officer grants, used for the capability that covers join-application review and the newcomer checklist overview.",
+      "id": "guilds/governance_capRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Recruiting review",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "P38fUw2UF/WoF1g8QXUyJw==": {
+      "description": "Hint text for the contribution points section, used to explain which actions earn points (attending or leading a completed squad), that there is no historical backfill, and the member-versus-officer visibility split.",
+      "id": "guilds/ops_pointsHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Points only count real actions on the platform: attending a completed squad and leading a completed squad. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0BsNfP+xhoUGrwwNRySevQ==": {
+      "description": "Button label for the Baishang and Dushan dex backfill on the platform admin page, used on the tool that inserts the Baishang Motianlang and Dushan Xianchan dungeons and their four bosses into the boss compendium.",
+      "id": "platform/platformAdmin_backfillBaishangDushanDexLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Backfill Baishang + Dushan Dex (two dungeons + four bosses)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3og+az6Iqb8/hHa4kMBmtA==": {
+      "description": "Label for the core-loop banner on the boss mechanics cheat sheet, used before the one-line summary of the fight.",
+      "id": "dex/boss_coreLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Core loop",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "k0faVpG1ZcKyfSuLEajL3Q==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above what the player sees when a mechanic happens.",
+      "id": "dex/boss_colSee",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What you see",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zeCH5Yotrhi+63YYUILmkA==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above what the player should do about a mechanic.",
+      "id": "dex/boss_colDo",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What to do",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TQ4J21yYWWjfAxoYLlrniA==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above the danger-level pill of each mechanic row.",
+      "id": "dex/boss_colDanger",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Danger",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "h7o6V5pp8ILQyGBhFeNGVg==": {
+      "description": "Label for caution notes inside a boss mechanics cheat-sheet row, used before the note text under the action column.",
+      "id": "dex/boss_noteLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Note",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RmoBQznBpo/CcJ0p6Gcpug==": {
+      "description": "Danger-level pill text for boss mechanics, used when the guide states the mechanic wipes the raid if mishandled.",
+      "id": "dex/boss_dangerCritical",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Wipe",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "scl/RIKOpxm9IV0G90tMWg==": {
+      "description": "Danger-level pill text for boss mechanics, used when the guide states heavy raid-wide punishment short of a wipe.",
+      "id": "dex/boss_dangerHigh",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dangerous",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "W6KJEGyITJBD2qglLi/jZg==": {
+      "description": "Danger-level pill text for boss mechanics, used for coordination beats such as shield breaks, interrupts and rescues.",
+      "id": "dex/boss_dangerKey",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Key",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qpFkmQH9FXHUDPxwTsnVHQ==": {
+      "description": "Danger-level pill text for boss mechanics, used for ordinary mechanics with no stated special severity.",
+      "id": "dex/boss_dangerNormal",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Routine",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bqcLN6Iw2CZHzSHsNHgzAQ==": {
+      "description": "Label for the source note footer on the boss mechanics cheat sheet, used before the guide provenance text.",
+      "id": "dex/boss_sourceNoteLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "About this guide",
           "variations": {}
         }
       ],

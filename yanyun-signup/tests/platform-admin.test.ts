@@ -65,8 +65,8 @@ const db = await mf.getD1Database('DB');
 }
 
 /* ---------- fixtures ---------- */
-const GID_ALPHA = await insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'x', announcement: '甲公告' });
-const GID_BETA = await insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'x', announcement: '' });
+const GID_ALPHA = await insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'x' });
+const GID_BETA = await insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'x' });
 await setSettingValue(db, 0, 'game_version', 'intl-v2.3');
 // Seeded accounts: the env floor names Discord IDs and resolves them
 // through these rows; viewer fixtures carry the minted user IDs.
@@ -136,11 +136,11 @@ const ADMIN_Q = `query {
       subdomainLabel customDomainLabel
       enabledText disabledText webhookSetText webhookUnsetText
       runBackupLabel downloadLabel exportLabel
-      backfillReminderIdentityLabel backfillCreatorsLabel backfillKunpengDexLabel migrateBossGuidesLabel
+      backfillReminderIdentityLabel backfillCreatorsLabel backfillKunpengDexLabel backfillBaishangDushanDexLabel migrateBossGuidesLabel
       statusOpenText statusResolvedText
       lastStatusLabel nextAlarmLabel periodEndLabel sourceLabel
       tierLabel planLabel hasCardText noCardText trialUsedText
-      tenants { slug guildName announcement createdAt eventCount }
+      tenants { slug guildName createdAt eventCount }
       billing { paygateEnabled stripeConfigured customDomainSaasConfigured
                 plans { tier plan name nameEn subtitle subtitleEn priceMonthlyCents }
                 tenants { slug guildName plan source tier effectiveTier tierName tierNameEn tierSubtitle
@@ -174,7 +174,8 @@ describe('platform-admin surface', () => {
       'platformAdminUpdateReminder', 'platformAdminTestReminder', 'platformAdminUpdateHeirloom',
       'platformAdminTestHeirloom', 'platformAdminRunBackup', 'platformAdminSetRoster',
       'platformAdminBackfillReminderIdentity', 'platformAdminBackfillCreators',
-      'platformAdminBackfillKunpengDex', 'platformAdminMigrateBossGuides',
+      'platformAdminBackfillKunpengDex', 'platformAdminBackfillBaishangDushanDex',
+      'platformAdminMigrateBossGuides',
     ]) {
       check(`mutation ${m}`, typeDefs.includes(m + '(') || typeDefs.includes(m + ':'));
     }

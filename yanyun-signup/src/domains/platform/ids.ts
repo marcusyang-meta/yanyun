@@ -38,12 +38,12 @@ export const PUBLIC_ID_TYPE_CODES = {
   combatEncounter: 17,
   groupingRecurrence: 18,
   groupingRecurrenceAutoSignup: 19,
-  announcement: 20,
+  announcement: 20, // retired 2026-12-28 with the feature; code stays reserved, never reused
   gearItem: 30,
   gearBuild: 31,
   gearStandard: 32,
   recruitApplication: 40,
-  mentorPairing: 41,
+  mentorPairing: 41, // retired 2026-12-28 with the mentor feature; code stays reserved, never reused
   rosterEntry: 42,
   rosterImportBatch: 43,
   rosterImportRow: 44,
@@ -52,11 +52,11 @@ export const PUBLIC_ID_TYPE_CODES = {
   officerPost: 47,
   guildAuditEvent: 48,
   alliance: 50,
-  fillOffer: 51,
+  fillOffer: 51, // retired 2026-12-28 with the fill market; codes stay reserved
   fillRequest: 52,
   fillInvite: 53,
   lottery: 60,
-  timePoll: 61,
+  timePoll: 61, // retired 2026-12-28 with the schedule tab; codes stay reserved
   timePollOption: 62,
   feedback: 70,
   opsNudgeSend: 80,

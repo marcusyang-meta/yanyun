@@ -16,8 +16,8 @@
 //    resolves GuildAdmin with exactly their capabilities in
 //    viewerCapabilities; per-surface composition follows the set
 //    (events list ships, stats is not section-locked, the officer
-//    page composes zero members, announcements fall back to the
-//    member variant, profile values are neutralized). Writes:
+//    page composes zero members, profile values are
+//    neutralized). Writes:
 //    officer with the capability passes; officer without it gets
 //    capabilityRequired; a member with nothing keeps the historic
 //    adminOnly. Granting itself is ungrantable (officer ->
@@ -77,8 +77,8 @@ const UID = { A1: 2030100001, M1: 2030100002, M2: 2030100003, M3: 2030100004, B1
 function makeDb() {
   const state = {
     tenants: [
-      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', announcement: '甲公告原文', slogan: '甲标语', master_name: '甲掌门', logo_url: '', bg_image_url: '', recruit_open: 0 },
-      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
+      { id: GID.alpha, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', slogan: '甲标语', master_name: '甲掌门', logo_url: '', bg_image_url: '', recruit_open: 0 },
+      { id: GID.beta, slug: 'beta', guild_name: '乙百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', recruit_open: 0 },
     ],
     settings: new Map([
       [`${GID.alpha}|discord_guild_id`, 'DG1'],
@@ -109,14 +109,13 @@ function makeDb() {
     posts: [],               // guild_officer_posts rows
     auditEvents: [],         // guild_audit_events rows
     notes: [],               // guild_member_notes rows
-    announcements: [],       // guild_announcements rows
     mint: new Map(),         // id_mint_counters: `${type_code}|${day_index}` -> seq
   };
   let nextId = 1000;
 
   function norm(sql) {
     return sql.replace(/"/g, '')
-      .replace(/\b(tenants|settings|users|guild_members|guild_officer_grants|guild_officer_posts|guild_audit_events|guild_entitlements|guild_member_notes|member_season_goals|events|signups|guild_announcements|guild_announcement_reads|usage_counters|push_tokens|id_mint_counters)\./g, '')
+      .replace(/\b(tenants|settings|users|guild_members|guild_officer_grants|guild_officer_posts|guild_audit_events|guild_entitlements|guild_member_notes|member_season_goals|events|signups|usage_counters|push_tokens|id_mint_counters)\./g, '')
       .replace(/\s+/g, ' ');
   }
 
@@ -211,24 +210,6 @@ function makeDb() {
       return all(rows.map((r) => ({ ...r })));
     }
     if (/FROM member_season_goals/i.test(sql)) return all([]);
-    /* announcements (post path only) */
-    if (/^INSERT INTO guild_announcements/i.test(sql)) {
-      const cols = /INSERT INTO guild_announcements \(([^)]+)\)/i.exec(sql)[1].split(',').map((c) => c.trim());
-      const v = {}; cols.forEach((c, i) => { v[c] = b[i]; });
-      const row = { id: Number(v.id) || nextId++, tenant: v.tenant, kind: v.kind, title: v.title, body: v.body, author_user_id: v.author_user_id, author_name: v.author_name, created_at: v.created_at };
-      state.announcements.push(row);
-      return { meta: { changes: 1, last_row_id: row.id } };
-    }
-    if (/FROM guild_announcements/i.test(sql)) {
-      let rows = state.announcements.filter((r) => r.tenant === b[0]);
-      if (/AND id =/i.test(sql)) {
-        const row = rows.find((r) => r.id === Number(b[1]));
-        return first(row ? { ...row } : null);
-      }
-      return all(rows.map((r) => ({ ...r })));
-    }
-    if (/^INSERT INTO guild_announcement_reads/i.test(sql)) return { meta: { changes: 1 } };
-    if (/FROM guild_announcement_reads/i.test(sql)) return all([]);
     if (/FROM usage_counters/i.test(sql)) return kind === 'first' ? null : all([]);
     if (/^INSERT INTO usage_counters/i.test(sql)) return { meta: { changes: 1 } };
     if (/^UPDATE usage_counters/i.test(sql)) return { meta: { changes: 1 } };
@@ -409,7 +390,7 @@ describe('governance', () => {
   check('SDL: stats union 含 SectionLocked', /union GuildAdminStatsResult = GuildAdminStats \| GuildAdminStatsLocked \| GuildAdminSectionLocked/.test(typeDefs));
   eq('审计动作标签映射与动作词表双向一致',
     Object.keys(AUDIT_ACTION_LABEL_FIELD).sort(), [...GUILD_AUDIT_ACTIONS].sort());
-  eq('审计动作词表共 42 个', GUILD_AUDIT_ACTIONS.length, 42);
+  eq('审计动作词表共 37 个', GUILD_AUDIT_ACTIONS.length, 37);
 }
   });
 
@@ -427,7 +408,7 @@ describe('governance', () => {
   let r = await gql(GOV_Q, { variables: { slug: 'alpha' } });
   eq('无权益+总闸关: governance 为 null (零足迹)', r.data?.viewer?.guildAdmin?.governance ?? null, null);
   eq('无权益: 管理员能力全集仍下发', [...(r.data?.viewer?.guildAdmin?.viewerCapabilities || [])].sort(),
-    ['announce', 'discord', 'events', 'guides', 'officer', 'profile', 'recruit', 'season', 'stats', 'tools']);
+    ['discord', 'events', 'guides', 'officer', 'profile', 'recruit', 'season', 'stats', 'tools']);
 
   // Switch ON: the Locked sales variant composes instead.
   state.settings.set('0|paygate_enabled', '1');
@@ -516,36 +497,34 @@ describe('governance', () => {
   // Composition per capability for M1.
   r = await gql(`query { viewer { guildAdmin(slug: "alpha") {
     ... on GuildAdmin {
-      announcement
+      slogan
       events { id title }
       stats { __typename }
-      announcements { canPost }
       officer { members { discordId } }
     } } } }`, { user: member1 });
   eq('M1(events): 活动列表下发', (r.data?.viewer?.guildAdmin?.events || []).map((e) => String(e.id)), ['11']);
   eq('M1(stats): stats 非 SectionLocked', r.data?.viewer?.guildAdmin?.stats?.__typename === 'GuildAdminStats', true);
-  eq('M1(无 profile): 公告原文零下发', r.data?.viewer?.guildAdmin?.announcement, '');
-  eq('M1(无 announce): 公告面降级成员变体 canPost=false', r.data?.viewer?.guildAdmin?.announcements?.canPost, false);
+  eq('M1(无 profile): 标语原文零下发', r.data?.viewer?.guildAdmin?.slogan, '');
   eq('M1(无 officer): 军官页成员零下发', r.data?.viewer?.guildAdmin?.officer?.members, []);
 
   // Write matrix for M1.
   m = await gql(`mutation { createAdminEvent(slug: "alpha", input: { title: "军官建车", type: ACTIVITY, startsAtUtc: 1999999999, maxSlots: 20 }) { ok errorCode id } }`, { user: member1 });
   eq('M1(events): 建活动成功', m.data?.createAdminEvent?.ok, true);
-  m = await gql(`mutation { updateGuildProfile(slug: "alpha", input: { announcement: "篡改" }) { ok errorCode } }`, { user: member1 });
+  m = await gql(`mutation { updateGuildProfile(slug: "alpha", input: { slogan: "篡改" }) { ok errorCode } }`, { user: member1 });
   eq('M1(无 profile): 改资料 -> capabilityRequired', m.data?.updateGuildProfile?.errorCode, 'capabilityRequired');
-  eq('资料未被改动', state.tenants.find((t) => t.slug === 'alpha').announcement, '甲公告原文');
+  eq('资料未被改动', state.tenants.find((t) => t.slug === 'alpha').slogan, '甲标语');
   m = await gql(`mutation { setOfficerGrant(slug: "alpha", memberDiscordId: "M2", capabilities: ["events"]) { ok errorCode } }`, { user: member1 });
   eq('军官不得授权(granting 不可授予) -> adminOnly', m.data?.setOfficerGrant?.errorCode, 'adminOnly');
 
   // Cross-guild: beta's admin holds nothing in alpha.
-  m = await gql(`mutation { updateGuildProfile(slug: "alpha", input: { announcement: "串权" }) { ok errorCode } }`, { user: adminB });
+  m = await gql(`mutation { updateGuildProfile(slug: "alpha", input: { slogan: "串权" }) { ok errorCode } }`, { user: adminB });
   eq('他百业管理员在甲百业 -> adminOnly(不串权)', m.data?.updateGuildProfile?.errorCode, 'adminOnly');
 
   // Grant targeting rules.
   m = await gql(`mutation { setOfficerGrant(slug: "alpha", memberDiscordId: "ZZ", capabilities: ["events"]) { ok errorCode } }`);
   eq('授权给非名册成员 -> officerTargetNotFound', m.data?.setOfficerGrant?.errorCode, 'officerTargetNotFound');
-  m = await gql(`mutation { setOfficerGrant(slug: "alpha", memberDiscordId: "M2", capabilities: ["officer", "announce"]) { ok errorCode } }`);
-  eq('管理员授权 M2 officer+announce 成功', m.data?.setOfficerGrant?.ok, true);
+  m = await gql(`mutation { setOfficerGrant(slug: "alpha", memberDiscordId: "M2", capabilities: ["officer", "guides"]) { ok errorCode } }`);
+  eq('管理员授权 M2 officer+guides 成功', m.data?.setOfficerGrant?.ok, true);
 
   // Officer notes positive/negative via the officer capability.
   m = await gql(`mutation { addGuildMemberNote(slug: "alpha", memberDiscordId: "M3", body: "内部备注机密甲") { ok errorCode } }`, { user: member2 });
@@ -554,12 +533,6 @@ describe('governance', () => {
   eq('M1(无 officer): 加备注 -> capabilityRequired', m.data?.addGuildMemberNote?.errorCode, 'capabilityRequired');
   m = await gql(`mutation { addGuildMemberNote(slug: "alpha", memberDiscordId: "M3", body: "成员备注") { ok errorCode } }`, { user: member3 });
   eq('普通成员加备注 -> adminOnly(回归口径)', m.data?.addGuildMemberNote?.errorCode, 'adminOnly');
-
-  // Announcement positive via announce capability.
-  m = await gql(`mutation { postGuildAnnouncement(slug: "alpha", kind: STANDARD, title: "军官公告", body: "军官发布正文") { ok errorCode } }`, { user: member2 });
-  eq('M2(announce): 发公告成功', m.data?.postGuildAnnouncement?.ok, true);
-  m = await gql(`mutation { postGuildAnnouncement(slug: "alpha", kind: STANDARD, title: "越权公告", body: "x") { ok errorCode } }`, { user: member1 });
-  eq('M1(无 announce): 发公告 -> capabilityRequired', m.data?.postGuildAnnouncement?.errorCode, 'capabilityRequired');
 
   // Revoke restores the Locked shell.
   m = await gql(`mutation { revokeOfficerGrant(slug: "alpha", memberDiscordId: "M1") { ok errorCode } }`);
@@ -612,7 +585,7 @@ describe('governance', () => {
   const r = await gql(AUDIT_Q, { variables: { limit: 50, offset: 0 } });
   const events = r.data?.viewer?.guildAdmin?.governance?.auditEvents || [];
   const actions = events.map((e) => e.action);
-  for (const want of ['profile.update', 'event.create', 'officer.grant', 'officer.revoke', 'note.add', 'announcement.post', 'board.post', 'board.delete']) {
+  for (const want of ['profile.update', 'event.create', 'officer.grant', 'officer.revoke', 'note.add', 'board.post', 'board.delete']) {
     check(`审计覆盖: ${want} 已留痕`, actions.includes(want));
   }
   eq('审计总数与列表一致', r.data?.viewer?.guildAdmin?.governance?.auditTotalCount, events.length);
@@ -682,7 +655,7 @@ describe('governance', () => {
   eq('名册标记: 无平台账号 X9 非管理员', mark.X9, false);
   eq('名册标记: 他服管理员 B1 在本服非管理员', mark.B1, false);
   const caps = Object.fromEntries(roster.map((m) => [m.discordId, [...m.capabilities].sort()]));
-  eq('名册能力构成不受标记修复影响', caps.M2, ['announce', 'officer']);
+  eq('名册能力构成不受标记修复影响', caps.M2, ['guides', 'officer']);
   eq('名册能力: 无账号成员为空集', caps.X9, []);
 
   // Viewer gating unchanged: an officer (non-admin) composes the

@@ -9,11 +9,23 @@
 //     global scope, key 'paygate_enabled', default OFF). OFF means
 //     every guild keeps today's full behavior and no gated variant
 //     is ever composed; ON means the gates below apply per guild.
-//   - premiumGate(db, slug) is THE verdict the legacy (pre-tier)
-//     gated surfaces consult (admin settings writes, the stats
-//     read, white-label presentation composition). The tiered
+//   - legacyTierGateLocked(db, guildId, minTier) is THE verdict
+//     the legacy (pre-tier) gated surfaces consult, each at its
+//     DESIGN §8 tier: P1 attendance stats T1, P7 smart reminders
+//     and P22 OG customization T2, P21 de-branding and P24 the
+//     platform subdomain T3. Those surfaces launched before tiers
+//     existed, so while the paygate is OFF they keep today's full
+//     behavior for every guild (the zero-footprint rule for them
+//     is "no change until launch", not absence); once it is ON a
+//     guild below the surface's tier is locked and a guild at or
+//     above it — granted, trialing, paid, or the legacy premium
+//     plan reading as tier 3 — is fully open. The newer tiered
 //     surfaces resolve through tierLocked / tierSurfaceState
 //     below. Core grouping features are never behind either.
+//     premiumGate survives only as the Statsig-mapped legacy
+//     verdict (docs/STATSIG.md); no surface consults it now,
+//     because its binary-premium rule locked tiered guilds out of
+//     surfaces their tier includes.
 //   - The verdict's POLICY moved to Statsig (phase one of the gate
 //     migration): premiumGate and isPremiumActive ask the platform
 //     gate wrapper (gates.ts), passing the facts computed here —
@@ -233,6 +245,31 @@ export async function premiumGate(d1: D1Database, guildId: number, loaders?: Loa
   return !unlocked;
 }
 
+/** THE tier verdict for the legacy (pre-tier) gated surfaces:
+ *  true when this guild must compose the locked variant / have
+ *  its write refused / fall back to the free presentation for a
+ *  surface that belongs to `minTier` (DESIGN §8). Paygate OFF
+ *  locks nobody — those surfaces are already launched and keep
+ *  today's behavior until the master switch flips, exactly the
+ *  premiumGate short-circuit they had before. Paygate ON locks
+ *  exactly the guilds whose effective tier is below `minTier`;
+ *  the legacy 'premium' plan reads as tier 3, so pre-tier grants
+ *  keep every surface. This is deliberately NOT tierLocked:
+ *  that pure verdict refuses writes in every paygate state,
+ *  which is right for surfaces born tiered (absent while OFF)
+ *  and wrong for surfaces members already use while OFF. */
+export async function legacyTierGateLocked(
+  d1: D1Database,
+  guildId: number,
+  minTier: 1 | 2 | 3,
+  loaders?: Loaders,
+): Promise<boolean> {
+  if (!guildId) return true;
+  if (!(await isPaygateEnabled(d1, loaders))) return false;
+  const eff = await getEffectiveEntitlement(d1, guildId, nowSec(), loaders);
+  return eff.tier < minTier;
+}
+
 /* ---------------- tier verdicts (new paid surfaces) --------------
  * Two verdicts, two consumers:
  *   - tierLocked is the PURE entitlement verdict, and the only
@@ -251,9 +288,10 @@ export async function premiumGate(d1: D1Database, guildId: number, loaders?: Loa
  *     surface composes nothing at all — the field resolves null,
  *     the tab/page does not exist — so an unlaunched feature
  *     leaves zero footprint on unentitled guilds.
- * premiumGate / isPremiumActive above keep their paygate-gated
- * semantics verbatim for the surfaces that predate tiers; the two
- * families never feed each other. */
+ * The surfaces that predate tiers consult legacyTierGateLocked
+ * above instead: same tier comparison, but the master switch
+ * still short-circuits, because those surfaces are launched and
+ * visible today. The families never feed each other. */
 export async function tierLocked(
   d1: D1Database,
   guildId: number,

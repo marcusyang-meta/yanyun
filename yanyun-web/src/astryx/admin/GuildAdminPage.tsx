@@ -18,7 +18,6 @@ import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
@@ -31,7 +30,7 @@ NoticeBanner, guildBase, runMutation, useNotice, type Rec,
 import { AdminSection, ConfirmButton, FactRow, SaveButton, runAdmin, type AdminCtx } from './shared';
 import { AuditTab, GovernanceTab, InsightsTab, RecruitTab, RosterTab, SeasonTab } from './AdminTabs';
 import {
-  AnnouncementsTab, CombatTab, EventsTab, GuidesTab, OpsTab, RecapsTab, StatsSection, ToolsTab,
+  CombatTab, EventsTab, GuidesTab, OpsTab, RecapsTab, StatsSection, ToolsTab,
 } from './AdminMoreTabs';
 
 export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string }) {
@@ -151,7 +150,6 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     },
     { key: 'events', label: text.adminTabEventsLabel, cap: 'events' },
     { key: 'guides', label: text.adminTabGuidesLabel, cap: 'guides' },
-    { key: 'announcements', label: text.adminTabAnnouncementsLabel, cap: 'announce' },
     { key: 'stats', label: text.adminTabStatsLabel, cap: 'stats' },
     { key: 'tools', label: text.adminTabToolsLabel, cap: 'tools' },
     { key: 'ops', label: text.adminTabOpsLabel, surface: guildAdmin.ops != null || guildAdmin.seasonRollover != null },
@@ -190,7 +188,6 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
         {activeTab === 'insights' ? <InsightsTab ctx={ctx} /> : null}
         {activeTab === 'events' ? <EventsTab ctx={ctx} /> : null}
         {activeTab === 'guides' ? <GuidesTab ctx={ctx} /> : null}
-        {activeTab === 'announcements' ? <AnnouncementsTab ctx={ctx} /> : null}
         {activeTab === 'stats' ? <StatsTab ctx={ctx} /> : null}
         {activeTab === 'tools' ? <ToolsTab ctx={ctx} /> : null}
         {activeTab === 'ops' ? <OpsTab ctx={ctx} /> : null}
@@ -337,7 +334,6 @@ function OverviewTab({ ctx }: { ctx: AdminCtx }) {
   const data = ctx.data;
   const text = ctx.text;
   const [name, setName] = useState(data.name || '');
-  const [announcement, setAnnouncement] = useState(data.announcement || '');
   const [slogan, setSlogan] = useState(data.slogan || '');
   const [masterName, setMasterName] = useState(data.masterName || '');
   const [logoUrl, setLogoUrl] = useState(data.logoUrl || '');
@@ -396,12 +392,6 @@ function OverviewTab({ ctx }: { ctx: AdminCtx }) {
 
       <AdminSection title={text.adminProfileTitle}>
         <TextInput label={text.adminNameLabel} value={name} width="100%" onChange={setName} />
-        <TextArea
-          label={text.adminAnnouncementLabel}
-          value={announcement}
-          rows={3}
-          onChange={setAnnouncement}
-        />
         <TextInput label={text.adminSloganLabel} value={slogan} width="100%" onChange={setSlogan} />
         <TextInput
           label={text.adminMasterNameLabel}
@@ -422,7 +412,7 @@ function OverviewTab({ ctx }: { ctx: AdminCtx }) {
           onSave={() => {
             void runAdmin(ctx, 'GuildAdminPageProfileMutation', {
               slug: ctx.slug,
-              input: { name, announcement, slogan, masterName, logoUrl, bgImageUrl },
+              input: { name, slogan, masterName, logoUrl, bgImageUrl },
             }, 'updateGuildProfile');
           }}
         />

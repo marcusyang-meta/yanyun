@@ -12,9 +12,9 @@
 // reference names), confirm-dialog presentation (injected via
 // ConfirmFn), and navigation/mutation landing (injected via ActionHandlers).
 
-// Page-level copy (injected by the host from page shell queries; leaves
-// only consume, never invent): seal text and open/closed status labels
-// live in the list page shell; empty-seat copy lives in the detail shell.
+// Page-level copy fallback (pre-Phase-1 side channel): leaf copy now
+// rides the tree (GroupingCardBlock/SeatGridBlock fields); this
+// remains only so older servers' trees still render their labels.
 export interface LeafPageText {
   sealText?: string;
   statusOpenLabel?: string;
@@ -49,12 +49,23 @@ export interface ActionHandlers {
   closeDialog?: () => void;
   share?: (a: { text: string; url: string | null }) => void;
   copyText?: (a: { text: string }) => void;
+  // Vocabulary v6 chrome/form actions (Phase 1). Optional like the
+  // v5 generic actions: an unwired host ignores them safely.
+  localState?: (a: { key: string; value: string }) => void;
+  shareImage?: (a: { imageUrl: string; linkUrl: string | null; title: string | null }) => void;
+  applyTemplate?: (a: { templateId: string }) => void;
+  // FormBlock submit landing: the host maps formId to its known
+  // mutation and resolves ok/error for the form's notice line.
+  submitForm?: (
+    formId: string,
+    values: Record<string, string | number | boolean | null>,
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 // Block vocabulary version this core knows. Hosts declare it to the
 // server as blocksVersion; bump together with the backend registry
 // (BLOCK_VOCAB_MAX) when a vocabulary ships.
-export const BLOCKS_VOCAB_VERSION = 5;
+export const BLOCKS_VOCAB_VERSION = 6;
 
 // Confirm presentation injection point: all copy comes from the Action object (server i18n);
 // each platform implements this function with its own dialog mechanism (RN: Alert; DOM: own modal, etc.).

@@ -130,7 +130,7 @@ export abstract class GroupingDetailFbtUtils {
   static recurrenceToastStopped(fbs: FbsAPI) { return fbs("已停止每周固定", "Toast message for the squad detail page, used after the weekly recurring series is stopped."); }
   static recurrenceToastFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["停止失败：", fbs.param("error", pv(p, "error"))], "Toast message for the squad detail page, used when stopping the weekly recurring series fails, where {error} is the failure reason."); }
   static autoSignupLabel(fbs: FbsAPI) { return fbs("下周也自动报名", "Toggle label for auto-signup on a weekly recurring squad, used in the join dialog and on the squad detail page to opt into being seated automatically in next week's instance."); }
-  static autoSignupHint(fbs: FbsAPI) { return fbs("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。", "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off."); }
+  static autoSignupHint(fbs: FbsAPI) { return fbs("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过并通知你，不会重复报名。离开本车不会自动关闭。", "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat and notifies the member without double-booking, and that leaving this squad does not switch it off."); }
   static autoSignupToastEnabled(fbs: FbsAPI) { return fbs("已开启下周自动报名", "Toast message for the squad detail page, used after auto-signup for the weekly series is switched on."); }
   static autoSignupToastDisabled(fbs: FbsAPI) { return fbs("已关闭下周自动报名", "Toast message for the squad detail page, used after auto-signup for the weekly series is switched off."); }
   static autoSignupToastFailed(fbs: FbsAPI, p?: StringParams) { return fbs(["操作失败：", fbs.param("error", pv(p, "error"))], "Toast message for the squad detail page, used when toggling auto-signup for the weekly series fails, where {error} is the failure reason."); }
@@ -257,45 +257,6 @@ export abstract class GroupingTemplateFbtUtils {
   static metaTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("type", pv(p, "type")), fbs.param("dungeon", pv(p, "dungeon")), " · ", fbs.param("max", pv(p, "max")), " 人"], "Meta text for template cards, used to summarize a template, where {type} is the squad type label, {dungeon} the optional dungeon label and {max} the capacity."); }
 }
 
-export abstract class ScheduleFbtUtils {
-  static title(fbs: FbsAPI) { return fbs("排期", "Title text for the guild schedule tab, used as the tab heading."); }
-  static myTitle(fbs: FbsAPI) { return fbs("我的可用时间", "Title text for the personal availability page, used as the heading of the weekly availability editor inside profile settings."); }
-  static myHint(fbs: FbsAPI) { return fbs("填写你每周固定有空的时段，按你所在时区显示；管理员与车头据此定档期。", "Hint text for the personal availability editor, used to explain that weekly recurring windows are shown in the viewer's timezone and read by admins and leaders when scheduling."); }
-  static slotRange(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("start", pv(p, "start")), "–", fbs.param("end", pv(p, "end"))], "Range text pattern for availability slots, used to render one weekly window, where {start} and {end} are the formatted boundary times."); }
-  static addSlotLabel(fbs: FbsAPI) { return fbs("添加时段", "Button label for the availability editor, used to add a weekly window."); }
-  static removeLabel(fbs: FbsAPI) { return fbs("删除", "Button label for availability slot rows, used to delete the window."); }
-  static saveLabel(fbs: FbsAPI) { return fbs("保存", "Button label for the availability editor, used to save the weekly windows."); }
-  static savedText(fbs: FbsAPI) { return fbs("可用时间已保存", "Confirmation text for the availability editor, used after the windows are saved."); }
-  static saveFailedTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["保存失败：", fbs.param("error", pv(p, "error"))], "Error text for the availability editor, used when saving fails, where {error} is the failure reason."); }
-  static emptyMineText(fbs: FbsAPI) { return fbs("你还没有填写可用时间。", "Empty-state text for the availability editor, used when the user has not entered availability yet."); }
-  static summaryTitle(fbs: FbsAPI) { return fbs("成员可用性汇总", "Title text for the member availability summary in the guild schedule tab, used as the section heading."); }
-  static summaryHint(fbs: FbsAPI) { return fbs("汇总仅百业管理员与发过车的车头可见，用于定档期。", "Hint text for the availability summary, used to state that only guild admins and members who have led a squad can see it, for scheduling purposes."); }
-  static summaryEmptyText(fbs: FbsAPI) { return fbs("还没有成员填写可用时间。", "Empty-state text for the availability summary, used when no member has entered availability yet."); }
-  static pollsTitle(fbs: FbsAPI) { return fbs("活动时间投票", "Title text for the time polls section in the guild schedule tab, used as the section heading."); }
-  static pollsHint(fbs: FbsAPI) { return fbs("给出几个候选时间，成员勾选所有能参加的时间；可参加人数最多的时段最适合定档。", "Hint text for the time polls section, used to explain that members tick every time they can join and the slot with the most available members suits scheduling best."); }
-  static pollEmptyText(fbs: FbsAPI) { return fbs("还没有时间投票。", "Empty-state text for the time polls section, used when no polls exist yet."); }
-  static pollCreateLabel(fbs: FbsAPI) { return fbs("发起投票", "Button label for the time polls section, used to open the poll creation form."); }
-  static pollTitleLabel(fbs: FbsAPI) { return fbs("投票标题", "Field label for the poll creation form, used for the poll title input."); }
-  static pollTitlePlaceholder(fbs: FbsAPI) { return fbs("如：本周开荒时间", "Placeholder text for the poll creation form, used in the title input with an example title."); }
-  static pollCandidatesLabel(fbs: FbsAPI) { return fbs("候选时间", "Field label for the poll creation form, used for the candidate time list."); }
-  static pollAddCandidateLabel(fbs: FbsAPI) { return fbs("添加候选", "Button label for the poll creation form, used to add a candidate time."); }
-  static pollSubmitLabel(fbs: FbsAPI) { return fbs("发布投票", "Button label for the poll creation form, used to publish the poll."); }
-  static pollVoteLabel(fbs: FbsAPI) { return fbs("提交投票", "Button label for poll cards, used to submit or resubmit the viewer's votes."); }
-  static pollVotedText(fbs: FbsAPI) { return fbs("已投票，可修改后重新提交。", "Status text for poll cards, used when the viewer has voted and may still change and resubmit."); }
-  static pollStatusOpenText(fbs: FbsAPI) { return fbs("进行中", "Status label for poll cards, used for a poll that is still open."); }
-  static pollStatusClosedText(fbs: FbsAPI) { return fbs("已关闭", "Status label for poll cards, used for a poll that has been closed."); }
-  static pollCloseLabel(fbs: FbsAPI) { return fbs("关闭投票", "Button label for poll cards, used by the poll creator or a guild admin to close the poll."); }
-  static pollVoteCountTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("count", pv(p, "count")), " 人可参加"], "Count text for poll candidate rows, used to show how many members can join at that time, where {count} is the number of available members."); }
-  static pollLaunchLabel(fbs: FbsAPI) { return fbs("以此时间发车", "Button label for poll candidate rows, used to create a squad at that candidate time with the form prefilled."); }
-  static pollCancelLabel(fbs: FbsAPI) { return fbs("取消", "Button label for the poll creation form, used to abandon creating a poll."); }
-  static toastPollCreated(fbs: FbsAPI) { return fbs("投票已发布", "Toast message for time polls, used after a poll is published."); }
-  static toastVoted(fbs: FbsAPI) { return fbs("已提交", "Toast message for time polls, used after votes are submitted."); }
-  static toastClosed(fbs: FbsAPI) { return fbs("投票已关闭", "Toast message for time polls, used after a poll is closed."); }
-  static toastFailedTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["操作失败：", fbs.param("error", pv(p, "error"))], "Toast message for schedule actions, used when an availability or poll operation fails, where {error} is the failure reason."); }
-  static settingsLinkLabel(fbs: FbsAPI) { return fbs("在个人设置中填写", "Link label for the guild schedule tab, used on the line that points members to the availability editor in their profile settings."); }
-  static noGuildsText(fbs: FbsAPI) { return fbs("你还没有加入任何百业，加入后可在此填写可用时间。", "Empty-state text for the personal availability page, used when the user belongs to no guild yet and must join one before entering availability."); }
-}
-
 export abstract class CarshareFbtUtils {
   static kicker(fbs: FbsAPI) { return fbs("车队招募 · 公开分享", "Kicker text for the public squad share page, used above the title to identify the page as a shared squad."); }
   static loginLabel(fbs: FbsAPI) { return fbs("登录并报名", "Button label for the public squad share page, used by signed-out visitors to start Discord login and land on the full squad page to sign up."); }
@@ -310,7 +271,7 @@ export abstract class CarshareFbtUtils {
 
 export abstract class SchedulingAdviceFbtUtils {
   static lockedTitle(fbs: FbsAPI) { return fbs("智能调度建议", "Title text for the scheduling advice locked shell, used as the heading of the premium upgrade prompt shown instead of scheduling advice."); }
-  static lockedBody(fbs: FbsAPI) { return fbs("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。", "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade."); }
+  static lockedBody(fbs: FbsAPI) { return fbs("智能配队、替补推荐、名额轮换与跨车调度建议属于执事档权益，升级后即可使用。", "Body text for the scheduling advice locked shell, used to explain that the advice engines belong to the T2 tier and unlock on upgrade."); }
   static title(fbs: FbsAPI) { return fbs("调度建议", "Title text for the scheduling advice panel, used as the section heading on squad and schedule surfaces."); }
   static hint(fbs: FbsAPI) { return fbs("建议仅供参考，最终人选由车头点选决定，系统不会自动落座或递补。", "Hint text for the scheduling advice panel, used to state that advice never seats or substitutes anyone automatically and the leader always decides."); }
   static draftTitle(fbs: FbsAPI) { return fbs("智能配队草案", "Title text for the team draft advice, used as the heading of the suggested seat assignment list."); }
@@ -319,10 +280,6 @@ export abstract class SchedulingAdviceFbtUtils {
   static rotationTitle(fbs: FbsAPI) { return fbs("名额轮换建议", "Title text for the rotation advice, used as the heading of the fairness-ranked applicant list."); }
   static rotationSaveLabel(fbs: FbsAPI) { return fbs("保存本次轮换依据", "Button label for the rotation advice, used by the leader to save the current ranking as an auditable record."); }
   static rotationSavedText(fbs: FbsAPI) { return fbs("轮换依据已留痕保存", "Confirmation text for the rotation advice, used after the ranking snapshot is saved."); }
-  static bestSlotsTitle(fbs: FbsAPI) { return fbs("最优档期推荐", "Title text for the best-slot advice, used as the heading of the top candidate time windows on the schedule page."); }
-  static bestSlotsEmptyText(fbs: FbsAPI) { return fbs("还没有成员填写可用时间，暂无法推荐档期。", "Empty-state text for the best-slot advice, used when no member availability data exists and no slot can be recommended."); }
-  static bestSlotCoverTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("count", pv(p, "count")), " 人有空"], "Count text for best-slot advice rows, used to show how many members are available in that window, where {count} is the number of available members."); }
-  static bestSlotUseLabel(fbs: FbsAPI) { return fbs("以此时段发车", "Button label for best-slot advice rows, used to open the create-squad form prefilled with that window."); }
   static crossTitle(fbs: FbsAPI) { return fbs("跨车调度建议", "Title text for the cross-squad advice, used as the heading on the squad list overview."); }
   static conflictTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("name", pv(p, "name")), " 同时出现在时段重叠的多辆车中"], "Warning text for cross-squad advice, used to flag a member seated in overlapping squads, where {name} is the member's display name."); }
   static moveTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["可考虑邀请 ", fbs.param("name", pv(p, "name")), " 补入本车"], "Suggestion text for cross-squad advice, used to propose inviting an unconflicted member into an under-filled squad, where {name} is the member's display name."); }
@@ -336,9 +293,6 @@ export abstract class SchedulingAdviceFbtUtils {
   static reasonGearUnknown(fbs: FbsAPI) { return fbs("装备库暂无记录", "Reason text for scheduling advice entries, used when the member has no gear on file."); }
   static reasonHistory(fbs: FbsAPI, p?: StringParams) { return fbs(["历史参加 ", fbs.param("count", pv(p, "count")), " 次"], "Reason text for scheduling advice entries, used when the member has past participations in this guild, where {count} is the participation count."); }
   static reasonNoHistory(fbs: FbsAPI) { return fbs("暂无历史参与记录，按中性评估", "Reason text for scheduling advice entries, used when a member has no participation history and is scored neutrally."); }
-  static reasonAvailable(fbs: FbsAPI) { return fbs("该时段在其可用时间内", "Reason text for scheduling advice entries, used when the member's saved availability covers the squad time."); }
-  static reasonUnavailable(fbs: FbsAPI) { return fbs("该时段不在其可用时间内", "Reason text for scheduling advice entries, used when the member's saved availability does not cover the squad time."); }
-  static reasonAvailabilityUnknown(fbs: FbsAPI) { return fbs("未填写可用时间", "Reason text for scheduling advice entries, used when the member has not saved availability."); }
   static reasonLongestWaiting(fbs: FbsAPI, p?: StringParams) { return fbs(["距上次参与已 ", fbs.param("days", pv(p, "days")), " 天"], "Reason text for rotation advice entries, used to show how long the member has waited since their last participation, where {days} is the day count (30 means a month or more, or never)."); }
   static reasonFewRecent(fbs: FbsAPI, p?: StringParams) { return fbs(["近期参与 ", fbs.param("count", pv(p, "count")), " 次"], "Reason text for rotation advice entries, used to show the member's recent participation count, where {count} is the count."); }
   static reasonNoConflict(fbs: FbsAPI) { return fbs("同时段没有其他车冲突", "Reason text for cross-squad advice entries, used when the candidate has no overlapping squad at that time."); }

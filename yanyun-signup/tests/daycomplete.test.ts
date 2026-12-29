@@ -91,7 +91,7 @@ const tables = {
     { id: 1, event_id: 201, nickname: '车头', uid: 'u1', role: '输出', weapon: '破竹·樽', discord_id: 'U1' },
   ],
 };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '按天测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '按天测试百业', slogan: '' }];
 /* users rows keyed by typed user ID (creator_user_id -> discord_id
    resolution for the seat leader marker goes through this table). */
 const users = [

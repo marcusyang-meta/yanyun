@@ -290,7 +290,7 @@ const MEMBER_A = { userId: UID.MEMBER_A, discordId: 'member-a', name: '甲成员
 
 function tenantRow(slug, name) {
   return {
-    id: GID[slug], slug, guild_name: name, password_hash: 'x', announcement: '', slogan: '',
+    id: GID[slug], slug, guild_name: name, password_hash: 'x', slogan: '',
     master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', created_at: '2026-01-01 00:00:00',
   };
 }

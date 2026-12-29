@@ -1,9 +1,9 @@
-// Premium scheduling advice acceptance (T2: P3/P4/P5/P6/P13):
+// Premium scheduling advice acceptance (T2: P3/P4/P5/P13; P6 best
+// slots went with the guild schedule tab, removed 2026-12-28):
 //  - pure engine determinism: same input -> same output, factor
 //    order verifiable (healer coverage first in drafts, exact role
 //    match first for substitutes, longest-wait first for rotation,
-//    coverage-desc for best slots, overlap conflicts + free-member
-//    moves cross-car); empty availability yields an empty ranking;
+//    overlap conflicts + free-member moves cross-car);
 //  - tier matrix over real D1 (Miniflare, migration chain), on the
 //    post-2026-10-28 doctrine: tierLocked is a pure entitlement
 //    read (it never consults the paygate master switch) and is the
@@ -36,11 +36,11 @@ import { yoga } from '../src/graphql.ts';
 import { insertTenant } from '../src/domains/guilds/tenants.ts';
 import { setTenantSetting } from '../src/domains/platform/graphql-base.ts';
 import { setPaygateEnabled, grantPremiumManual, revokePremium, tierLocked, tierSurfaceState, getEffectiveEntitlement } from '../src/domains/platform/billing-service.ts';
-import { insertEvent, insertSignup, upsertGuildMember, upsertMemberAvailability } from '../src/domains/groupings/index.ts';
+import { insertEvent, insertSignup, upsertGuildMember } from '../src/domains/groupings/index.ts';
 import { insertGearItemRow } from '../src/domains/gear/index.ts';
 import { upsertUserOnLogin } from '../src/domains/identity/users.ts';
 import {
-  buildTeamDraft, rankSubstitutes, rankRotation, rankBestSlots,
+  buildTeamDraft, rankSubstitutes, rankRotation,
   crossCarConflicts, crossCarMoves, neededRoles,
 } from '../src/domains/groupings/scheduling.ts';
 
@@ -53,7 +53,7 @@ function eq(name: string, got: unknown, want: unknown) { check(name, JSON.string
 const F = (discordId, over = {}) => ({
   discordId, displayName: 'M' + discordId, role: '输出', weapon: '剑',
   gearItemCount: 3, participations: 4, lastParticipatedAt: 1000,
-  availableAtEvent: true, ...over,
+  ...over,
 });
 
 describe('premiumscheduling', () => {
@@ -76,14 +76,6 @@ describe('premiumscheduling', () => {
     const rot = rankRotation([F('recent', { lastParticipatedAt: now - 86400, participations: 9 }), F('waiting', { lastParticipatedAt: 1000, participations: 1 })], now);
     eq('P5 longest-waiting applicant ranks first', rot[0].facts.discordId, 'waiting');
     check('P5 rotation reasons expose waiting days', rot[0].reasons.some((r) => r.key === 'longestWaiting' && Number(r.params.days) >= 29));
-
-    eq('P6 empty availability -> empty ranking', rankBestSlots([]), []);
-    const best = rankBestSlots([
-      { displayName: '甲', slots: [{ weekday: 1, startMinute: 720, endMinute: 840 }] },
-      { displayName: '乙', slots: [{ weekday: 1, startMinute: 720, endMinute: 780 }, { weekday: 2, startMinute: 720, endMinute: 780 }] },
-    ]);
-    eq('P6 top slot is the highest coverage bucket', [best[0].weekday, best[0].startMinute, best[0].coverCount], [1, 720, 2]);
-    eq('P6 member names summary sorted', best[0].memberNames, ['乙', '甲'].sort());
 
     const cars = [
       { id: 1, title: 'A', startsAtUtc: 10000, maxSlots: 2, seats: [{ discordId: 'm1', displayName: '甲' }] },
@@ -120,7 +112,7 @@ let migrationFiles: string[] = [];
 
 const SLUG = 'schedguild';
 const DGID = '434343434343434343';
-const GID = await insertTenant(db, { slug: SLUG, guildName: '调度测试百业', passwordHash: '', announcement: '' });
+const GID = await insertTenant(db, { slug: SLUG, guildName: '调度测试百业', passwordHash: '' });
 // Bound to a Discord server: the converged write gate refuses
 // writes for unbound guilds (guildUnboundWrite) before any tier
 // verdict runs, and premium flows live on bound guilds.
@@ -149,11 +141,6 @@ await insertSignup(db, { event_id: car2.last_row_id, nickname: '输出', uid: 'u
 // Gear on file for H and D.
 await insertGearItemRow(db, { userId: UID.H, slot: '武器', name: '牵丝', payload: '{}', createdAt: 1 });
 await insertGearItemRow(db, { userId: UID.D, slot: '武器', name: '剑', payload: '{}', createdAt: 1 });
-// Availability: H + D free Monday 12:00-14:00 UTC.
-for (const id of ['H', 'D']) {
-  await upsertMemberAvailability(db, { tenant: GID, userId: UID[id], displayName: id, slots: [{ weekday: 1, startMinute: 720, endMinute: 840 }], updatedAt: 1 });
-}
-
 const env = { DB: db, SITE_URL: 'http://local' };
 async function gql(query) {
   // The advice surfaces compose only for the car's managers, and the
@@ -169,9 +156,6 @@ async function gql(query) {
 const detailQ = `{ groupingDetailPage(slug: "${SLUG}", id: "${carId}") { schedulingAdvice { __typename
   ... on SchedulingAdviceLocked { lockedTitle lockedBody }
   ... on GroupingSchedulingAdvice { title hint draft { discordId role reasons } substitutes { discordId reasons } rotation { discordId } rotationRecords { id } } } } }`;
-const schedQ = `{ guildSchedulePage(slug: "${SLUG}") { bestSlotsAdvice { __typename
-  ... on SchedulingAdviceLocked { lockedTitle }
-  ... on SchedulingBestSlots { title emptyText slots { weekday startMinute coverCount memberNames } } } } }`;
 const listQ = `{ groupingListPage(slug: "${SLUG}", tab: ACTIVITY) { crossCarAdvice { __typename
   ... on SchedulingAdviceLocked { lockedTitle }
   ... on SchedulingCrossCarAdvice { title conflicts { discordId } moves { carId entry { discordId } } } } } }`;
@@ -213,8 +197,6 @@ describe('premiumscheduling (real D1)', () => {
     // no Locked shell, no locked copy, zero advice data.
     let r = await gql(detailQ);
     eq('free+OFF detail: schedulingAdvice is null', r.data?.groupingDetailPage?.schedulingAdvice ?? null, null);
-    r = await gql(schedQ);
-    eq('free+OFF schedule: bestSlotsAdvice is null', r.data?.guildSchedulePage?.bestSlotsAdvice ?? null, null);
     r = await gql(listQ);
     eq('free+OFF list: crossCarAdvice is null', r.data?.groupingListPage?.crossCarAdvice ?? null, null);
     r = await gql(blocksQ);
@@ -228,8 +210,6 @@ describe('premiumscheduling (real D1)', () => {
     r = await gql(detailQ);
     eq('free+ON detail: Locked shell only', r.data?.groupingDetailPage?.schedulingAdvice?.__typename, 'SchedulingAdviceLocked');
     check('free+ON detail: locked copy present, no draft key', !!r.data?.groupingDetailPage?.schedulingAdvice?.lockedTitle && !('draft' in (r.data?.groupingDetailPage?.schedulingAdvice || {})));
-    r = await gql(schedQ);
-    eq('free+ON schedule: Locked shell only', r.data?.guildSchedulePage?.bestSlotsAdvice?.__typename, 'SchedulingAdviceLocked');
     r = await gql(listQ);
     eq('free+ON list: Locked shell only', r.data?.groupingListPage?.crossCarAdvice?.__typename, 'SchedulingAdviceLocked');
     r = await gql(blocksQ);
@@ -246,9 +226,6 @@ describe('premiumscheduling (real D1)', () => {
     check('granted detail: draft seats the healer candidate', (r.data?.groupingDetailPage?.schedulingAdvice?.draft || []).some((d) => d.discordId === 'H'), JSON.stringify(r).slice(0, 300));
     check('granted detail: draft reasons rendered server-side', (r.data?.groupingDetailPage?.schedulingAdvice?.draft || []).every((d) => Array.isArray(d.reasons) && d.reasons.length > 0));
     check('granted detail: substitutes offered while seats are vacant', (r.data?.groupingDetailPage?.schedulingAdvice?.substitutes || []).length > 0);
-    r = await gql(schedQ);
-    eq('granted schedule: full best-slots shell', r.data?.guildSchedulePage?.bestSlotsAdvice?.__typename, 'SchedulingBestSlots');
-    eq('granted schedule: top slot Monday 12:00 covering 2', (() => { const s0 = r.data?.guildSchedulePage?.bestSlotsAdvice?.slots?.[0]; return s0 ? [s0.weekday, s0.startMinute, s0.coverCount] : null; })(), [1, 720, 2]);
     r = await gql(listQ);
     eq('granted list: full cross-car shell', r.data?.groupingListPage?.crossCarAdvice?.__typename, 'SchedulingCrossCarAdvice');
     check('granted list: conflict flags member D in overlapping cars', (r.data?.groupingListPage?.crossCarAdvice?.conflicts || []).some((c) => c.discordId === 'D'));

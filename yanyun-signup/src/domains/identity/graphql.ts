@@ -9,7 +9,6 @@ import { tlCalculateExcel } from '../gear/index.ts';
 import { getUserServers, getGuildNick, maybeRefreshGuildNicks, getUserLocalePref, setUserLocalePref, getUserThemePref, setUserThemePref } from './auth.ts';
 import { SUPPORTED_THEMES } from './users.ts';
 import { upsertGuildMember } from '../groupings/index.ts';
-import { getMemberAvailability, parseAvailabilitySlots } from '../groupings/index.ts';
 import { isValidPushToken, savePushToken, deletePushToken } from '../platform/index.ts';
 import { evaluateHeirloomPushes } from '../gear/index.ts';
 import { translate, negotiateLocale, SUPPORTED_LOCALES, CATALOG } from '../platform/index.ts';
@@ -72,7 +71,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, UpdateThemePayloadShell, uFail, thFail, gFail, sFail, dFail, cFail,
 } from '../platform/graphql-base.ts';
-import { guildResult, guildAdminResult, homeRecruitResult, fillMarketResult, guildAlliesResult } from '../guilds/index.ts';
+import { guildResult, guildAdminResult, homeRecruitResult, guildAlliesResult } from '../guilds/index.ts';
 import { platformAdminResult } from '../platform/index.ts';
 import { touchGuildRoster } from '../groupings/index.ts';
 
@@ -298,18 +297,13 @@ export class ViewerShell extends ShellBase {
     // itself carries identity only, no verdict is stamped here).
     return platformAdminResult(this.ctx);
   }
-  async genFillMarket({ slug }: any){
-    // Fill-in market page (P19): the guilds domain composes the
-    // member page / locked verdict per viewer.
-    return fillMarketResult(this.ctx, slug);
-  }
   async genGuildAllies({ slug }: any){
     // Allied guilds page (P20): allies, admin section and the
     // read-time ally-shared squads, composed per viewer.
     return guildAlliesResult(this.ctx, slug);
   }
   genHomeRecruit(){
-    // Recruit section of the platform home (F16/F24/F17): the
+    // Recruit section of the platform home (F16/F24): the
     // guilds domain composes it per viewer — public directory,
     // application sections for logged-in non-members only,
     // newcomer entries for members only.
@@ -344,6 +338,9 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['loginCardBody2', 'login_cardBody2'],
   ['loginButtonLabel', 'login_button'],
   ['loginPrivacyText', 'login_privacy'],
+  ['loginSessionExpiredTitle', 'login_sessionExpiredTitle'],
+  ['loginSessionExpiredBody', 'login_sessionExpiredBody'],
+  ['loginSessionExpiredStayLabel', 'login_sessionExpiredStayLabel'],
   ['landingFeaturesTitle', 'landing_featuresTitle'],
   ['landingGroupingTitle', 'landing_groupingTitle'],
   ['landingGroupingBody', 'landing_groupingBody'],
@@ -390,6 +387,8 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['commonUnknownErrorText', 'common_unknownError'],
   ['commonRenderErrorTemplate', 'common_renderError'],
   ['commonRenderErrorHint', 'common_renderErrorHint'],
+  ['commonUpdateRequiredActionLabel', 'common_updateRequiredAction'],
+  ['commonUpdateRequiredUnavailableHint', 'common_updateRequiredUnavailable'],
   ['commonBackToHubLabel', 'common_backToHub'],
   ['commonLoadingGuildText', 'common_loadingGuild'],
   // Site footer: unofficial disclaimer + terms/privacy entry labels
@@ -414,47 +413,10 @@ export function loadMyAccountRow(ctx: Context): Promise<AccountRow | null> {
   return store.get('myAccountRow') as Promise<AccountRow | null>;
 }
 
-/* One guild's availability as composed for the settings surface: the
- * guild's name plus the viewer's stored UTC slots there. Read
- * composition only — the editor writes through the existing
- * setMyAvailability mutation (groupings domain), same entity. */
-export class SettingsAvailabilityGuildShell extends ShellBase {
-  genSlug(){ return this.data.slug; }
-  genGuildName(){ return this.data.guildName; }
-  genSlots(){ return this.data.slots || []; }
-}
-
 export class SettingsPageShell extends ShellBase {
   genLocalePref(){ return loadMyLocalePref(this.ctx); }
   genThemePref(){ return loadMyThemePref(this.ctx); }
   genEffectiveLocale(){ return this.locale; }
-  /* My availability, relocated here from the guild schedule tab
-   * (marcus, 2026-10-27: availability is personal data, edited in
-   * personal settings): one entry per guild the viewer is a member
-   * of — the same membership verdict as everywhere else
-   * (getGuildAccess) — each carrying the viewer's stored slots for
-   * that guild. Anonymous viewers get an empty list. */
-  genAvailabilityGuilds(){
-    return this.memo('availabilityGuilds', async () => {
-      const user = this.ctx.user;
-      if (!user) return [];
-      const tenants = await listTenantsDirectory(this.db);
-      const out: SettingsAvailabilityGuildShell[] = [];
-      for (const t of tenants) {
-        const a = await getGuildAccess(this.db, user, t.slug, this.ctx.request, undefined, loadersOf(this.ctx));
-        if (!a.exists || !a.isMember) continue;
-        const row = await getMemberAvailability(this.db, t.id, user.userId).catch(() => null);
-        out.push(new SettingsAvailabilityGuildShell(this.ctx, {
-          slug: t.slug, guildName: t.guild_name || '',
-          slots: row ? parseAvailabilitySlots(row.slots_json) : [],
-        }));
-      }
-      return out;
-    });
-  }
-  genAvailabilityWeekdayNames(){
-    return [0, 1, 2, 3, 4, 5, 6].map((i) => this.t('groupingList_weekday' + i));
-  }
   async genFreshAuthAt(){
     const row = await loadMyAccountRow(this.ctx);
     return row && row.fresh_auth_at != null ? Number(row.fresh_auth_at) : null;
@@ -544,15 +506,6 @@ export const SETTINGS_TEXT_RESOLVERS = defineTextGens(SettingsPageShell, [
   ['feedbackSubmitLabel', 'feedback_submit'],
   ['feedbackSubmittingLabel', 'feedback_submitting'],
   ['feedbackSuccessText', 'feedback_success'],
-  ['availabilityTitle', 'schedule_myTitle'],
-  ['availabilityHint', 'schedule_myHint'],
-  ['availabilityAddSlotLabel', 'schedule_addSlotLabel'],
-  ['availabilityRemoveLabel', 'schedule_removeLabel'],
-  ['availabilitySaveLabel', 'schedule_saveLabel'],
-  ['availabilitySavedText', 'schedule_savedText'],
-  ['availabilitySaveFailedTemplate', 'schedule_saveFailedTemplate'],
-  ['availabilityEmptyText', 'schedule_emptyMineText'],
-  ['availabilityNoGuildsText', 'schedule_noGuildsText'],
 ]);
 
 /* Pending-deletion panel: the type's presence IS the state (no flag);
@@ -612,7 +565,10 @@ export class AgentGrantShell extends ShellBase {
   genScopesLabel(){
     const scopes = parseScopes(this.row().scopes);
     const hasSignup = scopes.has('signup');
+    const hasProxy = scopes.has('proxy');
     const hasCreate = scopes.has('create');
+    if (hasProxy && hasCreate) return this.t('agent_scopesProxyCreateLabel');
+    if (hasProxy) return this.t('agent_scopesProxyLabel');
     if (hasSignup && hasCreate) return this.t('agent_scopesSignupCreateLabel');
     if (hasCreate) return this.t('agent_scopesCreateLabel');
     if (hasSignup) return this.t('agent_scopesSignupLabel');
@@ -784,8 +740,6 @@ export const identityResolvers = {
     freshAuthAt: (p: any) => p.genFreshAuthAt(),
     accountPendingDeletion: (p: any) => p.genAccountPendingDeletion(),
     seasonGoals: (p: SettingsPageShell) => p.genSeasonGoals(),
-    availabilityGuilds: (p: any) => p.genAvailabilityGuilds(),
-    availabilityWeekdayNames: (p: any) => p.genAvailabilityWeekdayNames(),
     calendarFeed: (p: any) => p.genCalendarFeed(),
     agentGrants: (p: SettingsPageShell) => p.genAgentGrants(),
     ...SETTINGS_TEXT_RESOLVERS,
@@ -820,11 +774,6 @@ export const identityResolvers = {
     error: (p: any) => p.genError(),
     errorCode: (p: any) => p.genErrorCode(),
     calendarFeed: (p: any) => p.genCalendarFeed(),
-  },
-  SettingsAvailabilityGuild: {
-    slug: (p: any) => p.genSlug(),
-    guildName: (p: any) => p.genGuildName(),
-    slots: (p: any) => p.genSlots(),
   },
   AccountPendingDeletion: {
     executesAt: (p: any) => p.genExecutesAt(),
@@ -869,7 +818,6 @@ export const identityResolvers = {
     guildAdmin: (p: any, { slug }: any) => p.genGuildAdmin({ slug }),
     platformAdmin: (p: any) => p.genPlatformAdmin(),
     homeRecruit: (p: any) => p.genHomeRecruit(),
-    fillMarket: (p: any, { slug }: any) => p.genFillMarket({ slug }),
     guildAllies: (p: any, { slug }: any) => p.genGuildAllies({ slug }),
     discordServers: (p: any) => p.genDiscordServers(),
     ...VIEWER_TEXT_RESOLVERS,

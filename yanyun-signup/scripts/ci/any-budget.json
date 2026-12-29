@@ -68,8 +68,8 @@
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary"
   },
   "src/domains/guilds/graphql.ts": {
-    "max": 58,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + white-label chrome composition resolvers (pageBackLabel / pageFooterDisclaimerText) in the same pattern + the announcements content resolver (same (p: any) delegation shape); +4 for the ops engine root reads (targetedNudgePreview / myContribution query resolvers in the same parent/args pattern); +2 for the premium insights member reads (raceSeasonBoard / gearSelfStatus content resolvers in the same (p: any) delegation shape)"
+    "max": 56,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + white-label chrome composition resolvers (pageBackLabel / pageFooterDisclaimerText) in the same pattern; +4 for the ops engine root reads (targetedNudgePreview / myContribution query resolvers in the same parent/args pattern); +2 for the premium insights member reads (raceSeasonBoard / gearSelfStatus content resolvers in the same (p: any) delegation shape)"
   },
   "src/domains/guilds/guild-routes.ts": {
     "max": 34,
@@ -92,7 +92,7 @@
     "reason": "Discord OAuth payloads and JWT claims at the external boundary; narrowed immediately after parsing; +3 for the theme-preference wrappers (getUserThemePref/setUserThemePref), in this file's established (env: any, pref: any) account-preference pattern (2026-11-16)"
   },
   "src/domains/identity/graphql.ts": {
-    "max": 97,
+    "max": 94,
     "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context). Raised for the account self-service surface (settingsPage account fields + export/deletion payload shells), written in this file's established resolver style + recruit line: the Viewer.guildRecruit resolver in the same pattern + availability relocation: the SettingsAvailabilityGuild shell and the two settingsPage availability resolvers in the same pattern + network line: the Viewer.fillMarket / Viewer.guildAllies resolvers and shell gens in the same pattern + platform-admin line (hub overhaul, 2026-10-28): the Viewer.platformAdmin resolver delegating to the platform domain, in the same parent/args pattern + name-lock line (2026-11-01): +2 for the identityNameForDiscordId / resolveUniqueNameOwner resolvers (their db params only, in this file's established db: any pattern; all other params typed string) + roster-only line (2026-11-02): +1 for the resolveSeatName resolver (its db param only, same pattern; the game-roster stage reuses the guilds roster repository's typed rows) + calendar subscription line (2026-11-06): +8 for the settingsPage calendarFeed resolver, the CalendarFeedSettings url resolver, the ResetCalendarFeedPayload resolvers and the resetCalendarFeedToken mutation, in this file's established resolver style + agent-native line (2026-11-10): +3 for the revokeAgentGrant mutation and the settingsPage agentGrants wiring, in this file's established resolver style (the new AgentGrant/AgentGrantsSettings data resolvers are fully typed) + theme line (2026-11-16): +8 for the updateMyTheme mutation and the SettingsPage.themePref / Viewer.myThemePref / UpdateThemePayload resolvers, in this file's established resolver style"
   },
   "src/domains/platform/blocks.ts": {
@@ -124,7 +124,7 @@
     "reason": "fbtee runtime interop: generated catalog access at the data edge"
   },
   "src/domains/platform/i18n/catalog.ts": {
-    "max": 15,
+    "max": 10,
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary. Generated file: the count includes the word as it appears inside compiled translation string data (account section copy) (recruit section copy contains the word in compiled string data) (availability relocation: the en translations of the new schedule/recruit strings contain the word) (en coverage fill, 2026-10-31: the newly translated en strings contain the word in compiled string data)"
   },
   "src/domains/platform/og.ts": {
@@ -132,12 +132,12 @@
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary; +1 for carShareOgTags (2026-10-28): the share-code tag resolver takes the same (env: any) shape as the car/build tag resolvers beside it"
   },
   "src/domains/platform/push.ts": {
-    "max": 19,
-    "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary + sendAnnouncementPush's expoBase handle in the same shape as sendDeparturePush"
+    "max": 18,
+    "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary"
   },
   "src/domains/guilds/admin-graphql.ts": {
-    "max": 182,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + reminder settings surface (advanced reminders, 2026-10-26): updateGuildReminderSettings mutation and GuildAdmin resolvers in the same parent/args pattern + white-label surface (2026-10-26): updateGuildWhiteLabel mutation and white-label / accent-option resolvers in the same pattern + recruit line (F16/F17/F24, 2026-10-27): the four recruit mutations and the recruit field resolvers in the same parent/args pattern + recruit switch (2026-10-27): updateGuildRecruitOpen mutation in the same pattern + custom domain surface (P23): the three custom-domain mutations and the custom-domain result union resolver in the same parent/args pattern + P18 recap index (2026-10-28): the GuildAdmin recaps resolver and the GuildAdminRecap / GuildAdminRecapList resolver maps in the same parent/args pattern + combat report index (2026-10-31): the GuildAdmin combatReports resolver and the GuildAdminCombatReport result / list / encounter resolver maps in the same parent/args pattern"
+    "max": 170,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) + reminder settings surface (advanced reminders, 2026-10-26): updateGuildReminderSettings mutation and GuildAdmin resolvers in the same parent/args pattern + white-label surface (2026-10-26): updateGuildWhiteLabel mutation and white-label / accent-option resolvers in the same pattern + recruit line (F16/F24, 2026-10-27): the recruit mutations and field resolvers in the same parent/args pattern (mentor mutations/resolvers removed 2026-12-28, budget lowered with them) + recruit switch (2026-10-27): updateGuildRecruitOpen mutation in the same pattern + custom domain surface (P23): the three custom-domain mutations and the custom-domain result union resolver in the same parent/args pattern + P18 recap index (2026-10-28): the GuildAdmin recaps resolver and the GuildAdminRecap / GuildAdminRecapList resolver maps in the same parent/args pattern + combat report index (2026-10-31): the GuildAdmin combatReports resolver and the GuildAdminCombatReport result / list / encounter resolver maps in the same parent/args pattern"
   },
   "src/domains/platform/og-graphql.ts": {
     "max": 50,
@@ -147,20 +147,12 @@
     "max": 1,
     "reason": "Hono handler context param at the framework boundary (Stripe webhook edge)"
   },
-  "src/domains/groupings/schedule-graphql.ts": {
-    "max": 53,
-    "reason": "resolver parent/args values: shell instances and computed result objects on the F5/F13 schedule surface; the context parameter is fully typed (Context), same pattern as groupings/graphql.ts; +1 for the GuildSchedulePage bestSlotsAdvice field resolver (Premium T2, 2026-10-28), same pattern"
-  },
-  "src/domains/groupings/availability.ts": {
-    "max": 1,
-    "reason": "the word appears once in a comment (no any types in this repository module)"
-  },
   "src/domains/guilds/recruit-graphql.ts": {
-    "max": 61,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the platform-home recruit section (directory / application-section / newcomer shells, raised when the recruit page dissolved into Viewer.homeRecruit) / application / pairing / checklist shells, the NewcomerProgress availabilityDone resolver, and the apply mutation in the established resolver pattern"
+    "max": 45,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the platform-home recruit section (directory / application-section / newcomer shells, raised when the recruit page dissolved into Viewer.homeRecruit) / application / checklist shells and the apply mutation in the established resolver pattern (pairing shells removed with the mentor feature 2026-12-28, budget lowered with them)"
   },
   "src/domains/guilds/recruit.ts": {
-    "max": 2,
+    "max": 1,
     "reason": "the word as it appears in prose comments (no any types: repository rows are fully typed)"
   },
   "src/domains/guilds/ops-graphql.ts": {
@@ -172,8 +164,8 @@
     "reason": "data-edge values (D1 rows / JSON payloads) narrowed at the repository or parse boundary"
   },
   "src/domains/guilds/network-graphql.ts": {
-    "max": 135,
-    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the P19 fill market + P20 allies surface (page / section / row shells, payload shells and the twelve network mutations) in the same pattern as recruit-graphql.ts"
+    "max": 47,
+    "reason": "resolver parent/args values: shell instances and computed result objects; the context parameter is fully typed (Context) — the P20 alliance surface in the same parent/args pattern"
   },
   "src/domains/guilds/insights-graphql.ts": {
     "max": 13,
@@ -196,7 +188,7 @@
     "reason": "session-authed backup file routes: Hono request/response handling at the framework boundary, mirroring the retired hub route handlers it replaces (at a fraction of their count)"
   },
   "src/domains/platform/admin-graphql.ts": {
-    "max": 253,
+    "max": 252,
     "reason": "resolver parent/args values: shell instances and computed result objects (PlatformAdmin state compositions, payload shells, per-tenant reminder/heirloom entries); the context parameter is fully typed (Context), in the same pattern as guilds/admin-graphql.ts. Replaces the retired hub-routes.ts surface (65) inside the GraphQL layer; +2 for the i18n display leak fix (2026-10-31): the localizeReminderLastError / localizeWebhookMasked helpers take the translator callback in the same (key: string, params?: any) => string shape as the groupings scheduling helpers"
   },
   "src/domains/groupings/scheduling-graphql.ts": {
@@ -222,9 +214,5 @@
   "src/domains/identity/oauth-server-routes.ts": {
     "max": 9,
     "reason": "OAuth 2.1 wire payloads (registration JSON, authorize query, token form bodies) parsed at the HTTP edge and narrowed by the endpoint validators; route env bindings follow the route-file convention"
-  },
-  "src/domains/platform/mcp-routes.ts": {
-    "max": 28,
-    "reason": "MCP JSON-RPC wire payloads and GraphQL result values at the transport edge, narrowed by the tool validators before use; the pinned-document results are re-shaped into tool output in this file"
   }
 }

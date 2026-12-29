@@ -50,7 +50,7 @@ const GID = 1030100001;
 const users = new Map(); // user id (string form) -> { locale_pref }
 users.set(String(UID.U2001), { locale_pref: null });
 users.set(String(UID.U2002), { locale_pref: 'zh-CN' });
-const tenants = [{ id: GID, slug: 'livetest', guild_name: '测试百业', slogan: '', announcement: '', discord_guild_id: '', created_at: 1 }];
+const tenants = [{ id: GID, slug: 'livetest', guild_name: '测试百业', slogan: '', discord_guild_id: '', created_at: 1 }];
 function stmt(sql) {
   // Data-layer (Drizzle) SQL normalization: strip quotes (routing match only; same rule as the identity suite).
   sql = sql.replace(/"/g, '');
@@ -233,6 +233,37 @@ for (const loc of SUPPORTED_LOCALES) {
     eq('seat.proxyTab zh-CN', CATALOG.seat.proxyTab['zh-CN'], '代报名');
     eq('picker.joinOtherGuild zh-CN', CATALOG.picker.joinOtherGuild['zh-CN'], '加入其他百业');
     eq('picker.joinOtherGuild en', CATALOG.picker.joinOtherGuild.en, 'Join another guild');
+  });
+
+  it('(i) tier locked copy carries no internal tier codename', () => {
+    // Display copy names the plan (执事档 / 盟主档 / 最高档位), never
+    // the internal T2/T3 codename, in every locale that has the entry.
+    const entries = [
+      CATALOG.schedulingAdvice.lockedBody,
+      CATALOG.allies.tierLockedBody,
+      CATALOG.governance.lockedBody,
+      CATALOG.errors.governanceTierRequired,
+    ];
+    for (const entry of entries) {
+      for (const text of Object.values(entry)) {
+        check('no (T2)/(T3) codename in locked copy', !/[（(]T[23][）)]/.test(text), text);
+      }
+    }
+  });
+
+  it('(j) session-expired prompt copy served on viewer x 5 locales', async () => {
+    for (const loc of SUPPORTED_LOCALES) {
+      const j = await gql(
+        `{ viewer { loginSessionExpiredTitle loginSessionExpiredBody loginSessionExpiredStayLabel } }`,
+        { locale: loc },
+      );
+      eq(`viewer.loginSessionExpiredTitle @${loc}`,
+        j.data?.viewer?.loginSessionExpiredTitle, CATALOG.login.sessionExpiredTitle[loc]);
+      eq(`viewer.loginSessionExpiredBody @${loc}`,
+        j.data?.viewer?.loginSessionExpiredBody, CATALOG.login.sessionExpiredBody[loc]);
+      eq(`viewer.loginSessionExpiredStayLabel @${loc}`,
+        j.data?.viewer?.loginSessionExpiredStayLabel, CATALOG.login.sessionExpiredStayLabel[loc]);
+    }
   });
 
 });

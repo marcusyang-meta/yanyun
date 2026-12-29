@@ -1,7 +1,10 @@
 name: web-check
 
-# Web 前端构建验证 (sync-schema -> relay-compiler -> tsc -> vite build)。
-# 验证前置到 PR (2026-10-26): PR 上跑, merge 后不再重复; 直推 master 不触发。
+# Web frontend verification on the PR (unit tests, then tsc + vite
+# build); a direct push to master triggers nothing. The vitest suite
+# gates here the same way mobile-check gates the mobile suite: the
+# web tests existed but no workflow ran them, so a red suite could
+# merge unnoticed.
 on:
   workflow_dispatch:
   pull_request:
@@ -24,4 +27,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Unit tests (vitest)
+        working-directory: yanyun-web
+        run: pnpm exec vitest run
       - run: pnpm --filter yanyun-web run build

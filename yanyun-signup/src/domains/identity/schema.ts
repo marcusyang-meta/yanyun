@@ -73,9 +73,9 @@ export const userCalendarTokens = sqliteTable('user_calendar_tokens', {
   updatedAt: integer('updated_at').notNull().default(0),
 });
 
-/* ------------- agent-native OAuth (MCP) [ddl 0042] -------------- */
-// The platform runs a small OAuth 2.1 authorization server for the
-// MCP endpoint: MCP clients register dynamically (oauth_clients,
+/* ------------- agent-native OAuth (CLI) [ddl 0042] -------------- */
+// The platform runs a small OAuth 2.1 authorization server for
+// agent access: clients register dynamically (oauth_clients,
 // public clients — code flow + PKCE S256 only, no secrets), members
 // authorize them through the platform consent page behind their
 // Discord login (oauth_auth_codes, hash-only, 10-minute, single

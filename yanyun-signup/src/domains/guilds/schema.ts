@@ -37,6 +37,9 @@ export const tenants = sqliteTable('tenants', {
   slug: text('slug').notNull().unique(),
   guildName: text('guild_name').notNull(),
   passwordHash: text('password_hash').notNull(),
+  // Lazy-deletion residue: the guild-profile announcement field was
+  // removed with the announcements feature (2026-12-28); the column
+  // and its values stay, unread and unwritten.
   announcement: text('announcement').notNull().default(''),
   createdAt: text('created_at').notNull().default(sql`(strftime('%s','now'))`),
   discordWebhook: text('discord_webhook').notNull().default(''),
@@ -57,11 +60,10 @@ export const settings = sqliteTable('settings', {
 ]);
 
 /* ---------------- guild announcements [alt: 0010] ------------------
- * One row per broadcast posted to a guild (announcements.ts
- * repository). kind 'standard' (F9 announcement) | 'urgent' (F18
- * rally call) — one pipeline, two presentations, separate daily
- * counters. The author snapshot keeps history readable after
- * renames. */
+ * Lazy-deletion residue: the announcements feature was removed
+ * 2026-12-28; the table and its rows stay (backup still covers
+ * them), no code reads or writes them. The entity stays so the
+ * schema-drift gate keeps matching the migration chain. */
 export const guildAnnouncements = sqliteTable('guild_announcements', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull(),
@@ -76,10 +78,7 @@ export const guildAnnouncements = sqliteTable('guild_announcements', {
 ]);
 
 /* ---------------- announcement read receipts [alt: 0010] -----------
- * One row per (announcement, member) read (F10): a row exists only
- * once that member opened the announcement — absence IS the unread
- * state, so no boolean is stored. tenant is denormalized from the
- * announcement so every read stays guild-scoped by construction. */
+ * Lazy-deletion residue, like guild_announcements above. */
 export const guildAnnouncementReads = sqliteTable('guild_announcement_reads', {
   announcementId: integer('announcement_id').notNull(),
   tenant: integer('tenant').notNull(),
@@ -91,11 +90,7 @@ export const guildAnnouncementReads = sqliteTable('guild_announcement_reads', {
 ]);
 
 /* ---------------- announcement translations [migration 0032] ----
- * Premium P26: one row per (announcement, target locale) with the
- * translated title/body. status 'done' | 'failed' (a failed provider
- * round keeps its row so the admin surface can show the failure);
- * source_hash pins the translation to the exact source text it was
- * generated from — a mismatch reads as stale and is never served. */
+ * Lazy-deletion residue (premium P26 removed with announcements). */
 export const guildAnnouncementTranslations = sqliteTable('guild_announcement_translations', {
   announcementId: integer('announcement_id').notNull(),
   tenant: integer('tenant').notNull().default(0),
@@ -112,10 +107,7 @@ export const guildAnnouncementTranslations = sqliteTable('guild_announcement_tra
 ]);
 
 /* ---------------- translation provider cache [migration 0032] ---
- * Cross-announcement cache for the translation provider seam:
- * (hash of source locale + exact source text, target locale) ->
- * translated text. Only successful translations land here, so the
- * same text is never paid for twice. */
+ * Lazy-deletion residue (premium P26 removed with announcements). */
 export const translationCache = sqliteTable('translation_cache', {
   sourceHash: text('source_hash').notNull(),
   targetLocale: text('target_locale').notNull().default(''),
@@ -225,10 +217,10 @@ export const guildApplications = sqliteTable('guild_applications', {
 ]);
 
 /* ---------------- mentor pairings [migration 0014] ----------------
- * Mentor pairings (F17): one row per admin-created pairing, 'active'
- * until an admin ends it ('ended'); rows are never deleted. The
- * one-ACTIVE-pairing-per-mentee rule is a partial unique index in
- * the chain, modeled with .where() as above. */
+ * Lazy-deletion residue: the mentor feature was removed
+ * 2026-12-28; the table and its rows stay (backup still covers
+ * them), no code reads or writes them. The entity stays so the
+ * schema-drift gate keeps matching the migration chain. */
 export const mentorPairings = sqliteTable('mentor_pairings', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),
@@ -247,9 +239,10 @@ export const mentorPairings = sqliteTable('mentor_pairings', {
 ]);
 
 /* ---------------- guild mentors [migration 0015] ------------------
- * The designated mentor pool (F17): a row exists only while an admin
- * designates that member as a mentor candidate (absence IS the
- * undesignated state, announcement-reads caliber). */
+ * Lazy-deletion residue: the mentor feature was removed
+ * 2026-12-28; the table and its rows stay (backup still covers
+ * them), no code reads or writes them. The entity stays so the
+ * schema-drift gate keeps matching the migration chain. */
 export const guildMentors = sqliteTable('guild_mentors', {
   tenant: integer('tenant').notNull().default(0),
   userId: integer('user_id').notNull().default(0),
@@ -298,11 +291,9 @@ export const memberSeasonGoals = sqliteTable('member_season_goals', {
 ]);
 
 /* ---------------- fill offers [migration 0030] --------------------
- * P19 supply edge (free): one row per fill-in offer, keyed to the
- * person (discord_id), not to a guild — home_tenant only records
- * where they published from. windows_json is the F5 availability
- * caliber (UTC minutes of day). Status 'open' | 'withdrawn'; the
- * one-open-offer-per-person rule is the partial unique index. */
+ * Lazy-deletion residue: the P19 fill market was removed
+ * 2026-12-28; tables and rows stay (backup still covers them),
+ * no code reads or writes them. Entities stay for schema drift. */
 export const fillOffers = sqliteTable('fill_offers', {
   id: integer('id').primaryKey(),
   userId: integer('user_id').notNull().default(0),
@@ -321,10 +312,7 @@ export const fillOffers = sqliteTable('fill_offers', {
 ]);
 
 /* ---------------- fill requests [migration 0030] ------------------
- * P19 demand edge (T3): one row per fill request a guild's leader /
- * admin posted against one of its own groupings. Status machine
- * 'open' -> 'matched' | 'closed', terminal rows keep matched_at /
- * closed_at as the trail. */
+ * Lazy-deletion residue, like fill_offers above. */
 export const fillRequests = sqliteTable('fill_requests', {
   id: integer('id').primaryKey(),
   tenant: integer('tenant').notNull().default(0),
@@ -344,10 +332,7 @@ export const fillRequests = sqliteTable('fill_requests', {
 ]);
 
 /* ---------------- fill invites [migration 0030] -------------------
- * P19 matching: one row per invitation from a request to a supplier.
- * Status 'pending' -> 'accepted' | 'declined' | 'expired' (settled
- * by the request-side transitions). The partial unique index states
- * one live (pending/accepted) invite per (request, supplier). */
+ * Lazy-deletion residue, like fill_offers above. */
 export const fillInvites = sqliteTable('fill_invites', {
   id: integer('id').primaryKey(),
   requestId: integer('request_id').notNull().references(() => fillRequests.id, { onDelete: 'cascade' }),

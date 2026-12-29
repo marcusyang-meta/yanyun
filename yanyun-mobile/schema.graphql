@@ -59,14 +59,32 @@ type Boss {
   name: String!
   dungeon: Dungeon!
   mechanics: [Mechanic!]!
+  mechanicTable: MechanicTable!
   talents: [Talent!]!
   shouts: [Shout!]!
+}
+
+type MechanicTable {
+  coreLine: String
+  sourceNote: String
+  rows: [Mechanic!]!
+}
+
+enum MechanicDanger {
+  CRITICAL
+  HIGH
+  KEY
+  NORMAL
 }
 
 type Mechanic {
   phase: String!
   title: String!
   description: String!
+  seeText: String!
+  doText: String!
+  noteText: String!
+  dangerLevel: MechanicDanger!
 }
 
 type Talent {
@@ -98,7 +116,6 @@ type Query {
   tiaolvPage: TiaolvPage!
   gradPage: GradPage!
   settingsPage: SettingsPage!
-  guildSchedulePage(slug: String!): GuildSchedulePage!
   viewer: Viewer!
   slugAvailable(slug: String!): Boolean!
   ogGuildCard(slug: String!): OgGuildCard!
@@ -201,12 +218,21 @@ type GroupingCardBlock implements Block {
   proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
+  sealText: String
+  joinLabel: String
+  proxyLabel: String
+  leaveLabel: String
+  fullLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
 
 type SeatGridBlock implements Block {
   seats: [SeatEntry!]!
+  emptyJoinLabel: String
+  emptyLabel: String
+  emptyInviteTemplate: String
+  leaderLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -305,6 +331,79 @@ type ListRowBlock implements Block {
   js(module: String!, id: String): JSDependency
 }
 
+type FormOption {
+  value: String!
+  label: String!
+}
+
+type FormBlock implements Block {
+  formId: String!
+  title: String
+  submitLabel: String!
+  cancelLabel: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type TextInputBlock implements Block {
+  fieldKey: String!
+  label: String!
+  placeholder: String
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SegmentedBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SelectBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type ToggleBlock implements Block {
+  fieldKey: String!
+  label: String!
+  hint: String
+  initialOn: Boolean!
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type WheelPickerBlock implements Block {
+  fieldKey: String!
+  label: String!
+  kind: String!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
 interface Action {
   actionType: String!
 }
@@ -396,6 +495,24 @@ type CopyTextAction implements Action {
   text: String!
 }
 
+type LocalStateAction implements Action {
+  actionType: String!
+  key: String!
+  value: String!
+}
+
+type ShareImageAction implements Action {
+  actionType: String!
+  imageUrl: String!
+  linkUrl: String
+  title: String
+}
+
+type ApplyTemplateAction implements Action {
+  actionType: String!
+  templateId: ID!
+}
+
 type GroupingListPage {
   groupings: [Grouping!]!
   weekShareImageLabel: String!
@@ -410,6 +527,8 @@ type GroupingListPage {
   groupingTemplates: [GroupingTemplate!]!
   currentVersion: String!
   blocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  chromeBlocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  createForm(blocksVersion: Int): FormBlock
   tabAllLabel: String!
   tabActivityLabel: String!
   tabTalentLabel: String!
@@ -789,6 +908,7 @@ type GroupingDetailPage {
   shareUrl: String!
   shareImageUrl: String
   blocks(blocksVersion: Int): [Block!]!
+  chromeBlocks(blocksVersion: Int): [Block!]!
   manageActions: GroupingManageActions
   allySharing: AllySharingControl
   merge: GroupingMerge
@@ -1256,6 +1376,16 @@ type BossPage {
   bossNoTalentsText: String!
   bossTalentTitleTemplate: String!
   bossTalentPendingSuffix: String!
+  bossCoreLabel: String!
+  bossColSeeLabel: String!
+  bossColDoLabel: String!
+  bossColDangerLabel: String!
+  bossNoteLabel: String!
+  bossDangerCriticalLabel: String!
+  bossDangerHighLabel: String!
+  bossDangerKeyLabel: String!
+  bossDangerNormalLabel: String!
+  bossSourceNoteLabel: String!
 }
 
 type AffixMax {
@@ -1472,17 +1602,6 @@ type SettingsPage {
   seasonGoals: MySeasonGoalPage!
   freshAuthAt: Int
   accountPendingDeletion: AccountPendingDeletion
-  availabilityTitle: String!
-  availabilityHint: String!
-  availabilityWeekdayNames: [String!]!
-  availabilityAddSlotLabel: String!
-  availabilityRemoveLabel: String!
-  availabilitySaveLabel: String!
-  availabilitySavedText: String!
-  availabilitySaveFailedTemplate: String!
-  availabilityEmptyText: String!
-  availabilityNoGuildsText: String!
-  availabilityGuilds: [SettingsAvailabilityGuild!]!
   calendarFeed: CalendarFeedSettings
   agentGrants: AgentGrantsSettings
 }
@@ -1529,12 +1648,6 @@ type ResetCalendarFeedPayload {
   error: String
   errorCode: String
   calendarFeed: CalendarFeedSettings
-}
-
-type SettingsAvailabilityGuild {
-  slug: String!
-  guildName: String!
-  slots: [AvailabilitySlot!]!
 }
 
 type AccountPendingDeletion {
@@ -1949,186 +2062,6 @@ type SectWeight {
   critDamageWeight: Float!
 }
 
-type GuildSchedulePage {
-  slug: String!
-  myAvailability: [AvailabilitySlot!]!
-  availabilitySummary: [MemberAvailabilitySummary!]
-  polls: [TimePoll!]!
-  bestSlotsAdvice: SchedulingBestSlotsResult
-  weekdayNames: [String!]!
-  formCreateTitle: String!
-  formEditTitle: String!
-  formTypeLabel: String!
-  formTypeActivityLabel: String!
-  formTypeTalentLabel: String!
-  formTypeRaceLabel: String!
-  formTypeTowerLabel: String!
-  formTypeExploreLabel: String!
-  formCapacityTemplate: String!
-  formHintActivity: String!
-  formHintDungeonTemplate: String!
-  formHintTalent: String!
-  formHintRace: String!
-  formHintTower: String!
-  formHintExplore: String!
-  formSizeLabel: String!
-  formSizeOptionTemplate: String!
-  formTitleLabel: String!
-  formTitlePlaceholder: String!
-  formStartsLabel: String!
-  formMonthTemplate: String!
-  formDayTemplate: String!
-  formHourTemplate: String!
-  formMinuteTemplate: String!
-  formTzEastLabel: String!
-  formTzWestLabel: String!
-  formTzEchoTemplate: String!
-  formDungeonLabel: String!
-  formDungeonNoneLabel: String!
-  formNicknameLabel: String!
-  formNicknamePlaceholder: String!
-  formSectLabel: String!
-  formCancelLabel: String!
-  formSubmitCreateLabel: String!
-  formSubmitEditLabel: String!
-  formSubmittingLabel: String!
-  formToastSect: String!
-  formToastSaved: String!
-  formToastSaveFailedTemplate: String!
-  formToastPosted: String!
-  formToastCreateFailedTemplate: String!
-  formTitleTemplate: String!
-  formCustomFieldsTitle: String!
-  formCustomFieldAddLabel: String!
-  formCustomFieldLabelPlaceholder: String!
-  formCustomFieldTypeText: String!
-  formCustomFieldTypeChoice: String!
-  formCustomFieldOptionsPlaceholder: String!
-  formCustomFieldRequiredLabel: String!
-  formCustomFieldRemoveLabel: String!
-  formCustomFieldEmptyText: String!
-  formWeeklyLabel: String!
-  formWeeklyHint: String!
-  typeShortActivity: String!
-  typeShortTalent: String!
-  typeShortRace: String!
-  typeShortTower: String!
-  typeShortCoopExplore: String!
-  scheduleTitle: String!
-  scheduleMyTitle: String!
-  scheduleMyHint: String!
-  scheduleSlotRangeTemplate: String!
-  scheduleAddSlotLabel: String!
-  scheduleRemoveLabel: String!
-  scheduleSaveLabel: String!
-  scheduleSavedText: String!
-  scheduleSaveFailedTemplate: String!
-  scheduleEmptyMineText: String!
-  scheduleSummaryTitle: String!
-  scheduleSummaryHint: String!
-  scheduleSummaryEmptyText: String!
-  schedulePollsTitle: String!
-  schedulePollsHint: String!
-  schedulePollEmptyText: String!
-  schedulePollCreateLabel: String!
-  schedulePollTitleLabel: String!
-  schedulePollTitlePlaceholder: String!
-  schedulePollCandidatesLabel: String!
-  schedulePollAddCandidateLabel: String!
-  schedulePollSubmitLabel: String!
-  schedulePollVoteLabel: String!
-  schedulePollVotedText: String!
-  schedulePollStatusOpenText: String!
-  schedulePollStatusClosedText: String!
-  schedulePollCloseLabel: String!
-  schedulePollVoteCountTemplate: String!
-  schedulePollLaunchLabel: String!
-  schedulePollCancelLabel: String!
-  scheduleToastPollCreated: String!
-  scheduleToastVoted: String!
-  scheduleToastClosed: String!
-  scheduleToastFailedTemplate: String!
-  scheduleSettingsLinkLabel: String!
-}
-
-type AvailabilitySlot {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-}
-
-input AvailabilitySlotInput {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-}
-
-type MemberAvailabilitySummary {
-  discordId: String!
-  displayName: String!
-  slots: [AvailabilitySlot!]!
-}
-
-type TimePoll {
-  id: ID!
-  title: String!
-  status: String!
-  creatorDiscordId: String!
-  creatorName: String
-  createdAtText: String!
-  options: [TimePollOption!]!
-  myOptionIds: [ID!]!
-  closeActions: TimePollCloseActions
-  launchActions: TimePollLaunchActions
-}
-
-type TimePollOption {
-  id: ID!
-  startsAtUtc: Int!
-  startsAtText: String!
-  voteCount: Int!
-  voterNames: [String!]!
-  votedByMe: Boolean!
-}
-
-type TimePollCloseActions {
-  closeLabel: String!
-}
-
-type TimePollLaunchActions {
-  launchLabel: String!
-}
-
-type AvailabilityPayload {
-  ok: Boolean!
-  slots: [AvailabilitySlot!]!
-  error: String
-  errorCode: String
-}
-
-type TimePollPayload {
-  ok: Boolean!
-  poll: TimePoll
-  error: String
-  errorCode: String
-}
-
-input SetAvailabilityInput {
-  slug: String!
-  slots: [AvailabilitySlotInput!]!
-}
-
-input CreateTimePollInput {
-  slug: String!
-  title: String!
-  candidateStartsAt: [String!]!
-}
-
-input VoteTimePollInput {
-  pollId: ID!
-  optionIds: [ID!]!
-}
-
 type Mutation {
   createGrouping(input: CreateGroupingInput!): GroupingPayload!
   cloneGrouping(input: CloneGroupingInput!): CloneGroupingPayload!
@@ -2160,14 +2093,6 @@ type Mutation {
   cancelAccountDeletion: AccountDeletionPayload!
   registerPushToken(token: String!, platform: String): PushTokenPayload!
   unregisterPushToken(token: String!): PushTokenPayload!
-  setMyAvailability(input: SetAvailabilityInput!): AvailabilityPayload!
-  createTimePoll(input: CreateTimePollInput!): TimePollPayload!
-  voteTimePoll(input: VoteTimePollInput!): TimePollPayload!
-  closeTimePoll(id: ID!): TimePollPayload!
-  postGuildAnnouncement(slug: String!, kind: AnnouncementKind!, title: String!, body: String!): GuildAnnouncementPayload!
-  markGuildAnnouncementRead(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  deleteGuildAnnouncement(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  generateGuildAnnouncementTranslations(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
   addGuildMemberNote(slug: String!, memberDiscordId: ID!, body: String!): GuildMemberNotePayload!
   updateGuildMemberNote(slug: String!, noteId: ID!, body: String!): GuildMemberNotePayload!
   deleteGuildMemberNote(slug: String!, noteId: ID!): GuildMemberNotePayload!
@@ -2208,19 +2133,9 @@ type Mutation {
   executeSeasonRollover(slug: String!): OpsPayload!
   updateContributionRule(slug: String!, actionKey: String!, points: Int!, enabled: Boolean!): OpsPayload!
   reviewGuildApplication(slug: String!, applicationId: ID!, approve: Boolean!): GuildAdminPayload!
-  setGuildMentor(slug: String!, discordId: String!, isMentor: Boolean!): GuildAdminPayload!
-  createMentorPairing(slug: String!, mentorDiscordId: String!, menteeDiscordId: String!): GuildAdminPayload!
-  endMentorPairing(slug: String!, pairingId: ID!): GuildAdminPayload!
   upsertGearStandard(slug: String!, id: ID, label: String!, minScore: Int!): GearStandardPayload!
   deleteGearStandard(slug: String!, id: ID!): GearStandardPayload!
   applyToGuild(slug: String!, message: String): RecruitPayload!
-  publishFillOffer(slug: String!, school: String!, windows: [AvailabilitySlotInput!]!, note: String): FillOfferPayload!
-  withdrawFillOffer: NetworkOkPayload!
-  createFillRequest(slug: String!, groupingId: ID!, neededRole: String!, neededSchool: String, note: String): FillRequestPayload!
-  closeFillRequest(slug: String!, requestId: ID!): NetworkOkPayload!
-  inviteFillSupplier(slug: String!, requestId: ID!, offerId: ID!): FillInvitePayload!
-  respondFillInvite(inviteId: ID!, accept: Boolean!): FillInvitePayload!
-  seatFillSupplier(slug: String!, inviteId: ID!): NetworkOkPayload!
   inviteAlliance(slug: String!, targetSlug: String!): AlliancePayload!
   respondAlliance(slug: String!, allianceId: ID!, accept: Boolean!): AlliancePayload!
   endAlliance(slug: String!, allianceId: ID!): AlliancePayload!
@@ -2260,6 +2175,7 @@ type Mutation {
   platformAdminBackfillReminderIdentity(dryRun: Boolean!): PlatformReminderIdentityBackfillPayload!
   platformAdminBackfillCreators(dryRun: Boolean!): PlatformCreatorBackfillPayload!
   platformAdminBackfillKunpengDex(dryRun: Boolean!): PlatformKunpengDexBackfillPayload!
+  platformAdminBackfillBaishangDushanDex(dryRun: Boolean!): PlatformBaishangDushanDexBackfillPayload!
   platformAdminMigrateBossGuides: PlatformGuideMigrationPayload!
 }
 
@@ -2390,93 +2306,6 @@ type TiaolvRow {
 
 type TiaolvResult {
   rows: [TiaolvRow!]!
-}
-
-enum AnnouncementKind {
-  STANDARD
-  URGENT
-}
-
-type GuildAnnouncement {
-  id: ID!
-  kind: AnnouncementKind!
-  urgent: Boolean!
-  urgentLabel: String
-  kindLabel: String!
-  title: String!
-  body: String!
-  authorName: String!
-  authorText: String
-  createdAtText: String!
-  viewerHasRead: Boolean
-  displayTitle: String!
-  displayBody: String!
-  isTranslated: Boolean!
-  contentSourceLabel: String!
-  translationStatusText: String
-  translations: [GuildAnnouncementTranslation!]
-  readCount: Int
-  memberCount: Int
-  readCountText: String
-  receipts: [GuildAnnouncementReceipt!]
-  deleteLabel: String!
-  deleteConfirmTitle: String!
-  deleteConfirmMessage: String!
-}
-
-type GuildAnnouncementTranslation {
-  locale: String!
-  localeLabel: String!
-  status: String!
-  statusLabel: String!
-}
-
-type GuildAnnouncementReceipt {
-  discordId: ID!
-  displayName: String!
-  read: Boolean!
-  readAtText: String
-}
-
-type GuildAnnouncementPage {
-  title: String!
-  emptyText: String!
-  urgentLabel: String!
-  composeTitle: String!
-  kindLabel: String!
-  kindStandardLabel: String!
-  kindUrgentLabel: String!
-  titleLabel: String!
-  titlePlaceholder: String!
-  bodyLabel: String!
-  bodyPlaceholder: String!
-  postLabel: String!
-  postingLabel: String!
-  postedText: String!
-  deleteLabel: String!
-  receiptsTitle: String!
-  readListLabel: String!
-  unreadListLabel: String!
-  pushNote: String!
-  urgentNote: String!
-  dailyLimitText: String
-  canPost: Boolean!
-  standardRemaining: Int
-  urgentRemaining: Int
-  announcements: [GuildAnnouncement!]!
-  canGenerateTranslations: Boolean!
-  generateTranslationsLabel: String
-  generatingTranslationsLabel: String
-  translationsGeneratedText: String
-  translationsPartialText: String
-  translationUnavailableText: String
-}
-
-type GuildAnnouncementPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  announcement: GuildAnnouncement
 }
 
 enum SeasonGoalStatus {
@@ -2725,9 +2554,9 @@ type Guild {
   memberCount: Int!
   avatarUrl: String
   groupings(tab: GroupingTab!): GroupingListPage!
+  grouping(id: ID!): GroupingDetailPage
   viewerNick: String
   memberRoster: [GuildRosterMember!]!
-  announcements: GuildAnnouncementPage!
   raceSeasonBoard: RaceSeasonBoardResult
   gearSelfStatus: GuildGearSelfResult
   homeInsightsRaceTitle: String!
@@ -2743,9 +2572,6 @@ type Guild {
   homeTabTeamLabel: String!
   homeTabDexLabel: String!
   homeTabSectLabel: String!
-  homeTabAnnouncementsLabel: String!
-  homeTabScheduleLabel: String!
-  homeTabMarketLabel: String!
   homeTabAlliesLabel: String
   homeTabInsightsLabel: String
   homeAdminLabel: String
@@ -2766,7 +2592,6 @@ type Viewer {
   guild(slug: String!): Guild
   guildAdmin(slug: String!): GuildAdminResult!
   homeRecruit: HomeRecruitSection!
-  fillMarket(slug: String!): FillMarketResult!
   guildAllies(slug: String!): GuildAlliesResult
   platformAdmin: PlatformAdminResult!
   discordServers: [DiscordServer!]!
@@ -2779,6 +2604,9 @@ type Viewer {
   loginCardBody2: String!
   loginButtonLabel: String!
   loginPrivacyText: String!
+  loginSessionExpiredTitle: String!
+  loginSessionExpiredBody: String!
+  loginSessionExpiredStayLabel: String!
   landingFeaturesTitle: String!
   landingGroupingTitle: String!
   landingGroupingBody: String!
@@ -2831,6 +2659,8 @@ type Viewer {
   commonUnknownErrorText: String!
   commonRenderErrorTemplate: String!
   commonRenderErrorHint: String!
+  commonUpdateRequiredActionLabel: String!
+  commonUpdateRequiredUnavailableHint: String!
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
 }
@@ -2860,7 +2690,6 @@ type GuildAdminLocked {
 type GuildAdmin {
   slug: String!
   name: String
-  announcement: String!
   slogan: String
   masterName: String!
   logoUrl: String!
@@ -2881,7 +2710,6 @@ type GuildAdmin {
   gameVersion: String!
   events: [GuildAdminEvent!]!
   schoolGuides: GuildAdminSchoolGuides!
-  announcements: GuildAnnouncementPage!
   officer: GuildOfficerPage!
   ops: GuildAdminOpsResult
   seasonRollover: GuildAdminSeasonRollover!
@@ -2900,8 +2728,6 @@ type GuildAdmin {
   roster: GuildRoster!
   recruitOpen: Boolean!
   recruitApplications: [RecruitApplication!]!
-  recruitPairings: [MentorPairing!]!
-  recruitRoster: [RecruitMember!]!
   newcomerProgress: [NewcomerProgress!]!
   adminTabInsightsLabel: String!
   adminInsightsReliabilityTitle: String!
@@ -2932,7 +2758,6 @@ type GuildAdmin {
   adminTabDiscordLabel: String!
   adminTabEventsLabel: String!
   adminTabGuidesLabel: String!
-  adminTabAnnouncementsLabel: String!
   adminSaveLabel: String!
   adminSavedText: String!
   adminDeleteLabel: String!
@@ -2940,7 +2765,6 @@ type GuildAdmin {
   adminAddLabel: String!
   adminProfileTitle: String!
   adminNameLabel: String!
-  adminAnnouncementLabel: String!
   adminSloganLabel: String!
   adminMasterNameLabel: String!
   adminLogoUrlLabel: String!
@@ -3070,21 +2894,11 @@ type GuildAdmin {
   adminRecruitApplicationsEmptyText: String!
   adminRecruitApproveLabel: String!
   adminRecruitRejectLabel: String!
-  adminRecruitMentorPoolTitle: String!
-  adminRecruitSetMentorLabel: String!
-  adminRecruitUnsetMentorLabel: String!
-  adminRecruitPairingsTitle: String!
-  adminRecruitPairingsEmptyText: String!
-  adminRecruitPairingCreateLabel: String!
-  adminRecruitPairingEndLabel: String!
-  adminRecruitMentorSelectLabel: String!
-  adminRecruitMenteeSelectLabel: String!
   adminRecruitNewcomersTitle: String!
   adminRecruitNewcomersEmptyText: String!
   adminRecruitOpenLabel: String!
   adminRecruitOpenHint: String!
   adminRecruitProfileLabel: String!
-  adminRecruitMentorLabel: String!
   adminRecruitFirstRunLabel: String!
   adminTabGovernanceLabel: String!
   governance: GuildGovernanceResult
@@ -3129,11 +2943,6 @@ enum RecruitApplicationStatus {
   REJECTED
 }
 
-enum MentorPairingStatus {
-  ACTIVE
-  ENDED
-}
-
 type RecruitApplication {
   id: ID!
   applicantDiscordId: String!
@@ -3144,24 +2953,6 @@ type RecruitApplication {
   createdAtText: String!
   reviewedByName: String
   reviewedAtText: String
-}
-
-type MentorPairing {
-  id: ID!
-  mentorDiscordId: String!
-  mentorName: String!
-  menteeDiscordId: String!
-  menteeName: String!
-  status: MentorPairingStatus!
-  statusLabel: String!
-  createdAtText: String!
-  endedAtText: String
-}
-
-type RecruitMember {
-  discordId: String!
-  displayName: String!
-  isMentor: Boolean!
 }
 
 type NewcomerChecklistItem {
@@ -3182,8 +2973,6 @@ type NewcomerProgress {
   discordId: String!
   displayName: String!
   profileDone: Boolean!
-  availabilityDone: Boolean!
-  mentorDone: Boolean!
   firstRunDone: Boolean!
   doneCount: Int!
   progressText: String!
@@ -3205,9 +2994,6 @@ type HomeRecruitSection {
   approvedNextStepText: String!
   rejectedHint: String!
   checklistTitle: String!
-  myPairingsTitle: String!
-  pairingMentorRoleLabel: String!
-  pairingMenteeRoleLabel: String!
   guilds: [HomeRecruitGuild!]!
   myNewcomer: [HomeRecruitNewcomer!]!
 }
@@ -3229,7 +3015,6 @@ type HomeRecruitNewcomer {
   guildName: String!
   avatarUrl: String
   checklist: NewcomerChecklist
-  myPairings: [MentorPairing!]!
 }
 
 type RecruitPayload {
@@ -3237,175 +3022,6 @@ type RecruitPayload {
   error: String
   errorCode: String
   application: RecruitApplication
-}
-
-union FillMarketResult = FillMarketPage | FillMarketLocked
-
-type FillMarketPage {
-  slug: String!
-  guildName: String!
-  supply: FillSupplySection!
-  demand: FillDemandResult
-  weekdayNames: [String!]!
-  marketTitle: String!
-  marketBody: String!
-  backLabel: String!
-}
-
-type FillMarketLocked {
-  slug: String!
-  lockedTitle: String!
-  lockedBody: String!
-  backLabel: String!
-}
-
-type FillSupplySection {
-  myOffer: FillOffer
-  myInvites: [FillInvite!]!
-  supplyTitle: String!
-  supplyHint: String!
-  supplyEmptyText: String!
-  schoolLabel: String!
-  windowsLabel: String!
-  noteLabel: String!
-  notePlaceholder: String!
-  publishLabel: String!
-  withdrawLabel: String!
-  inboxTitle: String!
-  inboxEmptyText: String!
-  acceptLabel: String!
-  declineLabel: String!
-}
-
-type FillOffer {
-  id: ID!
-  displayName: String!
-  school: String!
-  roleLabel: String!
-  note: String!
-  homeTenant: String!
-  homeGuildName: String!
-  homeGuildPattern: String!
-  windows: [AvailabilitySlot!]!
-  statusLabel: String!
-  createdAtText: String!
-}
-
-union FillDemandResult = FillDemandSection | FillDemandLocked
-
-type FillDemandLocked {
-  lockedTitle: String!
-  lockedBody: String!
-}
-
-type FillDemandSection {
-  requests: [FillRequest!]!
-  offers: [FillOffer!]!
-  manage: FillDemandManage
-  demandTitle: String!
-  requestsTitle: String!
-  requestsEmptyText: String!
-  offersTitle: String!
-  offersEmptyText: String!
-  noManageHint: String!
-}
-
-type FillDemandManage {
-  myGroupings: [FillDemandGrouping!]!
-  createTitle: String!
-  groupingLabel: String!
-  neededRoleLabel: String!
-  neededSchoolLabel: String!
-  noteLabel: String!
-  createLabel: String!
-  roleHealerLabel: String!
-  roleDpsLabel: String!
-}
-
-type FillDemandGrouping {
-  id: ID!
-  title: String!
-  dungeon: String!
-  startsAtText: String!
-}
-
-type FillRequest {
-  id: ID!
-  groupingId: ID!
-  groupingTitle: String!
-  dungeon: String!
-  startsAtText: String!
-  neededRole: String!
-  neededRoleLabel: String!
-  neededSchool: String
-  note: String!
-  status: FillRequestStatus!
-  statusLabel: String!
-  createdByName: String!
-  createdAtText: String!
-  manageActions: FillRequestManageActions
-}
-
-enum FillRequestStatus {
-  OPEN
-  MATCHED
-  CLOSED
-}
-
-type FillRequestManageActions {
-  closeLabel: String!
-  seatLabel: String!
-  seatedLabel: String!
-  inviteLabel: String!
-  invitedLabel: String!
-  invites: [FillInvite!]!
-}
-
-type FillInvite {
-  id: ID!
-  requestId: ID!
-  offerId: ID
-  status: FillInviteStatus!
-  statusLabel: String!
-  fromName: String!
-  toName: String!
-  guildName: String!
-  groupingTitle: String!
-  sourcePattern: String!
-  createdAtText: String!
-  seatAction: FillSeatAction
-}
-
-enum FillInviteStatus {
-  PENDING
-  ACCEPTED
-  DECLINED
-  EXPIRED
-}
-
-type FillSeatAction {
-  seatLabel: String!
-}
-
-type FillOfferPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  offer: FillOffer
-}
-
-type FillRequestPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  request: FillRequest
-}
-
-type FillInvitePayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  invite: FillInvite
 }
 
 type NetworkOkPayload {
@@ -3903,7 +3519,6 @@ type GuildAdminPayload {
 
 input UpdateGuildProfileInput {
   name: String
-  announcement: String
   slogan: String
   masterName: String
   logoUrl: String
@@ -4657,8 +4272,6 @@ type MyContributionEntry {
 
 union GroupingSchedulingAdviceResult = GroupingSchedulingAdvice | SchedulingAdviceLocked
 
-union SchedulingBestSlotsResult = SchedulingBestSlots | SchedulingAdviceLocked
-
 union SchedulingCrossCarAdviceResult = SchedulingCrossCarAdvice | SchedulingAdviceLocked
 
 type SchedulingAdviceLocked {
@@ -4707,22 +4320,6 @@ type GroupingSchedulingAdvice {
   substitutes: [SchedulingAdviceEntry!]!
   rotation: [SchedulingAdviceEntry!]!
   rotationRecords: [RotationAdviceRecord!]!
-}
-
-type SchedulingBestSlot {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-  coverCount: Int!
-  memberNames: [String!]!
-  coverText: String!
-}
-
-type SchedulingBestSlots {
-  title: String!
-  emptyText: String!
-  useLabel: String!
-  slots: [SchedulingBestSlot!]!
 }
 
 type SchedulingCrossCarConflict {
@@ -4824,6 +4421,7 @@ type PlatformAdmin {
   backfillReminderIdentityLabel: String!
   backfillCreatorsLabel: String!
   backfillKunpengDexLabel: String!
+  backfillBaishangDushanDexLabel: String!
   migrateBossGuidesLabel: String!
   statusOpenText: String!
   statusResolvedText: String!
@@ -4854,7 +4452,6 @@ type PlatformAdmin {
 type PlatformAdminTenant {
   slug: String!
   guildName: String!
-  announcement: String!
   createdAt: String!
   eventCount: Int!
 }
@@ -5128,12 +4725,45 @@ type PlatformKunpengDexBackfillPayload {
   dungeonName: String!
   bossesCreated: Int!
   previousCurrentCleared: Boolean!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
   bosses: [PlatformKunpengDexBossEntry!]!
 }
 
 type PlatformKunpengDexBossEntry {
   id: Int
   name: String!
+  created: Boolean!
+  guideWritten: Boolean!
+  mechanics: Int!
+  talents: Int!
+  shouts: Int!
+}
+
+type PlatformBaishangDushanDexBackfillPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  dryRun: Boolean!
+  dungeonsCreated: Int!
+  bossesCreated: Int!
+  previousCurrentsCleared: Int!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
+  dungeons: [PlatformDexBackfillDungeonEntry!]!
+  bosses: [PlatformDexBackfillBossEntry!]!
+}
+
+type PlatformDexBackfillDungeonEntry {
+  name: String!
+  created: Boolean!
+  previousCurrentCleared: Boolean!
+}
+
+type PlatformDexBackfillBossEntry {
+  id: Int
+  name: String!
+  dungeon: String!
   created: Boolean!
   guideWritten: Boolean!
   mechanics: Int!

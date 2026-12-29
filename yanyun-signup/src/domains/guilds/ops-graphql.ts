@@ -11,7 +11,7 @@
  * computed for an unentitled guild. Every mutation re-runs the
  * admin verdict AND the pure tierLocked verdict server-side, so
  * writes refuse with premiumRequired in every paygate state.
- * (The older premiumGate surfaces keep their own paygate
+ * (The older legacy-tier-gate surfaces keep their own paygate
  * semantics, untouched by this one.)
  *
  * P12 season rollover LEFT the paid list on 2026-11-07 (marcus
@@ -79,8 +79,7 @@ export class OpsChurnRiskShell extends ShellBase {
 export class OpsContributionRuleShell extends ShellBase {
   genActionKey(){ return this.data.actionKey; }
   genActionLabel(){
-    const key = this.data.actionKey === 'leading' ? 'ops_ruleLeading'
-      : this.data.actionKey === 'mentoring' ? 'ops_ruleMentoring' : 'ops_ruleAttendance';
+    const key = this.data.actionKey === 'leading' ? 'ops_ruleLeading' : 'ops_ruleAttendance';
     return this.t(key);
   }
   genPoints(){ return this.data.points; }
@@ -315,7 +314,10 @@ export class MyContributionEntryShell extends ShellBase {
   genActionKey(){ return this.data.action_key || ''; }
   genActionLabel(){
     const k = this.data.action_key;
-    return this.t(k === 'leading' ? 'ops_ruleLeading' : k === 'mentoring' ? 'ops_ruleMentoring' : 'ops_ruleAttendance');
+    // Historical ledger rows of a retired action fall back to the
+    // raw action key, never a live action's label.
+    if (k !== 'leading' && k !== 'attendance') return k || '';
+    return this.t(k === 'leading' ? 'ops_ruleLeading' : 'ops_ruleAttendance');
   }
   genPoints(){ return Number(this.data.points) || 0; }
   genCreatedAtText(){

@@ -66,7 +66,7 @@ const tables = {
   answers: [],
   results: [],
 };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '超管测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '超管测试百业', slogan: '' }];
 const MEMBER_SERVERS = JSON.stringify([{ id: 'G1', name: 'G1', permissions: '0', owner: false }]);
 const ADMIN_SERVERS = JSON.stringify([{ id: 'G1', name: 'G1', permissions: '8', owner: false }]);
 const users = [

@@ -32,6 +32,12 @@ export abstract class CommonFbtUtils {
 	static renderErrorHint(fbs: FbsRuntime) {
 		return fbs._("这一页出了问题，其他页面不受影响。", null, { hk: "4cxJrX" });
 	}
+	static updateRequiredAction(fbs: FbsRuntime) {
+		return fbs._("立即更新", null, { hk: "1vYtZD" });
+	}
+	static updateRequiredUnavailable(fbs: FbsRuntime) {
+		return fbs._("暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。", null, { hk: "3ikmk6" });
+	}
 	static backToHub(fbs: FbsRuntime) {
 		return fbs._("返回百业集结", null, { hk: "3vlM85" });
 	}
@@ -71,6 +77,15 @@ export abstract class LoginFbtUtils {
 	}
 	static privacy(fbs: FbsRuntime) {
 		return fbs._("我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策", null, { hk: "3n1Qx9" });
+	}
+	static sessionExpiredTitle(fbs: FbsRuntime) {
+		return fbs._("登录已过期", null, { hk: "oDS8I" });
+	}
+	static sessionExpiredBody(fbs: FbsRuntime) {
+		return fbs._("你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。", null, { hk: "1PQbmm" });
+	}
+	static sessionExpiredStayLabel(fbs: FbsRuntime) {
+		return fbs._("稍后再说", null, { hk: "3sShKL" });
 	}
 }
 export abstract class UserBarFbtUtils {
@@ -262,17 +277,8 @@ export abstract class GuildHomeFbtUtils {
 	static tabSect(fbs: FbsRuntime) {
 		return fbs._("流派攻略", null, { hk: "4c8Ifh" });
 	}
-	static tabAnnouncements(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "2atzxz" });
-	}
 	static adminLink(fbs: FbsRuntime) {
 		return fbs._("管理", null, { hk: "2d78VF" });
-	}
-	static tabSchedule(fbs: FbsRuntime) {
-		return fbs._("排期", null, { hk: "1EEoyu" });
-	}
-	static tabMarket(fbs: FbsRuntime) {
-		return fbs._("补位市场", null, { hk: "1xsTTH" });
 	}
 	static tabAllies(fbs: FbsRuntime) {
 		return fbs._("盟友", null, { hk: "2c0jVq" });
@@ -576,7 +582,7 @@ export abstract class GroupingDetailFbtUtils {
 		return fbs._("下周也自动报名", null, { hk: "3Nr5tn" });
 	}
 	static autoSignupHint(fbs: FbsRuntime) {
-		return fbs._("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。", null, { hk: "2Vfqgo" });
+		return fbs._("下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过并通知你，不会重复报名。离开本车不会自动关闭。", null, { hk: "1EQkE2" });
 	}
 	static autoSignupToastEnabled(fbs: FbsRuntime) {
 		return fbs._("已开启下周自动报名", null, { hk: "1TXTr0" });
@@ -983,6 +989,36 @@ export abstract class BossFbtUtils {
 	}
 	static talentPending(fbs: FbsRuntime) {
 		return " " + fbs._("· 待确认", null, { hk: "3MpsYE" });
+	}
+	static coreLabel(fbs: FbsRuntime) {
+		return fbs._("核心", null, { hk: "2iwrUf" });
+	}
+	static colSee(fbs: FbsRuntime) {
+		return fbs._("看到什么", null, { hk: "2okb5r" });
+	}
+	static colDo(fbs: FbsRuntime) {
+		return fbs._("怎么做", null, { hk: "4uLInO" });
+	}
+	static colDanger(fbs: FbsRuntime) {
+		return fbs._("危险度", null, { hk: "1B12d0" });
+	}
+	static noteLabel(fbs: FbsRuntime) {
+		return fbs._("注意", null, { hk: "4exEcg" });
+	}
+	static dangerCritical(fbs: FbsRuntime) {
+		return fbs._("团灭", null, { hk: "1pdHzB" });
+	}
+	static dangerHigh(fbs: FbsRuntime) {
+		return fbs._("危险", null, { hk: "4AZQ4E" });
+	}
+	static dangerKey(fbs: FbsRuntime) {
+		return fbs._("关键", null, { hk: "3c3nMh" });
+	}
+	static dangerNormal(fbs: FbsRuntime) {
+		return fbs._("常规", null, { hk: "2l7cs7" });
+	}
+	static sourceNoteLabel(fbs: FbsRuntime) {
+		return fbs._("说明", null, { hk: "4Aypl8" });
 	}
 }
 export abstract class SectFbtUtils {
@@ -2395,6 +2431,9 @@ export abstract class ErrorsFbtUtils {
 	static generic(fbs: FbsRuntime) {
 		return fbs._("操作失败，请稍后再试", null, { hk: "ewnSH" });
 	}
+	static updateRequired(fbs: FbsRuntime) {
+		return fbs._("版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）", null, { hk: "3zBDPh" });
+	}
 	static templateNotFound(fbs: FbsRuntime) {
 		return fbs._("模板不存在", null, { hk: "PkmJL" });
 	}
@@ -2456,7 +2495,7 @@ export abstract class ErrorsFbtUtils {
 		return fbs._("你没有这项管理权限（需要百业管理员授予对应的军官能力）", null, { hk: "2tAr2Z" });
 	}
 	static governanceTierRequired(fbs: FbsRuntime) {
-		return fbs._("治理功能需要百业达到最高档位（T3）", null, { hk: "2mfxS" });
+		return fbs._("治理功能需要百业达到最高档位", null, { hk: "2kwwrF" });
 	}
 	static officerTargetNotFound(fbs: FbsRuntime) {
 		return fbs._("目标成员不在本百业名册中", null, { hk: "1p6Vlk" });
@@ -2509,30 +2548,6 @@ export abstract class ErrorsFbtUtils {
 	static feedbackRateLimited(fbs: FbsRuntime) {
 		return fbs._("今天提交的反馈已达上限，请明天再来", null, { hk: "42gbR4" });
 	}
-	static announcementTitleRequired(fbs: FbsRuntime) {
-		return fbs._("请填写公告标题", null, { hk: "2PyyXK" });
-	}
-	static announcementTitleTooLong(fbs: FbsRuntime) {
-		return fbs._("公告标题太长，请精简到 80 字以内", null, { hk: "1qURcq" });
-	}
-	static announcementBodyTooLong(fbs: FbsRuntime) {
-		return fbs._("公告正文太长，请精简到 2000 字以内", null, { hk: "1idQ5j" });
-	}
-	static announcementNotFound(fbs: FbsRuntime) {
-		return fbs._("公告不存在", null, { hk: "Dt2z1" });
-	}
-	static translationNotConfigured(fbs: FbsRuntime) {
-		return fbs._("多语翻译尚未配置", null, { hk: "E71Jo" });
-	}
-	static translationTierLocked(fbs: FbsRuntime) {
-		return fbs._("多语公告需要更高的百业档位", null, { hk: "2yvLrR" });
-	}
-	static announcementDailyLimit(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今天的公告已达上限（每天 {limit} 条），明天再发", [fbs._param("limit", pv(p, "limit"))], { hk: "2OFzHt" });
-	}
-	static urgentCallDailyLimit(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今天的紧急集合呼叫已达上限（每天 {limit} 次），明天再试", [fbs._param("limit", pv(p, "limit"))], { hk: "1lFShV" });
-	}
 	static lotteryTitleRequired(fbs: FbsRuntime) {
 		return fbs._("请填写抽奖标题", null, { hk: "317GDK" });
 	}
@@ -2554,68 +2569,11 @@ export abstract class ErrorsFbtUtils {
 	static lotteryMemberNotInGuild(fbs: FbsRuntime) {
 		return fbs._("所选成员不在本百业名册中", null, { hk: "GI6NX" });
 	}
-	static availabilitySlotInvalid(fbs: FbsRuntime) {
-		return fbs._("可用时段不合法", null, { hk: "2JZVSE" });
-	}
-	static availabilityTooManySlots(fbs: FbsRuntime) {
-		return fbs._("可用时段太多（最多 21 个）", null, { hk: "2KgN3s" });
-	}
-	static pollTitleRequired(fbs: FbsRuntime) {
-		return fbs._("请填写投票标题", null, { hk: "UZ2Yt" });
-	}
-	static pollOptionsInvalid(fbs: FbsRuntime) {
-		return fbs._("候选时间不合法（需 2–8 个不同的未来时间）", null, { hk: "3YUbnT" });
-	}
-	static pollNotFound(fbs: FbsRuntime) {
-		return fbs._("投票不存在", null, { hk: "3cxDti" });
-	}
-	static pollClosed(fbs: FbsRuntime) {
-		return fbs._("该投票已关闭", null, { hk: "FESnS" });
-	}
-	static pollOptionInvalid(fbs: FbsRuntime) {
-		return fbs._("所选时间不属于该投票", null, { hk: "WkfTY" });
-	}
-	static pollForbidden(fbs: FbsRuntime) {
-		return fbs._("只有发起人或百业管理员可以关闭投票", null, { hk: "ZRp8J" });
-	}
 	static customFieldInvalid(fbs: FbsRuntime) {
 		return fbs._("自定义字段不合法", null, { hk: "36ve4H" });
 	}
-	static fillOfferExists(fbs: FbsRuntime) {
-		return fbs._("你已有一份发布中的补位供给，请先撤下再重新发布", null, { hk: "VWY62" });
-	}
-	static fillSchoolRequired(fbs: FbsRuntime) {
-		return fbs._("请填写流派", null, { hk: "45mSYI" });
-	}
-	static fillWindowsInvalid(fbs: FbsRuntime) {
-		return fbs._("可补位时段不合法", null, { hk: "33usQH" });
-	}
-	static fillRequestNotFound(fbs: FbsRuntime) {
-		return fbs._("补位需求不存在", null, { hk: "4oQsOj" });
-	}
-	static fillRequestNotOpen(fbs: FbsRuntime) {
-		return fbs._("该补位需求已撮合或已关闭", null, { hk: "1doZyX" });
-	}
-	static fillOfferNotOpen(fbs: FbsRuntime) {
-		return fbs._("该补位供给已撤下", null, { hk: "3aErMD" });
-	}
-	static fillInviteExists(fbs: FbsRuntime) {
-		return fbs._("已经邀请过这位补位人选了", null, { hk: "286M71" });
-	}
-	static fillInviteNotFound(fbs: FbsRuntime) {
-		return fbs._("补位邀请不存在", null, { hk: "1dbwo2" });
-	}
-	static fillInviteNotPending(fbs: FbsRuntime) {
-		return fbs._("该邀请已经处理过了", null, { hk: "2PZXd" });
-	}
-	static fillInviteNotAccepted(fbs: FbsRuntime) {
-		return fbs._("对方尚未接受邀请，不能落座", null, { hk: "2588eH" });
-	}
-	static fillSelfInvite(fbs: FbsRuntime) {
-		return fbs._("不能邀请自己补位", null, { hk: "4xiqVM" });
-	}
-	static marketManageOnly(fbs: FbsRuntime) {
-		return fbs._("只有该车队的车头或本百业管理员可以操作补位需求", null, { hk: "mhXwx" });
+	static groupingManageOnly(fbs: FbsRuntime) {
+		return fbs._("只有该车队的车头或本百业管理员可以操作这辆车", null, { hk: "CBndF" });
 	}
 	static allianceSelf(fbs: FbsRuntime) {
 		return fbs._("不能和自己的百业结盟", null, { hk: "25JbBc" });
@@ -2667,27 +2625,6 @@ export abstract class ErrorsFbtUtils {
 	}
 	static applicationNotPending(fbs: FbsRuntime) {
 		return fbs._("该申请已经审核过了", null, { hk: "2W6JS" });
-	}
-	static mentorNotDesignated(fbs: FbsRuntime) {
-		return fbs._("所选导师不在本百业导师人选中，请先设为导师", null, { hk: "3Q97YD" });
-	}
-	static mentorNotInGuild(fbs: FbsRuntime) {
-		return fbs._("所选导师不在本百业名册中", null, { hk: "NWHi3" });
-	}
-	static menteeNotInGuild(fbs: FbsRuntime) {
-		return fbs._("所选新人不在本百业名册中", null, { hk: "42rtta" });
-	}
-	static menteeAlreadyPaired(fbs: FbsRuntime) {
-		return fbs._("该新人已有一段进行中的配对，请先结束它再改配", null, { hk: "2GH9B6" });
-	}
-	static mentorSelfPairing(fbs: FbsRuntime) {
-		return fbs._("导师和新人不能是同一个人", null, { hk: "1z5pjj" });
-	}
-	static pairingNotFound(fbs: FbsRuntime) {
-		return fbs._("配对不存在", null, { hk: "ZCzrm" });
-	}
-	static pairingAlreadyEnded(fbs: FbsRuntime) {
-		return fbs._("该配对已经结束了", null, { hk: "1Pmb8D" });
 	}
 	static officerNoteBodyRequired(fbs: FbsRuntime) {
 		return fbs._("请填写备注内容", null, { hk: "3Gb9bz" });
@@ -2789,9 +2726,6 @@ export abstract class GuildAdminFbtUtils {
 	}
 	static nameLabel(fbs: FbsRuntime) {
 		return fbs._("百业名称", null, { hk: "43S8K0" });
-	}
-	static announcementLabel(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "SQMdb" });
 	}
 	static sloganLabel(fbs: FbsRuntime) {
 		return fbs._("标语", null, { hk: "3J9jrh" });
@@ -3367,9 +3301,6 @@ export abstract class GuildAdminFbtUtils {
 	static billingCanceled(fbs: FbsRuntime) {
 		return fbs._("已取消开通，未产生扣费。", null, { hk: "Auyqu" });
 	}
-	static tabAnnouncements(fbs: FbsRuntime) {
-		return fbs._("公告广播", null, { hk: "1cEu26" });
-	}
 	static tabTools(fbs: FbsRuntime) {
 		return fbs._("活动工具", null, { hk: "BRJC" });
 	}
@@ -3431,7 +3362,7 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("{count} 人参与", [fbs._param("count", pv(p, "count"))], { hk: "blqBq" });
 	}
 	static tabRecruit(fbs: FbsRuntime) {
-		return fbs._("招新与导师", null, { hk: "FbDY5" });
+		return fbs._("招新与新人", null, { hk: "4kxP8w" });
 	}
 	static tabOfficer(fbs: FbsRuntime) {
 		return fbs._("军官工具", null, { hk: "16xzS9" });
@@ -3673,244 +3604,6 @@ export abstract class FeedbackFbtUtils {
 		return fbs._("已收到，感谢你的反馈。", null, { hk: "45W2e8" });
 	}
 }
-export abstract class AnnouncementsFbtUtils {
-	static title(fbs: FbsRuntime) {
-		return fbs._("百业公告", null, { hk: "33c879" });
-	}
-	static emptyText(fbs: FbsRuntime) {
-		return fbs._("暂无公告", null, { hk: "1Atxtc" });
-	}
-	static urgentLabel(fbs: FbsRuntime) {
-		return fbs._("紧急集合", null, { hk: "3s3ns6" });
-	}
-	static standardLabel(fbs: FbsRuntime) {
-		return fbs._("公告", null, { hk: "Eo2As" });
-	}
-	static unreadLabel(fbs: FbsRuntime) {
-		return fbs._("未读", null, { hk: "1XQ8rO" });
-	}
-	static readLabel(fbs: FbsRuntime) {
-		return fbs._("已读", null, { hk: "46MbrS" });
-	}
-	static composeTitle(fbs: FbsRuntime) {
-		return fbs._("发布公告", null, { hk: "3NEVMc" });
-	}
-	static kindLabel(fbs: FbsRuntime) {
-		return fbs._("类型", null, { hk: "35GUJL" });
-	}
-	static kindStandardLabel(fbs: FbsRuntime) {
-		return fbs._("普通公告", null, { hk: "4j2o9T" });
-	}
-	static kindUrgentLabel(fbs: FbsRuntime) {
-		return fbs._("紧急集合呼叫", null, { hk: "24MNbU" });
-	}
-	static titleLabel(fbs: FbsRuntime) {
-		return fbs._("标题", null, { hk: "OPlrd" });
-	}
-	static titlePlaceholder(fbs: FbsRuntime) {
-		return fbs._("公告标题", null, { hk: "2pxwvH" });
-	}
-	static bodyLabel(fbs: FbsRuntime) {
-		return fbs._("正文", null, { hk: "KxBat" });
-	}
-	static bodyPlaceholder(fbs: FbsRuntime) {
-		return fbs._("公告正文", null, { hk: "1LfFJr" });
-	}
-	static postLabel(fbs: FbsRuntime) {
-		return fbs._("发布并推送", null, { hk: "4Dhpf9" });
-	}
-	static postingLabel(fbs: FbsRuntime) {
-		return fbs._("发布中…", null, { hk: "1R3tPu" });
-	}
-	static postedText(fbs: FbsRuntime) {
-		return fbs._("公告已发布", null, { hk: "2C0QYr" });
-	}
-	static deleteLabel(fbs: FbsRuntime) {
-		return fbs._("删除", null, { hk: "30tkbE" });
-	}
-	static deleteConfirmTitle(fbs: FbsRuntime) {
-		return fbs._("删除这条公告？", null, { hk: "19UFOH" });
-	}
-	static deleteConfirmMessage(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("确定要删除公告「{title}」吗？已读记录会一并删除。", [fbs._param("title", pv(p, "title"))], { hk: "PRY4B" });
-	}
-	static deletedText(fbs: FbsRuntime) {
-		return fbs._("公告已删除", null, { hk: "18kD5o" });
-	}
-	static receiptsTitle(fbs: FbsRuntime) {
-		return fbs._("阅读情况", null, { hk: "1LwIZ1" });
-	}
-	static readCountTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("已读 {read} / {total}", [fbs._param("read", pv(p, "read")), fbs._param("total", pv(p, "total"))], { hk: "OPt2y" });
-	}
-	static readListLabel(fbs: FbsRuntime) {
-		return fbs._("已读成员", null, { hk: "2BJqen" });
-	}
-	static unreadListLabel(fbs: FbsRuntime) {
-		return fbs._("未读成员", null, { hk: "2aMZIi" });
-	}
-	static authorTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{name} 发布", [fbs._param("name", pv(p, "name"))], { hk: "3ipTDA" });
-	}
-	static pushNote(fbs: FbsRuntime) {
-		return fbs._("发布后会向全体成员推送通知；没有开启推送的成员也能在这里看到。", null, { hk: "JBSZr" });
-	}
-	static urgentNote(fbs: FbsRuntime) {
-		return fbs._("紧急集合呼叫请只用于临时集合等紧急情况，每天最多 2 次。", null, { hk: "4ku8la" });
-	}
-	static dailyLimitTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("今日还可发布 {remaining} 条", [fbs._param("remaining", pv(p, "remaining"))], { hk: "4bcg3p" });
-	}
-	static translatedSourceLabel(fbs: FbsRuntime) {
-		return fbs._("译文", null, { hk: "13D96T" });
-	}
-	static originalSourceLabel(fbs: FbsRuntime) {
-		return fbs._("原文", null, { hk: "1l4VJb" });
-	}
-	static generateTranslationsLabel(fbs: FbsRuntime) {
-		return fbs._("生成多语版", null, { hk: "THc3" });
-	}
-	static generatingTranslationsLabel(fbs: FbsRuntime) {
-		return fbs._("生成中…", null, { hk: "3Kga1a" });
-	}
-	static translationsGeneratedText(fbs: FbsRuntime) {
-		return fbs._("多语版已生成", null, { hk: "49CmnK" });
-	}
-	static translationsPartialText(fbs: FbsRuntime) {
-		return fbs._("多语版部分生成失败，可重试", null, { hk: "3wTbHs" });
-	}
-	static translationUnavailableText(fbs: FbsRuntime) {
-		return fbs._("多语翻译尚未配置，配置完成后可生成多语版公告。", null, { hk: "4xJzYh" });
-	}
-	static translationStatusNone(fbs: FbsRuntime) {
-		return fbs._("多语版：未生成", null, { hk: "2jMP5F" });
-	}
-	static translationStatusDoneTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("多语版：已生成 {done} / {total}", [fbs._param("done", pv(p, "done")), fbs._param("total", pv(p, "total"))], { hk: "2lGkDS" });
-	}
-	static translationStatusFailed(fbs: FbsRuntime) {
-		return fbs._("多语版：生成失败", null, { hk: "nWrjs" });
-	}
-	static translationLocaleDoneLabel(fbs: FbsRuntime) {
-		return fbs._("已生成", null, { hk: "29eGCe" });
-	}
-	static translationLocaleFailedLabel(fbs: FbsRuntime) {
-		return fbs._("生成失败", null, { hk: "4cwlBJ" });
-	}
-	static translationLocalePendingLabel(fbs: FbsRuntime) {
-		return fbs._("未生成", null, { hk: "2y8c5X" });
-	}
-}
-export abstract class ScheduleFbtUtils {
-	static title(fbs: FbsRuntime) {
-		return fbs._("排期", null, { hk: "4e5ZUH" });
-	}
-	static myTitle(fbs: FbsRuntime) {
-		return fbs._("我的可用时间", null, { hk: "Uql95" });
-	}
-	static myHint(fbs: FbsRuntime) {
-		return fbs._("填写你每周固定有空的时段，按你所在时区显示；管理员与车头据此定档期。", null, { hk: "43MWjk" });
-	}
-	static slotRange(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{start}–{end}", [fbs._param("start", pv(p, "start")), fbs._param("end", pv(p, "end"))], { hk: "3jIir5" });
-	}
-	static addSlotLabel(fbs: FbsRuntime) {
-		return fbs._("添加时段", null, { hk: "INGQV" });
-	}
-	static removeLabel(fbs: FbsRuntime) {
-		return fbs._("删除", null, { hk: "11g5IU" });
-	}
-	static saveLabel(fbs: FbsRuntime) {
-		return fbs._("保存", null, { hk: "3Uypjc" });
-	}
-	static savedText(fbs: FbsRuntime) {
-		return fbs._("可用时间已保存", null, { hk: "1Z2uaz" });
-	}
-	static saveFailedTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("保存失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "UYGoy" });
-	}
-	static emptyMineText(fbs: FbsRuntime) {
-		return fbs._("你还没有填写可用时间。", null, { hk: "SEZmJ" });
-	}
-	static summaryTitle(fbs: FbsRuntime) {
-		return fbs._("成员可用性汇总", null, { hk: "2gTYcM" });
-	}
-	static summaryHint(fbs: FbsRuntime) {
-		return fbs._("汇总仅百业管理员与发过车的车头可见，用于定档期。", null, { hk: "xBW3h" });
-	}
-	static summaryEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有成员填写可用时间。", null, { hk: "2fhz15" });
-	}
-	static pollsTitle(fbs: FbsRuntime) {
-		return fbs._("活动时间投票", null, { hk: "2rojqF" });
-	}
-	static pollsHint(fbs: FbsRuntime) {
-		return fbs._("给出几个候选时间，成员勾选所有能参加的时间；可参加人数最多的时段最适合定档。", null, { hk: "1Ve2jN" });
-	}
-	static pollEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有时间投票。", null, { hk: "4k1ML2" });
-	}
-	static pollCreateLabel(fbs: FbsRuntime) {
-		return fbs._("发起投票", null, { hk: "2FnrX" });
-	}
-	static pollTitleLabel(fbs: FbsRuntime) {
-		return fbs._("投票标题", null, { hk: "3KE6yQ" });
-	}
-	static pollTitlePlaceholder(fbs: FbsRuntime) {
-		return fbs._("如：本周开荒时间", null, { hk: "2ghRpZ" });
-	}
-	static pollCandidatesLabel(fbs: FbsRuntime) {
-		return fbs._("候选时间", null, { hk: "23sOCb" });
-	}
-	static pollAddCandidateLabel(fbs: FbsRuntime) {
-		return fbs._("添加候选", null, { hk: "4kjiG2" });
-	}
-	static pollSubmitLabel(fbs: FbsRuntime) {
-		return fbs._("发布投票", null, { hk: "1GgpjB" });
-	}
-	static pollVoteLabel(fbs: FbsRuntime) {
-		return fbs._("提交投票", null, { hk: "6K6lE" });
-	}
-	static pollVotedText(fbs: FbsRuntime) {
-		return fbs._("已投票，可修改后重新提交。", null, { hk: "3iBL6B" });
-	}
-	static pollStatusOpenText(fbs: FbsRuntime) {
-		return fbs._("进行中", null, { hk: "9To" });
-	}
-	static pollStatusClosedText(fbs: FbsRuntime) {
-		return fbs._("已关闭", null, { hk: "2mdTgu" });
-	}
-	static pollCloseLabel(fbs: FbsRuntime) {
-		return fbs._("关闭投票", null, { hk: "1kSf7U" });
-	}
-	static pollVoteCountTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{count} 人可参加", [fbs._param("count", pv(p, "count"))], { hk: "2AmVFV" });
-	}
-	static pollLaunchLabel(fbs: FbsRuntime) {
-		return fbs._("以此时间发车", null, { hk: "2DYm8y" });
-	}
-	static pollCancelLabel(fbs: FbsRuntime) {
-		return fbs._("取消", null, { hk: "13HkO0" });
-	}
-	static toastPollCreated(fbs: FbsRuntime) {
-		return fbs._("投票已发布", null, { hk: "4iUhhT" });
-	}
-	static toastVoted(fbs: FbsRuntime) {
-		return fbs._("已提交", null, { hk: "UUacF" });
-	}
-	static toastClosed(fbs: FbsRuntime) {
-		return fbs._("投票已关闭", null, { hk: "379JZw" });
-	}
-	static toastFailedTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("操作失败：{error}", [fbs._param("error", pv(p, "error"))], { hk: "Tiamx" });
-	}
-	static settingsLinkLabel(fbs: FbsRuntime) {
-		return fbs._("在个人设置中填写", null, { hk: "16JlsI" });
-	}
-	static noGuildsText(fbs: FbsRuntime) {
-		return fbs._("你还没有加入任何百业，加入后可在此填写可用时间。", null, { hk: "3ppXP0" });
-	}
-}
 export abstract class RecruitFbtUtils {
 	static title(fbs: FbsRuntime) {
 		return fbs._("招新与新人", null, { hk: "122QLo" });
@@ -3919,10 +3612,10 @@ export abstract class RecruitFbtUtils {
 		return fbs._("招新", null, { hk: "3clW8y" });
 	}
 	static newcomerTitle(fbs: FbsRuntime) {
-		return fbs._("新人", null, { hk: "3wwr2i" });
+		return fbs._("新人", null, { hk: "3megdC" });
 	}
 	static homeBody(fbs: FbsRuntime) {
-		return fbs._("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单与导师配对。", null, { hk: "zIXqK" });
+		return fbs._("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。", null, { hk: "2cYjBh" });
 	}
 	static homeLoginHint(fbs: FbsRuntime) {
 		return fbs._("登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。", null, { hk: "SLTpU" });
@@ -3975,38 +3668,11 @@ export abstract class RecruitFbtUtils {
 	static itemProfileHint(fbs: FbsRuntime) {
 		return fbs._("在任意车队报名落座时填上你的流派即算完成；时区由你的客户端自动同步，无需手动填写。", null, { hk: "wSimz" });
 	}
-	static itemMentorLabel(fbs: FbsRuntime) {
-		return fbs._("认一位导师", null, { hk: "GduGt" });
-	}
-	static itemMentorHint(fbs: FbsRuntime) {
-		return fbs._("由百业管理员为你配对一位导师后自动完成。", null, { hk: "2B2icA" });
-	}
 	static itemFirstRunLabel(fbs: FbsRuntime) {
 		return fbs._("打完第一场", null, { hk: "3bor3X" });
 	}
 	static itemFirstRunHint(fbs: FbsRuntime) {
 		return fbs._("在一辆已完成的车队里落座后自动完成。", null, { hk: "2s9wAL" });
-	}
-	static myPairingsTitle(fbs: FbsRuntime) {
-		return fbs._("我的导师配对", null, { hk: "1tvO2V" });
-	}
-	static itemAvailabilityLabel(fbs: FbsRuntime) {
-		return fbs._("填写可用时间", null, { hk: "371i2H" });
-	}
-	static itemAvailabilityHint(fbs: FbsRuntime) {
-		return fbs._("在个人设置里填写你每周固定有空的时段，方便管理员与车头定档期；可以先跳过，之后随时补填。", null, { hk: "4lcT4a" });
-	}
-	static pairingStatusActive(fbs: FbsRuntime) {
-		return fbs._("进行中", null, { hk: "dJxf3" });
-	}
-	static pairingStatusEnded(fbs: FbsRuntime) {
-		return fbs._("已结束", null, { hk: "4aVXB6" });
-	}
-	static mentorRoleLabel(fbs: FbsRuntime) {
-		return fbs._("导师", null, { hk: "2ctG8a" });
-	}
-	static menteeRoleLabel(fbs: FbsRuntime) {
-		return fbs._("新人", null, { hk: "30dd1K" });
 	}
 	static adminApplicationsTitle(fbs: FbsRuntime) {
 		return fbs._("入业申请审核", null, { hk: "2qiATZ" });
@@ -4020,33 +3686,6 @@ export abstract class RecruitFbtUtils {
 	static adminRejectButton(fbs: FbsRuntime) {
 		return fbs._("拒绝", null, { hk: "2zL672" });
 	}
-	static adminMentorPoolTitle(fbs: FbsRuntime) {
-		return fbs._("导师人选", null, { hk: "4G0vQI" });
-	}
-	static adminSetMentorButton(fbs: FbsRuntime) {
-		return fbs._("设为导师", null, { hk: "Ykxp" });
-	}
-	static adminUnsetMentorButton(fbs: FbsRuntime) {
-		return fbs._("取消导师", null, { hk: "3NfN3y" });
-	}
-	static adminPairingsTitle(fbs: FbsRuntime) {
-		return fbs._("导师配对", null, { hk: "3xAoGY" });
-	}
-	static adminPairingsEmpty(fbs: FbsRuntime) {
-		return fbs._("暂无配对记录。", null, { hk: "u3TAD" });
-	}
-	static adminPairingCreateButton(fbs: FbsRuntime) {
-		return fbs._("建立配对", null, { hk: "2B65s9" });
-	}
-	static adminPairingEndButton(fbs: FbsRuntime) {
-		return fbs._("结束配对", null, { hk: "1cMTWk" });
-	}
-	static adminMentorSelectLabel(fbs: FbsRuntime) {
-		return fbs._("选择导师", null, { hk: "FGC8h" });
-	}
-	static adminMenteeSelectLabel(fbs: FbsRuntime) {
-		return fbs._("选择新人", null, { hk: "s08A4" });
-	}
 	static adminNewcomersTitle(fbs: FbsRuntime) {
 		return fbs._("新人清单进度", null, { hk: "2Ze5tb" });
 	}
@@ -4057,7 +3696,7 @@ export abstract class RecruitFbtUtils {
 		return fbs._("开放招新", null, { hk: "4hN6BI" });
 	}
 	static adminRecruitOpenHint(fbs: FbsRuntime) {
-		return fbs._("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单与导师配对不受影响）。", null, { hk: "35OepQ" });
+		return fbs._("开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单不受影响）。", null, { hk: "36HTq7" });
 	}
 }
 export abstract class OfficerFbtUtils {
@@ -4285,16 +3924,13 @@ export abstract class OpsFbtUtils {
 		return fbs._("贡献积分", null, { hk: "2pCDS" });
 	}
 	static pointsHint(fbs: FbsRuntime) {
-		return fbs._("积分只认平台里的真实动作：出席已完成的车队、带队完成车队、成为导师。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", null, { hk: "3AiUgQ" });
+		return fbs._("积分只认平台里的真实动作：出席已完成的车队、带队完成车队。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。", null, { hk: "4xM7vf" });
 	}
 	static ruleAttendance(fbs: FbsRuntime) {
 		return fbs._("出席", null, { hk: "1mPvpB" });
 	}
 	static ruleLeading(fbs: FbsRuntime) {
 		return fbs._("带队", null, { hk: "d1Mqw" });
-	}
-	static ruleMentoring(fbs: FbsRuntime) {
-		return fbs._("导师", null, { hk: "2IfNYQ" });
 	}
 	static pointsValue(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("{points} 分", [fbs._param("points", pv(p, "points"))], { hk: "16gXN3" });
@@ -4318,183 +3954,6 @@ export abstract class OpsFbtUtils {
 		return fbs._("累计 {points} 分", [fbs._param("points", pv(p, "points"))], { hk: "1tRCSy" });
 	}
 }
-export abstract class MarketFbtUtils {
-	static title(fbs: FbsRuntime) {
-		return fbs._("补位市场", null, { hk: "1nNUrx" });
-	}
-	static body(fbs: FbsRuntime) {
-		return fbs._("缺人时来这里找补位：任何成员都可以免费发布自己的补位供给；百业盟主档的车头与管理员可以针对车队缺口发布需求、邀请补位。市场只负责撮合，是否落座由车头在车队里手动确认。", null, { hk: "3AScnP" });
-	}
-	static lockedTitle(fbs: FbsRuntime) {
-		return fbs._("无法打开补位市场", null, { hk: "57rLj" });
-	}
-	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("登录并成为本百业成员后，可以发布补位供给、处理收到的邀请。", null, { hk: "b6KK8" });
-	}
-	static supplyTitle(fbs: FbsRuntime) {
-		return fbs._("我的补位供给", null, { hk: "1NFpif" });
-	}
-	static supplyHint(fbs: FbsRuntime) {
-		return fbs._("发布供给免费、与百业档位无关。公开面只展示你的流派、可补位时段与所属百业名，不展示任何联系方式。", null, { hk: "3DJoV0" });
-	}
-	static supplyEmpty(fbs: FbsRuntime) {
-		return fbs._("你还没有发布补位供给。", null, { hk: "6LtBE" });
-	}
-	static schoolLabel(fbs: FbsRuntime) {
-		return fbs._("流派", null, { hk: "411lAx" });
-	}
-	static windowsLabel(fbs: FbsRuntime) {
-		return fbs._("可补位时段", null, { hk: "3aLwnV" });
-	}
-	static noteLabel(fbs: FbsRuntime) {
-		return fbs._("自我说明", null, { hk: "nP5Hk" });
-	}
-	static notePlaceholder(fbs: FbsRuntime) {
-		return fbs._("一句说明：擅长的副本、装备情况……", null, { hk: "2od1ee" });
-	}
-	static publishButton(fbs: FbsRuntime) {
-		return fbs._("发布供给", null, { hk: "3wwmpt" });
-	}
-	static withdrawButton(fbs: FbsRuntime) {
-		return fbs._("撤下供给", null, { hk: "29G9l2" });
-	}
-	static offerStatusOpen(fbs: FbsRuntime) {
-		return fbs._("已发布", null, { hk: "1OwBXU" });
-	}
-	static homeGuildPattern(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("所属百业：{name}", [fbs._param("name", pv(p, "name"))], { hk: "3afQCt" });
-	}
-	static windowLine(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{day} {start}–{end}", [
-			fbs._param("day", pv(p, "day")),
-			fbs._param("start", pv(p, "start")),
-			fbs._param("end", pv(p, "end"))
-		], { hk: "1YCF59" });
-	}
-	static weekday0(fbs: FbsRuntime) {
-		return fbs._("周日", null, { hk: "2VXzII" });
-	}
-	static weekday1(fbs: FbsRuntime) {
-		return fbs._("周一", null, { hk: "12hPrI" });
-	}
-	static weekday2(fbs: FbsRuntime) {
-		return fbs._("周二", null, { hk: "3cQ5id" });
-	}
-	static weekday3(fbs: FbsRuntime) {
-		return fbs._("周三", null, { hk: "ejtP9" });
-	}
-	static weekday4(fbs: FbsRuntime) {
-		return fbs._("周四", null, { hk: "3j6klw" });
-	}
-	static weekday5(fbs: FbsRuntime) {
-		return fbs._("周五", null, { hk: "1O4c5u" });
-	}
-	static weekday6(fbs: FbsRuntime) {
-		return fbs._("周六", null, { hk: "2tKKZ8" });
-	}
-	static inboxTitle(fbs: FbsRuntime) {
-		return fbs._("收到的补位邀请", null, { hk: "fBxcR" });
-	}
-	static inboxEmpty(fbs: FbsRuntime) {
-		return fbs._("暂无补位邀请。", null, { hk: "3oBbDA" });
-	}
-	static acceptButton(fbs: FbsRuntime) {
-		return fbs._("接受邀请", null, { hk: "3P1is8" });
-	}
-	static declineButton(fbs: FbsRuntime) {
-		return fbs._("婉拒", null, { hk: "2Gk7v6" });
-	}
-	static inviteStatusPending(fbs: FbsRuntime) {
-		return fbs._("待确认", null, { hk: "1McO66" });
-	}
-	static inviteStatusAccepted(fbs: FbsRuntime) {
-		return fbs._("已接受", null, { hk: "37I7kP" });
-	}
-	static inviteStatusDeclined(fbs: FbsRuntime) {
-		return fbs._("已婉拒", null, { hk: "1qVABK" });
-	}
-	static inviteStatusExpired(fbs: FbsRuntime) {
-		return fbs._("已失效", null, { hk: "UdOUN" });
-	}
-	static inviteFromPattern(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("来自 {guild} · {title}", [fbs._param("guild", pv(p, "guild")), fbs._param("title", pv(p, "title"))], { hk: "UOM31" });
-	}
-	static demandTitle(fbs: FbsRuntime) {
-		return fbs._("补位需求", null, { hk: "votGm" });
-	}
-	static demandLockedTitle(fbs: FbsRuntime) {
-		return fbs._("补位需求是盟主档功能", null, { hk: "3g7WH8" });
-	}
-	static demandLockedBody(fbs: FbsRuntime) {
-		return fbs._("发布补位需求、浏览并邀请补位人选需要百业开通盟主档。发布补位供给与处理收到的邀请不受档位限制，所有成员免费可用。", null, { hk: "3dFIHt" });
-	}
-	static demandNoManageHint(fbs: FbsRuntime) {
-		return fbs._("只有本百业的车头与管理员可以发布需求与发出邀请。", null, { hk: "1yMt1G" });
-	}
-	static requestsTitle(fbs: FbsRuntime) {
-		return fbs._("本百业的补位需求", null, { hk: "1d7JFB" });
-	}
-	static requestsEmpty(fbs: FbsRuntime) {
-		return fbs._("暂无补位需求。在车队详情里针对缺口发布，或在这里新建。", null, { hk: "4s9USt" });
-	}
-	static createRequestTitle(fbs: FbsRuntime) {
-		return fbs._("发布补位需求", null, { hk: "hG0kh" });
-	}
-	static groupingLabel(fbs: FbsRuntime) {
-		return fbs._("缺人的车队", null, { hk: "3wmjHb" });
-	}
-	static neededRoleLabel(fbs: FbsRuntime) {
-		return fbs._("缺的职责", null, { hk: "m9Ywm" });
-	}
-	static neededSchoolLabel(fbs: FbsRuntime) {
-		return fbs._("指定流派（可选）", null, { hk: "AUxrr" });
-	}
-	static requestNoteLabel(fbs: FbsRuntime) {
-		return fbs._("需求说明", null, { hk: "20BY0s" });
-	}
-	static createRequestButton(fbs: FbsRuntime) {
-		return fbs._("发布需求", null, { hk: "479lEF" });
-	}
-	static closeRequestButton(fbs: FbsRuntime) {
-		return fbs._("关闭需求", null, { hk: "1Mm6ZK" });
-	}
-	static requestStatusOpen(fbs: FbsRuntime) {
-		return fbs._("招募中", null, { hk: "4D7xuS" });
-	}
-	static requestStatusMatched(fbs: FbsRuntime) {
-		return fbs._("已撮合", null, { hk: "4sjLm7" });
-	}
-	static requestStatusClosed(fbs: FbsRuntime) {
-		return fbs._("已关闭", null, { hk: "3jy3zK" });
-	}
-	static offersTitle(fbs: FbsRuntime) {
-		return fbs._("可邀请的补位人选", null, { hk: "MD8BF" });
-	}
-	static offersEmpty(fbs: FbsRuntime) {
-		return fbs._("市场里暂无补位供给。", null, { hk: "4cKv1R" });
-	}
-	static inviteButton(fbs: FbsRuntime) {
-		return fbs._("发出邀请", null, { hk: "2Zq2AM" });
-	}
-	static invitedLabel(fbs: FbsRuntime) {
-		return fbs._("已邀请", null, { hk: "akUtA" });
-	}
-	static seatButton(fbs: FbsRuntime) {
-		return fbs._("落座到车队", null, { hk: "4AvgbA" });
-	}
-	static seatedLabel(fbs: FbsRuntime) {
-		return fbs._("已落座", null, { hk: "4ioSPI" });
-	}
-	static roleHealer(fbs: FbsRuntime) {
-		return fbs._("奶", null, { hk: "2imgi8" });
-	}
-	static roleDps(fbs: FbsRuntime) {
-		return fbs._("输出", null, { hk: "Xi2D0" });
-	}
-	static backLabel(fbs: FbsRuntime) {
-		return fbs._("返回百业", null, { hk: "35l6Rj" });
-	}
-}
 export abstract class AlliesFbtUtils {
 	static title(fbs: FbsRuntime) {
 		return fbs._("盟友百业", null, { hk: "2IqKi7" });
@@ -4512,7 +3971,7 @@ export abstract class AlliesFbtUtils {
 		return fbs._("盟友百业是盟主档功能", null, { hk: "2l5tBf" });
 	}
 	static tierLockedBody(fbs: FbsRuntime) {
-		return fbs._("结盟、查看盟友与共享活动需要百业开通盟主档（T3）。解除既有结盟不受档位限制。", null, { hk: "3vbBRQ" });
+		return fbs._("结盟、查看盟友与共享活动需要百业开通盟主档。解除既有结盟不受档位限制。", null, { hk: "3CppX" });
 	}
 	static activeTitle(fbs: FbsRuntime) {
 		return fbs._("已结盟百业", null, { hk: "srINm" });
@@ -4601,7 +4060,7 @@ export abstract class GovernanceFbtUtils {
 		return fbs._("治理功能未开通", null, { hk: "1xnuYX" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("细粒度权限、军官私密区与百业审计日志是最高档位（T3）的治理功能。本百业尚未达到该档位，治理数据不会下发。", null, { hk: "k5e1a" });
+		return fbs._("细粒度权限、军官私密区与百业审计日志是最高档位的治理功能。本百业尚未达到该档位，治理数据不会下发。", null, { hk: "26Umaq" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("治理与审计", null, { hk: "1hEl0W" });
@@ -4684,9 +4143,6 @@ export abstract class GovernanceFbtUtils {
 	static capGuides(fbs: FbsRuntime) {
 		return fbs._("攻略数据", null, { hk: "2OG0a" });
 	}
-	static capAnnounce(fbs: FbsRuntime) {
-		return fbs._("公告发布", null, { hk: "3CGBiC" });
-	}
 	static capStats(fbs: FbsRuntime) {
 		return fbs._("数据查看", null, { hk: "2mwnmZ" });
 	}
@@ -4697,7 +4153,7 @@ export abstract class GovernanceFbtUtils {
 		return fbs._("赛季管理", null, { hk: "3ZaDFR" });
 	}
 	static capRecruit(fbs: FbsRuntime) {
-		return fbs._("招新审核", null, { hk: "2AsWsi" });
+		return fbs._("招新审核", null, { hk: "ni0WD" });
 	}
 	static capOfficer(fbs: FbsRuntime) {
 		return fbs._("成员备注", null, { hk: "eKnA2" });
@@ -4753,6 +4209,9 @@ export abstract class GovernanceFbtUtils {
 	static actionAgentCreate(fbs: FbsRuntime) {
 		return fbs._("经 Agent 建车", null, { hk: "xawA1" });
 	}
+	static actionAgentProxy(fbs: FbsRuntime) {
+		return fbs._("经 Agent 代报", null, { hk: "3G06R6" });
+	}
 	static actionSignupRemove(fbs: FbsRuntime) {
 		return fbs._("移除报名", null, { hk: "1mLK3J" });
 	}
@@ -4771,29 +4230,11 @@ export abstract class GovernanceFbtUtils {
 	static actionGuideUpdate(fbs: FbsRuntime) {
 		return fbs._("修改攻略数据", null, { hk: "3FTAHd" });
 	}
-	static actionAnnouncementPost(fbs: FbsRuntime) {
-		return fbs._("发布公告", null, { hk: "1SKRu3" });
-	}
-	static actionAnnouncementDelete(fbs: FbsRuntime) {
-		return fbs._("删除公告", null, { hk: "rYpmp" });
-	}
 	static actionApplicationApprove(fbs: FbsRuntime) {
 		return fbs._("通过入业申请", null, { hk: "28tEEU" });
 	}
 	static actionApplicationReject(fbs: FbsRuntime) {
 		return fbs._("拒绝入业申请", null, { hk: "2QNVRh" });
-	}
-	static actionMentorSet(fbs: FbsRuntime) {
-		return fbs._("设为导师", null, { hk: "4aoOTO" });
-	}
-	static actionMentorUnset(fbs: FbsRuntime) {
-		return fbs._("取消导师", null, { hk: "M3A2M" });
-	}
-	static actionPairingCreate(fbs: FbsRuntime) {
-		return fbs._("建立导师配对", null, { hk: "4DVuaj" });
-	}
-	static actionPairingEnd(fbs: FbsRuntime) {
-		return fbs._("结束导师配对", null, { hk: "gPUwZ" });
 	}
 	static actionNoteAdd(fbs: FbsRuntime) {
 		return fbs._("添加成员备注", null, { hk: "4iKG04" });
@@ -5019,6 +4460,9 @@ export abstract class PlatformAdminFbtUtils {
 	static backfillKunpengDexLabel(fbs: FbsRuntime) {
 		return fbs._("回填鲲鹏图千山图鉴（副本+双首领）", null, { hk: "4f8rY2" });
 	}
+	static backfillBaishangDushanDexLabel(fbs: FbsRuntime) {
+		return fbs._("回填白裳殁天狼+笃山衔蝉图鉴（双副本+四首领）", null, { hk: "3e9I5M" });
+	}
 	static migrateBossGuidesLabel(fbs: FbsRuntime) {
 		return fbs._("结构化首领攻略（从攻略文本生成）", null, { hk: "4vzyyE" });
 	}
@@ -5105,7 +4549,7 @@ export abstract class SchedulingAdviceFbtUtils {
 		return fbs._("智能调度建议", null, { hk: "19hHvf" });
 	}
 	static lockedBody(fbs: FbsRuntime) {
-		return fbs._("智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。", null, { hk: "r7x1a" });
+		return fbs._("智能配队、替补推荐、名额轮换与跨车调度建议属于执事档权益，升级后即可使用。", null, { hk: "2aFmZr" });
 	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("调度建议", null, { hk: "3sL0o1" });
@@ -5130,18 +4574,6 @@ export abstract class SchedulingAdviceFbtUtils {
 	}
 	static rotationSavedText(fbs: FbsRuntime) {
 		return fbs._("轮换依据已留痕保存", null, { hk: "46K2Mv" });
-	}
-	static bestSlotsTitle(fbs: FbsRuntime) {
-		return fbs._("最优档期推荐", null, { hk: "3HZZH0" });
-	}
-	static bestSlotsEmptyText(fbs: FbsRuntime) {
-		return fbs._("还没有成员填写可用时间，暂无法推荐档期。", null, { hk: "nGaox" });
-	}
-	static bestSlotCoverTemplate(fbs: FbsRuntime, p?: StringParams) {
-		return fbs._("{count} 人有空", [fbs._param("count", pv(p, "count"))], { hk: "1WeV6" });
-	}
-	static bestSlotUseLabel(fbs: FbsRuntime) {
-		return fbs._("以此时段发车", null, { hk: "3xEpPL" });
 	}
 	static crossTitle(fbs: FbsRuntime) {
 		return fbs._("跨车调度建议", null, { hk: "rUpPE" });
@@ -5181,15 +4613,6 @@ export abstract class SchedulingAdviceFbtUtils {
 	}
 	static reasonNoHistory(fbs: FbsRuntime) {
 		return fbs._("暂无历史参与记录，按中性评估", null, { hk: "4qkPDf" });
-	}
-	static reasonAvailable(fbs: FbsRuntime) {
-		return fbs._("该时段在其可用时间内", null, { hk: "2e6aHT" });
-	}
-	static reasonUnavailable(fbs: FbsRuntime) {
-		return fbs._("该时段不在其可用时间内", null, { hk: "3EotBB" });
-	}
-	static reasonAvailabilityUnknown(fbs: FbsRuntime) {
-		return fbs._("未填写可用时间", null, { hk: "3B8zj3" });
 	}
 	static reasonLongestWaiting(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("距上次参与已 {days} 天", [fbs._param("days", pv(p, "days"))], { hk: "3S4R1H" });
@@ -5533,6 +4956,9 @@ export abstract class AgentFbtUtils {
 	static consentScopeSignup(fbs: FbsRuntime) {
 		return fbs._("以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队", null, { hk: "3rIGgF" });
 	}
+	static consentScopeProxy(fbs: FbsRuntime) {
+		return fbs._("代本百业成员报名——座位落在对方身份上，你是代报名者", null, { hk: "2aKwGy" });
+	}
 	static consentScopeCreate(fbs: FbsRuntime) {
 		return fbs._("以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队", null, { hk: "1AYDHH" });
 	}
@@ -5569,6 +4995,12 @@ export abstract class AgentFbtUtils {
 	static scopesSignupCreateLabel(fbs: FbsRuntime) {
 		return fbs._("只读 + 报名 + 建车", null, { hk: "CbqCG" });
 	}
+	static scopesProxyLabel(fbs: FbsRuntime) {
+		return fbs._("只读 + 报名 + 代报", null, { hk: "W8dCE" });
+	}
+	static scopesProxyCreateLabel(fbs: FbsRuntime) {
+		return fbs._("只读 + 报名 + 代报 + 建车", null, { hk: "40V9AQ" });
+	}
 	static sourceOauthLabel(fbs: FbsRuntime) {
 		return fbs._("OAuth 授权", null, { hk: "30nA5N" });
 	}
@@ -5594,6 +5026,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"common_unknownError": CommonFbtUtils.unknownError,
 	"common_renderError": CommonFbtUtils.renderError,
 	"common_renderErrorHint": CommonFbtUtils.renderErrorHint,
+	"common_updateRequiredAction": CommonFbtUtils.updateRequiredAction,
+	"common_updateRequiredUnavailable": CommonFbtUtils.updateRequiredUnavailable,
 	"common_backToHub": CommonFbtUtils.backToHub,
 	"common_loadingGuild": CommonFbtUtils.loadingGuild,
 	"common_close": CommonFbtUtils.close,
@@ -5606,6 +5040,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"login_cardBody2": LoginFbtUtils.cardBody2,
 	"login_button": LoginFbtUtils.button,
 	"login_privacy": LoginFbtUtils.privacy,
+	"login_sessionExpiredTitle": LoginFbtUtils.sessionExpiredTitle,
+	"login_sessionExpiredBody": LoginFbtUtils.sessionExpiredBody,
+	"login_sessionExpiredStayLabel": LoginFbtUtils.sessionExpiredStayLabel,
 	"userBar_logout": UserBarFbtUtils.logout,
 	"userBar_loggingOut": UserBarFbtUtils.loggingOut,
 	"userBar_settings": UserBarFbtUtils.settings,
@@ -5666,10 +5103,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildHome_tabTeam": GuildHomeFbtUtils.tabTeam,
 	"guildHome_tabDex": GuildHomeFbtUtils.tabDex,
 	"guildHome_tabSect": GuildHomeFbtUtils.tabSect,
-	"guildHome_tabAnnouncements": GuildHomeFbtUtils.tabAnnouncements,
 	"guildHome_adminLink": GuildHomeFbtUtils.adminLink,
-	"guildHome_tabSchedule": GuildHomeFbtUtils.tabSchedule,
-	"guildHome_tabMarket": GuildHomeFbtUtils.tabMarket,
 	"guildHome_tabAllies": GuildHomeFbtUtils.tabAllies,
 	"guildHome_railProfile": GuildHomeFbtUtils.railProfile,
 	"guildHome_railMore": GuildHomeFbtUtils.railMore,
@@ -5895,6 +5329,16 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"boss_noTalents": BossFbtUtils.noTalents,
 	"boss_talentTitle": BossFbtUtils.talentTitle,
 	"boss_talentPending": BossFbtUtils.talentPending,
+	"boss_coreLabel": BossFbtUtils.coreLabel,
+	"boss_colSee": BossFbtUtils.colSee,
+	"boss_colDo": BossFbtUtils.colDo,
+	"boss_colDanger": BossFbtUtils.colDanger,
+	"boss_noteLabel": BossFbtUtils.noteLabel,
+	"boss_dangerCritical": BossFbtUtils.dangerCritical,
+	"boss_dangerHigh": BossFbtUtils.dangerHigh,
+	"boss_dangerKey": BossFbtUtils.dangerKey,
+	"boss_dangerNormal": BossFbtUtils.dangerNormal,
+	"boss_sourceNoteLabel": BossFbtUtils.sourceNoteLabel,
 	"sect_empty": SectFbtUtils.empty,
 	"sect_back": SectFbtUtils.back,
 	"sect_tabBis": SectFbtUtils.tabBis,
@@ -6349,6 +5793,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_avatarDataInvalid": ErrorsFbtUtils.avatarDataInvalid,
 	"errors_schoolRequired": ErrorsFbtUtils.schoolRequired,
 	"errors_generic": ErrorsFbtUtils.generic,
+	"errors_updateRequired": ErrorsFbtUtils.updateRequired,
 	"errors_templateNotFound": ErrorsFbtUtils.templateNotFound,
 	"errors_templateNameRequired": ErrorsFbtUtils.templateNameRequired,
 	"errors_templateForbidden": ErrorsFbtUtils.templateForbidden,
@@ -6387,14 +5832,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_feedbackEmpty": ErrorsFbtUtils.feedbackEmpty,
 	"errors_feedbackTooLong": ErrorsFbtUtils.feedbackTooLong,
 	"errors_feedbackRateLimited": ErrorsFbtUtils.feedbackRateLimited,
-	"errors_announcementTitleRequired": ErrorsFbtUtils.announcementTitleRequired,
-	"errors_announcementTitleTooLong": ErrorsFbtUtils.announcementTitleTooLong,
-	"errors_announcementBodyTooLong": ErrorsFbtUtils.announcementBodyTooLong,
-	"errors_announcementNotFound": ErrorsFbtUtils.announcementNotFound,
-	"errors_translationNotConfigured": ErrorsFbtUtils.translationNotConfigured,
-	"errors_translationTierLocked": ErrorsFbtUtils.translationTierLocked,
-	"errors_announcementDailyLimit": ErrorsFbtUtils.announcementDailyLimit,
-	"errors_urgentCallDailyLimit": ErrorsFbtUtils.urgentCallDailyLimit,
 	"errors_lotteryTitleRequired": ErrorsFbtUtils.lotteryTitleRequired,
 	"errors_lotteryEntriesEmpty": ErrorsFbtUtils.lotteryEntriesEmpty,
 	"errors_lotteryNotFound": ErrorsFbtUtils.lotteryNotFound,
@@ -6402,27 +5839,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_lotteryWinnerCountInvalid": ErrorsFbtUtils.lotteryWinnerCountInvalid,
 	"errors_lotteryWeightInvalid": ErrorsFbtUtils.lotteryWeightInvalid,
 	"errors_lotteryMemberNotInGuild": ErrorsFbtUtils.lotteryMemberNotInGuild,
-	"errors_availabilitySlotInvalid": ErrorsFbtUtils.availabilitySlotInvalid,
-	"errors_availabilityTooManySlots": ErrorsFbtUtils.availabilityTooManySlots,
-	"errors_pollTitleRequired": ErrorsFbtUtils.pollTitleRequired,
-	"errors_pollOptionsInvalid": ErrorsFbtUtils.pollOptionsInvalid,
-	"errors_pollNotFound": ErrorsFbtUtils.pollNotFound,
-	"errors_pollClosed": ErrorsFbtUtils.pollClosed,
-	"errors_pollOptionInvalid": ErrorsFbtUtils.pollOptionInvalid,
-	"errors_pollForbidden": ErrorsFbtUtils.pollForbidden,
 	"errors_customFieldInvalid": ErrorsFbtUtils.customFieldInvalid,
-	"errors_fillOfferExists": ErrorsFbtUtils.fillOfferExists,
-	"errors_fillSchoolRequired": ErrorsFbtUtils.fillSchoolRequired,
-	"errors_fillWindowsInvalid": ErrorsFbtUtils.fillWindowsInvalid,
-	"errors_fillRequestNotFound": ErrorsFbtUtils.fillRequestNotFound,
-	"errors_fillRequestNotOpen": ErrorsFbtUtils.fillRequestNotOpen,
-	"errors_fillOfferNotOpen": ErrorsFbtUtils.fillOfferNotOpen,
-	"errors_fillInviteExists": ErrorsFbtUtils.fillInviteExists,
-	"errors_fillInviteNotFound": ErrorsFbtUtils.fillInviteNotFound,
-	"errors_fillInviteNotPending": ErrorsFbtUtils.fillInviteNotPending,
-	"errors_fillInviteNotAccepted": ErrorsFbtUtils.fillInviteNotAccepted,
-	"errors_fillSelfInvite": ErrorsFbtUtils.fillSelfInvite,
-	"errors_marketManageOnly": ErrorsFbtUtils.marketManageOnly,
+	"errors_groupingManageOnly": ErrorsFbtUtils.groupingManageOnly,
 	"errors_allianceSelf": ErrorsFbtUtils.allianceSelf,
 	"errors_allianceExists": ErrorsFbtUtils.allianceExists,
 	"errors_allianceNotFound": ErrorsFbtUtils.allianceNotFound,
@@ -6440,13 +5858,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_recruitUnavailable": ErrorsFbtUtils.recruitUnavailable,
 	"errors_applicationNotFound": ErrorsFbtUtils.applicationNotFound,
 	"errors_applicationNotPending": ErrorsFbtUtils.applicationNotPending,
-	"errors_mentorNotDesignated": ErrorsFbtUtils.mentorNotDesignated,
-	"errors_mentorNotInGuild": ErrorsFbtUtils.mentorNotInGuild,
-	"errors_menteeNotInGuild": ErrorsFbtUtils.menteeNotInGuild,
-	"errors_menteeAlreadyPaired": ErrorsFbtUtils.menteeAlreadyPaired,
-	"errors_mentorSelfPairing": ErrorsFbtUtils.mentorSelfPairing,
-	"errors_pairingNotFound": ErrorsFbtUtils.pairingNotFound,
-	"errors_pairingAlreadyEnded": ErrorsFbtUtils.pairingAlreadyEnded,
 	"errors_officerNoteBodyRequired": ErrorsFbtUtils.officerNoteBodyRequired,
 	"errors_officerNoteBodyTooLong": ErrorsFbtUtils.officerNoteBodyTooLong,
 	"errors_officerNoteNotFound": ErrorsFbtUtils.officerNoteNotFound,
@@ -6480,7 +5891,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_addButton": GuildAdminFbtUtils.addButton,
 	"guildAdmin_profileTitle": GuildAdminFbtUtils.profileTitle,
 	"guildAdmin_nameLabel": GuildAdminFbtUtils.nameLabel,
-	"guildAdmin_announcementLabel": GuildAdminFbtUtils.announcementLabel,
 	"guildAdmin_sloganLabel": GuildAdminFbtUtils.sloganLabel,
 	"guildAdmin_masterNameLabel": GuildAdminFbtUtils.masterNameLabel,
 	"guildAdmin_logoUrlLabel": GuildAdminFbtUtils.logoUrlLabel,
@@ -6671,7 +6081,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_customDomainDisabledNote": GuildAdminFbtUtils.customDomainDisabledNote,
 	"guildAdmin_billingSuccess": GuildAdminFbtUtils.billingSuccess,
 	"guildAdmin_billingCanceled": GuildAdminFbtUtils.billingCanceled,
-	"guildAdmin_tabAnnouncements": GuildAdminFbtUtils.tabAnnouncements,
 	"guildAdmin_tabTools": GuildAdminFbtUtils.tabTools,
 	"guildAdmin_lotteryTitle": GuildAdminFbtUtils.lotteryTitle,
 	"guildAdmin_lotteryHint": GuildAdminFbtUtils.lotteryHint,
@@ -6768,84 +6177,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"feedback_submit": FeedbackFbtUtils.submit,
 	"feedback_submitting": FeedbackFbtUtils.submitting,
 	"feedback_success": FeedbackFbtUtils.success,
-	"announcements_title": AnnouncementsFbtUtils.title,
-	"announcements_emptyText": AnnouncementsFbtUtils.emptyText,
-	"announcements_urgentLabel": AnnouncementsFbtUtils.urgentLabel,
-	"announcements_standardLabel": AnnouncementsFbtUtils.standardLabel,
-	"announcements_unreadLabel": AnnouncementsFbtUtils.unreadLabel,
-	"announcements_readLabel": AnnouncementsFbtUtils.readLabel,
-	"announcements_composeTitle": AnnouncementsFbtUtils.composeTitle,
-	"announcements_kindLabel": AnnouncementsFbtUtils.kindLabel,
-	"announcements_kindStandardLabel": AnnouncementsFbtUtils.kindStandardLabel,
-	"announcements_kindUrgentLabel": AnnouncementsFbtUtils.kindUrgentLabel,
-	"announcements_titleLabel": AnnouncementsFbtUtils.titleLabel,
-	"announcements_titlePlaceholder": AnnouncementsFbtUtils.titlePlaceholder,
-	"announcements_bodyLabel": AnnouncementsFbtUtils.bodyLabel,
-	"announcements_bodyPlaceholder": AnnouncementsFbtUtils.bodyPlaceholder,
-	"announcements_postLabel": AnnouncementsFbtUtils.postLabel,
-	"announcements_postingLabel": AnnouncementsFbtUtils.postingLabel,
-	"announcements_postedText": AnnouncementsFbtUtils.postedText,
-	"announcements_deleteLabel": AnnouncementsFbtUtils.deleteLabel,
-	"announcements_deleteConfirmTitle": AnnouncementsFbtUtils.deleteConfirmTitle,
-	"announcements_deleteConfirmMessage": AnnouncementsFbtUtils.deleteConfirmMessage,
-	"announcements_deletedText": AnnouncementsFbtUtils.deletedText,
-	"announcements_receiptsTitle": AnnouncementsFbtUtils.receiptsTitle,
-	"announcements_readCountTemplate": AnnouncementsFbtUtils.readCountTemplate,
-	"announcements_readListLabel": AnnouncementsFbtUtils.readListLabel,
-	"announcements_unreadListLabel": AnnouncementsFbtUtils.unreadListLabel,
-	"announcements_authorTemplate": AnnouncementsFbtUtils.authorTemplate,
-	"announcements_pushNote": AnnouncementsFbtUtils.pushNote,
-	"announcements_urgentNote": AnnouncementsFbtUtils.urgentNote,
-	"announcements_dailyLimitTemplate": AnnouncementsFbtUtils.dailyLimitTemplate,
-	"announcements_translatedSourceLabel": AnnouncementsFbtUtils.translatedSourceLabel,
-	"announcements_originalSourceLabel": AnnouncementsFbtUtils.originalSourceLabel,
-	"announcements_generateTranslationsLabel": AnnouncementsFbtUtils.generateTranslationsLabel,
-	"announcements_generatingTranslationsLabel": AnnouncementsFbtUtils.generatingTranslationsLabel,
-	"announcements_translationsGeneratedText": AnnouncementsFbtUtils.translationsGeneratedText,
-	"announcements_translationsPartialText": AnnouncementsFbtUtils.translationsPartialText,
-	"announcements_translationUnavailableText": AnnouncementsFbtUtils.translationUnavailableText,
-	"announcements_translationStatusNone": AnnouncementsFbtUtils.translationStatusNone,
-	"announcements_translationStatusDoneTemplate": AnnouncementsFbtUtils.translationStatusDoneTemplate,
-	"announcements_translationStatusFailed": AnnouncementsFbtUtils.translationStatusFailed,
-	"announcements_translationLocaleDoneLabel": AnnouncementsFbtUtils.translationLocaleDoneLabel,
-	"announcements_translationLocaleFailedLabel": AnnouncementsFbtUtils.translationLocaleFailedLabel,
-	"announcements_translationLocalePendingLabel": AnnouncementsFbtUtils.translationLocalePendingLabel,
-	"schedule_title": ScheduleFbtUtils.title,
-	"schedule_myTitle": ScheduleFbtUtils.myTitle,
-	"schedule_myHint": ScheduleFbtUtils.myHint,
-	"schedule_slotRange": ScheduleFbtUtils.slotRange,
-	"schedule_addSlotLabel": ScheduleFbtUtils.addSlotLabel,
-	"schedule_removeLabel": ScheduleFbtUtils.removeLabel,
-	"schedule_saveLabel": ScheduleFbtUtils.saveLabel,
-	"schedule_savedText": ScheduleFbtUtils.savedText,
-	"schedule_saveFailedTemplate": ScheduleFbtUtils.saveFailedTemplate,
-	"schedule_emptyMineText": ScheduleFbtUtils.emptyMineText,
-	"schedule_summaryTitle": ScheduleFbtUtils.summaryTitle,
-	"schedule_summaryHint": ScheduleFbtUtils.summaryHint,
-	"schedule_summaryEmptyText": ScheduleFbtUtils.summaryEmptyText,
-	"schedule_pollsTitle": ScheduleFbtUtils.pollsTitle,
-	"schedule_pollsHint": ScheduleFbtUtils.pollsHint,
-	"schedule_pollEmptyText": ScheduleFbtUtils.pollEmptyText,
-	"schedule_pollCreateLabel": ScheduleFbtUtils.pollCreateLabel,
-	"schedule_pollTitleLabel": ScheduleFbtUtils.pollTitleLabel,
-	"schedule_pollTitlePlaceholder": ScheduleFbtUtils.pollTitlePlaceholder,
-	"schedule_pollCandidatesLabel": ScheduleFbtUtils.pollCandidatesLabel,
-	"schedule_pollAddCandidateLabel": ScheduleFbtUtils.pollAddCandidateLabel,
-	"schedule_pollSubmitLabel": ScheduleFbtUtils.pollSubmitLabel,
-	"schedule_pollVoteLabel": ScheduleFbtUtils.pollVoteLabel,
-	"schedule_pollVotedText": ScheduleFbtUtils.pollVotedText,
-	"schedule_pollStatusOpenText": ScheduleFbtUtils.pollStatusOpenText,
-	"schedule_pollStatusClosedText": ScheduleFbtUtils.pollStatusClosedText,
-	"schedule_pollCloseLabel": ScheduleFbtUtils.pollCloseLabel,
-	"schedule_pollVoteCountTemplate": ScheduleFbtUtils.pollVoteCountTemplate,
-	"schedule_pollLaunchLabel": ScheduleFbtUtils.pollLaunchLabel,
-	"schedule_pollCancelLabel": ScheduleFbtUtils.pollCancelLabel,
-	"schedule_toastPollCreated": ScheduleFbtUtils.toastPollCreated,
-	"schedule_toastVoted": ScheduleFbtUtils.toastVoted,
-	"schedule_toastClosed": ScheduleFbtUtils.toastClosed,
-	"schedule_toastFailedTemplate": ScheduleFbtUtils.toastFailedTemplate,
-	"schedule_settingsLinkLabel": ScheduleFbtUtils.settingsLinkLabel,
-	"schedule_noGuildsText": ScheduleFbtUtils.noGuildsText,
 	"recruit_title": RecruitFbtUtils.title,
 	"recruit_directoryTitle": RecruitFbtUtils.directoryTitle,
 	"recruit_newcomerTitle": RecruitFbtUtils.newcomerTitle,
@@ -6867,30 +6198,12 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recruit_checklistProgress": RecruitFbtUtils.checklistProgress,
 	"recruit_itemProfileLabel": RecruitFbtUtils.itemProfileLabel,
 	"recruit_itemProfileHint": RecruitFbtUtils.itemProfileHint,
-	"recruit_itemMentorLabel": RecruitFbtUtils.itemMentorLabel,
-	"recruit_itemMentorHint": RecruitFbtUtils.itemMentorHint,
 	"recruit_itemFirstRunLabel": RecruitFbtUtils.itemFirstRunLabel,
 	"recruit_itemFirstRunHint": RecruitFbtUtils.itemFirstRunHint,
-	"recruit_myPairingsTitle": RecruitFbtUtils.myPairingsTitle,
-	"recruit_itemAvailabilityLabel": RecruitFbtUtils.itemAvailabilityLabel,
-	"recruit_itemAvailabilityHint": RecruitFbtUtils.itemAvailabilityHint,
-	"recruit_pairingStatusActive": RecruitFbtUtils.pairingStatusActive,
-	"recruit_pairingStatusEnded": RecruitFbtUtils.pairingStatusEnded,
-	"recruit_mentorRoleLabel": RecruitFbtUtils.mentorRoleLabel,
-	"recruit_menteeRoleLabel": RecruitFbtUtils.menteeRoleLabel,
 	"recruit_adminApplicationsTitle": RecruitFbtUtils.adminApplicationsTitle,
 	"recruit_adminApplicationsEmpty": RecruitFbtUtils.adminApplicationsEmpty,
 	"recruit_adminApproveButton": RecruitFbtUtils.adminApproveButton,
 	"recruit_adminRejectButton": RecruitFbtUtils.adminRejectButton,
-	"recruit_adminMentorPoolTitle": RecruitFbtUtils.adminMentorPoolTitle,
-	"recruit_adminSetMentorButton": RecruitFbtUtils.adminSetMentorButton,
-	"recruit_adminUnsetMentorButton": RecruitFbtUtils.adminUnsetMentorButton,
-	"recruit_adminPairingsTitle": RecruitFbtUtils.adminPairingsTitle,
-	"recruit_adminPairingsEmpty": RecruitFbtUtils.adminPairingsEmpty,
-	"recruit_adminPairingCreateButton": RecruitFbtUtils.adminPairingCreateButton,
-	"recruit_adminPairingEndButton": RecruitFbtUtils.adminPairingEndButton,
-	"recruit_adminMentorSelectLabel": RecruitFbtUtils.adminMentorSelectLabel,
-	"recruit_adminMenteeSelectLabel": RecruitFbtUtils.adminMenteeSelectLabel,
 	"recruit_adminNewcomersTitle": RecruitFbtUtils.adminNewcomersTitle,
 	"recruit_adminNewcomersEmpty": RecruitFbtUtils.adminNewcomersEmpty,
 	"recruit_adminRecruitOpenLabel": RecruitFbtUtils.adminRecruitOpenLabel,
@@ -6969,7 +6282,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"ops_pointsHint": OpsFbtUtils.pointsHint,
 	"ops_ruleAttendance": OpsFbtUtils.ruleAttendance,
 	"ops_ruleLeading": OpsFbtUtils.ruleLeading,
-	"ops_ruleMentoring": OpsFbtUtils.ruleMentoring,
 	"ops_pointsValue": OpsFbtUtils.pointsValue,
 	"ops_pointsBoardEmpty": OpsFbtUtils.pointsBoardEmpty,
 	"ops_pointsTotalLabel": OpsFbtUtils.pointsTotalLabel,
@@ -6977,63 +6289,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"ops_saveButton": OpsFbtUtils.saveButton,
 	"ops_myPointsTitle": OpsFbtUtils.myPointsTitle,
 	"ops_myPointsTotal": OpsFbtUtils.myPointsTotal,
-	"market_title": MarketFbtUtils.title,
-	"market_body": MarketFbtUtils.body,
-	"market_lockedTitle": MarketFbtUtils.lockedTitle,
-	"market_lockedBody": MarketFbtUtils.lockedBody,
-	"market_supplyTitle": MarketFbtUtils.supplyTitle,
-	"market_supplyHint": MarketFbtUtils.supplyHint,
-	"market_supplyEmpty": MarketFbtUtils.supplyEmpty,
-	"market_schoolLabel": MarketFbtUtils.schoolLabel,
-	"market_windowsLabel": MarketFbtUtils.windowsLabel,
-	"market_noteLabel": MarketFbtUtils.noteLabel,
-	"market_notePlaceholder": MarketFbtUtils.notePlaceholder,
-	"market_publishButton": MarketFbtUtils.publishButton,
-	"market_withdrawButton": MarketFbtUtils.withdrawButton,
-	"market_offerStatusOpen": MarketFbtUtils.offerStatusOpen,
-	"market_homeGuildPattern": MarketFbtUtils.homeGuildPattern,
-	"market_windowLine": MarketFbtUtils.windowLine,
-	"market_weekday0": MarketFbtUtils.weekday0,
-	"market_weekday1": MarketFbtUtils.weekday1,
-	"market_weekday2": MarketFbtUtils.weekday2,
-	"market_weekday3": MarketFbtUtils.weekday3,
-	"market_weekday4": MarketFbtUtils.weekday4,
-	"market_weekday5": MarketFbtUtils.weekday5,
-	"market_weekday6": MarketFbtUtils.weekday6,
-	"market_inboxTitle": MarketFbtUtils.inboxTitle,
-	"market_inboxEmpty": MarketFbtUtils.inboxEmpty,
-	"market_acceptButton": MarketFbtUtils.acceptButton,
-	"market_declineButton": MarketFbtUtils.declineButton,
-	"market_inviteStatusPending": MarketFbtUtils.inviteStatusPending,
-	"market_inviteStatusAccepted": MarketFbtUtils.inviteStatusAccepted,
-	"market_inviteStatusDeclined": MarketFbtUtils.inviteStatusDeclined,
-	"market_inviteStatusExpired": MarketFbtUtils.inviteStatusExpired,
-	"market_inviteFromPattern": MarketFbtUtils.inviteFromPattern,
-	"market_demandTitle": MarketFbtUtils.demandTitle,
-	"market_demandLockedTitle": MarketFbtUtils.demandLockedTitle,
-	"market_demandLockedBody": MarketFbtUtils.demandLockedBody,
-	"market_demandNoManageHint": MarketFbtUtils.demandNoManageHint,
-	"market_requestsTitle": MarketFbtUtils.requestsTitle,
-	"market_requestsEmpty": MarketFbtUtils.requestsEmpty,
-	"market_createRequestTitle": MarketFbtUtils.createRequestTitle,
-	"market_groupingLabel": MarketFbtUtils.groupingLabel,
-	"market_neededRoleLabel": MarketFbtUtils.neededRoleLabel,
-	"market_neededSchoolLabel": MarketFbtUtils.neededSchoolLabel,
-	"market_requestNoteLabel": MarketFbtUtils.requestNoteLabel,
-	"market_createRequestButton": MarketFbtUtils.createRequestButton,
-	"market_closeRequestButton": MarketFbtUtils.closeRequestButton,
-	"market_requestStatusOpen": MarketFbtUtils.requestStatusOpen,
-	"market_requestStatusMatched": MarketFbtUtils.requestStatusMatched,
-	"market_requestStatusClosed": MarketFbtUtils.requestStatusClosed,
-	"market_offersTitle": MarketFbtUtils.offersTitle,
-	"market_offersEmpty": MarketFbtUtils.offersEmpty,
-	"market_inviteButton": MarketFbtUtils.inviteButton,
-	"market_invitedLabel": MarketFbtUtils.invitedLabel,
-	"market_seatButton": MarketFbtUtils.seatButton,
-	"market_seatedLabel": MarketFbtUtils.seatedLabel,
-	"market_roleHealer": MarketFbtUtils.roleHealer,
-	"market_roleDps": MarketFbtUtils.roleDps,
-	"market_backLabel": MarketFbtUtils.backLabel,
 	"allies_title": AlliesFbtUtils.title,
 	"allies_body": AlliesFbtUtils.body,
 	"allies_lockedTitle": AlliesFbtUtils.lockedTitle,
@@ -7096,7 +6351,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"governance_capDiscord": GovernanceFbtUtils.capDiscord,
 	"governance_capEvents": GovernanceFbtUtils.capEvents,
 	"governance_capGuides": GovernanceFbtUtils.capGuides,
-	"governance_capAnnounce": GovernanceFbtUtils.capAnnounce,
 	"governance_capStats": GovernanceFbtUtils.capStats,
 	"governance_capTools": GovernanceFbtUtils.capTools,
 	"governance_capSeason": GovernanceFbtUtils.capSeason,
@@ -7119,20 +6373,15 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"governance_actionAgentLeave": GovernanceFbtUtils.actionAgentLeave,
 	"governance_actionAgentReady": GovernanceFbtUtils.actionAgentReady,
 	"governance_actionAgentCreate": GovernanceFbtUtils.actionAgentCreate,
+	"governance_actionAgentProxy": GovernanceFbtUtils.actionAgentProxy,
 	"governance_actionSignupRemove": GovernanceFbtUtils.actionSignupRemove,
 	"governance_actionResultAdd": GovernanceFbtUtils.actionResultAdd,
 	"governance_actionResultDelete": GovernanceFbtUtils.actionResultDelete,
 	"governance_actionLotteryCreate": GovernanceFbtUtils.actionLotteryCreate,
 	"governance_actionLotteryDraw": GovernanceFbtUtils.actionLotteryDraw,
 	"governance_actionGuideUpdate": GovernanceFbtUtils.actionGuideUpdate,
-	"governance_actionAnnouncementPost": GovernanceFbtUtils.actionAnnouncementPost,
-	"governance_actionAnnouncementDelete": GovernanceFbtUtils.actionAnnouncementDelete,
 	"governance_actionApplicationApprove": GovernanceFbtUtils.actionApplicationApprove,
 	"governance_actionApplicationReject": GovernanceFbtUtils.actionApplicationReject,
-	"governance_actionMentorSet": GovernanceFbtUtils.actionMentorSet,
-	"governance_actionMentorUnset": GovernanceFbtUtils.actionMentorUnset,
-	"governance_actionPairingCreate": GovernanceFbtUtils.actionPairingCreate,
-	"governance_actionPairingEnd": GovernanceFbtUtils.actionPairingEnd,
 	"governance_actionNoteAdd": GovernanceFbtUtils.actionNoteAdd,
 	"governance_actionNoteUpdate": GovernanceFbtUtils.actionNoteUpdate,
 	"governance_actionNoteDelete": GovernanceFbtUtils.actionNoteDelete,
@@ -7207,6 +6456,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"platformAdmin_backfillReminderIdentityLabel": PlatformAdminFbtUtils.backfillReminderIdentityLabel,
 	"platformAdmin_backfillCreatorsLabel": PlatformAdminFbtUtils.backfillCreatorsLabel,
 	"platformAdmin_backfillKunpengDexLabel": PlatformAdminFbtUtils.backfillKunpengDexLabel,
+	"platformAdmin_backfillBaishangDushanDexLabel": PlatformAdminFbtUtils.backfillBaishangDushanDexLabel,
 	"platformAdmin_migrateBossGuidesLabel": PlatformAdminFbtUtils.migrateBossGuidesLabel,
 	"platformAdmin_statusOpenText": PlatformAdminFbtUtils.statusOpenText,
 	"platformAdmin_statusResolvedText": PlatformAdminFbtUtils.statusResolvedText,
@@ -7243,10 +6493,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"schedulingAdvice_rotationTitle": SchedulingAdviceFbtUtils.rotationTitle,
 	"schedulingAdvice_rotationSaveLabel": SchedulingAdviceFbtUtils.rotationSaveLabel,
 	"schedulingAdvice_rotationSavedText": SchedulingAdviceFbtUtils.rotationSavedText,
-	"schedulingAdvice_bestSlotsTitle": SchedulingAdviceFbtUtils.bestSlotsTitle,
-	"schedulingAdvice_bestSlotsEmptyText": SchedulingAdviceFbtUtils.bestSlotsEmptyText,
-	"schedulingAdvice_bestSlotCoverTemplate": SchedulingAdviceFbtUtils.bestSlotCoverTemplate,
-	"schedulingAdvice_bestSlotUseLabel": SchedulingAdviceFbtUtils.bestSlotUseLabel,
 	"schedulingAdvice_crossTitle": SchedulingAdviceFbtUtils.crossTitle,
 	"schedulingAdvice_conflictTemplate": SchedulingAdviceFbtUtils.conflictTemplate,
 	"schedulingAdvice_moveTemplate": SchedulingAdviceFbtUtils.moveTemplate,
@@ -7260,9 +6506,6 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"schedulingAdvice_reasonGearUnknown": SchedulingAdviceFbtUtils.reasonGearUnknown,
 	"schedulingAdvice_reasonHistory": SchedulingAdviceFbtUtils.reasonHistory,
 	"schedulingAdvice_reasonNoHistory": SchedulingAdviceFbtUtils.reasonNoHistory,
-	"schedulingAdvice_reasonAvailable": SchedulingAdviceFbtUtils.reasonAvailable,
-	"schedulingAdvice_reasonUnavailable": SchedulingAdviceFbtUtils.reasonUnavailable,
-	"schedulingAdvice_reasonAvailabilityUnknown": SchedulingAdviceFbtUtils.reasonAvailabilityUnknown,
 	"schedulingAdvice_reasonLongestWaiting": SchedulingAdviceFbtUtils.reasonLongestWaiting,
 	"schedulingAdvice_reasonFewRecent": SchedulingAdviceFbtUtils.reasonFewRecent,
 	"schedulingAdvice_reasonNoConflict": SchedulingAdviceFbtUtils.reasonNoConflict,
@@ -7375,6 +6618,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"agent_consentScopeTitle": AgentFbtUtils.consentScopeTitle,
 	"agent_consentScopeRead": AgentFbtUtils.consentScopeRead,
 	"agent_consentScopeSignup": AgentFbtUtils.consentScopeSignup,
+	"agent_consentScopeProxy": AgentFbtUtils.consentScopeProxy,
 	"agent_consentScopeCreate": AgentFbtUtils.consentScopeCreate,
 	"agent_consentApprove": AgentFbtUtils.consentApprove,
 	"agent_consentDeny": AgentFbtUtils.consentDeny,
@@ -7387,6 +6631,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"agent_scopesSignupLabel": AgentFbtUtils.scopesSignupLabel,
 	"agent_scopesCreateLabel": AgentFbtUtils.scopesCreateLabel,
 	"agent_scopesSignupCreateLabel": AgentFbtUtils.scopesSignupCreateLabel,
+	"agent_scopesProxyLabel": AgentFbtUtils.scopesProxyLabel,
+	"agent_scopesProxyCreateLabel": AgentFbtUtils.scopesProxyCreateLabel,
 	"agent_sourceOauthLabel": AgentFbtUtils.sourceOauthLabel,
 	"agent_createdTemplate": AgentFbtUtils.createdTemplate,
 	"agent_lastUsedTemplate": AgentFbtUtils.lastUsedTemplate,

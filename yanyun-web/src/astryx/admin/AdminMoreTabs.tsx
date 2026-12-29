@@ -1,6 +1,6 @@
 // Guild-admin tabs carried over from production beyond the core
-// set: events, school guides, announcements (admin query with read
-// receipts), tools (lottery), ops (churn / targeted nudge / season
+// set: events, school guides, tools (lottery), ops (churn /
+// targeted nudge / season
 // rollover / contribution points), recaps, combat reports and the
 // weekly stats board. Variable shapes mirror guild/components/;
 // every string is backend copy.
@@ -18,8 +18,8 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
-import { ErrorBanner, LoadingRows, StatTiles, Tags } from '../shared';
-import { LockedCard, MultilineText, SelectField, runMutation } from '../guild/common';
+import { StatTiles, Tags } from '../shared';
+import { LockedCard, SelectField, runMutation } from '../guild/common';
 import {
   AdminSection, ConfirmButton, SaveButton, downloadText, runAdmin, type AdminCtx, type Rec,
 } from './shared';
@@ -390,174 +390,6 @@ export function GuidesTab({ ctx }: { ctx: AdminCtx }) {
           }}
         />
       </AdminSection>
-    </VStack>
-  );
-}
-
-/* ================= Announcements (admin) ================= */
-
-export function AnnouncementsTab({ ctx }: { ctx: AdminCtx }) {
-  const { data, error, loading, refetch } = useOperationQuery<Rec>(
-    'GuildAnnouncementsAdminQuery', { slug: ctx.slug },
-  );
-  const page: Rec | null = data?.viewer?.guildAdmin?.announcements ?? null;
-  const [kind, setKind] = useState<'STANDARD' | 'URGENT'>('STANDARD');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [posting, setPosting] = useState(false);
-  const [generatingId, setGeneratingId] = useState<string | null>(null);
-
-  if (loading && !data) return <LoadingRows />;
-  if (error || !page) return <ErrorBanner title={ctx.unknownError} />;
-
-  const submit = async () => {
-    setPosting(true);
-    try {
-      const res = await runMutation('GuildAnnouncementsPostMutation',
-        { slug: ctx.slug, kind, title, body }, 'postGuildAnnouncement');
-      if (res.ok) {
-        ctx.show('success', page.postedText);
-        setTitle('');
-        setBody('');
-        setKind('STANDARD');
-        refetch();
-        ctx.refresh();
-      } else {
-        ctx.show('error', res.error || ctx.unknownError);
-      }
-    } finally {
-      setPosting(false);
-    }
-  };
-
-  const generate = async (item: Rec) => {
-    setGeneratingId(item.id);
-    try {
-      const res = await runMutation('GuildAnnouncementsGenerateTranslationsMutation',
-        { slug: ctx.slug, id: item.id }, 'generateGuildAnnouncementTranslations');
-      if (res.ok) {
-        const list: Rec[] = res.payload?.announcement?.translations ?? [];
-        const allDone = list.length > 0 && list.every((t) => t.status === 'DONE');
-        ctx.show('success', allDone ? page.translationsGeneratedText : page.translationsPartialText);
-        refetch();
-      } else {
-        ctx.show('error', res.error || ctx.unknownError);
-      }
-    } finally {
-      setGeneratingId(null);
-    }
-  };
-
-  const items: Rec[] = page.announcements ?? [];
-  return (
-    <VStack gap={5}>
-      <Heading level={2}>{page.title}</Heading>
-      {page.canPost ? (
-        <AdminSection title={page.composeTitle}>
-          <SegmentedControl
-            label={page.kindLabel}
-            value={kind}
-            onChange={(v) => setKind(v as 'STANDARD' | 'URGENT')}
-            size="md"
-            layout="hug"
-          >
-            <SegmentedControlItem value="STANDARD" label={page.kindStandardLabel} />
-            <SegmentedControlItem value="URGENT" label={page.kindUrgentLabel} />
-          </SegmentedControl>
-          <TextInput
-            label={page.titleLabel}
-            placeholder={page.titlePlaceholder}
-            value={title}
-            width="100%"
-            onChange={(v) => setTitle(v.slice(0, 200))}
-          />
-          <TextArea
-            label={page.bodyLabel}
-            placeholder={page.bodyPlaceholder}
-            value={body}
-            rows={4}
-            onChange={(v) => setBody(v.slice(0, 4000))}
-          />
-          <Text type="supporting" color="secondary">
-            {page.pushNote}
-            {kind === 'URGENT' ? ` ${page.urgentNote}` : ''}
-            {page.dailyLimitText ? ` ${page.dailyLimitText}` : ''}
-          </Text>
-          <HStack gap={2} hAlign="end">
-            <Button
-              label={posting ? page.postingLabel : page.postLabel}
-              variant="primary"
-              size="md"
-              isDisabled={posting}
-              isLoading={posting}
-              onClick={() => { void submit(); }}
-            />
-          </HStack>
-        </AdminSection>
-      ) : null}
-      {items.length === 0 ? <EmptyState title={page.emptyText} /> : items.map((item) => {
-        const receipts: Rec[] = item.receipts ?? [];
-        const readNames = receipts.filter((r) => r.read).map((r) => r.displayName);
-        const unreadNames = receipts.filter((r) => !r.read).map((r) => r.displayName);
-        return (
-          <AdminSection
-            key={item.id}
-            title={item.displayTitle ?? item.title}
-            subtitle={[item.authorText, item.createdAtText, item.readCountText]
-              .filter(Boolean).join(' · ')}
-            action={(
-              <HStack gap={2} wrap="wrap">
-                {page.canGenerateTranslations ? (
-                  <Button
-                    label={generatingId === item.id
-                      ? page.generatingTranslationsLabel
-                      : page.generateTranslationsLabel}
-                    variant="secondary"
-                    size="md"
-                    isDisabled={generatingId === item.id}
-                    isLoading={generatingId === item.id}
-                    onClick={() => { void generate(item); }}
-                  />
-                ) : null}
-                <ConfirmButton
-                  label={item.deleteLabel ?? page.deleteLabel}
-                  confirmLabel={ctx.confirmLabel}
-                  onConfirm={() => {
-                    void runMutation('GuildAnnouncementsDeleteMutation',
-                      { slug: ctx.slug, id: item.id }, 'deleteGuildAnnouncement')
-                      .then((res) => {
-                        if (res.ok) { refetch(); ctx.refresh(); }
-                        else ctx.show('error', res.error || ctx.unknownError);
-                      });
-                  }}
-                />
-              </HStack>
-            )}
-          >
-            <HStack gap={2} wrap="wrap">
-              <Tags items={[
-                item.urgent ? item.urgentLabel : '',
-                item.kindLabel,
-                item.isTranslated ? item.contentSourceLabel : '',
-                item.translationStatusText,
-              ].filter(Boolean)} />
-            </HStack>
-            <MultilineText text={item.displayBody ?? item.body ?? ''} />
-            {(item.translations ?? []).length > 0 ? (
-              <Tags items={(item.translations as Rec[]).map(
-                (t) => `${t.localeLabel} · ${t.statusLabel}`,
-              )} />
-            ) : null}
-            {receipts.length > 0 ? (
-              <VStack gap={1}>
-                <Text weight="semibold">{page.receiptsTitle}</Text>
-                <Text color="secondary">{page.readListLabel}: {readNames.join(', ')}</Text>
-                <Text color="secondary">{page.unreadListLabel}: {unreadNames.join(', ')}</Text>
-              </VStack>
-            ) : null}
-          </AdminSection>
-        );
-      })}
     </VStack>
   );
 }

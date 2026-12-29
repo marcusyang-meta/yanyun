@@ -17,7 +17,7 @@ const col = (name: string) => sql.identifier(name);
 /** Private-board post body cap in characters, enforced by the write mutation. */
 export const OFFICER_POST_MAX_BODY = 1000;
 /** Board page size: the board ships its newest posts first, capped
- * at the platform's announcement-list caliber. */
+ * at the platform's list caliber. */
 export const OFFICER_POST_LIST_LIMIT = 50;
 
 /* ---------------- capability grants ---------------- */

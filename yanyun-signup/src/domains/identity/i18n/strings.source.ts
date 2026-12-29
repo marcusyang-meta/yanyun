@@ -43,6 +43,9 @@ export abstract class LoginFbtUtils {
   static cardBody2(fbs: FbsAPI) { return fbs("登录后将按你所在的 Discord 服务器，展示你有权限访问的百业。", "Body text for the login card, used to explain that the guilds shown after login are determined by the Discord servers the user belongs to."); }
   static button(fbs: FbsAPI) { return fbs("用 Discord 登录", "Button label for the login card, used to start the Discord OAuth sign-in flow."); }
   static privacy(fbs: FbsAPI) { return fbs("我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策", "Privacy notice for the login card, used under the login button to summarize which Discord data is read and stored and to point to the privacy policy."); }
+  static sessionExpiredTitle(fbs: FbsAPI) { return fbs("登录已过期", "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid."); }
+  static sessionExpiredBody(fbs: FbsAPI) { return fbs("你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。", "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page."); }
+  static sessionExpiredStayLabel(fbs: FbsAPI) { return fbs("稍后再说", "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet."); }
 }
 
 export abstract class UserBarFbtUtils {
@@ -173,6 +176,7 @@ export abstract class AgentFbtUtils {
   static consentScopeTitle(fbs: FbsAPI) { return fbs("同意后，该 Agent 将能够：", "Lead-in text for the agent OAuth consent page, used above the list of things the authorized agent can do."); }
   static consentScopeRead(fbs: FbsAPI) { return fbs("查看你能看到的百业车队、名册与图鉴，并使用调律、毕业率计算", "Scope bullet for the agent OAuth consent page, used to describe the read tier: viewing groupings, rosters and the compendium, and using the tuning and graduation calculators."); }
   static consentScopeSignup(fbs: FbsAPI) { return fbs("以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队", "Scope bullet for the agent OAuth consent page, used to describe the signup tier: signing up and withdrawing as the member, limited to the member's own seats."); }
+  static consentScopeProxy(fbs: FbsAPI) { return fbs("代本百业成员报名——座位落在对方身份上，你是代报名者", "Scope bullet for the agent OAuth consent page, used to describe the proxy tier: signing fellow guild members up, with the seat landing on their identity and the member recorded as the proxy signer."); }
   static consentScopeCreate(fbs: FbsAPI) { return fbs("以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队", "Scope bullet for the agent OAuth consent page, used to describe the create tier: creating new squads led by the member; existing squads of other members cannot be edited or managed."); }
   static consentApprove(fbs: FbsAPI) { return fbs("同意授权", "Button label for the agent OAuth consent page, used to approve the authorization request."); }
   static consentDeny(fbs: FbsAPI) { return fbs("拒绝", "Button label for the agent OAuth consent page, used to deny the authorization request."); }
@@ -185,6 +189,8 @@ export abstract class AgentFbtUtils {
   static scopesSignupLabel(fbs: FbsAPI) { return fbs("只读 + 报名", "Scope label for the agent grants section in personal settings, used for a grant that can read and sign up."); }
   static scopesCreateLabel(fbs: FbsAPI) { return fbs("只读 + 建车", "Scope label for the agent grants section in personal settings, used for a grant that can read and create squads."); }
   static scopesSignupCreateLabel(fbs: FbsAPI) { return fbs("只读 + 报名 + 建车", "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up and create squads."); }
+  static scopesProxyLabel(fbs: FbsAPI) { return fbs("只读 + 报名 + 代报", "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up and proxy sign up."); }
+  static scopesProxyCreateLabel(fbs: FbsAPI) { return fbs("只读 + 报名 + 代报 + 建车", "Scope label for the agent grants section in personal settings, used for a grant that can read, sign up, proxy sign up and create squads."); }
   static sourceOauthLabel(fbs: FbsAPI) { return fbs("OAuth 授权", "Source label for the agent grants section in personal settings, used for grants issued through the OAuth authorization flow."); }
   static createdTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["授权于 ", fbs.param("date", pv(p, "date"))], "Created line for the agent grants section in personal settings, used to show when a grant was authorized, where {date} is the formatted authorization date."); }
   static lastUsedTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["最近使用：", fbs.param("date", pv(p, "date"))], "Last-used line for the agent grants section in personal settings, used to show when a grant was last used, where {date} is the formatted date."); }

@@ -3,8 +3,14 @@
  * migration 0044): the rule repository plus the materialization
  * service — run for a single rule inside the request when one of
  * its instances is completed or disbanded, so the next instance
- * appears at once. That lifecycle trigger is the only one: there
- * is no scheduled sweep.
+ * appears at once. There is no scheduled sweep (marcus ruling:
+ * no daily cron for this); instead the read paths carry the
+ * backstop — a guild list read materializes every overdue
+ * series in that guild and a series car's detail read
+ * materializes its own series, so an instance nobody completed
+ * or disbanded (the car simply ran, or was missed entirely)
+ * cannot silently stall the series past the next time anyone
+ * looks at the guild.
  *
  * A rule is a configuration snapshot of the car its leader created
  * with the weekly switch on (the clone-copy set: title / type /
@@ -41,9 +47,10 @@ import {
   updateEventFields,
 } from './events.ts';
 import { replaceCustomFields, type CustomFieldDef } from './customfields.ts';
-import { autoSeatOptIns } from './auto-signup.ts';
+import { autoSeatOptIns, type AutoSeatOutcome } from './auto-signup.ts';
+import { notifyAutoSignupSkips } from './recurrence-notify.ts';
 
-const { groupingRecurrences } = schema;
+const { groupingRecurrences, events } = schema;
 const col = (name: string) => sql.identifier(name);
 
 export interface RecurrenceRuleRow {
@@ -98,6 +105,34 @@ export async function setRecurrenceRuleStatus(
 ): Promise<void> {
   const db = createDb(d1);
   await db.run(sql`UPDATE ${groupingRecurrences} SET ${col('status')} = ${status}, ${col('updated_at')} = ${atSec} WHERE ${col('id')} = ${id}`);
+}
+
+/** Active rules in one guild with no future instance — the
+ * overdue set the list-read backstop materializes. Judged on
+ * the instances themselves, not the chain pointer: a future
+ * instance that was disbanded while its lifecycle trigger
+ * failed leaves the pointer in the future with nothing on the
+ * calendar, and only the instance check sees that stall. The
+ * (tenant, status) index narrows to the guild's live rules and
+ * the unique (recurrence_id, starts_at_utc) index answers the
+ * existence probe per rule. Oldest chain first, capped by the
+ * caller so one list read never does unbounded work. */
+export async function listOverdueActiveRecurrenceRules(
+  d1: D1Database, tenant: number, nowSec: number, limit: number,
+): Promise<RecurrenceRuleRow[]> {
+  const db = createDb(d1);
+  const rows = await db.all<RecurrenceRuleRow>(
+    sql`SELECT * FROM ${groupingRecurrences}
+        WHERE ${col('tenant')} = ${tenant} AND ${col('status')} = 'active'
+          AND NOT EXISTS (
+            SELECT 1 FROM ${events}
+            WHERE ${events.recurrenceId} = ${groupingRecurrences.id}
+              AND ${events.startsAtUtc} > ${nowSec}
+          )
+        ORDER BY ${col('last_starts_at_utc')} ASC, ${col('id')} ASC
+        LIMIT ${limit}`,
+  );
+  return rows || [];
 }
 
 async function advanceRecurrenceRule(
@@ -224,14 +259,56 @@ export async function stopRecurrenceRule(d1: D1Database, ruleId: number, atSec: 
 
 /* ---------------- materialization ---------------- */
 
+export interface MaterializeOptions {
+  /** Hand the skip-notification send to the request's waitUntil
+   * so a slow Discord/Expo round-trip never delays the read or
+   * mutation that triggered materialization. Without it the
+   * send is awaited inline (direct service callers, tests). */
+  defer?: (promise: Promise<unknown>) => void;
+  /** Expo push base override (local stub testing only, the same
+   * env seam the reminder push uses). */
+  expoBase?: string;
+}
+
+export interface MaterializeResult {
+  createdEventId: number | null;
+  autoSeatedCount: number;
+  autoSkippedCount: number;
+  /** Per-member auto-seat outcomes for the members who were not
+   * seated (empty when nothing was created). */
+  autoSkipped: { discordId: string; outcome: AutoSeatOutcome }[];
+}
+
+const NO_MATERIALIZATION: MaterializeResult = {
+  createdEventId: null, autoSeatedCount: 0, autoSkippedCount: 0, autoSkipped: [],
+};
+
+/** True when an insert failed on the one-instance-per-week
+ * unique index (events.recurrence_id, events.starts_at_utc) —
+ * the concurrent-materialization race, wherever in the wrapped
+ * error chain D1 put the constraint text. */
+function isRecurrenceStartUniqueError(e: unknown): boolean {
+  let cur: unknown = e;
+  for (let depth = 0; cur && depth < 5; depth++) {
+    const message = String((cur as { message?: unknown }).message || cur);
+    if (message.includes('UNIQUE constraint failed: events.recurrence_id')) return true;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 /** Guarantee the rule's one future instance. Returns the created
  * event's ID (null when the invariant already held — a future
  * instance exists — or the week's slot was already filled) plus
  * how many auto-signup opt-ins were seated into it / skipped
- * (capacity overflow, same-week duplicate, already seated). */
+ * (capacity overflow, same-week duplicate, already seated).
+ * Skipped opt-ins are notified here, inside the one
+ * materialization path every trigger shares, so no trigger —
+ * lifecycle or lazy read — can leave a skip silent. */
 export async function materializeRecurrenceRule(
   d1: D1Database, rule: RecurrenceRuleRow, nowSec: number,
-): Promise<{ createdEventId: number | null; autoSeatedCount: number; autoSkippedCount: number }> {
+  opts: MaterializeOptions = {},
+): Promise<MaterializeResult> {
   const instances = await listEventsByRecurrence(d1, rule.id);
   let latestExisting = 0;
   for (const ev of instances) {
@@ -243,7 +320,7 @@ export async function materializeRecurrenceRule(
     if (rule.last_starts_at_utc !== latestExisting) {
       await advanceRecurrenceRule(d1, rule.id, latestExisting, nowSec);
     }
-    return { createdEventId: null, autoSeatedCount: 0, autoSkippedCount: 0 };
+    return { ...NO_MATERIALIZATION };
   }
   // Walk whole weeks forward from the later of the pointer and the
   // latest surviving instance until the start is in the future.
@@ -259,19 +336,36 @@ export async function materializeRecurrenceRule(
   let createdEventId: number | null = null;
   let autoSeatedCount = 0;
   let autoSkippedCount = 0;
+  let autoSkipped: MaterializeResult['autoSkipped'] = [];
   const alreadyThere = instances.some((ev) => Number(ev.starts_at_utc) === next);
   if (!alreadyThere) {
-    const r = await insertEvent(d1, {
-      tenant: rule.tenant, title: rule.title, type: rule.type, description: '',
-      starts_at: '', starts_at_utc: next,
-      max_slots: rule.max_slots, status: 'open', origin: 'member',
-      created_by: GROUPING_DEFAULT_CREATED_BY,
-      dungeon: rule.dungeon || '', creator_user_id: rule.creator_user_id || null,
-      created_tz: rule.tz ?? null,
-      ally_visible: rule.ally_visible ? 1 : 0, visitor_slots: Number(rule.visitor_slots) || 0,
-      recurrence_id: rule.id,
-    });
-    createdEventId = r.last_row_id;
+    let insertedId: number;
+    try {
+      const r = await insertEvent(d1, {
+        tenant: rule.tenant, title: rule.title, type: rule.type, description: '',
+        starts_at: '', starts_at_utc: next,
+        max_slots: rule.max_slots, status: 'open', origin: 'member',
+        created_by: GROUPING_DEFAULT_CREATED_BY,
+        dungeon: rule.dungeon || '', creator_user_id: rule.creator_user_id || null,
+        created_tz: rule.tz ?? null,
+        ally_visible: rule.ally_visible ? 1 : 0, visitor_slots: Number(rule.visitor_slots) || 0,
+        recurrence_id: rule.id,
+      });
+      insertedId = r.last_row_id;
+    } catch (e) {
+      // A concurrent trigger (two list reads, or a read racing a
+      // completion) materialized the same week first: the unique
+      // (recurrence_id, starts_at_utc) index is the arbiter and
+      // the loser is a clean no-op — the winner seats the
+      // opt-ins, writes the audit row and sends the skip notice.
+      // Drizzle wraps the D1 error, so the constraint text lives
+      // down the cause chain, not on the top message.
+      if (isRecurrenceStartUniqueError(e)) {
+        return { ...NO_MATERIALIZATION };
+      }
+      throw e;
+    }
+    createdEventId = insertedId;
     const defs = parseFieldDefsSnapshot(rule.custom_fields_json);
     if (defs.length) {
       await replaceCustomFields(d1, 'event', createdEventId, defs);
@@ -286,6 +380,9 @@ export async function materializeRecurrenceRule(
     });
     autoSeatedCount = auto.seatedCount;
     autoSkippedCount = auto.skippedCount;
+    autoSkipped = auto.outcomes
+      .filter((o) => o.outcome !== 'seated')
+      .map((o) => ({ discordId: o.discordId, outcome: o.outcome }));
     // The series' audit trail: one row per materialized instance,
     // recorded in the name of the member who set the series up.
     const actor = rule.creator_user_id
@@ -297,14 +394,31 @@ export async function materializeRecurrenceRule(
       action: 'event.recurrence', targetType: 'event', targetId: createdEventId,
       targetLabel: rule.title, at: nowSec,
     });
+    // A skip is never silent: opted-in members who did not get
+    // a seat are told over the existing channels (Discord
+    // webhook mention + Expo push, recurrence-notify.ts).
+    // Best-effort — the send never fails materialization — and
+    // deferred to waitUntil when the caller has one, so the
+    // triggering read/mutation is not held by Discord/Expo.
+    if (autoSkipped.length) {
+      const notify = notifyAutoSignupSkips(d1, {
+        tenant: rule.tenant, title: rule.title,
+        eventId: createdEventId, skips: autoSkipped,
+        expoBase: opts.expoBase,
+      }).catch((e) => {
+        console.error('[recurrence] auto-signup skip notification failed', e);
+      });
+      if (opts.defer) opts.defer(notify);
+      else await notify;
+    }
   }
   if (Number(rule.last_starts_at_utc) !== next) {
     await advanceRecurrenceRule(d1, rule.id, next, nowSec);
   }
-  return { createdEventId, autoSeatedCount, autoSkippedCount };
+  return { createdEventId, autoSeatedCount, autoSkippedCount, autoSkipped };
 }
 
-/** The only materialization trigger: run the shared
+/** The lifecycle materialization trigger: run the shared
  * materialization for the single rule behind one instance car.
  * Called by the complete and disband mutations right after the
  * lifecycle change succeeds, so finishing a series car surfaces
@@ -318,8 +432,74 @@ export async function materializeRecurrenceForEvent(
   d1: D1Database,
   ev: { recurrence_id?: number | null },
   nowSec: number = Math.floor(Date.now() / 1000),
-): Promise<{ createdEventId: number | null; autoSeatedCount: number; autoSkippedCount: number }> {
+  opts: MaterializeOptions = {},
+): Promise<MaterializeResult> {
   const rule = await getActiveRecurrenceForEvent(d1, ev);
-  if (!rule) return { createdEventId: null, autoSeatedCount: 0, autoSkippedCount: 0 };
-  return materializeRecurrenceRule(d1, rule, nowSec);
+  if (!rule) return { ...NO_MATERIALIZATION };
+  return materializeRecurrenceRule(d1, rule, nowSec, opts);
+}
+
+/* ---------------- lazy on-read backstop ----------------
+ * No scheduled sweep exists for series (marcus ruling), so the
+ * read paths are the backstop for the lifecycle trigger's blind
+ * spot: an instance that simply ran its course — nobody
+ * completed or disbanded it — or a lifecycle trigger that
+ * failed after its mutation succeeded. The next guild list read
+ * (or a series car's detail read) materializes the overdue
+ * series before answering, so the next instance is on the
+ * calendar the first time anyone looks. Missed weeks keep the
+ * established semantics: skipped, never backfilled, exactly
+ * one future instance at the first future weekly slot. */
+
+/** How many overdue series one list read materializes. A guild
+ * runs a handful of series; the cap only bounds a pathological
+ * backlog (the rest materialize on the next reads, oldest
+ * first) so a read never does unbounded write work. */
+export const LAZY_MATERIALIZE_LIMIT = 10;
+
+/** Materialize every overdue active series in one guild (the
+ * list-read backstop). One series' failure never blocks the
+ * others or the read: it is logged and the series stays
+ * overdue for the next read. Returns the created instance IDs
+ * so the caller can publish them on the realtime channel. */
+export async function materializeOverdueRecurrencesForTenant(
+  d1: D1Database, tenant: number, nowSec: number,
+  opts: MaterializeOptions = {},
+): Promise<{ createdEventIds: number[] }> {
+  const rules = await listOverdueActiveRecurrenceRules(
+    d1, tenant, nowSec, LAZY_MATERIALIZE_LIMIT,
+  );
+  const createdEventIds: number[] = [];
+  for (const rule of rules) {
+    try {
+      const r = await materializeRecurrenceRule(d1, rule, nowSec, opts);
+      if (r.createdEventId) createdEventIds.push(r.createdEventId);
+    } catch (e) {
+      console.error('[recurrence] lazy materialization failed for one series', e);
+    }
+  }
+  return { createdEventIds };
+}
+
+/** Materialize the series behind one car when it is overdue
+ * (the detail-read backstop). The chain pointer gates the
+ * common case — a future pointer means the next instance was
+ * already materialized, so a detail read of a healthy series
+ * costs one rule row and nothing else. A pointer at or before
+ * now hands off to the shared materialization, which re-checks
+ * the instances themselves (a leader-moved future instance
+ * no-ops and heals the pointer). The one stall this gate
+ * cannot see — future pointer, disbanded instance, failed
+ * lifecycle trigger — is caught by the list-read backstop,
+ * which judges on instances, not the pointer. */
+export async function materializeRecurrenceIfOverdueForEvent(
+  d1: D1Database,
+  ev: { recurrence_id?: number | null },
+  nowSec: number = Math.floor(Date.now() / 1000),
+  opts: MaterializeOptions = {},
+): Promise<MaterializeResult> {
+  const rule = await getActiveRecurrenceForEvent(d1, ev);
+  if (!rule) return { ...NO_MATERIALIZATION };
+  if (Number(rule.last_starts_at_utc) > nowSec) return { ...NO_MATERIALIZATION };
+  return materializeRecurrenceRule(d1, rule, nowSec, opts);
 }

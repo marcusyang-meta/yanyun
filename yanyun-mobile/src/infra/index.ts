@@ -17,7 +17,7 @@ export {
 export {
   openDialogPage, openDialogById, popDialogPage, closeDialog,
   registerDialogPage, hasDialogPage, dialogStack, subscribeDialog,
-  type DialogPage,
+  type DialogPage, type DialogParams,
 } from './dialog';
 export { FormEngine, type FormDefinition, type FormField, type FormFieldRule, type FormValue } from './form';
 export {

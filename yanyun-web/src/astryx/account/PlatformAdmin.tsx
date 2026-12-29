@@ -86,7 +86,6 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
                   <Text weight="semibold">
                     {t.guildName} <Text color="secondary">({t.slug}) · {t.createdAt} · {t.eventCount}</Text>
                   </Text>
-                  {t.announcement ? <Text color="secondary">{t.announcement}</Text> : null}
                   <HStack gap={0} hAlign="start">
                     <Button
                       label={a.deleteTenantLabel}
@@ -327,6 +326,15 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
               onClick={() => {
                 void run('PlatformAdminPageBackfillKunpengDexMutation',
                   { dryRun }, 'platformAdminBackfillKunpengDex');
+              }}
+            />
+            <Button
+              label={a.backfillBaishangDushanDexLabel}
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                void run('PlatformAdminPageBackfillBaishangDushanDexMutation',
+                  { dryRun }, 'platformAdminBackfillBaishangDushanDex');
               }}
             />
             <Button

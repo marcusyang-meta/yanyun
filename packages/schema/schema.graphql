@@ -67,15 +67,37 @@ type Boss {
   id: ID!
   name: String!
   dungeon: Dungeon!
-  mechanics: [Mechanic!]!  # 结构化机制
+  mechanics: [Mechanic!]!  # 结构化机制 (原始条目, 含说明/核心; 图鉴完整度徽标按此计数)
+  mechanicTable: MechanicTable!  # 机制速查表派生视图 (核心一句话 + 表格行 + 说明页脚)
   talents: [Talent!]!      # 1-x / 2-x 天赋
   shouts: [Shout!]!        # 喊话宏
+}
+
+# 机制速查表: 服务端由结构化机制条目确定性派生 (说明条目降为页脚,
+# 核心条目提为顶部一句话并离开表格), 不改写攻略原文。
+type MechanicTable {
+  coreLine: String      # 核心循环一句话 (无核心条目且说明无整场句时为 null)
+  sourceNote: String    # 说明/来源注 (页脚; 无说明条目时为 null)
+  rows: [Mechanic!]!    # 表格行 (机制 / 看到什么 / 怎么做 / 危险度)
+}
+
+# 危险度: 服务端按攻略原文关键词确定性推导 (团灭 > 危险 > 关键 > 常规),
+# 只标原文已声明的严重程度; 展示文案在 BossPage 的 bossDanger*Label。
+enum MechanicDanger {
+  CRITICAL  # 团灭级 (原文写明团灭/致命/秒杀等)
+  HIGH      # 危险 (全团伤害/全屏高伤/最高优先级等)
+  KEY       # 关键 (破盾/打断/救人/轮换/输出窗口等协同节点)
+  NORMAL    # 常规
 }
 
 type Mechanic {
   phase: String!        # 如 "P1", "P2", "P3"
   title: String!
-  description: String!  # 中文
+  description: String!  # 中文 (原文, 含看到什么/怎么做/注意标签行)
+  seeText: String!      # 看到什么 (服务端拆分; 无标签条目为空串)
+  doText: String!       # 怎么做 (无标签条目为全文)
+  noteText: String!     # 注意 (无则为空串)
+  dangerLevel: MechanicDanger!
 }
 
 type Talent {
@@ -222,12 +244,25 @@ type GroupingCardBlock implements Block {
   proxyAction: Action
   occupiedCount: Int!
   maxSlots: Int!
+  # Leaf copy rides the tree (Phase 1): seal glyph and inline
+  # signup/cancel labels, composed server-side per locale. Clients
+  # render these verbatim; no page-shell side channel.
+  sealText: String
+  joinLabel: String
+  proxyLabel: String
+  leaveLabel: String
+  fullLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
 
 type SeatGridBlock implements Block {
   seats: [SeatEntry!]!
+  # Leaf copy rides the tree (Phase 1): empty-seat and leader labels.
+  emptyJoinLabel: String
+  emptyLabel: String
+  emptyInviteTemplate: String
+  leaderLabel: String
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }
@@ -343,6 +378,94 @@ type ListRowBlock implements Block {
   js(module: String!, id: String): JSDependency
 }
 
+# ---- Vocabulary v6 (mobile rewrite Phase 1): form elements.
+# A FormBlock is a container whose children are field blocks; the
+# client form engine holds values/touched/submit state (mechanism),
+# while the field set, options, initial values, visibility rule,
+# validation copy, and submit/cancel labels are composed here.
+# visibleWhenField/visibleWhenValues declare "show while that field
+# holds one of these values" -- a presentation rule, not a business
+# judgment (the mutation re-verifies everything).
+# Clients below v6 receive FallbackBlock in place of each of these;
+# chrome/form composition is additionally gated on the declared
+# version so old clients keep their hand-written chrome untouched.
+
+type FormOption {
+  value: String!
+  label: String!
+}
+
+type FormBlock implements Block {
+  formId: String!
+  title: String
+  submitLabel: String!
+  cancelLabel: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type TextInputBlock implements Block {
+  fieldKey: String!
+  label: String!
+  placeholder: String
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SegmentedBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type SelectBlock implements Block {
+  fieldKey: String!
+  label: String!
+  options: [FormOption!]!
+  initialValue: String
+  required: Boolean!
+  requiredMessage: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+type ToggleBlock implements Block {
+  fieldKey: String!
+  label: String!
+  hint: String
+  initialOn: Boolean!
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# Native wheel leaf: the scroll mechanism (date strip + hour/minute
+# wheels) stays client-side; kind names the picker, initialValue is
+# its seed (for startTime: epoch seconds, null = client default).
+type WheelPickerBlock implements Block {
+  fieldKey: String!
+  label: String!
+  kind: String! # startTime
+  initialValue: String
+  visibleWhenField: String
+  visibleWhenValues: [String!]!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
 # ---------- 动作 (带类型对象; 客户端按类型映射到已知 mutation/导航) ----------
 interface Action {
   actionType: String!
@@ -454,6 +577,35 @@ type CopyTextAction implements Action {
   text: String!
 }
 
+# ---- Vocabulary v6 actions (mobile rewrite Phase 1).
+# Clients below v6 receive null in place of each of these.
+
+# Screen-local state change composed by the server chrome tree
+# (list tab / week offset): key+value are typed parameters the host
+# maps to its own state setters; unknown keys are ignored safely.
+type LocalStateAction implements Action {
+  actionType: String!
+  key: String!
+  value: String!
+}
+
+# Share-card image: download imageUrl natively and hand the file to
+# the system share sheet; linkUrl is the fallback share target.
+type ShareImageAction implements Action {
+  actionType: String!
+  imageUrl: String!
+  linkUrl: String
+  title: String
+}
+
+# Apply a guild-shared grouping template to the open create form:
+# the host prefills form values from the template it already holds;
+# nothing is written until the member submits the form themselves.
+type ApplyTemplateAction implements Action {
+  actionType: String!
+  templateId: ID!
+}
+
 # ============ 页面：组队列表 ============
 # URL: /{slug}?tab=activity (嵌入公会主页)
 
@@ -489,6 +641,15 @@ type GroupingListPage {
   # 以 FallbackBlock 替代下发; weekOffset 相对当前周 (周界与全站同口径:
   # 周一 05:00 北京时间)。组合即权限: 观看者拿到的对象就是他能看的全部。
   blocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  # Chrome tree (Phase 1): tab set, week navigation, create entry,
+  # and admin entry composed server-side as v5/v6 blocks. Empty for
+  # clients below v5 (their hand-written chrome stays authoritative);
+  # entry presence is the verdict (create only when writable, admin
+  # only for guild admins).
+  chromeBlocks(blocksVersion: Int, weekOffset: Int): [Block!]!
+  # Create-car form tree (Phase 1 FormBlock pilot): null when the
+  # viewer may not write in this guild or declares below v6.
+  createForm(blocksVersion: Int): FormBlock
   # UI 文案: 全部由本页 shell 的 gen 方法按请求 locale 生成 (未选中不生成)
   tabAllLabel: String!
   tabActivityLabel: String!
@@ -993,6 +1154,12 @@ type GroupingDetailPage {
   # 移动端 Bloks-lite: 本页内容区积木对象树 (同 GroupingListPage.blocks);
   # 逐座动作与解散按钮按观看者在服务端生成, 客户端不重建权限。
   blocks(blocksVersion: Int): [Block!]!
+  # Chrome tree (Phase 1): back entry plus the manage/share entries
+  # (save template / merge / clone / stop recurrence / nudge / share /
+  # share image) as OpenDialog/Share/ShareImage buttons. Each entry
+  # exists only when its underlying action object composes for this
+  # viewer; empty below v5.
+  chromeBlocks(blocksVersion: Int): [Block!]!
   # 管理动作对象: 仅当观看者可管理本车时存在 (车头本人, 或本百业的
   # 管理员——2026-10-26 裁决与车头同权); 否则为 null, 客户端不渲染
   # 编辑/完成/恢复/解散入口。服务端在 mutation 处独立复验。
@@ -1581,6 +1748,17 @@ type BossPage {
   bossNoTalentsText: String!
   bossTalentTitleTemplate: String!
   bossTalentPendingSuffix: String!
+  # 机制速查表文案 (核心横幅 / 表头 / 危险度 / 页脚)
+  bossCoreLabel: String!
+  bossColSeeLabel: String!
+  bossColDoLabel: String!
+  bossColDangerLabel: String!
+  bossNoteLabel: String!
+  bossDangerCriticalLabel: String!
+  bossDangerHighLabel: String!
+  bossDangerKeyLabel: String!
+  bossDangerNormalLabel: String!
+  bossSourceNoteLabel: String!
 }
 
 # ============ 页面：流派攻略 ============
@@ -1849,20 +2027,6 @@ type SettingsPage {
   # 待删除状态只由「在场」表达: 有未到期 (或已到期待执行) 的删除
   # 申请时此对象存在, 否则为 null — 前端不拿标志位自判。
   accountPendingDeletion: AccountPendingDeletion
-  # ---- 我的可用时间 (F5 编辑面归位个人设置): 文案与排期页同一组
-  # schedule 目录字符串; 数据按本人所属百业逐份下发, 编辑仍走
-  # setMyAvailability (同一实体、同一时区口径), 此处只是新落点。
-  availabilityTitle: String!
-  availabilityHint: String!
-  availabilityWeekdayNames: [String!]!
-  availabilityAddSlotLabel: String!
-  availabilityRemoveLabel: String!
-  availabilitySaveLabel: String!
-  availabilitySavedText: String!
-  availabilitySaveFailedTemplate: String!
-  availabilityEmptyText: String!
-  availabilityNoGuildsText: String!
-  availabilityGuilds: [SettingsAvailabilityGuild!]!
   # ---- 日历订阅 (免费功能): 本人的 iCal 订阅链接 (token 即凭证,
   # 只读公开端点, 内容仅本人已报名的未结束车); 未登录为 null。
   # token 首次读取时惰性生成, 重置走 resetCalendarFeedToken。
@@ -1938,13 +2102,6 @@ extend type Mutation {
   # 未登录 errorCode = notLoggedIn, 未 fresh-auth =
   # accountReauthRequired, 授权不属于本人或已吊销 = notFound。
   revokeAgentGrant(id: ID!): RevokeAgentGrantPayload!
-}
-
-# 设置页里的一份可用时间: 一个本人所属百业 + 已存的 UTC 周时段。
-type SettingsAvailabilityGuild {
-  slug: String!
-  guildName: String!
-  slots: [AvailabilitySlot!]!
 }
 
 # 冷静期中的删除申请: executesAt 为执行时刻 (ISO), daysLeft 为剩余
@@ -2404,219 +2561,6 @@ type SectWeight {
   # 其他权重...
 }
 
-# ============ 页面：百业排期 (F5 可用时间 + F13 时间投票) ============
-# URL: /{slug} 的排期页签。成员填自己的每周可用时段 (UTC 存储,
-# 客户端按本地时区渲染); 汇总只下发给百业管理员与在本百业发过车
-# 的车头 (其他观看者 availabilitySummary 为 null)。时间投票是多选
-# 可用式投票: 成员勾选所有能参加的候选, 票数实时汇总; 发起人或
-# 百业管理员可关闭。投票只产出建议, 定档仍由人点选发车。
-
-extend type Query {
-  guildSchedulePage(slug: String!): GuildSchedulePage!
-}
-
-type GuildSchedulePage {
-  slug: String!
-  # 本人可用时段 (UTC 周内分钟窗; 未登录/未填为 [])
-  myAvailability: [AvailabilitySlot!]!
-  # 成员可用性汇总: 仅管理员/车头非 null (权限结论由字段在否表达)
-  availabilitySummary: [MemberAvailabilitySummary!]
-  polls: [TimePoll!]!
-  # Premium T2 best-slot advice (P6): same audience verdict as the
-  # availability summary (admin / leader); Locked shell below T2 with
-  # the paygate ON, full shell at tier, null below T2 with the
-  # paygate OFF; with no availability data slots is empty and the
-  # backend empty-state copy ships — no slot is ever invented.
-  bestSlotsAdvice: SchedulingBestSlotsResult
-  weekdayNames: [String!]!
-  # 发车表单文案 (以投票时间发车时预填同一个建车表单, 与列表页同口径)
-  formCreateTitle: String!
-  formEditTitle: String!
-  formTypeLabel: String!
-  formTypeActivityLabel: String!
-  formTypeTalentLabel: String!
-  formTypeRaceLabel: String!
-  formTypeTowerLabel: String!
-  formTypeExploreLabel: String!
-  formCapacityTemplate: String!
-  formHintActivity: String!
-  formHintDungeonTemplate: String!
-  formHintTalent: String!
-  formHintRace: String!
-  formHintTower: String!
-  formHintExplore: String!
-  formSizeLabel: String!
-  formSizeOptionTemplate: String!
-  formTitleLabel: String!
-  formTitlePlaceholder: String!
-  formStartsLabel: String!
-  formMonthTemplate: String!
-  formDayTemplate: String!
-  formHourTemplate: String!
-  formMinuteTemplate: String!
-  formTzEastLabel: String!
-  formTzWestLabel: String!
-  formTzEchoTemplate: String!
-  formDungeonLabel: String!
-  formDungeonNoneLabel: String!
-  formNicknameLabel: String!
-  formNicknamePlaceholder: String!
-  formSectLabel: String!
-  formCancelLabel: String!
-  formSubmitCreateLabel: String!
-  formSubmitEditLabel: String!
-  formSubmittingLabel: String!
-  formToastSect: String!
-  formToastSaved: String!
-  formToastSaveFailedTemplate: String!
-  formToastPosted: String!
-  formToastCreateFailedTemplate: String!
-  formTitleTemplate: String!
-  formCustomFieldsTitle: String!
-  formCustomFieldAddLabel: String!
-  formCustomFieldLabelPlaceholder: String!
-  formCustomFieldTypeText: String!
-  formCustomFieldTypeChoice: String!
-  formCustomFieldOptionsPlaceholder: String!
-  formCustomFieldRequiredLabel: String!
-  formCustomFieldRemoveLabel: String!
-  formCustomFieldEmptyText: String!
-  formWeeklyLabel: String!
-  formWeeklyHint: String!
-  typeShortActivity: String!
-  typeShortTalent: String!
-  typeShortRace: String!
-  typeShortTower: String!
-  typeShortCoopExplore: String!
-  # 排期页文案
-  scheduleTitle: String!
-  scheduleMyTitle: String!
-  scheduleMyHint: String!
-  scheduleSlotRangeTemplate: String!
-  scheduleAddSlotLabel: String!
-  scheduleRemoveLabel: String!
-  scheduleSaveLabel: String!
-  scheduleSavedText: String!
-  scheduleSaveFailedTemplate: String!
-  scheduleEmptyMineText: String!
-  scheduleSummaryTitle: String!
-  scheduleSummaryHint: String!
-  scheduleSummaryEmptyText: String!
-  schedulePollsTitle: String!
-  schedulePollsHint: String!
-  schedulePollEmptyText: String!
-  schedulePollCreateLabel: String!
-  schedulePollTitleLabel: String!
-  schedulePollTitlePlaceholder: String!
-  schedulePollCandidatesLabel: String!
-  schedulePollAddCandidateLabel: String!
-  schedulePollSubmitLabel: String!
-  schedulePollVoteLabel: String!
-  schedulePollVotedText: String!
-  schedulePollStatusOpenText: String!
-  schedulePollStatusClosedText: String!
-  schedulePollCloseLabel: String!
-  schedulePollVoteCountTemplate: String!
-  schedulePollLaunchLabel: String!
-  schedulePollCancelLabel: String!
-  scheduleToastPollCreated: String!
-  scheduleToastVoted: String!
-  scheduleToastClosed: String!
-  scheduleToastFailedTemplate: String!
-  # 可用时间编辑面已归位个人设置: 排期页原位置只留这一行文字链
-  # 指向新落点 (客户端点击后打开设置 dialog 的可用时间页)。
-  scheduleSettingsLinkLabel: String!
-}
-
-type AvailabilitySlot {
-  weekday: Int!      # 0 = 周日 (与 JS getDay 对齐)
-  startMinute: Int!  # UTC 当日分钟 0..1439
-  endMinute: Int!    # UTC 当日分钟, 可为 1440
-}
-
-input AvailabilitySlotInput {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-}
-
-type MemberAvailabilitySummary {
-  discordId: String!
-  displayName: String!
-  slots: [AvailabilitySlot!]!
-}
-
-type TimePoll {
-  id: ID!
-  title: String!
-  status: String!  # open / closed
-  creatorDiscordId: String!
-  creatorName: String
-  createdAtText: String!
-  options: [TimePollOption!]!
-  # 本人已勾选的候选 id (未登录为 [])
-  myOptionIds: [ID!]!
-  # 关闭动作对象: 仅发起人或本百业管理员可见, 否则 null
-  closeActions: TimePollCloseActions
-  # 发车衔接: 仅发起人或本百业管理员可见; 客户端以所选候选时间
-  # 预填建车表单 (定档仍是人点选, 投票本身不建车)
-  launchActions: TimePollLaunchActions
-}
-
-type TimePollOption {
-  id: ID!
-  startsAtUtc: Int!
-  startsAtText: String!  # 按观看者时区在服务端生成
-  voteCount: Int!
-  voterNames: [String!]!
-  votedByMe: Boolean!
-}
-
-type TimePollCloseActions {
-  closeLabel: String!
-}
-
-type TimePollLaunchActions {
-  launchLabel: String!
-}
-
-type AvailabilityPayload {
-  ok: Boolean!
-  slots: [AvailabilitySlot!]!
-  error: String
-  errorCode: String
-}
-
-type TimePollPayload {
-  ok: Boolean!
-  poll: TimePoll
-  error: String
-  errorCode: String
-}
-
-input SetAvailabilityInput {
-  slug: String!
-  slots: [AvailabilitySlotInput!]!
-}
-
-input CreateTimePollInput {
-  slug: String!
-  title: String!
-  candidateStartsAt: [String!]!
-}
-
-input VoteTimePollInput {
-  pollId: ID!
-  optionIds: [ID!]!
-}
-
-extend type Mutation {
-  setMyAvailability(input: SetAvailabilityInput!): AvailabilityPayload!  # 存本人可用时段: 本百业可写成员, 只存本人
-  createTimePoll(input: CreateTimePollInput!): TimePollPayload!  # 发起时间投票: 本百业可写成员
-  voteTimePoll(input: VoteTimePollInput!): TimePollPayload!  # 多选可用式投票: 整组替换本人票
-  closeTimePoll(id: ID!): TimePollPayload!  # 关闭投票: 仅发起人或本百业管理员, 服务端复验
-}
-
 # ============ Mutations ============
 
 type Mutation {
@@ -2809,146 +2753,6 @@ type TiaolvRow {
 
 type TiaolvResult {
   rows: [TiaolvRow!]!
-}
-
-# ============ 百业公告 (沟通线 F9 / F10 / F18) ============
-# 一条管道三种能力: 管理员发布公告 (F9) 或紧急集合呼叫 (F18, 同一
-# 实体同一 mutation, 仅 kind 不同 — 紧急带服务端组合的紧急标记且
-# 走自己更严的每日频控), 全体成员经同一 Expo 推送管线收到推送,
-# 站内列表是全覆盖面 (无推送令牌者不漏); 成员打开公告即记已读
-# (F10), 作者/管理员在管理变体上看每条的已读/未读回执。
-# 频控走 usage counter 计量: 每百业每日普通公告 5 条 / 紧急呼叫
-# 2 次 (limits 服务的 FREE_LIMITS, 理由见 limits.ts)。
-
-enum AnnouncementKind {
-  STANDARD  # 普通公告 (F9)
-  URGENT    # 紧急集合呼叫 (F18)
-}
-
-type GuildAnnouncement {
-  id: ID!
-  kind: AnnouncementKind!
-  urgent: Boolean!          # 紧急形态标记 (呈现区分; 与 kind 同源, 后端下发)
-  urgentLabel: String       # 紧急标记文案 (仅紧急公告下发, 其余为 null)
-  kindLabel: String!        # 类型文案 (公告 / 紧急集合, 后端按 locale 组合)
-  title: String!
-  body: String!
-  authorName: String!       # 发布者快照名 (发布时落库, 改名不影响历史)
-  authorText: String        # 「X 发布」组合文案 (无快照名为 null)
-  createdAtText: String!
-  viewerHasRead: Boolean    # 当前查看者本人已读态 (未登录为 null)
-  # Multilingual announcements (P26): display text served in the
-  # viewer's current locale — the translation when a current one
-  # exists, otherwise the original (identical to title/body). The
-  # original title/body always hold the as-published text.
-  displayTitle: String!
-  displayBody: String!
-  isTranslated: Boolean!    # whether the displayed text is a translation
-  contentSourceLabel: String!  # translated/original source label (server-composed by locale)
-  # Translation state (composed only on the admin variant while the
-  # multilingual entry is visible; otherwise always null)
-  translationStatusText: String
-  translations: [GuildAnnouncementTranslation!]
-  # 已读回执 (F10): 只在管理变体 (GuildAdmin.announcements) 的公告上
-  # 组合; 成员变体恒为 null — 回执名单不向普通成员下发。
-  readCount: Int
-  memberCount: Int
-  readCountText: String     # 「已读 x / y」组合文案 (管理变体)
-  receipts: [GuildAnnouncementReceipt!]
-  # 删除文案 (管理变体使用; 确认文案已在服务端按标题组合)
-  deleteLabel: String!
-  deleteConfirmTitle: String!
-  deleteConfirmMessage: String!
-}
-
-# Multilingual announcements (P26): one target locale's translation
-# state, served with the announcement only on the admin variant
-# while the entry is visible. status: PENDING / DONE / FAILED.
-type GuildAnnouncementTranslation {
-  locale: String!
-  localeLabel: String!      # language name (server-composed in the viewer's locale)
-  status: String!
-  statusLabel: String!      # status copy (server-composed)
-}
-
-type GuildAnnouncementReceipt {
-  discordId: ID!
-  displayName: String!      # 名册口径: 昵称回退全局名
-  read: Boolean!
-  readAtText: String        # 已读时刻 (未读为 null)
-}
-
-type GuildAnnouncementPage {
-  # 文案 (announcements 目录, 后端按请求 locale 生成; 前端零字符串)
-  title: String!
-  emptyText: String!
-  urgentLabel: String!
-  composeTitle: String!
-  kindLabel: String!
-  kindStandardLabel: String!
-  kindUrgentLabel: String!
-  titleLabel: String!
-  titlePlaceholder: String!
-  bodyLabel: String!
-  bodyPlaceholder: String!
-  postLabel: String!
-  postingLabel: String!
-  postedText: String!
-  deleteLabel: String!
-  receiptsTitle: String!
-  readListLabel: String!
-  unreadListLabel: String!
-  pushNote: String!
-  urgentNote: String!
-  dailyLimitText: String    # 「今日还可发布 x 条」 (仅管理变体组合)
-  # 发布能力只存在于管理变体: 成员变体 canPost 恒 false、余量恒 null,
-  # 发布表单只在 canPost 时挂载; mutation 端独立复验管理判定。
-  canPost: Boolean!
-  standardRemaining: Int
-  urgentRemaining: Int
-  announcements: [GuildAnnouncement!]!
-  # Multilingual entry (P26, admin variant only): entry copy is
-  # served only when the guild's tier reaches T2 — a pure
-  # entitlement verdict that never consults the paygate master
-  # switch; below T2 everything here is
-  # null/false and the surface is identical to before P26. When the
-  # entry is visible but the translation provider is not
-  # configured, canGenerateTranslations is false and
-  # translationUnavailableText carries the not-enabled note.
-  canGenerateTranslations: Boolean!
-  generateTranslationsLabel: String
-  generatingTranslationsLabel: String
-  translationsGeneratedText: String
-  translationsPartialText: String
-  translationUnavailableText: String
-}
-
-type GuildAnnouncementPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  announcement: GuildAnnouncement
-}
-
-extend type Mutation {
-  # 发布公告/紧急呼叫: 管理判定 (所绑服务器管理员, 含 omni) 复验;
-  # 错误码 announcementTitleRequired / announcementTitleTooLong /
-  # announcementBodyTooLong / announcementDailyLimit /
-  # urgentCallDailyLimit / adminOnly / guildNotFound (文案走 errors 目录)
-  postGuildAnnouncement(slug: String!, kind: AnnouncementKind!, title: String!, body: String!): GuildAnnouncementPayload!
-  # 标已读: 登录成员本人, 公告按本百业解析 (跨百业 id 视为不存在);
-  # 错误码 loginRequired / memberOnly / announcementNotFound / guildNotFound
-  markGuildAnnouncementRead(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  # 删除公告 (连带其已读回执): 管理判定复验, 按本百业解析
-  deleteGuildAnnouncement(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
-  # Generate the multilingual versions (P26): manual trigger
-  # (translation is metered; posting never auto-translates); the
-  # admin verdict is re-checked, plus the tier-at-T2 verdict;
-  # provider not configured -> translationNotConfigured; a single
-  # locale's failure is recorded as a failed state and never
-  # affects the original or this response (ok stays true, state is
-  # served on the announcement's translation fields)
-  generateGuildAnnouncementTranslations(slug: String!, announcementId: ID!): GuildAnnouncementPayload!
 }
 
 # ============ 军官工具 (免费功能线 F12/F11/F19, 不挂权益门) ============
@@ -3194,8 +2998,7 @@ type GuildOfficerBoardPost {
 
 # One audit event: the action label is backend-composed per
 # locale; targetLabel is a target-summary snapshot (a title, a
-# member name), never the body of a note / announcement /
-# application.
+# member name), never the body of a note / application.
 type GuildAuditEvent {
   id: ID!
   actorName: String!
@@ -3319,13 +3122,15 @@ type Guild {
   # 公开品牌图 (仅成员面下发; 非成员拿不到本类型)。
   avatarUrl: String
   groupings(tab: GroupingTab!): GroupingListPage!
+  # One grouping's detail page under this guild (Phase 1 re-root:
+  # viewer -> guild(slug) -> grouping(id)). Null when the grouping
+  # does not exist or belongs to another guild -- tenant isolation
+  # by construction, since the Guild type itself is member-only.
+  grouping(id: ID!): GroupingDetailPage
   viewerNick: String
   # 成员名册: 仅 Guild 面声明 (非成员无从查询本类型) —
   # 字段, 权限由响应类型本身表达 (不下发任何权限标志位)。
   memberRoster: [GuildRosterMember!]!
-  # 百业公告 (沟通线 F9/F10/F18): 成员变体 — 公告列表 + 本人已读态;
-  # 发布与已读回执名单只在管理变体 (GuildAdmin.announcements)。
-  announcements: GuildAnnouncementPage!
   # Member read surface for insights (Premium T1): the race season
   # board (P15, display surface) and the viewer's own gear readiness
   # status (P9, only the viewer's own verdict rows); both compose by
@@ -3348,9 +3153,6 @@ type Guild {
   homeTabTeamLabel: String!
   homeTabDexLabel: String!
   homeTabSectLabel: String!
-  homeTabAnnouncementsLabel: String!
-  homeTabScheduleLabel: String!
-  homeTabMarketLabel: String!
   # Allies tab label: null while the allies surface is absent for
   # this guild (below T3 with the paygate OFF) — the home page
   # renders no allies tab then, exactly like the admin entry
@@ -3389,8 +3191,7 @@ type Viewer {
   guilds: [Guild!]!             # 我可用的百业 (成员; 服务端过滤, 前端不许拉全量再筛)
   guild(slug: String!): Guild  # 仅当查看者可看 (已绑定服务器的成员) 才有值; 其余 (未绑定/非成员/不存在) 一律 null, 不下发任何百业数据
   guildAdmin(slug: String!): GuildAdminResult!  # 百业管理面: 响应类型即权限结论 (见下方 GuildAdmin)
-  homeRecruit: HomeRecruitSection!  # 平台主页招新区 (F16 申请 / F24 清单 / F17 我的配对): 组成即权限结论 (见下方 HomeRecruitSection)
-  fillMarket(slug: String!): FillMarketResult!  # Fill market page (P19): member page / Locked; the demand section splits further by T3 (see FillMarketPage below)
+  homeRecruit: HomeRecruitSection!  # 平台主页招新区 (F16 申请 / F24 清单): 组成即权限结论 (见下方 HomeRecruitSection)
   guildAllies(slug: String!): GuildAlliesResult  # Allied guilds page (P20): member page / Locked for non-members; null for members of a below-T3 guild while the paygate is OFF (the page does not exist, and the home tab label is null with it); alliance and sharing are both read-time verdicts
   platformAdmin: PlatformAdminResult!  # 平台管理面 (超管): gate 层求值即权限结论 (见下方 PlatformAdmin); 非超管只拿到 Locked, 零管理数据
   discordServers: [DiscordServer!]!  # 我有管理权限的服务器 (服务端过滤)
@@ -3406,6 +3207,12 @@ type Viewer {
   loginCardBody2: String!
   loginButtonLabel: String!
   loginPrivacyText: String!
+  # In-page session expiry prompt: served with the shell so a page
+  # that was signed in can prompt for re-login in place (the login
+  # button label above is the prompt's primary action).
+  loginSessionExpiredTitle: String!
+  loginSessionExpiredBody: String!
+  loginSessionExpiredStayLabel: String!
   # 匿名落地页功能区文案 (根路径匿名态呈现; 登录卡沿用上面的 login* 字段)
   landingFeaturesTitle: String!
   landingGroupingTitle: String!
@@ -3462,6 +3269,8 @@ type Viewer {
   commonUnknownErrorText: String!
   commonRenderErrorTemplate: String!
   commonRenderErrorHint: String!
+  commonUpdateRequiredActionLabel: String!
+  commonUpdateRequiredUnavailableHint: String!
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
 }
@@ -3511,7 +3320,6 @@ type GuildAdminLocked {
 type GuildAdmin {
   slug: String!
   name: String
-  announcement: String!
   slogan: String
   masterName: String!
   logoUrl: String!
@@ -3539,9 +3347,6 @@ type GuildAdmin {
   gameVersion: String!
   events: [GuildAdminEvent!]!
   schoolGuides: GuildAdminSchoolGuides!
-  # 公告广播 (F9/F10/F18) 管理变体: 发布表单 + 每日余量 + 已读回执;
-  # 只挂 GuildAdmin — Locked 零公告字段。
-  announcements: GuildAnnouncementPage!
   # 军官工具 (免费功能线 F12/F11/F19, 不挂任何权益门): 成员备注 +
   # 数据包导出 + 成员赛季目标总览; 只挂 GuildAdmin — Locked 零工具
   # 字段, 成员变体 (Guild) 根本不带备注字段。
@@ -3603,8 +3408,8 @@ type GuildAdmin {
   # 资格 (guild_members) 正交; 截图 OCR 导入经待确认预览才落库。
   roster: GuildRoster!
   # 招新新人线 (免费功能, 不挂任何权益门): 招新开关、入业申请审核
-  # 队列 (F16)、导师人选与配对 (F17)、新人清单进度总览 (F24); 只挂
-  # GuildAdmin — Locked 零招新字段。审核/配对写操作全部走下方
+  # 队列 (F16)、新人清单进度总览 (F24); 只挂
+  # GuildAdmin — Locked 零招新字段。审核写操作全部走下方
   # mutation 并在 resolver 内复验管理结论。通过申请的平台侧效果 =
   # 申请结案 + 登记进本百业名册; Discord 服务器成员身份平台无写
   # 通道 (无 bot 令牌, OAuth 为用户只读授权), 申请人通过后自行
@@ -3614,8 +3419,6 @@ type GuildAdmin {
   # 主页招新目录并接受入业申请; 成员的新人拼装不看此开关。
   recruitOpen: Boolean!
   recruitApplications: [RecruitApplication!]!
-  recruitPairings: [MentorPairing!]!
-  recruitRoster: [RecruitMember!]!
   newcomerProgress: [NewcomerProgress!]!
   # Insights page copy (guildAdmin catalog)
   adminTabInsightsLabel: String!
@@ -3648,7 +3451,6 @@ type GuildAdmin {
   adminTabDiscordLabel: String!
   adminTabEventsLabel: String!
   adminTabGuidesLabel: String!
-  adminTabAnnouncementsLabel: String!
   adminSaveLabel: String!
   adminSavedText: String!
   adminDeleteLabel: String!
@@ -3656,7 +3458,6 @@ type GuildAdmin {
   adminAddLabel: String!
   adminProfileTitle: String!
   adminNameLabel: String!
-  adminAnnouncementLabel: String!
   adminSloganLabel: String!
   adminMasterNameLabel: String!
   adminLogoUrlLabel: String!
@@ -3786,21 +3587,11 @@ type GuildAdmin {
   adminRecruitApplicationsEmptyText: String!
   adminRecruitApproveLabel: String!
   adminRecruitRejectLabel: String!
-  adminRecruitMentorPoolTitle: String!
-  adminRecruitSetMentorLabel: String!
-  adminRecruitUnsetMentorLabel: String!
-  adminRecruitPairingsTitle: String!
-  adminRecruitPairingsEmptyText: String!
-  adminRecruitPairingCreateLabel: String!
-  adminRecruitPairingEndLabel: String!
-  adminRecruitMentorSelectLabel: String!
-  adminRecruitMenteeSelectLabel: String!
   adminRecruitNewcomersTitle: String!
   adminRecruitNewcomersEmptyText: String!
   adminRecruitOpenLabel: String!
   adminRecruitOpenHint: String!
   adminRecruitProfileLabel: String!
-  adminRecruitMentorLabel: String!
   adminRecruitFirstRunLabel: String!
   adminTabGovernanceLabel: String!
   # Governance surface (P16/P17, T3): officer grants + the
@@ -3856,18 +3647,13 @@ type GuildAdminLotteryEntry {
 }
 
 # 手选名单的候选行: 本百业名册 (guild_members) 的成员。
-# ============ 招新新人线 (F16 / F24 / F17, 免费功能) ============
+# ============ 招新新人线 (F16 / F24, 免费功能) ============
 # 申请状态: PENDING 待审核 -> APPROVED 已通过 / REJECTED 未通过;
 # 结案后不可改判 (仓储层 still-pending 守卫), 未通过者可重新申请。
 enum RecruitApplicationStatus {
   PENDING
   APPROVED
   REJECTED
-}
-
-enum MentorPairingStatus {
-  ACTIVE
-  ENDED
 }
 
 # 一份入业申请的留痕全貌: 附言、状态、申请与审核时间、审核人。
@@ -3884,27 +3670,6 @@ type RecruitApplication {
   reviewedAtText: String
 }
 
-# 一段导师配对: 双方名快照 + 状态 + 建立/结束时间, 全部留痕。
-type MentorPairing {
-  id: ID!
-  mentorDiscordId: String!
-  mentorName: String!
-  menteeDiscordId: String!
-  menteeName: String!
-  status: MentorPairingStatus!
-  statusLabel: String!
-  createdAtText: String!
-  endedAtText: String
-}
-
-# 名册行 + 导师人选标记: 管理面据此设导师、建配对 (标记只是数据,
-# 写操作仍在 resolver 内复验人选资格, 前端不据标记自行放行)。
-type RecruitMember {
-  discordId: String!
-  displayName: String!
-  isMentor: Boolean!
-}
-
 type NewcomerChecklistItem {
   key: String!
   label: String!
@@ -3912,12 +3677,10 @@ type NewcomerChecklistItem {
   done: Boolean!
 }
 
-# 新人入业清单 (F24): 四项全部从既有数据推导, 平台不存清单状态 —
+# 新人入业清单 (F24): 两项全部从既有数据推导, 平台不存清单状态 —
 # profile = 本百业有落座且流派非空的座位 (时区由客户端每请求呈现,
-# 平台无存储型时区资料, 故该半项无需填写、永不阻塞); availability =
-# 本人已在本百业填写可用时间 (个人设置中的编辑面, 可跳过、永不
-# 阻塞); mentor = 本人为一段进行中配对的新人; firstRun = 在已完
-# 成的车队中落座。
+# 平台无存储型时区资料, 故该半项无需填写、永不阻塞); firstRun =
+# 在已完成的车队中落座。
 type NewcomerChecklist {
   items: [NewcomerChecklistItem!]!
   doneCount: Int!
@@ -3925,25 +3688,23 @@ type NewcomerChecklist {
   progressText: String!
 }
 
-# 军官侧新人总览行: 清单四项结论逐项下发 (与本人视图同一推导)。
+# 军官侧新人总览行: 清单两项结论逐项下发 (与本人视图同一推导)。
 type NewcomerProgress {
   discordId: String!
   displayName: String!
   profileDone: Boolean!
-  availabilityDone: Boolean!
-  mentorDone: Boolean!
   firstRunDone: Boolean!
   doneCount: Int!
   progressText: String!
 }
 
-# 平台主页招新区 (招新线 F16/F24/F17 的唯一会员面; 独立招新页已解
+# 平台主页招新区 (招新线 F16/F24 的唯一会员面; 独立招新页已解
 # 散): 目录对所有人公开, 只列已绑定服务器且开启招新
 # (tenants.recruit_open) 的百业 (名称/简介/头像为平台公开口径, 与
 # GuildCard 同集); 申请区只为登录非成员按百业拼装; 新人拼装只为
-# 成员 (清单) 与被配对者 (配对) 拼装, 不看招新开关。匿名两区皆
+# 成员 (清单) 拼装, 不看招新开关。匿名两区皆
 # 空 — 组成即结论, 无任何权限标志位。文案全部后端下发。主页只
-# 渲染摘要行, 细节 (申请区全文 / 清单四项 / 配对) 由前端在
+# 渲染摘要行, 细节 (申请区全文 / 清单两项) 由前端在
 # dialog (web) / 推页 (mobile) 里呈现同一份下发数据。
 type HomeRecruitSection {
   recruitTitle: String!
@@ -3961,9 +3722,6 @@ type HomeRecruitSection {
   approvedNextStepText: String!
   rejectedHint: String!
   checklistTitle: String!
-  myPairingsTitle: String!
-  pairingMentorRoleLabel: String!
-  pairingMenteeRoleLabel: String!
   guilds: [HomeRecruitGuild!]!
   myNewcomer: [HomeRecruitNewcomer!]!
 }
@@ -3985,14 +3743,12 @@ type HomeRecruitApplicationSection {
   application: RecruitApplication
 }
 
-# 成员在主页的招新拼装 (按百业一条): checklist 仅成员有值 (被配对
-# 但非成员的条目为 null); myPairings 为本人在该百业的导师配对。
+# 成员在主页的招新拼装 (按百业一条): checklist 为成员的入业清单。
 type HomeRecruitNewcomer {
   slug: String!
   guildName: String!
   avatarUrl: String
   checklist: NewcomerChecklist
-  myPairings: [MentorPairing!]!
 }
 
 type RecruitPayload {
@@ -4002,195 +3758,9 @@ type RecruitPayload {
   application: RecruitApplication
 }
 
-# ============ Cross-guild network (P19 fill market / P20 allied guilds) ============
-# Per-edge pricing (DESIGN.md S9): the supply side is free
-# (publishing supply and answering invites never consult a tier);
-# the demand side is T3, composed by tierSurfaceState (below tier
-# with the paygate ON, the demand section composes as
-# FillDemandLocked with zero demand data delivered; below tier
-# with the paygate OFF the demand field is null and the section
-# does not exist; demand mutations re-verify with the pure
-# tierLocked verdict server-side in every paygate state). The
-# market matches, it never decides: accepting an
-# invite seats nobody; seating is the demand-side leader's manual
-# action in seatFillSupplier (through the existing capacity-guard
-# seat insert). Alliance sharing is a read-time verdict:
-# dissolving an alliance takes effect immediately, no cleanup
-# writes.
-
-union FillMarketResult = FillMarketPage | FillMarketLocked
-
-type FillMarketPage {
-  slug: String!
-  guildName: String!
-  supply: FillSupplySection!
-  demand: FillDemandResult
-  weekdayNames: [String!]!
-  marketTitle: String!
-  marketBody: String!
-  backLabel: String!
-}
-
-type FillMarketLocked {
-  slug: String!
-  lockedTitle: String!
-  lockedBody: String!
-  backLabel: String!
-}
-
-# Supply section (the free edge): my supply + the invites I received.
-type FillSupplySection {
-  myOffer: FillOffer
-  myInvites: [FillInvite!]!
-  supplyTitle: String!
-  supplyHint: String!
-  supplyEmptyText: String!
-  schoolLabel: String!
-  windowsLabel: String!
-  noteLabel: String!
-  notePlaceholder: String!
-  publishLabel: String!
-  withdrawLabel: String!
-  inboxTitle: String!
-  inboxEmptyText: String!
-  acceptLabel: String!
-  declineLabel: String!
-}
-
-# The public face of a fill offer: only the fields the market
-# needs (school / windows / home guild name / self-description);
-# no Discord IDs, no contact details.
-type FillOffer {
-  id: ID!
-  displayName: String!
-  school: String!
-  roleLabel: String!
-  note: String!
-  homeTenant: String!
-  homeGuildName: String!
-  homeGuildPattern: String!
-  windows: [AvailabilitySlot!]!
-  statusLabel: String!
-  createdAtText: String!
-}
-
-union FillDemandResult = FillDemandSection | FillDemandLocked
-
-type FillDemandLocked {
-  lockedTitle: String!
-  lockedBody: String!
-}
-
-# Demand section (the T3 edge): this guild's requests + browsing
-# the whole market's supply. manage composes only when the viewer
-# has a manageable grouping in this guild (leader / admin);
-# otherwise null.
-type FillDemandSection {
-  requests: [FillRequest!]!
-  offers: [FillOffer!]!
-  manage: FillDemandManage
-  demandTitle: String!
-  requestsTitle: String!
-  requestsEmptyText: String!
-  offersTitle: String!
-  offersEmptyText: String!
-  noManageHint: String!
-}
-
-type FillDemandManage {
-  myGroupings: [FillDemandGrouping!]!
-  createTitle: String!
-  groupingLabel: String!
-  neededRoleLabel: String!
-  neededSchoolLabel: String!
-  noteLabel: String!
-  createLabel: String!
-  roleHealerLabel: String!
-  roleDpsLabel: String!
-}
-
-type FillDemandGrouping {
-  id: ID!
-  title: String!
-  dungeon: String!
-  startsAtText: String!
-}
-
-type FillRequest {
-  id: ID!
-  groupingId: ID!
-  groupingTitle: String!
-  dungeon: String!
-  startsAtText: String!
-  neededRole: String!
-  neededRoleLabel: String!
-  neededSchool: String
-  note: String!
-  status: FillRequestStatus!
-  statusLabel: String!
-  createdByName: String!
-  createdAtText: String!
-  # Manage action object: present only for viewers who can manage
-  # this grouping (leader / this guild's admin); this request's
-  # invite list is delivered only inside it. Mutations re-verify.
-  manageActions: FillRequestManageActions
-}
-
-enum FillRequestStatus { OPEN MATCHED CLOSED }
-
-type FillRequestManageActions {
-  closeLabel: String!
-  seatLabel: String!
-  seatedLabel: String!
-  inviteLabel: String!
-  invitedLabel: String!
-  invites: [FillInvite!]!
-}
-
-type FillInvite {
-  id: ID!
-  requestId: ID!
-  offerId: ID
-  status: FillInviteStatus!
-  statusLabel: String!
-  fromName: String!
-  toName: String!
-  guildName: String!
-  groupingTitle: String!
-  sourcePattern: String!
-  createdAtText: String!
-  # Seat action object: composed only when the invite is accepted,
-  # the viewer can manage the grouping, and the supplier is not
-  # seated yet (demand-side manage view); always null in the inbox.
-  seatAction: FillSeatAction
-}
-
-enum FillInviteStatus { PENDING ACCEPTED DECLINED EXPIRED }
-
-type FillSeatAction {
-  seatLabel: String!
-}
-
-type FillOfferPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  offer: FillOffer
-}
-
-type FillRequestPayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  request: FillRequest
-}
-
-type FillInvitePayload {
-  ok: Boolean!
-  error: String
-  errorCode: String
-  invite: FillInvite
-}
+# ============ Cross-guild network (P20 allied guilds) ============
+# Alliance sharing is a read-time verdict: dissolving an alliance
+# takes effect immediately, no cleanup writes.
 
 type NetworkOkPayload {
   ok: Boolean!
@@ -4788,7 +4358,6 @@ type GuildAdminPayload {
 
 input UpdateGuildProfileInput {
   name: String
-  announcement: String
   slogan: String
   masterName: String
   logoUrl: String
@@ -4895,9 +4464,6 @@ extend type Mutation {
   executeSeasonRollover(slug: String!): OpsPayload!
   updateContributionRule(slug: String!, actionKey: String!, points: Int!, enabled: Boolean!): OpsPayload!
   reviewGuildApplication(slug: String!, applicationId: ID!, approve: Boolean!): GuildAdminPayload!  # 通过 = 结案 + 登记名册 (Discord 入服由申请人自行完成, 见 recruit 文案)
-  setGuildMentor(slug: String!, discordId: String!, isMentor: Boolean!): GuildAdminPayload!  # 设/取消导师人选 (不改已有配对)
-  createMentorPairing(slug: String!, mentorDiscordId: String!, menteeDiscordId: String!): GuildAdminPayload!  # 导师须已在人选中; 新人同时至多一段进行中配对
-  endMentorPairing(slug: String!, pairingId: ID!): GuildAdminPayload!  # 结束留痕, 不删行
   # Insights P9 readiness-line write path (Premium T1): the
   # resolver re-checks the admin verdict plus tierLocked(1);
   # below tier it refuses with premiumRequired, and stored lines
@@ -4915,23 +4481,6 @@ extend type Mutation {
 }
 
 extend type Mutation {
-  # -- P19 fill market --
-  # Supply side (free): a member of this guild publishes their own fill offer; one open offer per person.
-  publishFillOffer(slug: String!, school: String!, windows: [AvailabilitySlotInput!]!, note: String): FillOfferPayload!
-  # Supply side (free): withdraw one's own offer.
-  withdrawFillOffer: NetworkOkPayload!
-  # Demand side (T3): the grouping's leader / this guild's admin posts a fill request against a concrete grouping gap.
-  createFillRequest(slug: String!, groupingId: ID!, neededRole: String!, neededSchool: String, note: String): FillRequestPayload!
-  # Demand side (T3): close a request (its remaining pending invites expire with it).
-  closeFillRequest(slug: String!, requestId: ID!): NetworkOkPayload!
-  # Demand side (T3): invite one offer's supplier.
-  inviteFillSupplier(slug: String!, requestId: ID!, offerId: ID!): FillInvitePayload!
-  # Supply side (free): the supplier accepts / declines an invite. Accepting only matches; it never seats.
-  respondFillInvite(inviteId: ID!, accept: Boolean!): FillInvitePayload!
-  # Demand side (T3): manual seating -- the leader seats the
-  # accepted supplier into the grouping (the existing
-  # capacity-guard seat action; never fires automatically).
-  seatFillSupplier(slug: String!, inviteId: ID!): NetworkOkPayload!
   # -- P20 allied guilds --
   # This guild's admin invites another guild into an alliance.
   inviteAlliance(slug: String!, targetSlug: String!): AlliancePayload!
@@ -5751,7 +5300,6 @@ type MyContributionEntry {
 # only, with no automatic-execution semantics anywhere.
 
 union GroupingSchedulingAdviceResult = GroupingSchedulingAdvice | SchedulingAdviceLocked
-union SchedulingBestSlotsResult = SchedulingBestSlots | SchedulingAdviceLocked
 union SchedulingCrossCarAdviceResult = SchedulingCrossCarAdvice | SchedulingAdviceLocked
 
 type SchedulingAdviceLocked {
@@ -5804,22 +5352,6 @@ type GroupingSchedulingAdvice {
   substitutes: [SchedulingAdviceEntry!]!
   rotation: [SchedulingAdviceEntry!]!
   rotationRecords: [RotationAdviceRecord!]!
-}
-
-type SchedulingBestSlot {
-  weekday: Int!
-  startMinute: Int!
-  endMinute: Int!
-  coverCount: Int!
-  memberNames: [String!]!
-  coverText: String!
-}
-
-type SchedulingBestSlots {
-  title: String!
-  emptyText: String!
-  useLabel: String!
-  slots: [SchedulingBestSlot!]!
 }
 
 type SchedulingCrossCarConflict {
@@ -5941,6 +5473,7 @@ type PlatformAdmin {
   backfillReminderIdentityLabel: String!
   backfillCreatorsLabel: String!
   backfillKunpengDexLabel: String!
+  backfillBaishangDushanDexLabel: String!
   migrateBossGuidesLabel: String!
   statusOpenText: String!
   statusResolvedText: String!
@@ -5972,7 +5505,6 @@ type PlatformAdmin {
 type PlatformAdminTenant {
   slug: String!
   guildName: String!
-  announcement: String!
   createdAt: String!
   eventCount: Int!
 }
@@ -6246,12 +5778,45 @@ type PlatformKunpengDexBackfillPayload {
   dungeonName: String!
   bossesCreated: Int!
   previousCurrentCleared: Boolean!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
   bosses: [PlatformKunpengDexBossEntry!]!
 }
 
 type PlatformKunpengDexBossEntry {
   id: Int
   name: String!
+  created: Boolean!
+  guideWritten: Boolean!
+  mechanics: Int!
+  talents: Int!
+  shouts: Int!
+}
+
+type PlatformBaishangDushanDexBackfillPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  dryRun: Boolean!
+  dungeonsCreated: Int!
+  bossesCreated: Int!
+  previousCurrentsCleared: Int!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
+  dungeons: [PlatformDexBackfillDungeonEntry!]!
+  bosses: [PlatformDexBackfillBossEntry!]!
+}
+
+type PlatformDexBackfillDungeonEntry {
+  name: String!
+  created: Boolean!
+  previousCurrentCleared: Boolean!
+}
+
+type PlatformDexBackfillBossEntry {
+  id: Int
+  name: String!
+  dungeon: String!
   created: Boolean!
   guideWritten: Boolean!
   mechanics: Int!
@@ -6289,5 +5854,6 @@ extend type Mutation {
   platformAdminBackfillReminderIdentity(dryRun: Boolean!): PlatformReminderIdentityBackfillPayload!
   platformAdminBackfillCreators(dryRun: Boolean!): PlatformCreatorBackfillPayload!
   platformAdminBackfillKunpengDex(dryRun: Boolean!): PlatformKunpengDexBackfillPayload!
+  platformAdminBackfillBaishangDushanDex(dryRun: Boolean!): PlatformBaishangDushanDexBackfillPayload!
   platformAdminMigrateBossGuides: PlatformGuideMigrationPayload!
 }

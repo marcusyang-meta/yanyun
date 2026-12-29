@@ -6,6 +6,8 @@ export type PlatformStringKey =
   | 'common_unknownError'
   | 'common_renderError'
   | 'common_renderErrorHint'
+  | 'common_updateRequiredAction'
+  | 'common_updateRequiredUnavailable'
   | 'common_backToHub'
   | 'common_loadingGuild'
   | 'common_close'
@@ -137,6 +139,7 @@ export type PlatformStringKey =
   | 'errors_avatarDataInvalid'
   | 'errors_schoolRequired'
   | 'errors_generic'
+  | 'errors_updateRequired'
   | 'errors_templateNotFound'
   | 'errors_templateNameRequired'
   | 'errors_templateForbidden'
@@ -175,14 +178,6 @@ export type PlatformStringKey =
   | 'errors_feedbackEmpty'
   | 'errors_feedbackTooLong'
   | 'errors_feedbackRateLimited'
-  | 'errors_announcementTitleRequired'
-  | 'errors_announcementTitleTooLong'
-  | 'errors_announcementBodyTooLong'
-  | 'errors_announcementNotFound'
-  | 'errors_translationNotConfigured'
-  | 'errors_translationTierLocked'
-  | 'errors_announcementDailyLimit'
-  | 'errors_urgentCallDailyLimit'
   | 'errors_lotteryTitleRequired'
   | 'errors_lotteryEntriesEmpty'
   | 'errors_lotteryNotFound'
@@ -190,27 +185,8 @@ export type PlatformStringKey =
   | 'errors_lotteryWinnerCountInvalid'
   | 'errors_lotteryWeightInvalid'
   | 'errors_lotteryMemberNotInGuild'
-  | 'errors_availabilitySlotInvalid'
-  | 'errors_availabilityTooManySlots'
-  | 'errors_pollTitleRequired'
-  | 'errors_pollOptionsInvalid'
-  | 'errors_pollNotFound'
-  | 'errors_pollClosed'
-  | 'errors_pollOptionInvalid'
-  | 'errors_pollForbidden'
   | 'errors_customFieldInvalid'
-  | 'errors_fillOfferExists'
-  | 'errors_fillSchoolRequired'
-  | 'errors_fillWindowsInvalid'
-  | 'errors_fillRequestNotFound'
-  | 'errors_fillRequestNotOpen'
-  | 'errors_fillOfferNotOpen'
-  | 'errors_fillInviteExists'
-  | 'errors_fillInviteNotFound'
-  | 'errors_fillInviteNotPending'
-  | 'errors_fillInviteNotAccepted'
-  | 'errors_fillSelfInvite'
-  | 'errors_marketManageOnly'
+  | 'errors_groupingManageOnly'
   | 'errors_allianceSelf'
   | 'errors_allianceExists'
   | 'errors_allianceNotFound'
@@ -228,13 +204,6 @@ export type PlatformStringKey =
   | 'errors_recruitUnavailable'
   | 'errors_applicationNotFound'
   | 'errors_applicationNotPending'
-  | 'errors_mentorNotDesignated'
-  | 'errors_mentorNotInGuild'
-  | 'errors_menteeNotInGuild'
-  | 'errors_menteeAlreadyPaired'
-  | 'errors_mentorSelfPairing'
-  | 'errors_pairingNotFound'
-  | 'errors_pairingAlreadyEnded'
   | 'errors_officerNoteBodyRequired'
   | 'errors_officerNoteBodyTooLong'
   | 'errors_officerNoteNotFound'
@@ -316,6 +285,7 @@ export type PlatformStringKey =
   | 'platformAdmin_backfillReminderIdentityLabel'
   | 'platformAdmin_backfillCreatorsLabel'
   | 'platformAdmin_backfillKunpengDexLabel'
+  | 'platformAdmin_backfillBaishangDushanDexLabel'
   | 'platformAdmin_migrateBossGuidesLabel'
   | 'platformAdmin_statusOpenText'
   | 'platformAdmin_statusResolvedText'
@@ -341,6 +311,8 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'common_unknownError',
   'common_renderError',
   'common_renderErrorHint',
+  'common_updateRequiredAction',
+  'common_updateRequiredUnavailable',
   'common_backToHub',
   'common_loadingGuild',
   'common_close',
@@ -472,6 +444,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_avatarDataInvalid',
   'errors_schoolRequired',
   'errors_generic',
+  'errors_updateRequired',
   'errors_templateNotFound',
   'errors_templateNameRequired',
   'errors_templateForbidden',
@@ -510,14 +483,6 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_feedbackEmpty',
   'errors_feedbackTooLong',
   'errors_feedbackRateLimited',
-  'errors_announcementTitleRequired',
-  'errors_announcementTitleTooLong',
-  'errors_announcementBodyTooLong',
-  'errors_announcementNotFound',
-  'errors_translationNotConfigured',
-  'errors_translationTierLocked',
-  'errors_announcementDailyLimit',
-  'errors_urgentCallDailyLimit',
   'errors_lotteryTitleRequired',
   'errors_lotteryEntriesEmpty',
   'errors_lotteryNotFound',
@@ -525,27 +490,8 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_lotteryWinnerCountInvalid',
   'errors_lotteryWeightInvalid',
   'errors_lotteryMemberNotInGuild',
-  'errors_availabilitySlotInvalid',
-  'errors_availabilityTooManySlots',
-  'errors_pollTitleRequired',
-  'errors_pollOptionsInvalid',
-  'errors_pollNotFound',
-  'errors_pollClosed',
-  'errors_pollOptionInvalid',
-  'errors_pollForbidden',
   'errors_customFieldInvalid',
-  'errors_fillOfferExists',
-  'errors_fillSchoolRequired',
-  'errors_fillWindowsInvalid',
-  'errors_fillRequestNotFound',
-  'errors_fillRequestNotOpen',
-  'errors_fillOfferNotOpen',
-  'errors_fillInviteExists',
-  'errors_fillInviteNotFound',
-  'errors_fillInviteNotPending',
-  'errors_fillInviteNotAccepted',
-  'errors_fillSelfInvite',
-  'errors_marketManageOnly',
+  'errors_groupingManageOnly',
   'errors_allianceSelf',
   'errors_allianceExists',
   'errors_allianceNotFound',
@@ -563,13 +509,6 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_recruitUnavailable',
   'errors_applicationNotFound',
   'errors_applicationNotPending',
-  'errors_mentorNotDesignated',
-  'errors_mentorNotInGuild',
-  'errors_menteeNotInGuild',
-  'errors_menteeAlreadyPaired',
-  'errors_mentorSelfPairing',
-  'errors_pairingNotFound',
-  'errors_pairingAlreadyEnded',
   'errors_officerNoteBodyRequired',
   'errors_officerNoteBodyTooLong',
   'errors_officerNoteNotFound',
@@ -651,6 +590,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'platformAdmin_backfillReminderIdentityLabel',
   'platformAdmin_backfillCreatorsLabel',
   'platformAdmin_backfillKunpengDexLabel',
+  'platformAdmin_backfillBaishangDushanDexLabel',
   'platformAdmin_migrateBossGuidesLabel',
   'platformAdmin_statusOpenText',
   'platformAdmin_statusResolvedText',

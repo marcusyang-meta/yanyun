@@ -80,7 +80,7 @@ for (let i = 1; i <= 8; i++) {
   });
 }
 const tables: any = { events: [], signups: [], guild_members: [], users, mint: new Map() };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '座位权限测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '座位权限测试百业', slogan: '' }];
 const settings = new Map([[`${GID}|discord_guild_id`, 'G123']]);
 let nextId = 100;
 const unknownSql = new Set<string>();

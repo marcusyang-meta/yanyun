@@ -90,6 +90,24 @@ describe('substituteForVersion', () => {
     expect(substituteForVersion(tree5, 5, fallback)[0]._action.__typename).toBe('ShareAction');
   });
 
+  it('substitutes v6 form blocks and nulls v6 actions for a v5 client', () => {
+    const tree = [
+      block('FormBlock', { _children: [block('TextInputBlock'), block('WheelPickerBlock')] }),
+      block('ActionButtonBlock', { _action: { __typename: 'LocalStateAction' } }),
+      block('ListRowBlock', { _action: { __typename: 'ApplyTemplateAction' } }),
+    ];
+    const out5 = substituteForVersion(structuredClone(tree), 5, fallback);
+    expect(out5[0].__typename).toBe('FallbackBlock');
+    expect(out5[1]._action).toBeNull();
+    expect(out5[2]._action).toBeNull();
+    const out6 = substituteForVersion(structuredClone(tree), 6, fallback);
+    expect(out6[0].__typename).toBe('FormBlock');
+    expect(out6[0]._children.map((b: { __typename: string }) => b.__typename))
+      .toEqual(['TextInputBlock', 'WheelPickerBlock']);
+    expect(out6[1]._action.__typename).toBe('LocalStateAction');
+    expect(BLOCK_VOCAB_MAX).toBe(6);
+  });
+
   it('treats unregistered types as above every version', () => {
     const tree = [
       block('FutureBlock'),

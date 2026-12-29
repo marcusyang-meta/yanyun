@@ -7069,18 +7069,6 @@
       ],
       "types": []
     },
-    "Rzq/niX8Ug0b4VE1x82GlA==": {
-      "description": "Field label for the guild profile form, used for the guild announcement input.",
-      "id": "guilds/guildAdmin_announcementLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "公告",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "rzCYJ8uO3wLuf1GfS9KeXA==": {
       "description": "Field label for the guild profile form, used for the guild slogan input.",
       "id": "guilds/guildAdmin_sloganLabel",
@@ -9421,522 +9409,6 @@
       ],
       "types": []
     },
-    "dPOpsts5s4iDBZWYbkek4A==": {
-      "description": "Title text for the guild schedule tab, used as the tab heading.",
-      "id": "groupings/schedule_title",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "排期",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "MmusW77ifKujZKwNdizdEQ==": {
-      "description": "Title text for the personal availability page, used as the heading of the weekly availability editor inside profile settings.",
-      "id": "groupings/schedule_myTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "我的可用時間",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "o5nxJIM183Yg1WPgR8XOZQ==": {
-      "description": "Hint text for the personal availability editor, used to explain that weekly recurring windows are shown in the viewer's timezone and read by admins and leaders when scheduling.",
-      "id": "groupings/schedule_myHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "填寫你每週固定有空的時段，按你所在時區顯示；管理員與車頭據此定檔期。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d1i/hqQw9zCoibie4BkpUA==": {
-      "description": "Range text pattern for availability slots, used to render one weekly window, where {start} and {end} are the formatted boundary times.",
-      "id": "groupings/schedule_slotRange",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{start}–{end}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "t4IpsyFi7D/vvbUns5m0xw==": {
-      "description": "Button label for the availability editor, used to add a weekly window.",
-      "id": "groupings/schedule_addSlotLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新增時段",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "nz9XXOtvtvPO4dVlpG8fvA==": {
-      "description": "Button label for availability slot rows, used to delete the window.",
-      "id": "groupings/schedule_removeLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "刪除",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "zw9NFIR0pCx4+Os6iSsUrA==": {
-      "description": "Button label for the availability editor, used to save the weekly windows.",
-      "id": "groupings/schedule_saveLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "儲存",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "1rG8qRSilRWeYK57eAG53A==": {
-      "description": "Confirmation text for the availability editor, used after the windows are saved.",
-      "id": "groupings/schedule_savedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "可用時間已儲存",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3E01LTSEohAY5F6bbCOLBA==": {
-      "description": "Error text for the availability editor, used when saving fails, where {error} is the failure reason.",
-      "id": "groupings/schedule_saveFailedTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "儲存失敗：{error}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xD/E7aBX4oLWgUERVziXjQ==": {
-      "description": "Empty-state text for the availability editor, used when the user has not entered availability yet.",
-      "id": "groupings/schedule_emptyMineText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "你還沒有填寫可用時間。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KufDzhs1VXP/fSJqqQrTxA==": {
-      "description": "Title text for the member availability summary in the guild schedule tab, used as the section heading.",
-      "id": "groupings/schedule_summaryTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "成員可用性彙總",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "D+DxZazdi295ddJ7VOYLqw==": {
-      "description": "Hint text for the availability summary, used to state that only guild admins and members who have led a squad can see it, for scheduling purposes.",
-      "id": "groupings/schedule_summaryHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "彙總僅百業管理員與發過車的車頭可見，用於定檔期。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "VHUrq77fCRjj2xdEB+rQ5w==": {
-      "description": "Empty-state text for the availability summary, used when no member has entered availability yet.",
-      "id": "groupings/schedule_summaryEmptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "還沒有成員填寫可用時間。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dQqFAlSSfT1cDIAXlOfMdw==": {
-      "description": "Title text for the time polls section in the guild schedule tab, used as the section heading.",
-      "id": "groupings/schedule_pollsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "活動時間投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "e3oI3g7rBGozifebqWlwKA==": {
-      "description": "Hint text for the time polls section, used to explain that members tick every time they can join and the slot with the most available members suits scheduling best.",
-      "id": "groupings/schedule_pollsHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "給出幾個候選時間，成員勾選所有能參加的時間；可參加人數最多的時段最適合定檔。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "8uR6qSbe7793iEW2rra2XQ==": {
-      "description": "Empty-state text for the time polls section, used when no polls exist yet.",
-      "id": "groupings/schedule_pollEmptyText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "還沒有時間投票。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "QTZezBBEDinGtxmeBIymBQ==": {
-      "description": "Button label for the time polls section, used to open the poll creation form.",
-      "id": "groupings/schedule_pollCreateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "發起投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "AEgUijmsEcRxPe5kGCgI5A==": {
-      "description": "Field label for the poll creation form, used for the poll title input.",
-      "id": "groupings/schedule_pollTitleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "投票標題",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "hEU1n0ZYMkGXwbBn8A6v4Q==": {
-      "description": "Placeholder text for the poll creation form, used in the title input with an example title.",
-      "id": "groupings/schedule_pollTitlePlaceholder",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "如：本週開荒時間",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "E8HS3v+1w7WsxFqdki4tPg==": {
-      "description": "Field label for the poll creation form, used for the candidate time list.",
-      "id": "groupings/schedule_pollCandidatesLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "候選時間",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "sjEx1AZyxsC1QOK6XtP8EA==": {
-      "description": "Button label for the poll creation form, used to add a candidate time.",
-      "id": "groupings/schedule_pollAddCandidateLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新增候選",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KDdICcVHe1U/SB1f1Aqmow==": {
-      "description": "Button label for the poll creation form, used to publish the poll.",
-      "id": "groupings/schedule_pollSubmitLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "發布投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "baaFiktngcivnJ37ZCBhPw==": {
-      "description": "Button label for poll cards, used to submit or resubmit the viewer's votes.",
-      "id": "groupings/schedule_pollVoteLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "提交投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "h0vXzFqTayAm4YGqRcbOTw==": {
-      "description": "Status text for poll cards, used when the viewer has voted and may still change and resubmit.",
-      "id": "groupings/schedule_pollVotedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "已投票，可修改後重新提交。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ytd2Lj/6ziZ+8P59sFrARg==": {
-      "description": "Status label for poll cards, used for a poll that is still open.",
-      "id": "groupings/schedule_pollStatusOpenText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "進行中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Ixy8GVaOxfYUjw5ZHhsJ0A==": {
-      "description": "Status label for poll cards, used for a poll that has been closed.",
-      "id": "groupings/schedule_pollStatusClosedText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "已關閉",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "D27mYUUhUxoI97BeETVMRw==": {
-      "description": "Button label for poll cards, used by the poll creator or a guild admin to close the poll.",
-      "id": "groupings/schedule_pollCloseLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "關閉投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "0ok/kaMSZrF8Yx0q4JJlUg==": {
-      "description": "Count text for poll candidate rows, used to show how many members can join at that time, where {count} is the number of available members.",
-      "id": "groupings/schedule_pollVoteCountTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "{count} 人可參加",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "88BsEW2T2GEXmRnq3Dx0Gg==": {
-      "description": "Button label for poll candidate rows, used to create a squad at that candidate time with the form prefilled.",
-      "id": "groupings/schedule_pollLaunchLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "以此時間發車",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "w7PHdMCumR9ieWsQUULpoQ==": {
-      "description": "Button label for the poll creation form, used to abandon creating a poll.",
-      "id": "groupings/schedule_pollCancelLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "取消",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "vPJebVhaNH87AQ506l2sXg==": {
-      "description": "Toast message for time polls, used after a poll is published.",
-      "id": "groupings/schedule_toastPollCreated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "投票已發布",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "GdqD3lsywizdwrifryhRTw==": {
-      "description": "Toast message for time polls, used after votes are submitted.",
-      "id": "groupings/schedule_toastVoted",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "已提交",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DG2xoRJ0WLQXLitIZadEaA==": {
-      "description": "Toast message for time polls, used after a poll is closed.",
-      "id": "groupings/schedule_toastClosed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "投票已關閉",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ksEKxnASG0ShPfGbT0o6mg==": {
-      "description": "Toast message for schedule actions, used when an availability or poll operation fails, where {error} is the failure reason.",
-      "id": "groupings/schedule_toastFailedTemplate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "操作失敗：{error}",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "snw2Hh45aISLoQZGMyxhiw==": {
-      "description": "Tab label for the guild home page, used to switch to the schedule tab.",
-      "id": "guilds/guildHome_tabSchedule",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "排期",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "+MHcjyKP72Igwop723oiJw==": {
-      "description": "Error message for availability settings, used when a submitted availability slot is invalid, such as a reversed or out-of-range window.",
-      "id": "platform/errors_availabilitySlotInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "可用時段不合法",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DVnlW9b9DBOSldcXqShdjw==": {
-      "description": "Error message for availability settings, used when more than twenty-one availability slots are submitted.",
-      "id": "platform/errors_availabilityTooManySlots",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "可用時段太多（最多 21 個）",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "reIPRHuQJwPd3khoJ2GKNQ==": {
-      "description": "Error message for time polls, used when a poll is created without a title.",
-      "id": "platform/errors_pollTitleRequired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "請填寫投票標題",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "yvcXHxzf8muLRgfB/qkgfQ==": {
-      "description": "Error message for time polls, used when the candidate times are not two to eight distinct future times.",
-      "id": "platform/errors_pollOptionsInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "候選時間不合法（需 2–8 個不同的未來時間）",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "71ERxtkQB/8kxZqsvSCguw==": {
-      "description": "Error message for time polls, used when an operation references a poll that does not exist.",
-      "id": "platform/errors_pollNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "投票不存在",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "l9dPlSO1YF5hHLm18aeoHg==": {
-      "description": "Error message for time polls, used when voting on or closing a poll that is already closed.",
-      "id": "platform/errors_pollClosed",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "該投票已關閉",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "FVb3RJZAnB/B1CQNNSMXIg==": {
-      "description": "Error message for time polls, used when a vote targets a candidate time that is not part of the poll.",
-      "id": "platform/errors_pollOptionInvalid",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選時間不屬於該投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "l7ylzuEiEnNOJIKkuI2fcg==": {
-      "description": "Error message for time polls, used when someone other than the poll creator or a guild admin tries to close the poll.",
-      "id": "platform/errors_pollForbidden",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "只有發起人或百業管理員可以關閉投票",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "VjjbNeNURaqG4j0V+e3QLA==": {
       "description": "Error message for signup form fields, used when a custom field definition is invalid.",
       "id": "platform/errors_customFieldInvalid",
@@ -10033,90 +9505,6 @@
       ],
       "types": []
     },
-    "VHV1bWG25+66ZPtuAL8+pA==": {
-      "description": "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first.",
-      "id": "platform/errors_menteeAlreadyPaired",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "該新人已有一段進行中的配對，請先結束它再改配",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "lY9p9DkCcs3Z0bFXwxZw3g==": {
-      "description": "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster.",
-      "id": "platform/errors_menteeNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選新人不在本百業名冊中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "msEqpxKRcPEEKJxS0WjvRg==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild.",
-      "id": "platform/errors_mentorNotDesignated",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選導師不在本百業導師人選中，請先設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "EeVN/C44x1+gL+ZajwpSmQ==": {
-      "description": "Error message for mentor pairing, used when the chosen mentor is not on the guild roster.",
-      "id": "platform/errors_mentorNotInGuild",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "所選導師不在本百業名冊中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "i8DNud+QCi/qQvjncwbIqA==": {
-      "description": "Error message for mentor pairing, used when the mentor and the newcomer are the same person.",
-      "id": "platform/errors_mentorSelfPairing",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師和新人不能是同一個人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "3kZCKMO7c5c1pKhq6pxzsw==": {
-      "description": "Error message for mentor pairing, used when ending a pairing that has already ended.",
-      "id": "platform/errors_pairingAlreadyEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "該配對已經結束了",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d+x4+X+pFJmixGT65ozb4g==": {
-      "description": "Error message for mentor pairing, used when an operation references a pairing that does not exist.",
-      "id": "platform/errors_pairingNotFound",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "配對不存在",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "OIG9/RQ+L8wGi8Jj38frag==": {
       "description": "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting.",
       "id": "platform/errors_recruitUnavailable",
@@ -10124,18 +9512,6 @@
       "translations": [
         {
           "translation": "該百業尚未綁定 Discord 伺服器，暫不開放招新申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "mu1tQd/1O5XLHhtDlWLWNA==": {
-      "description": "Tab label for the guild admin page, used to switch to the recruiting and mentors tab.",
-      "id": "guilds/guildAdmin_tabRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "招新與導師",
           "variations": {}
         }
       ],
@@ -10177,42 +9553,6 @@
       ],
       "types": []
     },
-    "H6N+sLZ5JcF3PaoRtbebuA==": {
-      "description": "Field label for the pairing creation form, used for the newcomer selector.",
-      "id": "guilds/recruit_adminMenteeSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "選擇新人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "IVe+vwFC+nRv5Z+OrsQH+A==": {
-      "description": "Title text for the mentor pool section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminMentorPoolTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師人選",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Sy2bkNqf1xnq/9cUkHyemA==": {
-      "description": "Field label for the pairing creation form, used for the mentor selector.",
-      "id": "guilds/recruit_adminMentorSelectLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "選擇導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "BzmAlkg3yACaQFH2E2JtNg==": {
       "description": "Empty-state text for the newcomer progress section, used when no newcomers have unfinished checklists.",
       "id": "guilds/recruit_adminNewcomersEmpty",
@@ -10237,54 +9577,6 @@
       ],
       "types": []
     },
-    "cedCy+z2fKE1y57SkH4gnw==": {
-      "description": "Button label for the pairing creation form, used to create a mentor pairing.",
-      "id": "guilds/recruit_adminPairingCreateButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "建立配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Qe455N/f4oOJ251VGKEwxA==": {
-      "description": "Button label for pairing rows, used to end a pairing.",
-      "id": "guilds/recruit_adminPairingEndButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "結束配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "xCmYjdTOTGdBHhKYiNQelA==": {
-      "description": "Empty-state text for the mentor pairings section, used when the guild has no pairings.",
-      "id": "guilds/recruit_adminPairingsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "暫無配對記錄。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "RdqqEi9xN9KRZPxnH+8agA==": {
-      "description": "Title text for the mentor pairings section in the guild admin recruit tab, used as the section heading.",
-      "id": "guilds/recruit_adminPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "j3irCovJYfz4qZESFFriyQ==": {
       "description": "Button label for application review rows, used to reject an application.",
       "id": "guilds/recruit_adminRejectButton",
@@ -10292,30 +9584,6 @@
       "translations": [
         {
           "translation": "拒絕",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "DvKFyxmU1EGkC+zVrdDgqQ==": {
-      "description": "Button label for mentor pool rows, used to designate a roster member as a mentor.",
-      "id": "guilds/recruit_adminSetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "tRhPfrZKtP0a4TWrESiLAg==": {
-      "description": "Button label for mentor pool rows, used to remove a member's mentor designation.",
-      "id": "guilds/recruit_adminUnsetMentorButton",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "取消導師",
           "variations": {}
         }
       ],
@@ -10393,30 +9661,6 @@
       ],
       "types": []
     },
-    "imQuyGVC4g/ggHz/seBTHA==": {
-      "description": "Hint text for the onboarding checklist, used for the mentor item to explain it completes once a guild admin pairs the newcomer with a mentor.",
-      "id": "guilds/recruit_itemMentorHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "由百業管理員為你配對一位導師後自動完成。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "CtOSyQxF3tu8rZk+/RrbzA==": {
-      "description": "Item label for the onboarding checklist, used for the mentor pairing item.",
-      "id": "guilds/recruit_itemMentorLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "認一位導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "aGr8AolTrs1JCGCkVKpwUA==": {
       "description": "Hint text for the onboarding checklist, used for the profile item to explain it completes on the first signup with a sect and the timezone syncs automatically.",
       "id": "guilds/recruit_itemProfileHint",
@@ -10436,30 +9680,6 @@
       "translations": [
         {
           "translation": "完善流派 / 時區",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "a5xDA1WogLeTZNnnsfDAQw==": {
-      "description": "Role label for mentor pairings, used next to the newcomer's name.",
-      "id": "guilds/recruit_menteeRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新人",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "KsMciJIa4bkZ4xQUY+9bfQ==": {
-      "description": "Role label for mentor pairings, used next to the mentor's name.",
-      "id": "guilds/recruit_mentorRoleLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "導師",
           "variations": {}
         }
       ],
@@ -10496,42 +9716,6 @@
       "translations": [
         {
           "translation": "我的申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "dH7GdKEP5tUJWoTiIT2ndQ==": {
-      "description": "Title text for the my-pairings block in the home recruiting section, used above the viewer's mentor pairings.",
-      "id": "guilds/recruit_myPairingsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "我的導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "HnLh1NLl3jjRbhFNMNqWTg==": {
-      "description": "Status label for mentor pairings, used for a pairing in progress.",
-      "id": "guilds/recruit_pairingStatusActive",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "進行中",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "irGy8muYWCGhe/fwxipjag==": {
-      "description": "Status label for mentor pairings, used for an ended pairing.",
-      "id": "guilds/recruit_pairingStatusEnded",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "已結束",
           "variations": {}
         }
       ],
@@ -10640,18 +9824,6 @@
       "translations": [
         {
           "translation": "招新",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "rD8dsjh2qaXf2YHIzaAjow==": {
-      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist and mentor pairings.",
-      "id": "guilds/recruit_newcomerTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "新人",
           "variations": {}
         }
       ],
@@ -11211,66 +10383,6 @@
       ],
       "types": []
     },
-    "7zMfMidZwvxZT/UBQJf9ow==": {
-      "description": "Link label for the guild schedule tab, used on the line that points members to the availability editor in their profile settings.",
-      "id": "groupings/schedule_settingsLinkLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "在個人設定中填寫",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "9/vCrCvNojQj/WODTw18JQ==": {
-      "description": "Empty-state text for the personal availability page, used when the user belongs to no guild yet and must join one before entering availability.",
-      "id": "groupings/schedule_noGuildsText",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "你還沒有加入任何百業，加入後可在此填寫可用時間。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "MwZ7/1MI4Bk2ahLsEgdtcA==": {
-      "description": "Item label for the onboarding checklist, used for the availability entry item.",
-      "id": "guilds/recruit_itemAvailabilityLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "填寫可用時間",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "X/Lc+9CVrvzoIlzJFXmGlQ==": {
-      "description": "Hint text for the onboarding checklist, used for the availability item to explain it is filled in profile settings, can be skipped now and completed later.",
-      "id": "guilds/recruit_itemAvailabilityHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "在個人設定裡填寫你每週固定有空的時段，方便管理員與車頭定檔期；可以先跳過，之後隨時補填。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Vq/g/028poiaT40dHtZOWg==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist and mentor pairing here.",
-      "id": "guilds/recruit_homeBody",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單與導師配對。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "LK1XPaqB33+2RSAOigdomg==": {
       "description": "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here.",
       "id": "guilds/recruit_homeLoginHint",
@@ -11290,18 +10402,6 @@
       "translations": [
         {
           "translation": "開啟招新",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "LLK2vsaneXpgCS2YLeHtWQ==": {
-      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications, member checklists and mentor pairings stay unaffected.",
-      "id": "guilds/recruit_adminRecruitOpenHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單與導師配對不受影響）。",
           "variations": {}
         }
       ],
@@ -11745,13 +10845,13 @@
       ],
       "types": []
     },
-    "A/yyEZhfRCMQXVhJD8/MHg==": {
+    "9JPRVyqCVPrRnzmbxgDRlQ==": {
       "description": "Body text for the governance locked panel, used to explain that officer delegation, the officer private board and the guild audit log belong to the top tier and no governance data is served below it.",
       "id": "guilds/governance_lockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "細粒度權限、軍官私密區與百業審計日誌是最高檔位（T3）的治理功能。本百業尚未達到該檔位，治理資料不會下發。",
+          "translation": "細粒度權限、軍官私密區與百業審計日誌是最高檔位的治理功能。本百業尚未達到該檔位，治理資料不會下發。",
           "variations": {}
         }
       ],
@@ -12085,18 +11185,6 @@
       ],
       "types": []
     },
-    "WW5Rke7ZX8/7AwMA4bXX5w==": {
-      "description": "Capability label for officer grants, used for the capability that covers posting and deleting guild announcements.",
-      "id": "guilds/governance_capAnnounce",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "公告發布",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "vIBbGpxwyJo7pdb1jixUVA==": {
       "description": "Capability label for officer grants, used for the capability that covers viewing the guild activity statistics surface.",
       "id": "guilds/governance_capStats",
@@ -12128,18 +11216,6 @@
       "translations": [
         {
           "translation": "賽季管理",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Pe7WmHipNj2BY2uM59woXg==": {
-      "description": "Capability label for officer grants, used for the capability that covers join-application review, mentor designation and mentor pairings.",
-      "id": "guilds/governance_capRecruit",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "招新審核",
           "variations": {}
         }
       ],
@@ -12361,30 +11437,6 @@
       ],
       "types": []
     },
-    "fG0ANVYe3diRWJ6t20qtXg==": {
-      "description": "Audit action label for the guild audit log, used when a guild announcement is posted.",
-      "id": "guilds/governance_actionAnnouncementPost",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "發布公告",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "63gNLOSQtDkcmQ1hm+PTkw==": {
-      "description": "Audit action label for the guild audit log, used when a guild announcement is deleted.",
-      "id": "guilds/governance_actionAnnouncementDelete",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "刪除公告",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "3L9h8yS2ncAnjHTydMYmyg==": {
       "description": "Audit action label for the guild audit log, used when a join application is approved.",
       "id": "guilds/governance_actionApplicationApprove",
@@ -12404,54 +11456,6 @@
       "translations": [
         {
           "translation": "拒絕入業申請",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "bNb+/IBWapgILu0dAy6cRA==": {
-      "description": "Audit action label for the guild audit log, used when a member is designated as a mentor.",
-      "id": "guilds/governance_actionMentorSet",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "設為導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "ersDT3I9wX9d6A/w9yqr4w==": {
-      "description": "Audit action label for the guild audit log, used when a member's mentor designation is removed.",
-      "id": "guilds/governance_actionMentorUnset",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "取消導師",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "d9i+70cWbrDsc4d8LBRCYg==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is created.",
-      "id": "guilds/governance_actionPairingCreate",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "建立導師配對",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "Idvd78X+t2KCWH6h9++9Uw==": {
-      "description": "Audit action label for the guild audit log, used when a mentor pairing is ended.",
-      "id": "guilds/governance_actionPairingEnd",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "結束導師配對",
           "variations": {}
         }
       ],
@@ -12613,13 +11617,13 @@
       ],
       "types": []
     },
-    "cbZTqCizXRVdwBdCp7mrEA==": {
+    "bFetPQNUQhmLphSmwpk1jQ==": {
       "description": "Error message for governance operations, used when a guild below tier 3 attempts to grant officer capabilities or use the officer board.",
       "id": "platform/errors_governanceTierRequired",
       "tokens": [],
       "translations": [
         {
-          "translation": "治理功能需要百業達到最高檔位（T3）",
+          "translation": "治理功能需要百業達到最高檔位",
           "variations": {}
         }
       ],
@@ -12805,13 +11809,13 @@
       ],
       "types": []
     },
-    "YEsdjfMBqzBP+A5EnRTj+w==": {
+    "iQwAssGGbx81rbxxl6bE7Q==": {
       "description": "Body text for the allied guilds tier locked page, used to explain alliances, viewing allies and joining shared squads need the top tier, while dissolving an existing alliance stays unrestricted.",
       "id": "guilds/allies_tierLockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "結盟、查看盟友與共享活動需要百業開通盟主檔（T3）。解除既有結盟不受檔位限制。",
+          "translation": "結盟、查看盟友與共享活動需要百業開通盟主檔。解除既有結盟不受檔位限制。",
           "variations": {}
         }
       ],
@@ -12889,13 +11893,13 @@
       ],
       "types": []
     },
-    "RinXVI6n7ZKLoUDs5rkV5Q==": {
-      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat without double-booking, and that leaving this squad does not switch it off.",
+    "02Lx+Fc0xJYwGeps/YI/vw==": {
+      "description": "Hint text under the auto-signup toggle on a weekly recurring squad, used to explain that a seat is reserved when the next instance is generated with the same name and school, that a full squad or another booking that week skips the auto-seat and notifies the member without double-booking, and that leaving this squad does not switch it off.",
       "id": "groupings/groupingDetail_autoSignupHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過，不會重複報名。離開本車不會自動關閉。",
+          "translation": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過並通知你，不會重複報名。離開本車不會自動關閉。",
           "variations": {}
         }
       ],
@@ -13088,6 +12092,138 @@
       "translations": [
         {
           "translation": "{n} 輛車",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "X0Aeugc50VQ/kB1gS1fnig==": {
+      "description": "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid.",
+      "id": "identity/login_sessionExpiredTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "登入已過期",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MyZZHJ/yCkzkyLu2ZE+EUw==": {
+      "description": "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page.",
+      "id": "identity/login_sessionExpiredBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "你的登入狀態已失效。在新視窗重新登入後，回到本頁重試即可——本頁未送出的內容會保留。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C9VpkZ2Jmj9EW+2oBoHA5Q==": {
+      "description": "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet.",
+      "id": "identity/login_sessionExpiredStayLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "稍後再說",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Becuw7as0JIiPjTxElTAnQ==": {
+      "description": "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server.",
+      "id": "platform/common_updateRequiredAction",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "立即更新",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6yAKkTXstnh+6H5rDXNRfg==": {
+      "description": "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later.",
+      "id": "platform/common_updateRequiredUnavailable",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "暫時沒有可用的更新，請關閉 App 後重新開啟，或稍後再試。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZrBKYpbdwbGMNoojjN0AGA==": {
+      "description": "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry.",
+      "id": "platform/errors_updateRequired",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "版本太舊，請更新到最新版後重試（關閉 App 重新開啟即可取得更新）",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "noxOSz+KuqYmdlxm4ke06g==": {
+      "description": "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab.",
+      "id": "guilds/guildAdmin_tabRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "招新與新人",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lgFj+RP+PZihrW964kjVJA==": {
+      "description": "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist.",
+      "id": "guilds/recruit_newcomerTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "新人",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "T8Hk9ZObVFaTUL2uDAPPww==": {
+      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+      "id": "guilds/recruit_homeBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cIlwj9Vblgq2C7hw1xvS0g==": {
+      "description": "Hint text for the recruitment switch in the guild admin recruit tab, used for explaining that an open guild appears in the platform home recruitment directory and accepts join applications, and that closing it hides the guild and stops new applications while submitted applications and member checklists stay unaffected.",
+      "id": "guilds/recruit_adminRecruitOpenHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單不受影響）。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wgGuNmQWIfmYluTkMlSDIw==": {
+      "description": "Capability label for officer grants, used for the capability that covers join-application review and the newcomer checklist overview.",
+      "id": "guilds/governance_capRecruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "招新審核",
           "variations": {}
         }
       ],

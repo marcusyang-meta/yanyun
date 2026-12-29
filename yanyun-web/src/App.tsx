@@ -24,12 +24,13 @@ import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  ArrowsRightLeftIcon, ArrowRightOnRectangleIcon, BookOpenIcon,
-  CalendarDaysIcon, ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, LinkIcon, MegaphoneIcon, MoonIcon, SparklesIcon, SunIcon,
+  ArrowRightOnRectangleIcon, BookOpenIcon,
+  ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
+  ComputerDesktopIcon, LinkIcon, MoonIcon, SparklesIcon, SunIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
-import { useOperationQuery } from './lib/graphql';
+import { executeRawQuery, useOperationQuery } from './lib/graphql';
+import { onSessionExpired } from './lib/sessionExpiry';
 import { hostGuildSlug } from './lib/hostGuild';
 import {
   emitLocaleChanged, lastSentLocaleTag, readPrefMirror, writePrefMirror,
@@ -65,6 +66,7 @@ import { useThemeSave } from './lib/useThemeSave';
 import { GuildPage } from './astryx/guild/GuildPage';
 import { CombatReportPage } from './astryx/guild/CombatReport';
 import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
+import { SessionExpiredDialog } from './astryx/SessionExpiredDialog';
 
 // Error boundary: resets per pathname so navigating away self-heals.
 // Copy comes from chromeText's raw fetch of the viewer's generic text
@@ -151,7 +153,58 @@ function Shell() {
   const { saveTheme } = useThemeSave();
 
   const { data, error, loading, refetch } = useOperationQuery<{ viewer: Viewer }>('AppViewerQuery');
-  const viewer = data?.viewer ?? null;
+  const fetchedViewer = data?.viewer ?? null;
+  // In-page session expiry: a page that loaded signed in keeps its
+  // last signed-in viewer (routes and form state stay mounted) and
+  // prompts for re-login in place, instead of swapping to the
+  // anonymous shell mid-edit. Three signals feed the prompt: a
+  // loginRequired verdict from any operation (transport), a shell
+  // refetch that comes back anonymous, and a throttled session
+  // check when the tab regains focus. Intentional sign-out is a
+  // full reload, so it never trips this.
+  const lastSignedInViewer = useRef<Viewer | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionExpiredRef = useRef(false);
+  sessionExpiredRef.current = sessionExpired;
+  const viewer = fetchedViewer?.user || !lastSignedInViewer.current
+    ? fetchedViewer
+    : lastSignedInViewer.current;
+  useEffect(() => {
+    if (fetchedViewer?.user) {
+      lastSignedInViewer.current = fetchedViewer;
+      setSessionExpired(false);
+    } else if (fetchedViewer && lastSignedInViewer.current) {
+      setSessionExpired(true);
+    }
+  }, [fetchedViewer]);
+  useEffect(() => onSessionExpired(() => {
+    if (lastSignedInViewer.current) setSessionExpired(true);
+  }), []);
+  const signedInUser = viewer?.user ?? null;
+  useEffect(() => {
+    if (!signedInUser) return;
+    let lastCheck = Date.now();
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      // While the prompt is up, a focus return is likely the member
+      // coming back from the re-login window: check at once so a
+      // restored session closes the prompt.
+      if (!sessionExpiredRef.current && now - lastCheck < 60_000) return;
+      lastCheck = now;
+      executeRawQuery<{ viewer: { user: { discordId: string } | null } }>(
+        'query SessionCheckQuery { viewer { user { discordId } } }',
+      ).then((result) => {
+        if (result.viewer) setSessionExpired(result.viewer.user === null);
+      }).catch(() => { /* a failed check proves nothing; stay quiet */ });
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [signedInUser]);
   const hostSlug = hostGuildSlug();
 
   // Guild subdomain: in-app links compose /{slug}/...; strip that
@@ -577,6 +630,13 @@ function Shell() {
   );
   return (
     <Theme theme={appTheme} mode={appearance}>
+      {sessionExpired && user ? (
+        <SessionExpiredDialog
+          viewer={viewer}
+          returnTo={location.pathname + location.search}
+          onDismiss={() => setSessionExpired(false)}
+        />
+      ) : null}
       {user ? (
         <SettingsHost
           user={user}
@@ -604,9 +664,6 @@ const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   team: UserGroupIcon,
   dex: BookOpenIcon,
   sect: SparklesIcon,
-  announcements: MegaphoneIcon,
-  schedule: CalendarDaysIcon,
-  market: ArrowsRightLeftIcon,
   allies: LinkIcon,
   insights: ChartBarIcon,
 };

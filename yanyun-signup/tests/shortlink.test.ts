@@ -77,7 +77,7 @@ function ev(id, over = {}) {
 }
 function makeDb() {
   const state = {
-    tenants: [{ id: GID, slug: SLUG, guild_name: '短链测试百业', slogan: '', announcement: '', password_hash: 'h' }],
+    tenants: [{ id: GID, slug: SLUG, guild_name: '短链测试百业', slogan: '', password_hash: 'h' }],
     events: [ev(301), ev(302)],
     links: [], // { code, tenant, event_id, created_at }
   };

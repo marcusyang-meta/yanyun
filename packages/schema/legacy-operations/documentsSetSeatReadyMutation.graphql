@@ -1,0 +1,25 @@
+# Pinned legacy operation: shipped in a previous mobile OTA and still
+# sent by clients that have not updated. Do not edit or delete without
+# proof no shipped client sends it. The operation-compat CI gate
+# validates this document against the current server schema; a schema
+# removal that breaks it must land with a compatibility shim instead.
+# Source: pre-removal Relay artifact text (ee0ce272^).
+
+mutation documentsSetSeatReadyMutation(
+  $input: SetSeatReadyInput!
+) {
+  setSeatReady(input: $input) {
+    ok
+    error
+    seats {
+      index
+      nickname
+      weapon
+      role
+      uid
+      occupied
+      ready
+      mine
+    }
+  }
+}

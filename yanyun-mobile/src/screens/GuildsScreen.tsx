@@ -115,7 +115,7 @@ export default function GuildsScreen() {
 
 
           {/* Recruit section (Viewer.homeRecruit via session): my
-              newcomer checklist / pairings + the directory of guilds
+              newcomer checklist + the directory of guilds
               I can apply to — the dissolved recruit page's content,
               carried by the app home screen. */}
           <HomeRecruitSection section={homeRecruit} />

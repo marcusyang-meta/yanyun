@@ -8,7 +8,15 @@ import { blockStyles } from './styles';
 
 type SeatEntryData = fragments_SeatGridBlock$data['seats'][number];
 
-function SeatCell({ seat, handlers }: { seat: SeatEntryData; handlers: ActionHandlers }) {
+interface SeatCopy {
+  emptyJoinLabel?: string | null;
+  emptyLabel?: string | null;
+  leaderLabel?: string | null;
+}
+
+function SeatCell({ seat, handlers, copy }: {
+  seat: SeatEntryData; handlers: ActionHandlers; copy: SeatCopy;
+}) {
   // Mirrors Web SeatGrid cell anatomy: taken seat = nickname (15, gold) +
   // sect/role line (12, plain), no index or role chip; empty seat = dashed
   // cell with centered single-line copy (seatEmptyJoinLabel if joinable,
@@ -22,9 +30,9 @@ function SeatCell({ seat, handlers }: { seat: SeatEntryData; handlers: ActionHan
     <>
       <View style={blockStyles.seatNameRow}>
         <Text style={blockStyles.seatName} numberOfLines={1}>{seat.nickname}</Text>
-        {seat.isLeader && pt?.seatLeaderLabel ? (
+        {seat.isLeader && (copy.leaderLabel ?? pt?.seatLeaderLabel) ? (
           <View style={blockStyles.seatLeaderTag}>
-            <Text style={blockStyles.seatLeaderText}>{pt.seatLeaderLabel}</Text>
+            <Text style={blockStyles.seatLeaderText}>{copy.leaderLabel ?? pt?.seatLeaderLabel}</Text>
           </View>
         ) : null}
       </View>
@@ -36,7 +44,9 @@ function SeatCell({ seat, handlers }: { seat: SeatEntryData; handlers: ActionHan
     </>
   ) : (
     <Text style={blockStyles.seatEmptyText}>
-      {seat.action ? (pt?.seatEmptyJoinLabel ?? '空位 · 点击落座') : (pt?.seatEmptyLabel ?? '空位')}
+      {seat.action
+        ? (copy.emptyJoinLabel ?? pt?.seatEmptyJoinLabel ?? '')
+        : (copy.emptyLabel ?? pt?.seatEmptyLabel ?? '')}
     </Text>
   );
   if (seat.action) {
@@ -65,14 +75,23 @@ export default function SeatGridBlockView(props: {
   const inviteSeat = empty.find((seat) => seat.action);
   const rows: SeatEntryData[][] = [];
   for (let i = 0; i < occupied.length; i += 2) rows.push(occupied.slice(i, i + 2));
-  const tpl = props.handlers.pageText?.seatEmptyInviteTemplate;
+  const tpl = data.emptyInviteTemplate ?? props.handlers.pageText?.seatEmptyInviteTemplate;
   const inviteText = tpl ? tpl.split('{n}').join(String(empty.length)) : '';
   return (
     <View style={blockStyles.grid}>
       {rows.map((row, ri) => (
         <View key={ri} style={blockStyles.seatRowWrap}>
           {row.map((seat) => (
-            <SeatCell key={seat.index} seat={seat} handlers={props.handlers} />
+            <SeatCell
+              key={seat.index}
+              seat={seat}
+              handlers={props.handlers}
+              copy={{
+                emptyJoinLabel: data.emptyJoinLabel,
+                emptyLabel: data.emptyLabel,
+                leaderLabel: data.leaderLabel,
+              }}
+            />
           ))}
           {row.length === 1 && <View style={blockStyles.seatCellSpacer} />}
         </View>

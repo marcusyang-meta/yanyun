@@ -11,6 +11,8 @@ export const ViewerQuery = graphql`
       commonUnknownErrorText
       commonRenderErrorTemplate
       commonRenderErrorHint
+      commonUpdateRequiredActionLabel
+      commonUpdateRequiredUnavailableHint
       siteTitle
       siteSubtitle
       loginCardTitle
@@ -46,8 +48,6 @@ export const ViewerQuery = graphql`
         homeTabTeamLabel
         homeTabDexLabel
         homeTabSectLabel
-        homeTabAnnouncementsLabel
-        homeTabScheduleLabel
         homeInsightsRaceTitle
         raceSeasonBoard { __typename }
         pageBackLabel
@@ -67,9 +67,6 @@ export const ViewerQuery = graphql`
         approvedNextStepText
         rejectedHint
         checklistTitle
-        myPairingsTitle
-        pairingMentorRoleLabel
-        pairingMenteeRoleLabel
         guilds {
           slug
           name
@@ -95,21 +92,16 @@ export const ViewerQuery = graphql`
             progressText
             items { key label hint done }
           }
-          myPairings {
-            id
-            mentorName
-            menteeName
-            status
-            statusLabel
-            createdAtText
-            endedAtText
-          }
         }
       }
     }
   }
 `;
 
+// Phase 1 re-root: both SDUI surfaces hang under viewer -> guild,
+// the ruled hierarchy (permission by response type: a non-member's
+// guild is null and no page data exists). The flat roots remain on
+// the server for web/compat; mobile no longer uses them.
 export const GroupingListBlocksQuery = graphql`
   query documentsGroupingListBlocksQuery(
     $slug: String!
@@ -117,20 +109,56 @@ export const GroupingListBlocksQuery = graphql`
     $weekOffset: Int
     $blocksVersion: Int
   ) {
-    groupingListPage(slug: $slug, tab: $tab) {
-      blocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
-        __typename
-        ...fragments_BlockNode1Match
+    viewer {
+      guild(slug: $slug) {
+        groupings(tab: $tab) {
+          blocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
+            __typename
+            ...fragments_BlockNode1Match
+          }
+          chromeBlocks(blocksVersion: $blocksVersion, weekOffset: $weekOffset) {
+            __typename
+            ...fragments_BlockNode1Match
+          }
+        }
       }
     }
   }
 `;
 
 export const GroupingDetailBlocksQuery = graphql`
-  query documentsGroupingDetailBlocksQuery($slug: String, $id: ID!, $blocksVersion: Int) {
-    groupingDetailPage(slug: $slug, id: $id) {
-      blocks(blocksVersion: $blocksVersion) {
-        ...fragments_BlockNode1Match
+  query documentsGroupingDetailBlocksQuery($slug: String!, $id: ID!, $blocksVersion: Int) {
+    viewer {
+      guild(slug: $slug) {
+        grouping(id: $id) {
+          blocks(blocksVersion: $blocksVersion) {
+            ...fragments_BlockNode1Match
+          }
+          chromeBlocks(blocksVersion: $blocksVersion) {
+            ...fragments_BlockNode1Match
+          }
+        }
+      }
+    }
+  }
+`;
+
+// Create-car form tree (FormBlock pilot): composed server-side,
+// null when the viewer may not write. Opened as a dialogPage from
+// the chrome tree's create entry.
+export const CreateGroupingFormQuery = graphql`
+  query documentsCreateGroupingFormQuery(
+    $slug: String!
+    $tab: GroupingTab!
+    $blocksVersion: Int
+  ) {
+    viewer {
+      guild(slug: $slug) {
+        groupings(tab: $tab) {
+          createForm(blocksVersion: $blocksVersion) {
+            ...fragments_FormNode1
+          }
+        }
       }
     }
   }
@@ -292,12 +320,8 @@ export const ListPageTextQuery = graphql`
     viewer {
       commonUnknownErrorText
       guild(slug: $slug) {
-        ... on Guild {
-          homeAdminLabel
-        }
-      }
-    }
-    groupingListPage(slug: $slug, tab: $tab) {
+        homeAdminLabel
+        groupings(tab: $tab) {
       newCarLabel
       tabAllLabel
       tabActivityLabel
@@ -413,18 +437,20 @@ export const ListPageTextQuery = graphql`
           deleteConfirmMessageTemplate
         }
       }
+        }
+      }
     }
   }
 `;
 
 export const DetailPageTextQuery = graphql`
-  query documentsDetailPageTextQuery($slug: String, $id: ID!) {
+  query documentsDetailPageTextQuery($slug: String!, $id: ID!) {
     viewer {
       commonUnknownErrorText
       commonConfirmLabel
       commonCancelLabel
-    }
-    groupingDetailPage(slug: $slug, id: $id) {
+      guild(slug: $slug) {
+        grouping(id: $id) {
       grouping {
         id
         title
@@ -586,6 +612,8 @@ export const DetailPageTextQuery = graphql`
       typeShortRace
       typeShortTower
       typeShortCoopExplore
+        }
+      }
     }
   }
 `;
@@ -763,7 +791,6 @@ export const ProfilePageQuery = graphql`
       settingsThemeClassicLabel
       settingsThemeGlassLabel
       feedbackEntryLabel
-      availabilityTitle
       localePref
       effectiveLocale
       themePref
@@ -842,202 +869,6 @@ export const SubmitFeedbackMutation = graphql`
   }
 `;
 
-/* Availability editor (a dialog page under Profile, also opened from
-   the newcomer checklist): the settingsPage shell composes the copy
-   plus one slot set per guild the viewer belongs to; the write is
-   the same setMyAvailability mutation the web editor uses. */
-
-export const AvailabilityPageQuery = graphql`
-  query documentsAvailabilityPageQuery {
-    viewer {
-      commonUnknownErrorText
-    }
-    settingsPage {
-      availabilityTitle
-      availabilityHint
-      availabilityWeekdayNames
-      availabilityAddSlotLabel
-      availabilityRemoveLabel
-      availabilitySaveLabel
-      availabilitySavedText
-      availabilitySaveFailedTemplate
-      availabilityEmptyText
-      availabilityNoGuildsText
-      availabilityGuilds {
-        slug
-        guildName
-        slots { weekday startMinute endMinute }
-      }
-    }
-  }
-`;
-
-export const SetMyAvailabilityMutation = graphql`
-  mutation documentsSetMyAvailabilityMutation($input: SetAvailabilityInput!) {
-    setMyAvailability(input: $input) {
-      ok
-      error
-      errorCode
-      slots { weekday startMinute endMinute }
-    }
-  }
-`;
-
-/* Guild schedule tab (F5 summary + F13 time polls; same shell and
-   copy pack as Web GuildSchedule): the availability editor itself
-   lives under Profile — this surface carries the guild-level tools
-   (member availability summary for admins/leaders, time polls for
-   everyone in the guild) plus the form* copy the poll-launch create
-   form reuses as its prefill form. */
-
-export const SchedulePageQuery = graphql`
-  query documentsSchedulePageQuery($slug: String!) {
-    viewer {
-      commonUnknownErrorText
-    }
-    guildSchedulePage(slug: $slug) {
-      slug
-      weekdayNames
-      availabilitySummary {
-        discordId
-        displayName
-        slots { weekday startMinute endMinute }
-      }
-      polls {
-        id
-        title
-        status
-        creatorName
-        createdAtText
-        myOptionIds
-        options { id startsAtUtc startsAtText voteCount voterNames votedByMe }
-        closeActions { closeLabel }
-        launchActions { launchLabel }
-      }
-      formCreateTitle
-      formEditTitle
-      formTypeLabel
-      formTypeActivityLabel
-      formTypeTalentLabel
-      formTypeRaceLabel
-      formTypeTowerLabel
-      formTypeExploreLabel
-      formCapacityTemplate
-      formHintActivity
-      formHintDungeonTemplate
-      formHintTalent
-      formHintRace
-      formHintTower
-      formHintExplore
-      formSizeLabel
-      formSizeOptionTemplate
-      formTitleLabel
-      formTitlePlaceholder
-      formStartsLabel
-      formMonthTemplate
-      formDayTemplate
-      formHourTemplate
-      formMinuteTemplate
-      formDungeonLabel
-      formDungeonNoneLabel
-      formNicknameLabel
-      formNicknamePlaceholder
-      formSectLabel
-      formCancelLabel
-      formSubmitCreateLabel
-      formSubmitEditLabel
-      formSubmittingLabel
-      formToastSect
-      formToastSaved
-      formToastSaveFailedTemplate
-      formToastPosted
-      formToastCreateFailedTemplate
-      formTitleTemplate
-      formWeeklyLabel
-      formWeeklyHint
-      formCustomFieldsTitle
-      formCustomFieldAddLabel
-      formCustomFieldLabelPlaceholder
-      formCustomFieldTypeText
-      formCustomFieldTypeChoice
-      formCustomFieldOptionsPlaceholder
-      formCustomFieldRequiredLabel
-      formCustomFieldRemoveLabel
-      formCustomFieldEmptyText
-      typeShortActivity
-      typeShortTalent
-      typeShortRace
-      typeShortTower
-      typeShortCoopExplore
-      scheduleTitle
-      scheduleMyTitle
-      scheduleSlotRangeTemplate
-      scheduleRemoveLabel
-      scheduleSettingsLinkLabel
-      scheduleSummaryTitle
-      scheduleSummaryHint
-      scheduleSummaryEmptyText
-      schedulePollsTitle
-      schedulePollsHint
-      schedulePollEmptyText
-      schedulePollCreateLabel
-      schedulePollTitleLabel
-      schedulePollTitlePlaceholder
-      schedulePollCandidatesLabel
-      schedulePollAddCandidateLabel
-      schedulePollSubmitLabel
-      schedulePollVoteLabel
-      schedulePollVotedText
-      schedulePollStatusOpenText
-      schedulePollStatusClosedText
-      schedulePollCloseLabel
-      schedulePollVoteCountTemplate
-      schedulePollLaunchLabel
-      schedulePollCancelLabel
-      scheduleToastPollCreated
-      scheduleToastVoted
-      scheduleToastClosed
-      scheduleToastFailedTemplate
-    }
-  }
-`;
-
-export const CreateTimePollMutation = graphql`
-  mutation documentsCreateTimePollMutation($input: CreateTimePollInput!) {
-    createTimePoll(input: $input) {
-      ok
-      error
-      errorCode
-      poll { id }
-    }
-  }
-`;
-
-export const VoteTimePollMutation = graphql`
-  mutation documentsVoteTimePollMutation($input: VoteTimePollInput!) {
-    voteTimePoll(input: $input) {
-      ok
-      error
-      errorCode
-      poll {
-        id
-        myOptionIds
-        options { id voteCount voterNames votedByMe }
-      }
-    }
-  }
-`;
-
-export const CloseTimePollMutation = graphql`
-  mutation documentsCloseTimePollMutation($id: ID!) {
-    closeTimePoll(id: $id) {
-      ok
-      error
-      errorCode
-      poll { id status }
-    }
-  }
-`;
 
 /* Gear library page (standalone push page; the library left Profile) */
 
@@ -1221,6 +1052,16 @@ export const BossPageQuery = graphql`
       bossNoTalentsText
       bossTalentTitleTemplate
       bossTalentPendingSuffix
+      bossCoreLabel
+      bossColSeeLabel
+      bossColDoLabel
+      bossColDangerLabel
+      bossNoteLabel
+      bossDangerCriticalLabel
+      bossDangerHighLabel
+      bossDangerKeyLabel
+      bossDangerNormalLabel
+      bossSourceNoteLabel
       boss {
         name
         dungeon {
@@ -1228,10 +1069,17 @@ export const BossPageQuery = graphql`
           level
           category
         }
-        mechanics {
-          phase
-          title
-          description
+        mechanicTable {
+          coreLine
+          sourceNote
+          rows {
+            phase
+            title
+            seeText
+            doText
+            noteText
+            dangerLevel
+          }
         }
         talents {
           code
@@ -2067,7 +1915,6 @@ export const GuildAdminQuery = graphql`
           adminBackLinkLabel
           adminProfileTitle
           adminNameLabel
-          adminAnnouncementLabel
           adminSloganLabel
           adminMasterLabel: adminMasterNameLabel
           adminLogoLabel: adminLogoUrlLabel
@@ -2153,7 +2000,6 @@ export const GuildAdminQuery = graphql`
           adminTypeTowerText
           adminTypeExploreText
           name
-          announcement
           slogan
           masterName
           logoUrl
@@ -2186,7 +2032,6 @@ export const GuildAdminQuery = graphql`
           adminTabDiscordLabel
           adminTabEventsLabel
           adminTabGuidesLabel
-          adminTabAnnouncementsLabel
           events {
             id
             title
@@ -2275,22 +2120,12 @@ export const GuildAdminQuery = graphql`
           adminRecruitApplicationsEmptyText
           adminRecruitApproveLabel
           adminRecruitRejectLabel
-          adminRecruitMentorPoolTitle
-          adminRecruitSetMentorLabel
-          adminRecruitUnsetMentorLabel
-          adminRecruitPairingsTitle
-          adminRecruitPairingsEmptyText
-          adminRecruitPairingCreateLabel
-          adminRecruitPairingEndLabel
-          adminRecruitMentorSelectLabel
-          adminRecruitMenteeSelectLabel
           adminRecruitNewcomersTitle
           adminRecruitNewcomersEmptyText
           adminRecruitOpenLabel
           adminRecruitOpenHint
           recruitOpen
           adminRecruitProfileLabel
-          adminRecruitMentorLabel
           adminRecruitFirstRunLabel
           recruitApplications {
             id
@@ -2303,23 +2138,10 @@ export const GuildAdminQuery = graphql`
             reviewedByName
             reviewedAtText
           }
-          recruitPairings {
-            id
-            mentorDiscordId
-            mentorName
-            menteeDiscordId
-            menteeName
-            status
-            statusLabel
-            createdAtText
-            endedAtText
-          }
-          recruitRoster { discordId displayName isMentor }
           newcomerProgress {
             discordId
             displayName
             profileDone
-            mentorDone
             firstRunDone
             progressText
           }
@@ -2534,21 +2356,6 @@ export const ReviewGuildApplicationAdminMutation = graphql`
     reviewGuildApplication(slug: $slug, applicationId: $applicationId, approve: $approve) { ok error }
   }
 `;
-export const SetGuildMentorAdminMutation = graphql`
-  mutation documentsSetGuildMentorAdminMutation($slug: String!, $discordId: String!, $isMentor: Boolean!) {
-    setGuildMentor(slug: $slug, discordId: $discordId, isMentor: $isMentor) { ok error }
-  }
-`;
-export const CreateMentorPairingAdminMutation = graphql`
-  mutation documentsCreateMentorPairingAdminMutation($slug: String!, $mentorDiscordId: String!, $menteeDiscordId: String!) {
-    createMentorPairing(slug: $slug, mentorDiscordId: $mentorDiscordId, menteeDiscordId: $menteeDiscordId) { ok error }
-  }
-`;
-export const EndMentorPairingAdminMutation = graphql`
-  mutation documentsEndMentorPairingAdminMutation($slug: String!, $pairingId: ID!) {
-    endMentorPairing(slug: $slug, pairingId: $pairingId) { ok error }
-  }
-`;
 
 /* Recruit line (F16): the application mutation behind the platform
    home's recruit section (the standalone recruit page dissolved into
@@ -2604,167 +2411,6 @@ export const UpdateSchoolGuideAdminMutation = graphql`
   }
 `;
 
-/* Guild announcements (communication line F9/F10/F18): same page
- * shell as Web — every label arrives on GuildAnnouncementPage; the
- * member query reads the member variant off Guild, the
- * admin query reads the compose/receipts variant off GuildAdmin. */
-
-export const AnnouncementsPageQuery = graphql`
-  query documentsAnnouncementsPageQuery($slug: String!) {
-    viewer {
-      guild(slug: $slug) {
-        __typename
-        ... on Guild {
-          announcements {
-            title
-            emptyText
-            canPost
-            announcements {
-              id
-              kind
-              urgent
-              urgentLabel
-              kindLabel
-              title
-              body
-              displayTitle
-              displayBody
-              isTranslated
-              contentSourceLabel
-              authorText
-              createdAtText
-              viewerHasRead
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const AnnouncementsAdminQuery = graphql`
-  query documentsAnnouncementsAdminQuery($slug: String!) {
-    viewer {
-      commonUnknownErrorText
-      guildAdmin(slug: $slug) {
-        __typename
-        ... on GuildAdmin {
-          announcements {
-            title
-            emptyText
-            composeTitle
-            kindLabel
-            kindStandardLabel
-            kindUrgentLabel
-            titleLabel
-            titlePlaceholder
-            bodyLabel
-            bodyPlaceholder
-            postLabel
-            postingLabel
-            postedText
-            deleteLabel
-            receiptsTitle
-            readListLabel
-            unreadListLabel
-            pushNote
-            urgentNote
-            dailyLimitText
-            canGenerateTranslations
-            generateTranslationsLabel
-            generatingTranslationsLabel
-            translationsGeneratedText
-            translationsPartialText
-            translationUnavailableText
-            canPost
-            announcements {
-              id
-              kind
-              urgent
-              urgentLabel
-              kindLabel
-              title
-              body
-              displayTitle
-              displayBody
-              isTranslated
-              contentSourceLabel
-              translationStatusText
-              translations {
-                locale
-                localeLabel
-                status
-                statusLabel
-              }
-              authorText
-              createdAtText
-              readCountText
-              deleteLabel
-              deleteConfirmTitle
-              receipts {
-                discordId
-                displayName
-                read
-                readAtText
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const PostGuildAnnouncementMutation = graphql`
-  mutation documentsPostGuildAnnouncementMutation($slug: String!, $kind: AnnouncementKind!, $title: String!, $body: String!) {
-    postGuildAnnouncement(slug: $slug, kind: $kind, title: $title, body: $body) {
-      ok
-      error
-      errorCode
-      announcement {
-        id
-      }
-    }
-  }
-`;
-
-export const GenerateGuildAnnouncementTranslationsMutation = graphql`
-  mutation documentsGenerateGuildAnnouncementTranslationsMutation($slug: String!, $id: ID!) {
-    generateGuildAnnouncementTranslations(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-      announcement {
-        id
-        translationStatusText
-        translations {
-          locale
-          status
-        }
-      }
-    }
-  }
-`;
-
-export const MarkGuildAnnouncementReadMutation = graphql`
-  mutation documentsMarkGuildAnnouncementReadMutation($slug: String!, $id: ID!) {
-    markGuildAnnouncementRead(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-    }
-  }
-`;
-
-export const DeleteGuildAnnouncementMutation = graphql`
-  mutation documentsDeleteGuildAnnouncementMutation($slug: String!, $id: ID!) {
-    deleteGuildAnnouncement(slug: $slug, announcementId: $id) {
-      ok
-      error
-      errorCode
-    }
-  }
-`;
 export const SetSeasonChecklistItemAdminMutation = graphql`
   mutation documentsSetSeasonChecklistItemAdminMutation($slug: String!, $itemKey: String!, $checked: Boolean!) {
     setSeasonChecklistItem(slug: $slug, itemKey: $itemKey, checked: $checked) { ok error }

@@ -14,8 +14,7 @@ import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 const NAV_LABELS = {
   homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
-  homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: 'AnnTab',
-  homeTabScheduleLabel: 'SchedTab', homeTabMarketLabel: 'MarketTab',
+  homeTabSectLabel: 'SectTab',
   homeTabAlliesLabel: null, homeTabInsightsLabel: null,
   homeAdminLabel: 'AdminLabel', homeRailProfileLabel: 'ProfileLabel',
 };
@@ -36,6 +35,9 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       loginCardBody2: 'Body2',
       loginButtonLabel: 'DiscordLoginLabel',
       loginPrivacyText: 'PrivacyText',
+      loginSessionExpiredTitle: 'SessionExpiredTitle',
+      loginSessionExpiredBody: 'SessionExpiredBody',
+      loginSessionExpiredStayLabel: 'SessionExpiredStay',
       landingFeaturesTitle: 'FeaturesTitle',
       landingGroupingTitle: 'GroupingTitle',
       landingGroupingBody: 'GroupingBody',
@@ -77,9 +79,6 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
         approvedNextStepText: 'ApprovedText',
         rejectedHint: 'RejectedHint',
         checklistTitle: 'ChecklistTitle',
-        myPairingsTitle: 'PairingsTitle',
-        pairingMentorRoleLabel: 'MentorLabel',
-        pairingMenteeRoleLabel: 'MenteeLabel',
         guilds: [{
           slug: 'beta',
           name: 'Beta Guild',
@@ -95,12 +94,15 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
 
 const USER = { discordId: '42', name: 'Member Name', avatar: null };
 
-function installFetch(user: unknown, guilds?: unknown[]) {
+function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const parsed = JSON.parse(init.body) as { query: string } | Array<{ query: string }>;
     const items = Array.isArray(parsed) ? parsed : [parsed];
     const results = items.map(({ query }) => {
       if (query.includes('query AppViewerQuery')) return { data: viewerPayload(user, guilds) };
+      if (query.includes('query SessionCheckQuery')) {
+        return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
+      }
       if (query.includes('query LegalPageQuery')) {
         return {
           data: {
@@ -123,8 +125,7 @@ function installFetch(user: unknown, guilds?: unknown[]) {
                 slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', avatarUrl: null,
                 gameVersion: 'V1', viewerNick: 'Nick', pageBackLabel: 'BackLabel',
                 homeTabTeamLabel: 'TeamTab', homeTabDexLabel: 'DexTab',
-                homeTabSectLabel: 'SectTab', homeTabAnnouncementsLabel: null,
-                homeTabScheduleLabel: null, homeTabMarketLabel: null,
+                homeTabSectLabel: 'SectTab',
                 homeTabAlliesLabel: null, homeTabInsightsLabel: null,
                 homeAdminLabel: null,
                 raceSeasonBoard: { __typename: 'GuildInsightsLocked', premiumTitle: 'Locked' },
@@ -218,8 +219,8 @@ function setMobileViewport(mobile: boolean) {
   })) as typeof window.matchMedia;
 }
 
-async function renderAt(path: string, user: unknown, guilds?: unknown[]) {
-  lastFetch = installFetch(user, guilds);
+async function renderAt(path: string, user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
+  lastFetch = installFetch(user, guilds, sessionCheckUser);
   window.history.pushState({}, '', path);
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -382,7 +383,7 @@ describe('Astryx shell', () => {
     // Section nav lives in the sidebar body, legal only in the
     // footer (shell audit 2026-12-27).
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
-    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AnnTab', 'SchedTab', 'MarketTab', 'AdminLabel']) {
+    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AdminLabel']) {
       expect(sidebar).toContain(label);
     }
     expect(sidebar).not.toContain('TermsLabel');
@@ -407,7 +408,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team', 'dex', 'sect', 'announcements', 'profile']);
+    expect(values).toEqual(['team', 'dex', 'sect', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
@@ -516,4 +517,37 @@ describe('Astryx shell', () => {
     await renderAt('/', USER);
     expect(window.localStorage.getItem('yy_theme_pref')).toBe('glass');
   });
+  it('session expiring in page prompts re-login over the untouched page', async () => {
+    // Signed in at load; the focus session check then reports the
+    // session gone. The prompt overlays the guild page (which stays
+    // mounted with its content), re-login opens in a new window,
+    // and dismissing leaves the page exactly as it was.
+    const text = await renderAt('/alpha', USER, undefined, null);
+    expect(text).toContain('Alpha Guild');
+    expect(text).not.toContain('SessionExpiredTitle');
+    const realNow = Date.now;
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 61_000);
+    try {
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+    expect(container.textContent).toContain('SessionExpiredTitle');
+    expect(container.textContent).toContain('SessionExpiredBody');
+    expect(container.textContent).toContain('Alpha Guild');
+    const login = [...container.querySelectorAll('a[href^="/auth/discord/login"]')]
+      .find((a) => a.getAttribute('target') === '_blank');
+    expect(login?.getAttribute('href'))
+      .toBe('/auth/discord/login?returnTo=%2Falpha');
+    const stay = [...container.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('SessionExpiredStay'));
+    expect(stay).toBeTruthy();
+    await act(async () => { stay?.click(); });
+    expect(container.textContent).not.toContain('SessionExpiredTitle');
+    expect(container.textContent).toContain('Alpha Guild');
+  });
+
 });

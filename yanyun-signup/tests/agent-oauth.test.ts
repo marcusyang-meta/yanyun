@@ -52,7 +52,6 @@ const db = await mf.getD1Database('DB');
 }
 
 const { oauthRoutes } = await import('../src/domains/identity/oauth-server-routes.ts');
-const { MCP_TOOL_CATALOG } = await import('../src/domains/platform/mcp-routes.ts');
 const { signJwt } = await import('../src/domains/identity/auth.ts');
 const { handleDiscordLogin, safeReturnTo, verifyJwt } = await import('../src/domains/identity/auth.ts');
 const svc = await import('../src/domains/identity/agent-oauth.ts');
@@ -164,11 +163,11 @@ describe('agent OAuth authorization server', () => {
     check('authorize endpoint named', String(meta.authorization_endpoint).endsWith('/oauth/authorize'));
     check('registration endpoint named', String(meta.registration_endpoint).endsWith('/oauth/register'));
     eq('only S256 PKCE', meta.code_challenge_methods_supported, ['S256']);
-    eq('scope atoms advertised', meta.scopes_supported, ['read', 'signup', 'create']);
+    eq('scope atoms advertised', meta.scopes_supported, ['read', 'signup', 'proxy', 'create']);
     const prm = await (await app.request('/.well-known/oauth-protected-resource', {}, env)).json() as any;
-    check('resource is /mcp', String(prm.resource).endsWith('/mcp'));
+    check('resource is /graphql', String(prm.resource).endsWith('/graphql'));
     eq('authorization server points at self', prm.authorization_servers, [meta.issuer]);
-    eq('resource metadata scope atoms match', prm.scopes_supported, ['read', 'signup', 'create']);
+    eq('resource metadata scope atoms match', prm.scopes_supported, ['read', 'signup', 'proxy', 'create']);
   });
 
   it('registers a public client dynamically', async () => {
@@ -335,9 +334,11 @@ describe('agent OAuth authorization server', () => {
     eq('signup tier unchanged (explicit)', svc.canonicalAgentScopes('read signup'), 'read signup');
     eq('create implies read', svc.canonicalAgentScopes('create'), 'read create');
     eq('full set composes in canonical order', svc.canonicalAgentScopes('create signup'), 'read signup create');
+    eq('proxy implies signup and read', svc.canonicalAgentScopes('proxy'), 'read signup proxy');
+    eq('proxy composes before create', svc.canonicalAgentScopes('create proxy'), 'read signup proxy create');
     eq('unknown atom refused', svc.canonicalAgentScopes('read admin'), null);
     eq('AGENT_SCOPE_SETS enumerates exactly the canonical sets', [...svc.AGENT_SCOPE_SETS],
-      ['read', 'read signup', 'read create', 'read signup create']);
+      ['read', 'read signup', 'read create', 'read signup proxy', 'read signup create', 'read signup proxy create']);
 
     // A client registered WITH the create atom can be authorized
     // for it; the consent page names exactly the requested tiers.
@@ -415,6 +416,12 @@ describe('agent OAuth authorization server', () => {
     const byId = new Map(list.data.settingsPage.agentGrants.grants.map((g: any) => [Number(g.id), g.scopesLabel]));
     eq('create set label', byId.get(gCreate.grant.id), '只读 + 建车');
     eq('full set label', byId.get(gFull.grant.id), '只读 + 报名 + 建车');
+    const gProxy = await svc.issueAgentTokens(db, { userId: UID2, clientId: cid2, clientName: 'CreateClient', scopes: 'read signup proxy create' });
+    const list2 = await gql(
+      { userId: UID2, discordId: '9002', name: '未验证成员', guilds: [] },
+      `{ settingsPage { agentGrants { grants { id scopesLabel } } } }`);
+    const byId2 = new Map(list2.data.settingsPage.agentGrants.grants.map((g: any) => [Number(g.id), g.scopesLabel]));
+    eq('proxy full set label', byId2.get(gProxy.grant.id), '只读 + 报名 + 代报 + 建车');
   });
 
   it('first consent right after the login round trip succeeds while the grant row still reads pre-login', async () => {
@@ -504,7 +511,7 @@ describe('hosted-connector interop regressions', () => {
     // A hosted-connector-style registration: https redirect on
     // the vendor domain, and NO scope member (RFC 7591 optional).
     const reg = await registerClient({ client_name: 'Hosted Connector', redirect_uris: [HOSTED_REDIRECT] });
-    eq('scope-less registration lands on the full supported set', reg.scope, 'read signup create');
+    eq('scope-less registration lands on the full supported set', reg.scope, 'read signup proxy create');
     eq('registration default is the widest canonical set',
       svc.AGENT_REGISTRATION_DEFAULT_SCOPES, svc.AGENT_SCOPE_SETS[svc.AGENT_SCOPE_SETS.length - 1]);
 
@@ -514,7 +521,7 @@ describe('hosted-connector interop regressions', () => {
       response_type: 'code', client_id: reg.client_id, redirect_uri: HOSTED_REDIRECT,
       scope: 'read signup', state: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
       code_challenge: challenge, code_challenge_method: 'S256',
-      resource: 'https://yanyun.app/mcp',
+      resource: 'https://yanyun.app/graphql',
     });
     const authorizePath = `/oauth/authorize?${q}`;
     check('the authorize URL is real-size, past the old 300-char cap',
@@ -612,7 +619,7 @@ describe('hosted-connector interop regressions', () => {
 });
 
 describe('worker dispatch', () => {
-  it('routes the OAuth + MCP paths into the Hono app, not the SPA fallback', async () => {
+  it('routes the OAuth paths into the Hono app and answers 410 on /mcp', async () => {
     const worker = (await import('../src/worker.ts')).default;
     const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as any;
     const meta = await worker.fetch(
@@ -623,14 +630,14 @@ describe('worker dispatch', () => {
     const mcp = await worker.fetch(new Request('https://yanyun.app/mcp', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
     }), env as any, ctx);
-    eq('MCP without a token is 401 (not the SPA)', mcp.status, 401);
-    check('MCP 401 carries the resource metadata pointer',
-      (mcp.headers.get('www-authenticate') || '').includes('/.well-known/oauth-protected-resource'));
+    eq('removed MCP endpoint is 410 (not the SPA)', mcp.status, 410);
+    const mcpBody = await mcp.json() as any;
+    check('410 points at the CLI contract', String(mcpBody.message).includes('/llms.txt'));
   });
 });
 
 describe('agent discovery signposts', () => {
-  it('serves /llms.txt and /.well-known/mcp through the real worker fetch', async () => {
+  it('serves the CLI /llms.txt through the real worker fetch; /.well-known/mcp is gone', async () => {
     const worker = (await import('../src/worker.ts')).default;
     const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as any;
 
@@ -642,41 +649,25 @@ describe('agent discovery signposts', () => {
     const text = await llms.text();
     check('llms.txt opens with the H1 site name', text.startsWith('# Yanyun'));
     for (const needle of [
-      'https://yanyun.app/mcp',
+      'yanyun login',
+      'yanyun cars proxy',
+      'https://yanyun.app/graphql',
       'https://yanyun.app/.well-known/oauth-protected-resource',
       'https://yanyun.app/.well-known/oauth-authorization-server',
       'https://yanyun.app/oauth/register',
       'https://yanyun.app/oauth/authorize',
       'https://yanyun.app/oauth/token',
       'S256',
-      '`read signup`',
+      '`read signup proxy`',
       '我的 Agent 授权',
     ]) {
       check(`llms.txt carries ${needle}`, text.includes(needle));
     }
-    eq('llms.txt tool section is generated from the served catalog',
-      MCP_TOOL_CATALOG.length, 11);
-    for (const t of MCP_TOOL_CATALOG) {
-      check(`llms.txt lists tool ${t.name} as ${t.write ? 'write' : 'read'}`,
-        text.includes(`\`${t.name}\` (${t.write ? 'write' : 'read'})`));
-    }
+    check('llms.txt states there is no MCP server', text.includes('There is no MCP server'));
 
     const ptr = await worker.fetch(
       new Request('https://yanyun.app/.well-known/mcp'), env as any, ctx);
-    eq('mcp pointer status', ptr.status, 200);
-    check('mcp pointer is JSON',
-      (ptr.headers.get('content-type') || '').includes('application/json'));
-    const pj = await ptr.json() as any;
-    eq('pointer name', pj.name, 'yanyun-mcp');
-    eq('pointer endpoint', pj.endpoint, 'https://yanyun.app/mcp');
-    eq('pointer auth type', pj.auth?.type, 'oauth2');
-    eq('pointer protected-resource metadata', pj.auth?.protected_resource_metadata,
-      'https://yanyun.app/.well-known/oauth-protected-resource');
-    eq('pointer authorization-server metadata', pj.auth?.authorization_server_metadata,
-      'https://yanyun.app/.well-known/oauth-authorization-server');
-    eq('pointer scopes', pj.scopes, ['read', 'signup', 'create']);
-    eq('pointer documentation points at the llms.txt', pj.documentation,
-      'https://yanyun.app/llms.txt');
+    eq('mcp pointer is gone', ptr.status, 404);
   });
 });
 

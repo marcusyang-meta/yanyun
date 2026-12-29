@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4f37e28677848d779775cd580159a7b0>>
+ * @generated SignedSource<<98b58db1f406f4339c0e16d2d718a8d9>>
  * @lightSyntaxTransform
  */
 
@@ -8,7 +8,6 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type MentorPairingStatus = "ACTIVE" | "ENDED" | "%future added value";
 export type RecruitApplicationStatus = "APPROVED" | "PENDING" | "REJECTED" | "%future added value";
 export type documentsViewerQuery$variables = Record<PropertyKey, never>;
 export type documentsViewerQuery$data = {
@@ -16,6 +15,8 @@ export type documentsViewerQuery$data = {
     readonly commonRenderErrorHint: string;
     readonly commonRenderErrorTemplate: string;
     readonly commonUnknownErrorText: string;
+    readonly commonUpdateRequiredActionLabel: string;
+    readonly commonUpdateRequiredUnavailableHint: string;
     readonly footerDisclaimerText: string;
     readonly footerPrivacyLabel: string;
     readonly footerTermsLabel: string;
@@ -23,9 +24,7 @@ export type documentsViewerQuery$data = {
       readonly avatarUrl: string | null | undefined;
       readonly gameVersion: string;
       readonly homeInsightsRaceTitle: string;
-      readonly homeTabAnnouncementsLabel: string;
       readonly homeTabDexLabel: string;
-      readonly homeTabScheduleLabel: string;
       readonly homeTabSectLabel: string;
       readonly homeTabTeamLabel: string;
       readonly memberCount: number;
@@ -77,21 +76,9 @@ export type documentsViewerQuery$data = {
           readonly progressText: string;
         } | null | undefined;
         readonly guildName: string;
-        readonly myPairings: ReadonlyArray<{
-          readonly createdAtText: string;
-          readonly endedAtText: string | null | undefined;
-          readonly id: string;
-          readonly menteeName: string;
-          readonly mentorName: string;
-          readonly status: MentorPairingStatus;
-          readonly statusLabel: string;
-        }>;
         readonly slug: string;
       }>;
-      readonly myPairingsTitle: string;
       readonly newcomerTitle: string;
-      readonly pairingMenteeRoleLabel: string;
-      readonly pairingMentorRoleLabel: string;
       readonly pendingHint: string;
       readonly rejectedHint: string;
       readonly submitLabel: string;
@@ -156,35 +143,7 @@ v3 = {
   "name": "avatarUrl",
   "storageKey": null
 },
-v4 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "id",
-  "storageKey": null
-},
-v5 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "status",
-  "storageKey": null
-},
-v6 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "statusLabel",
-  "storageKey": null
-},
-v7 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "createdAtText",
-  "storageKey": null
-},
-v8 = [
+v4 = [
   {
     "alias": null,
     "args": null,
@@ -226,6 +185,20 @@ v8 = [
         "args": null,
         "kind": "ScalarField",
         "name": "commonRenderErrorHint",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "commonUpdateRequiredActionLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "commonUpdateRequiredUnavailableHint",
         "storageKey": null
       },
       {
@@ -445,20 +418,6 @@ v8 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "homeTabAnnouncementsLabel",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "homeTabScheduleLabel",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
             "name": "homeInsightsRaceTitle",
             "storageKey": null
           },
@@ -599,27 +558,6 @@ v8 = [
           {
             "alias": null,
             "args": null,
-            "kind": "ScalarField",
-            "name": "myPairingsTitle",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "pairingMentorRoleLabel",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "pairingMenteeRoleLabel",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
             "concreteType": "HomeRecruitGuild",
             "kind": "LinkedField",
             "name": "guilds",
@@ -645,7 +583,13 @@ v8 = [
                     "name": "application",
                     "plural": false,
                     "selections": [
-                      (v4/*:: as any*/),
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
+                        "name": "id",
+                        "storageKey": null
+                      },
                       {
                         "alias": null,
                         "args": null,
@@ -660,9 +604,27 @@ v8 = [
                         "name": "message",
                         "storageKey": null
                       },
-                      (v5/*:: as any*/),
-                      (v6/*:: as any*/),
-                      (v7/*:: as any*/),
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
+                        "name": "status",
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
+                        "name": "statusLabel",
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
+                        "name": "createdAtText",
+                        "storageKey": null
+                      },
                       {
                         "alias": null,
                         "args": null,
@@ -758,42 +720,6 @@ v8 = [
                   }
                 ],
                 "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "concreteType": "MentorPairing",
-                "kind": "LinkedField",
-                "name": "myPairings",
-                "plural": true,
-                "selections": [
-                  (v4/*:: as any*/),
-                  {
-                    "alias": null,
-                    "args": null,
-                    "kind": "ScalarField",
-                    "name": "mentorName",
-                    "storageKey": null
-                  },
-                  {
-                    "alias": null,
-                    "args": null,
-                    "kind": "ScalarField",
-                    "name": "menteeName",
-                    "storageKey": null
-                  },
-                  (v5/*:: as any*/),
-                  (v6/*:: as any*/),
-                  (v7/*:: as any*/),
-                  {
-                    "alias": null,
-                    "args": null,
-                    "kind": "ScalarField",
-                    "name": "endedAtText",
-                    "storageKey": null
-                  }
-                ],
-                "storageKey": null
               }
             ],
             "storageKey": null
@@ -811,7 +737,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "documentsViewerQuery",
-    "selections": (v8/*:: as any*/),
+    "selections": (v4/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -820,19 +746,19 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "documentsViewerQuery",
-    "selections": (v8/*:: as any*/)
+    "selections": (v4/*:: as any*/)
   },
   "params": {
-    "cacheID": "70dd947b7d93b05db51ad905514ed8a9",
+    "cacheID": "e8742ecec99da49696a6b1a38edc8f9d",
     "id": null,
     "metadata": {},
     "name": "documentsViewerQuery",
     "operationKind": "query",
-    "text": "query documentsViewerQuery {\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeTabAnnouncementsLabel\n      homeTabScheduleLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      newcomerTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      myPairingsTitle\n      pairingMentorRoleLabel\n      pairingMenteeRoleLabel\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n      myNewcomer {\n        slug\n        guildName\n        checklist {\n          progressText\n          items {\n            key\n            label\n            hint\n            done\n          }\n        }\n        myPairings {\n          id\n          mentorName\n          menteeName\n          status\n          statusLabel\n          createdAtText\n          endedAtText\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsViewerQuery {\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    commonUpdateRequiredActionLabel\n    commonUpdateRequiredUnavailableHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      newcomerTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n      myNewcomer {\n        slug\n        guildName\n        checklist {\n          progressText\n          items {\n            key\n            label\n            hint\n            done\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7c6176f8f7ca71389ad6c3e84fbf3fd1";
+(node as any).hash = "23cd77f8b89dbcc0480caecea0699702";
 
 export default node;

@@ -1,0 +1,9 @@
+# Pinned legacy operation: shipped in the shipped web bundle (yanyun-web/src/operations.ts at 16e3b9a5, assembled document, pre-mentor-removal); stale tabs keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the mentor feature was removed: this document
+# no longer validates and its clients are force-updated
+# (UPDATE_REQUIRED), never shimmed. See README.md in this directory.
+
+mutation GuildAdminRecruitSetMentorMutation($slug: String!, $id: String!, $v: Boolean!) {
+    setGuildMentor(slug: $slug, discordId: $id, isMentor: $v) { ok error errorCode }
+  }

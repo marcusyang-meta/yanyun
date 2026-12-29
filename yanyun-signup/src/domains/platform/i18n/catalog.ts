@@ -41,6 +41,20 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Un problème est survenu sur cette page. Les autres pages ne sont pas affectées.",
       "zh-TW": "這一頁出了問題，其他頁面不受影響。"
     },
+    "updateRequiredAction": {
+      "zh-CN": "立即更新",
+      "en": "Update now",
+      "es": "Actualizar ahora",
+      "fr": "Mettre à jour",
+      "zh-TW": "立即更新"
+    },
+    "updateRequiredUnavailable": {
+      "zh-CN": "暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。",
+      "en": "No update is available yet. Please close and reopen the app, or try again later.",
+      "es": "Aún no hay ninguna actualización disponible. Cierra y vuelve a abrir la app, o inténtalo más tarde.",
+      "fr": "Aucune mise à jour n'est encore disponible. Fermez et rouvrez l'app, ou réessayez plus tard.",
+      "zh-TW": "暫時沒有可用的更新，請關閉 App 後重新開啟，或稍後再試。"
+    },
     "backToHub": {
       "zh-CN": "返回百业集结",
       "en": "Back to Guild Rally",
@@ -125,6 +139,27 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Leemos y guardamos tu apodo, avatar, lista de servidores y autorización de acceso de Discord para la verificación de miembros y los recordatorios; consulta la Política de privacidad",
       "fr": "Nous lisons et conservons votre pseudo, avatar, liste de serveurs et autorisation de connexion Discord pour la vérification des membres et les rappels — voir la Politique de confidentialité",
       "zh-TW": "我們會讀取並保存你的 Discord 暱稱、頭像、伺服器列表與登入授權，用於成員驗證與提醒功能，詳見隱私政策"
+    },
+    "sessionExpiredTitle": {
+      "zh-CN": "登录已过期",
+      "en": "Your session has expired",
+      "es": "Tu sesión ha caducado",
+      "fr": "Votre session a expiré",
+      "zh-TW": "登入已過期"
+    },
+    "sessionExpiredBody": {
+      "zh-CN": "你的登录状态已失效。在新窗口重新登录后，回到本页重试即可——本页未提交的内容会保留。",
+      "en": "Your sign-in is no longer valid. Sign in again in the new window, then come back to this page and retry — anything you have not submitted yet stays on this page.",
+      "es": "Tu inicio de sesión ya no es válido. Vuelve a iniciar sesión en la ventana nueva y regresa a esta página para intentarlo de nuevo: lo que aún no hayas enviado se queda en esta página.",
+      "fr": "Votre connexion n'est plus valide. Reconnectez-vous dans la nouvelle fenêtre, puis revenez sur cette page pour réessayer : tout ce que vous n'avez pas encore envoyé reste sur cette page.",
+      "zh-TW": "你的登入狀態已失效。在新視窗重新登入後，回到本頁重試即可——本頁未送出的內容會保留。"
+    },
+    "sessionExpiredStayLabel": {
+      "zh-CN": "稍后再说",
+      "en": "Not now",
+      "es": "Ahora no",
+      "fr": "Plus tard",
+      "zh-TW": "稍後再說"
     }
   },
   "userBar": {
@@ -520,25 +555,12 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Guides d’écoles",
       "zh-TW": "流派攻略"
     },
-    "tabAnnouncements": {
-      "zh-CN": "公告",
-      "en": "Announcements"
-    },
     "adminLink": {
       "zh-CN": "管理",
       "en": "Manage",
       "es": "Gestionar",
       "fr": "Gérer",
       "zh-TW": "管理"
-    },
-    "tabSchedule": {
-      "zh-CN": "排期",
-      "en": "Scheduling",
-      "zh-TW": "排期"
-    },
-    "tabMarket": {
-      "zh-CN": "补位市场",
-      "en": "Fill-In Market"
     },
     "tabAllies": {
       "zh-CN": "盟友",
@@ -1115,9 +1137,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "下週也自動報名"
     },
     "autoSignupHint": {
-      "zh-CN": "下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过，不会重复报名。离开本车不会自动关闭。",
-      "en": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped — never double-booked. Leaving this squad does not switch it off.",
-      "zh-TW": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過，不會重複報名。離開本車不會自動關閉。"
+      "zh-CN": "下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过并通知你，不会重复报名。离开本车不会自动关闭。",
+      "en": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped and you are notified — never double-booked. Leaving this squad does not switch it off.",
+      "zh-TW": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過並通知你，不會重複報名。離開本車不會自動關閉。"
     },
     "autoSignupToastEnabled": {
       "zh-CN": "已开启下周自动报名",
@@ -1925,6 +1947,46 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": " · Sin verificar",
       "fr": " · Non vérifié",
       "zh-TW": " · 待確認"
+    },
+    "coreLabel": {
+      "zh-CN": "核心",
+      "en": "Core loop"
+    },
+    "colSee": {
+      "zh-CN": "看到什么",
+      "en": "What you see"
+    },
+    "colDo": {
+      "zh-CN": "怎么做",
+      "en": "What to do"
+    },
+    "colDanger": {
+      "zh-CN": "危险度",
+      "en": "Danger"
+    },
+    "noteLabel": {
+      "zh-CN": "注意",
+      "en": "Note"
+    },
+    "dangerCritical": {
+      "zh-CN": "团灭",
+      "en": "Wipe"
+    },
+    "dangerHigh": {
+      "zh-CN": "危险",
+      "en": "Dangerous"
+    },
+    "dangerKey": {
+      "zh-CN": "关键",
+      "en": "Key"
+    },
+    "dangerNormal": {
+      "zh-CN": "常规",
+      "en": "Routine"
+    },
+    "sourceNoteLabel": {
+      "zh-CN": "说明",
+      "en": "About this guide"
     }
   },
   "sect": {
@@ -4913,6 +4975,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Un problème est survenu — réessayez plus tard",
       "zh-TW": "操作失敗，請稍後再試"
     },
+    "updateRequired": {
+      "zh-CN": "版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）",
+      "en": "This version is too old. Please update to the latest version and try again (close and reopen the app to get the update).",
+      "es": "Esta versión es demasiado antigua. Actualiza a la última versión e inténtalo de nuevo (cierra y vuelve a abrir la app para obtener la actualización).",
+      "fr": "Cette version est trop ancienne. Mettez à jour vers la dernière version puis réessayez (fermez et rouvrez l'app pour obtenir la mise à jour).",
+      "zh-TW": "版本太舊，請更新到最新版後重試（關閉 App 重新開啟即可取得更新）"
+    },
     "templateNotFound": {
       "zh-CN": "模板不存在",
       "en": "Template not found",
@@ -5024,9 +5093,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "你沒有這項管理權限（需要百業管理員授予對應的軍官能力）"
     },
     "governanceTierRequired": {
-      "zh-CN": "治理功能需要百业达到最高档位（T3）",
-      "en": "Governance features require the guild to be on the top tier (T3).",
-      "zh-TW": "治理功能需要百業達到最高檔位（T3）"
+      "zh-CN": "治理功能需要百业达到最高档位",
+      "en": "Governance features require the guild to be on the top tier.",
+      "zh-TW": "治理功能需要百業達到最高檔位"
     },
     "officerTargetNotFound": {
       "zh-CN": "目标成员不在本百业名册中",
@@ -5100,38 +5169,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "今天提交的反馈已达上限，请明天再来",
       "en": "You have reached today's feedback limit; please come back tomorrow"
     },
-    "announcementTitleRequired": {
-      "zh-CN": "请填写公告标题",
-      "en": "Please enter an announcement title"
-    },
-    "announcementTitleTooLong": {
-      "zh-CN": "公告标题太长，请精简到 80 字以内",
-      "en": "The announcement title is too long; please trim it to 80 characters or fewer"
-    },
-    "announcementBodyTooLong": {
-      "zh-CN": "公告正文太长，请精简到 2000 字以内",
-      "en": "The announcement body is too long; please trim it to 2,000 characters or fewer"
-    },
-    "announcementNotFound": {
-      "zh-CN": "公告不存在",
-      "en": "Announcement not found"
-    },
-    "translationNotConfigured": {
-      "zh-CN": "多语翻译尚未配置",
-      "en": "Multilingual translation is not configured yet"
-    },
-    "translationTierLocked": {
-      "zh-CN": "多语公告需要更高的百业档位",
-      "en": "Multilingual announcements require a higher guild tier"
-    },
-    "announcementDailyLimit": {
-      "zh-CN": "今天的公告已达上限（每天 {limit} 条），明天再发",
-      "en": "Today's announcement limit is reached ({limit} per day); try again tomorrow"
-    },
-    "urgentCallDailyLimit": {
-      "zh-CN": "今天的紧急集合呼叫已达上限（每天 {limit} 次），明天再试",
-      "en": "Today's urgent call limit is reached ({limit} per day); try again tomorrow"
-    },
     "lotteryTitleRequired": {
       "zh-CN": "请填写抽奖标题",
       "en": "Please enter a lottery title",
@@ -5167,98 +5204,14 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "A selected member is not on this guild's roster",
       "zh-TW": "所選成員不在本百業名冊中"
     },
-    "availabilitySlotInvalid": {
-      "zh-CN": "可用时段不合法",
-      "en": "That availability slot is invalid",
-      "zh-TW": "可用時段不合法"
-    },
-    "availabilityTooManySlots": {
-      "zh-CN": "可用时段太多（最多 21 个）",
-      "en": "Too many availability slots (max 21)",
-      "zh-TW": "可用時段太多（最多 21 個）"
-    },
-    "pollTitleRequired": {
-      "zh-CN": "请填写投票标题",
-      "en": "Enter a poll title",
-      "zh-TW": "請填寫投票標題"
-    },
-    "pollOptionsInvalid": {
-      "zh-CN": "候选时间不合法（需 2–8 个不同的未来时间）",
-      "en": "Candidate times are invalid (need 2–8 distinct future times)",
-      "zh-TW": "候選時間不合法（需 2–8 個不同的未來時間）"
-    },
-    "pollNotFound": {
-      "zh-CN": "投票不存在",
-      "en": "Poll not found",
-      "zh-TW": "投票不存在"
-    },
-    "pollClosed": {
-      "zh-CN": "该投票已关闭",
-      "en": "This poll is closed",
-      "zh-TW": "該投票已關閉"
-    },
-    "pollOptionInvalid": {
-      "zh-CN": "所选时间不属于该投票",
-      "en": "A picked time does not belong to this poll",
-      "zh-TW": "所選時間不屬於該投票"
-    },
-    "pollForbidden": {
-      "zh-CN": "只有发起人或百业管理员可以关闭投票",
-      "en": "Only the poll creator or a guild admin can close it",
-      "zh-TW": "只有發起人或百業管理員可以關閉投票"
-    },
     "customFieldInvalid": {
       "zh-CN": "自定义字段不合法",
       "en": "That custom field is invalid",
       "zh-TW": "自訂欄位不合法"
     },
-    "fillOfferExists": {
-      "zh-CN": "你已有一份发布中的补位供给，请先撤下再重新发布",
-      "en": "You already have an open fill-in offer; withdraw it before publishing a new one"
-    },
-    "fillSchoolRequired": {
-      "zh-CN": "请填写流派",
-      "en": "Please enter a sect"
-    },
-    "fillWindowsInvalid": {
-      "zh-CN": "可补位时段不合法",
-      "en": "Invalid fill-in availability window"
-    },
-    "fillRequestNotFound": {
-      "zh-CN": "补位需求不存在",
-      "en": "Fill request not found"
-    },
-    "fillRequestNotOpen": {
-      "zh-CN": "该补位需求已撮合或已关闭",
-      "en": "This fill request has been matched or closed"
-    },
-    "fillOfferNotOpen": {
-      "zh-CN": "该补位供给已撤下",
-      "en": "This fill-in offer has been withdrawn"
-    },
-    "fillInviteExists": {
-      "zh-CN": "已经邀请过这位补位人选了",
-      "en": "You have already invited this fill-in candidate"
-    },
-    "fillInviteNotFound": {
-      "zh-CN": "补位邀请不存在",
-      "en": "Fill invitation not found"
-    },
-    "fillInviteNotPending": {
-      "zh-CN": "该邀请已经处理过了",
-      "en": "This invitation has already been answered"
-    },
-    "fillInviteNotAccepted": {
-      "zh-CN": "对方尚未接受邀请，不能落座",
-      "en": "The supplier has not accepted the invitation yet, so they cannot be seated"
-    },
-    "fillSelfInvite": {
-      "zh-CN": "不能邀请自己补位",
-      "en": "You cannot invite yourself as a fill-in"
-    },
-    "marketManageOnly": {
-      "zh-CN": "只有该车队的车头或本百业管理员可以操作补位需求",
-      "en": "Only the squad leader or a guild admin can manage fill requests for this squad"
+    "groupingManageOnly": {
+      "zh-CN": "只有该车队的车头或本百业管理员可以操作这辆车",
+      "en": "Only this squad's leader or a guild admin can manage this squad"
     },
     "allianceSelf": {
       "zh-CN": "不能和自己的百业结盟",
@@ -5335,41 +5288,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "该申请已经审核过了",
       "en": "This application has already been reviewed",
       "zh-TW": "該申請已經審核過了"
-    },
-    "mentorNotDesignated": {
-      "zh-CN": "所选导师不在本百业导师人选中，请先设为导师",
-      "en": "The selected mentor is not in this guild’s mentor pool — designate them first",
-      "zh-TW": "所選導師不在本百業導師人選中，請先設為導師"
-    },
-    "mentorNotInGuild": {
-      "zh-CN": "所选导师不在本百业名册中",
-      "en": "The selected mentor is not on this guild's roster",
-      "zh-TW": "所選導師不在本百業名冊中"
-    },
-    "menteeNotInGuild": {
-      "zh-CN": "所选新人不在本百业名册中",
-      "en": "The selected newcomer is not on this guild's roster",
-      "zh-TW": "所選新人不在本百業名冊中"
-    },
-    "menteeAlreadyPaired": {
-      "zh-CN": "该新人已有一段进行中的配对，请先结束它再改配",
-      "en": "This newcomer already has an active pairing — end it before re-pairing",
-      "zh-TW": "該新人已有一段進行中的配對，請先結束它再改配"
-    },
-    "mentorSelfPairing": {
-      "zh-CN": "导师和新人不能是同一个人",
-      "en": "Mentor and mentee cannot be the same person",
-      "zh-TW": "導師和新人不能是同一個人"
-    },
-    "pairingNotFound": {
-      "zh-CN": "配对不存在",
-      "en": "Pairing not found",
-      "zh-TW": "配對不存在"
-    },
-    "pairingAlreadyEnded": {
-      "zh-CN": "该配对已经结束了",
-      "en": "This pairing has already ended",
-      "zh-TW": "該配對已經結束了"
     },
     "officerNoteBodyRequired": {
       "zh-CN": "请填写备注内容",
@@ -5558,13 +5476,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": "Nombre del gremio",
       "fr": "Nom de la guilde",
       "zh-TW": "百業名稱"
-    },
-    "announcementLabel": {
-      "zh-CN": "公告",
-      "en": "Announcement",
-      "es": "Anuncio",
-      "fr": "Annonce",
-      "zh-TW": "公告"
     },
     "sloganLabel": {
       "zh-CN": "标语",
@@ -6597,10 +6508,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "已取消开通，未产生扣费。",
       "en": "Activation cancelled; no charge was made."
     },
-    "tabAnnouncements": {
-      "zh-CN": "公告广播",
-      "en": "Announcement Broadcast"
-    },
     "tabTools": {
       "zh-CN": "活动工具",
       "en": "Activity Tools",
@@ -6702,9 +6609,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "{count} 人參與"
     },
     "tabRecruit": {
-      "zh-CN": "招新与导师",
-      "en": "Recruiting & Mentors",
-      "zh-TW": "招新與導師"
+      "zh-CN": "招新与新人",
+      "en": "Recruiting & Newcomers",
+      "zh-TW": "招新與新人"
     },
     "tabOfficer": {
       "zh-CN": "军官工具",
@@ -7181,358 +7088,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Received — thank you for your feedback."
     }
   },
-  "announcements": {
-    "title": {
-      "zh-CN": "百业公告",
-      "en": "Guild Announcements"
-    },
-    "emptyText": {
-      "zh-CN": "暂无公告",
-      "en": "No announcements yet"
-    },
-    "urgentLabel": {
-      "zh-CN": "紧急集合",
-      "en": "Urgent Call"
-    },
-    "standardLabel": {
-      "zh-CN": "公告",
-      "en": "Announcement"
-    },
-    "unreadLabel": {
-      "zh-CN": "未读",
-      "en": "Unread"
-    },
-    "readLabel": {
-      "zh-CN": "已读",
-      "en": "Read"
-    },
-    "composeTitle": {
-      "zh-CN": "发布公告",
-      "en": "Post Announcement"
-    },
-    "kindLabel": {
-      "zh-CN": "类型",
-      "en": "Type"
-    },
-    "kindStandardLabel": {
-      "zh-CN": "普通公告",
-      "en": "Standard Announcement"
-    },
-    "kindUrgentLabel": {
-      "zh-CN": "紧急集合呼叫",
-      "en": "Urgent Call"
-    },
-    "titleLabel": {
-      "zh-CN": "标题",
-      "en": "Title"
-    },
-    "titlePlaceholder": {
-      "zh-CN": "公告标题",
-      "en": "Announcement title"
-    },
-    "bodyLabel": {
-      "zh-CN": "正文",
-      "en": "Body"
-    },
-    "bodyPlaceholder": {
-      "zh-CN": "公告正文",
-      "en": "Announcement body"
-    },
-    "postLabel": {
-      "zh-CN": "发布并推送",
-      "en": "Publish & Push"
-    },
-    "postingLabel": {
-      "zh-CN": "发布中…",
-      "en": "Publishing…"
-    },
-    "postedText": {
-      "zh-CN": "公告已发布",
-      "en": "Announcement published"
-    },
-    "deleteLabel": {
-      "zh-CN": "删除",
-      "en": "Delete"
-    },
-    "deleteConfirmTitle": {
-      "zh-CN": "删除这条公告？",
-      "en": "Delete this announcement?"
-    },
-    "deleteConfirmMessage": {
-      "zh-CN": "确定要删除公告「{title}」吗？已读记录会一并删除。",
-      "en": "Delete the announcement “{title}”? Its read records will be deleted with it."
-    },
-    "deletedText": {
-      "zh-CN": "公告已删除",
-      "en": "Announcement deleted"
-    },
-    "receiptsTitle": {
-      "zh-CN": "阅读情况",
-      "en": "Read Receipts"
-    },
-    "readCountTemplate": {
-      "zh-CN": "已读 {read} / {total}",
-      "en": "Read {read} / {total}"
-    },
-    "readListLabel": {
-      "zh-CN": "已读成员",
-      "en": "Read by"
-    },
-    "unreadListLabel": {
-      "zh-CN": "未读成员",
-      "en": "Not read by"
-    },
-    "authorTemplate": {
-      "zh-CN": "{name} 发布",
-      "en": "Posted by {name}"
-    },
-    "pushNote": {
-      "zh-CN": "发布后会向全体成员推送通知；没有开启推送的成员也能在这里看到。",
-      "en": "Publishing pushes a notification to all members; members without push enabled can still see it here."
-    },
-    "urgentNote": {
-      "zh-CN": "紧急集合呼叫请只用于临时集合等紧急情况，每天最多 2 次。",
-      "en": "Urgent calls are for emergencies such as last-minute gatherings only — at most 2 per day."
-    },
-    "dailyLimitTemplate": {
-      "zh-CN": "今日还可发布 {remaining} 条",
-      "en": "{remaining} more can be posted today"
-    },
-    "translatedSourceLabel": {
-      "zh-CN": "译文",
-      "en": "Translated"
-    },
-    "originalSourceLabel": {
-      "zh-CN": "原文",
-      "en": "Original"
-    },
-    "generateTranslationsLabel": {
-      "zh-CN": "生成多语版",
-      "en": "Generate Translations"
-    },
-    "generatingTranslationsLabel": {
-      "zh-CN": "生成中…",
-      "en": "Generating…"
-    },
-    "translationsGeneratedText": {
-      "zh-CN": "多语版已生成",
-      "en": "Translations generated"
-    },
-    "translationsPartialText": {
-      "zh-CN": "多语版部分生成失败，可重试",
-      "en": "Some translations failed to generate; you can retry"
-    },
-    "translationUnavailableText": {
-      "zh-CN": "多语翻译尚未配置，配置完成后可生成多语版公告。",
-      "en": "Multilingual translation is not configured yet. Once it is, you will be able to generate multilingual announcements."
-    },
-    "translationStatusNone": {
-      "zh-CN": "多语版：未生成",
-      "en": "Translations: not generated"
-    },
-    "translationStatusDoneTemplate": {
-      "zh-CN": "多语版：已生成 {done} / {total}",
-      "en": "Translations: {done} / {total} generated"
-    },
-    "translationStatusFailed": {
-      "zh-CN": "多语版：生成失败",
-      "en": "Translations: generation failed"
-    },
-    "translationLocaleDoneLabel": {
-      "zh-CN": "已生成",
-      "en": "Generated"
-    },
-    "translationLocaleFailedLabel": {
-      "zh-CN": "生成失败",
-      "en": "Failed"
-    },
-    "translationLocalePendingLabel": {
-      "zh-CN": "未生成",
-      "en": "Not generated"
-    }
-  },
-  "schedule": {
-    "title": {
-      "zh-CN": "排期",
-      "en": "Scheduling",
-      "zh-TW": "排期"
-    },
-    "myTitle": {
-      "zh-CN": "我的可用时间",
-      "en": "My availability",
-      "zh-TW": "我的可用時間"
-    },
-    "myHint": {
-      "zh-CN": "填写你每周固定有空的时段，按你所在时区显示；管理员与车头据此定档期。",
-      "en": "Enter the weekly times you are regularly free, shown in your own timezone; admins and grouping leaders use them to pick times.",
-      "zh-TW": "填寫你每週固定有空的時段，按你所在時區顯示；管理員與車頭據此定檔期。"
-    },
-    "slotRange": {
-      "zh-CN": "{start}–{end}",
-      "en": "{start}–{end}",
-      "zh-TW": "{start}–{end}"
-    },
-    "addSlotLabel": {
-      "zh-CN": "添加时段",
-      "en": "Add time slot",
-      "zh-TW": "新增時段"
-    },
-    "removeLabel": {
-      "zh-CN": "删除",
-      "en": "Remove",
-      "zh-TW": "刪除"
-    },
-    "saveLabel": {
-      "zh-CN": "保存",
-      "en": "Save",
-      "zh-TW": "儲存"
-    },
-    "savedText": {
-      "zh-CN": "可用时间已保存",
-      "en": "Availability saved",
-      "zh-TW": "可用時間已儲存"
-    },
-    "saveFailedTemplate": {
-      "zh-CN": "保存失败：{error}",
-      "en": "Save failed: {error}",
-      "zh-TW": "儲存失敗：{error}"
-    },
-    "emptyMineText": {
-      "zh-CN": "你还没有填写可用时间。",
-      "en": "You have not entered your availability yet.",
-      "zh-TW": "你還沒有填寫可用時間。"
-    },
-    "summaryTitle": {
-      "zh-CN": "成员可用性汇总",
-      "en": "Member availability summary",
-      "zh-TW": "成員可用性彙總"
-    },
-    "summaryHint": {
-      "zh-CN": "汇总仅百业管理员与发过车的车头可见，用于定档期。",
-      "en": "The summary is visible only to guild admins and members who have led a grouping, for scheduling.",
-      "zh-TW": "彙總僅百業管理員與發過車的車頭可見，用於定檔期。"
-    },
-    "summaryEmptyText": {
-      "zh-CN": "还没有成员填写可用时间。",
-      "en": "No member has entered availability yet.",
-      "zh-TW": "還沒有成員填寫可用時間。"
-    },
-    "pollsTitle": {
-      "zh-CN": "活动时间投票",
-      "en": "Activity time polls",
-      "zh-TW": "活動時間投票"
-    },
-    "pollsHint": {
-      "zh-CN": "给出几个候选时间，成员勾选所有能参加的时间；可参加人数最多的时段最适合定档。",
-      "en": "Offer a few candidate times and members tick every time they can make; the time with the most available members wins.",
-      "zh-TW": "給出幾個候選時間，成員勾選所有能參加的時間；可參加人數最多的時段最適合定檔。"
-    },
-    "pollEmptyText": {
-      "zh-CN": "还没有时间投票。",
-      "en": "No time polls yet.",
-      "zh-TW": "還沒有時間投票。"
-    },
-    "pollCreateLabel": {
-      "zh-CN": "发起投票",
-      "en": "Start a poll",
-      "zh-TW": "發起投票"
-    },
-    "pollTitleLabel": {
-      "zh-CN": "投票标题",
-      "en": "Poll title",
-      "zh-TW": "投票標題"
-    },
-    "pollTitlePlaceholder": {
-      "zh-CN": "如：本周开荒时间",
-      "en": "e.g. This week's raid time",
-      "zh-TW": "如：本週開荒時間"
-    },
-    "pollCandidatesLabel": {
-      "zh-CN": "候选时间",
-      "en": "Candidate times",
-      "zh-TW": "候選時間"
-    },
-    "pollAddCandidateLabel": {
-      "zh-CN": "添加候选",
-      "en": "Add candidate",
-      "zh-TW": "新增候選"
-    },
-    "pollSubmitLabel": {
-      "zh-CN": "发布投票",
-      "en": "Publish poll",
-      "zh-TW": "發布投票"
-    },
-    "pollVoteLabel": {
-      "zh-CN": "提交投票",
-      "en": "Submit vote",
-      "zh-TW": "提交投票"
-    },
-    "pollVotedText": {
-      "zh-CN": "已投票，可修改后重新提交。",
-      "en": "Voted — you can change your picks and resubmit.",
-      "zh-TW": "已投票，可修改後重新提交。"
-    },
-    "pollStatusOpenText": {
-      "zh-CN": "进行中",
-      "en": "Open",
-      "zh-TW": "進行中"
-    },
-    "pollStatusClosedText": {
-      "zh-CN": "已关闭",
-      "en": "Closed",
-      "zh-TW": "已關閉"
-    },
-    "pollCloseLabel": {
-      "zh-CN": "关闭投票",
-      "en": "Close poll",
-      "zh-TW": "關閉投票"
-    },
-    "pollVoteCountTemplate": {
-      "zh-CN": "{count} 人可参加",
-      "en": "{count} can make it",
-      "zh-TW": "{count} 人可參加"
-    },
-    "pollLaunchLabel": {
-      "zh-CN": "以此时间发车",
-      "en": "Create grouping at this time",
-      "zh-TW": "以此時間發車"
-    },
-    "pollCancelLabel": {
-      "zh-CN": "取消",
-      "en": "Cancel",
-      "zh-TW": "取消"
-    },
-    "toastPollCreated": {
-      "zh-CN": "投票已发布",
-      "en": "Poll published",
-      "zh-TW": "投票已發布"
-    },
-    "toastVoted": {
-      "zh-CN": "已提交",
-      "en": "Submitted",
-      "zh-TW": "已提交"
-    },
-    "toastClosed": {
-      "zh-CN": "投票已关闭",
-      "en": "Poll closed",
-      "zh-TW": "投票已關閉"
-    },
-    "toastFailedTemplate": {
-      "zh-CN": "操作失败：{error}",
-      "en": "Action failed: {error}",
-      "zh-TW": "操作失敗：{error}"
-    },
-    "settingsLinkLabel": {
-      "zh-CN": "在个人设置中填写",
-      "en": "Set it in your profile settings",
-      "zh-TW": "在個人設定中填寫"
-    },
-    "noGuildsText": {
-      "zh-CN": "你还没有加入任何百业，加入后可在此填写可用时间。",
-      "en": "You have not joined any guild yet — once you do, you can fill in your availability here.",
-      "zh-TW": "你還沒有加入任何百業，加入後可在此填寫可用時間。"
-    }
-  },
   "recruit": {
     "title": {
       "zh-CN": "招新与新人",
@@ -7550,9 +7105,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "新人"
     },
     "homeBody": {
-      "zh-CN": "想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单与导师配对。",
-      "en": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist and mentor pairing here.",
-      "zh-TW": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單與導師配對。"
+      "zh-CN": "想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。",
+      "en": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
+      "zh-TW": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。"
     },
     "homeLoginHint": {
       "zh-CN": "登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。",
@@ -7639,16 +7194,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Ticks once you fill in your school when taking a seat in any squad; your timezone syncs automatically from your client — nothing to fill in.",
       "zh-TW": "在任意車隊報名落座時填上你的流派即算完成；時區由你的用戶端自動同步，無需手動填寫。"
     },
-    "itemMentorLabel": {
-      "zh-CN": "认一位导师",
-      "en": "Get a mentor",
-      "zh-TW": "認一位導師"
-    },
-    "itemMentorHint": {
-      "zh-CN": "由百业管理员为你配对一位导师后自动完成。",
-      "en": "Ticks automatically once a guild admin pairs you with a mentor.",
-      "zh-TW": "由百業管理員為你配對一位導師後自動完成。"
-    },
     "itemFirstRunLabel": {
       "zh-CN": "打完第一场",
       "en": "Finish your first run",
@@ -7658,41 +7203,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "在一辆已完成的车队里落座后自动完成。",
       "en": "Ticks automatically once you hold a seat in a completed squad.",
       "zh-TW": "在一輛已完成的車隊裡落座後自動完成。"
-    },
-    "myPairingsTitle": {
-      "zh-CN": "我的导师配对",
-      "en": "My mentor pairings",
-      "zh-TW": "我的導師配對"
-    },
-    "itemAvailabilityLabel": {
-      "zh-CN": "填写可用时间",
-      "en": "Fill in your availability",
-      "zh-TW": "填寫可用時間"
-    },
-    "itemAvailabilityHint": {
-      "zh-CN": "在个人设置里填写你每周固定有空的时段，方便管理员与车头定档期；可以先跳过，之后随时补填。",
-      "en": "Fill in the times you are regularly free each week under your profile settings, so admins and squad leaders can schedule around you. You can skip this for now and add it any time.",
-      "zh-TW": "在個人設定裡填寫你每週固定有空的時段，方便管理員與車頭定檔期；可以先跳過，之後隨時補填。"
-    },
-    "pairingStatusActive": {
-      "zh-CN": "进行中",
-      "en": "Active",
-      "zh-TW": "進行中"
-    },
-    "pairingStatusEnded": {
-      "zh-CN": "已结束",
-      "en": "Ended",
-      "zh-TW": "已結束"
-    },
-    "mentorRoleLabel": {
-      "zh-CN": "导师",
-      "en": "Mentor",
-      "zh-TW": "導師"
-    },
-    "menteeRoleLabel": {
-      "zh-CN": "新人",
-      "en": "Newcomer",
-      "zh-TW": "新人"
     },
     "adminApplicationsTitle": {
       "zh-CN": "入业申请审核",
@@ -7714,51 +7224,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Reject",
       "zh-TW": "拒絕"
     },
-    "adminMentorPoolTitle": {
-      "zh-CN": "导师人选",
-      "en": "Mentor pool",
-      "zh-TW": "導師人選"
-    },
-    "adminSetMentorButton": {
-      "zh-CN": "设为导师",
-      "en": "Make mentor",
-      "zh-TW": "設為導師"
-    },
-    "adminUnsetMentorButton": {
-      "zh-CN": "取消导师",
-      "en": "Remove mentor",
-      "zh-TW": "取消導師"
-    },
-    "adminPairingsTitle": {
-      "zh-CN": "导师配对",
-      "en": "Mentor pairings",
-      "zh-TW": "導師配對"
-    },
-    "adminPairingsEmpty": {
-      "zh-CN": "暂无配对记录。",
-      "en": "No pairings yet.",
-      "zh-TW": "暫無配對記錄。"
-    },
-    "adminPairingCreateButton": {
-      "zh-CN": "建立配对",
-      "en": "Create pairing",
-      "zh-TW": "建立配對"
-    },
-    "adminPairingEndButton": {
-      "zh-CN": "结束配对",
-      "en": "End pairing",
-      "zh-TW": "結束配對"
-    },
-    "adminMentorSelectLabel": {
-      "zh-CN": "选择导师",
-      "en": "Pick a mentor",
-      "zh-TW": "選擇導師"
-    },
-    "adminMenteeSelectLabel": {
-      "zh-CN": "选择新人",
-      "en": "Pick a newcomer",
-      "zh-TW": "選擇新人"
-    },
     "adminNewcomersTitle": {
       "zh-CN": "新人清单进度",
       "en": "Newcomer checklist progress",
@@ -7775,9 +7240,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "開啟招新"
     },
     "adminRecruitOpenHint": {
-      "zh-CN": "开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单与导师配对不受影响）。",
-      "en": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists and mentor pairings are unaffected).",
-      "zh-TW": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單與導師配對不受影響）。"
+      "zh-CN": "开启后，本百业会出现在平台主页的招新目录里，登录用户可以提交入业申请；关闭后目录不再展示本百业，也不能提交新申请（已提交的申请仍可审核，成员的入业清单不受影响）。",
+      "en": "When on, this guild appears in the recruitment directory on the platform home page and signed-in users can submit a join application. When off, the guild leaves the directory and no new applications can be submitted (submitted applications can still be reviewed, and members’ onboarding checklists are unaffected).",
+      "zh-TW": "開啟後，本百業會出現在平台主頁的招新目錄裡，登入用戶可以提交入業申請；關閉後目錄不再展示本百業，也不能提交新申請（已提交的申請仍可稽核，成員的入業清單不受影響）。"
     }
   },
   "officer": {
@@ -8104,8 +7569,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Contribution Points"
     },
     "pointsHint": {
-      "zh-CN": "积分只认平台里的真实动作：出席已完成的车队、带队完成车队、成为导师。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。",
-      "en": "Points only count real actions on the platform: attending a completed squad, leading a completed squad, and becoming a mentor. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview."
+      "zh-CN": "积分只认平台里的真实动作：出席已完成的车队、带队完成车队。积分从功能启用后累计，不补历史；成员能看自己的余额与流水，规则与总览只有军官能改能看。",
+      "en": "Points only count real actions on the platform: attending a completed squad and leading a completed squad. Points accrue from when the feature is enabled, with no historical backfill; members can see their own balance and ledger, while only officers can change the rules or see the overview."
     },
     "ruleAttendance": {
       "zh-CN": "出席",
@@ -8114,10 +7579,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "ruleLeading": {
       "zh-CN": "带队",
       "en": "Leading"
-    },
-    "ruleMentoring": {
-      "zh-CN": "导师",
-      "en": "Mentoring"
     },
     "pointsValue": {
       "zh-CN": "{points} 分",
@@ -8148,236 +7609,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Total {points} points"
     }
   },
-  "market": {
-    "title": {
-      "zh-CN": "补位市场",
-      "en": "Fill-In Market"
-    },
-    "body": {
-      "zh-CN": "缺人时来这里找补位：任何成员都可以免费发布自己的补位供给；百业盟主档的车头与管理员可以针对车队缺口发布需求、邀请补位。市场只负责撮合，是否落座由车头在车队里手动确认。",
-      "en": "Short a player? Find a fill-in here: any member can publish their own fill-in supply for free; squad leaders and admins of Guildmaster-tier guilds can post requests for a squad's gaps and invite fill-ins. The market only matches — whether someone takes a seat is always confirmed manually by the squad leader in the squad."
-    },
-    "lockedTitle": {
-      "zh-CN": "无法打开补位市场",
-      "en": "Fill-In Market Unavailable"
-    },
-    "lockedBody": {
-      "zh-CN": "登录并成为本百业成员后，可以发布补位供给、处理收到的邀请。",
-      "en": "Sign in and become a member of this guild to publish fill-in supply and handle invitations you receive."
-    },
-    "supplyTitle": {
-      "zh-CN": "我的补位供给",
-      "en": "My Fill-In Supply"
-    },
-    "supplyHint": {
-      "zh-CN": "发布供给免费、与百业档位无关。公开面只展示你的流派、可补位时段与所属百业名，不展示任何联系方式。",
-      "en": "Publishing supply is free and does not depend on your guild's tier. Public listings only show your school, your fill-in windows and your home guild's name — never any contact details."
-    },
-    "supplyEmpty": {
-      "zh-CN": "你还没有发布补位供给。",
-      "en": "You have not published any fill-in supply yet."
-    },
-    "schoolLabel": {
-      "zh-CN": "流派",
-      "en": "School"
-    },
-    "windowsLabel": {
-      "zh-CN": "可补位时段",
-      "en": "Fill-In Windows"
-    },
-    "noteLabel": {
-      "zh-CN": "自我说明",
-      "en": "About Me"
-    },
-    "notePlaceholder": {
-      "zh-CN": "一句说明：擅长的副本、装备情况……",
-      "en": "A line about you: dungeons you are good at, your gear situation…"
-    },
-    "publishButton": {
-      "zh-CN": "发布供给",
-      "en": "Publish Supply"
-    },
-    "withdrawButton": {
-      "zh-CN": "撤下供给",
-      "en": "Withdraw Supply"
-    },
-    "offerStatusOpen": {
-      "zh-CN": "已发布",
-      "en": "Published"
-    },
-    "homeGuildPattern": {
-      "zh-CN": "所属百业：{name}",
-      "en": "Home guild: {name}"
-    },
-    "windowLine": {
-      "zh-CN": "{day} {start}–{end}",
-      "en": "{day} {start}–{end}"
-    },
-    "weekday0": {
-      "zh-CN": "周日",
-      "en": "Sun"
-    },
-    "weekday1": {
-      "zh-CN": "周一",
-      "en": "Mon"
-    },
-    "weekday2": {
-      "zh-CN": "周二",
-      "en": "Tue"
-    },
-    "weekday3": {
-      "zh-CN": "周三",
-      "en": "Wed"
-    },
-    "weekday4": {
-      "zh-CN": "周四",
-      "en": "Thu"
-    },
-    "weekday5": {
-      "zh-CN": "周五",
-      "en": "Fri"
-    },
-    "weekday6": {
-      "zh-CN": "周六",
-      "en": "Sat"
-    },
-    "inboxTitle": {
-      "zh-CN": "收到的补位邀请",
-      "en": "Fill-In Invitations Received"
-    },
-    "inboxEmpty": {
-      "zh-CN": "暂无补位邀请。",
-      "en": "No fill-in invitations yet."
-    },
-    "acceptButton": {
-      "zh-CN": "接受邀请",
-      "en": "Accept Invitation"
-    },
-    "declineButton": {
-      "zh-CN": "婉拒",
-      "en": "Decline"
-    },
-    "inviteStatusPending": {
-      "zh-CN": "待确认",
-      "en": "Pending"
-    },
-    "inviteStatusAccepted": {
-      "zh-CN": "已接受",
-      "en": "Accepted"
-    },
-    "inviteStatusDeclined": {
-      "zh-CN": "已婉拒",
-      "en": "Declined"
-    },
-    "inviteStatusExpired": {
-      "zh-CN": "已失效",
-      "en": "Expired"
-    },
-    "inviteFromPattern": {
-      "zh-CN": "来自 {guild} · {title}",
-      "en": "From {guild} · {title}"
-    },
-    "demandTitle": {
-      "zh-CN": "补位需求",
-      "en": "Fill Requests"
-    },
-    "demandLockedTitle": {
-      "zh-CN": "补位需求是盟主档功能",
-      "en": "Fill Requests Are a Guildmaster-Tier Feature"
-    },
-    "demandLockedBody": {
-      "zh-CN": "发布补位需求、浏览并邀请补位人选需要百业开通盟主档。发布补位供给与处理收到的邀请不受档位限制，所有成员免费可用。",
-      "en": "Posting fill requests, browsing and inviting fill-in candidates requires your guild to be on the Guildmaster tier. Publishing fill-in supply and answering invitations you receive are not tier-limited and stay free for all members."
-    },
-    "demandNoManageHint": {
-      "zh-CN": "只有本百业的车头与管理员可以发布需求与发出邀请。",
-      "en": "Only this guild's squad leaders and admins can post requests and send invitations."
-    },
-    "requestsTitle": {
-      "zh-CN": "本百业的补位需求",
-      "en": "This Guild's Fill Requests"
-    },
-    "requestsEmpty": {
-      "zh-CN": "暂无补位需求。在车队详情里针对缺口发布，或在这里新建。",
-      "en": "No fill requests yet. Post one against a gap in a squad's detail page, or create one here."
-    },
-    "createRequestTitle": {
-      "zh-CN": "发布补位需求",
-      "en": "Post a Fill Request"
-    },
-    "groupingLabel": {
-      "zh-CN": "缺人的车队",
-      "en": "Squad Short a Player"
-    },
-    "neededRoleLabel": {
-      "zh-CN": "缺的职责",
-      "en": "Role Needed"
-    },
-    "neededSchoolLabel": {
-      "zh-CN": "指定流派（可选）",
-      "en": "School (optional)"
-    },
-    "requestNoteLabel": {
-      "zh-CN": "需求说明",
-      "en": "Request Note"
-    },
-    "createRequestButton": {
-      "zh-CN": "发布需求",
-      "en": "Post Request"
-    },
-    "closeRequestButton": {
-      "zh-CN": "关闭需求",
-      "en": "Close Request"
-    },
-    "requestStatusOpen": {
-      "zh-CN": "招募中",
-      "en": "Recruiting"
-    },
-    "requestStatusMatched": {
-      "zh-CN": "已撮合",
-      "en": "Matched"
-    },
-    "requestStatusClosed": {
-      "zh-CN": "已关闭",
-      "en": "Closed"
-    },
-    "offersTitle": {
-      "zh-CN": "可邀请的补位人选",
-      "en": "Fill-In Candidates"
-    },
-    "offersEmpty": {
-      "zh-CN": "市场里暂无补位供给。",
-      "en": "No fill-in supply on the market right now."
-    },
-    "inviteButton": {
-      "zh-CN": "发出邀请",
-      "en": "Send Invitation"
-    },
-    "invitedLabel": {
-      "zh-CN": "已邀请",
-      "en": "Invited"
-    },
-    "seatButton": {
-      "zh-CN": "落座到车队",
-      "en": "Seat into Squad"
-    },
-    "seatedLabel": {
-      "zh-CN": "已落座",
-      "en": "Seated"
-    },
-    "roleHealer": {
-      "zh-CN": "奶",
-      "en": "Healer"
-    },
-    "roleDps": {
-      "zh-CN": "输出",
-      "en": "DPS"
-    },
-    "backLabel": {
-      "zh-CN": "返回百业",
-      "en": "Back to Guild Home"
-    }
-  },
   "allies": {
     "title": {
       "zh-CN": "盟友百业",
@@ -8403,11 +7634,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "盟友百業是盟主檔功能"
     },
     "tierLockedBody": {
-      "zh-CN": "结盟、查看盟友与共享活动需要百业开通盟主档（T3）。解除既有结盟不受档位限制。",
-      "en": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier (T3). Dissolving an existing alliance is not restricted by tier.",
-      "es": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo (T3). Disolver una alianza existente no está restringido por el nivel.",
-      "fr": "Former des alliances, voir les alliés et participer aux escouades partagées nécessite que la guilde ait le niveau maximal (T3). Dissoudre une alliance existante n'est pas restreint par le niveau.",
-      "zh-TW": "結盟、查看盟友與共享活動需要百業開通盟主檔（T3）。解除既有結盟不受檔位限制。"
+      "zh-CN": "结盟、查看盟友与共享活动需要百业开通盟主档。解除既有结盟不受档位限制。",
+      "en": "Forming alliances, viewing allies and taking part in shared squads requires the guild to have the top tier. Dissolving an existing alliance is not restricted by tier.",
+      "es": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo. Disolver una alianza existente no está restringido por el nivel.",
+      "fr": "Former des alliances, voir les alliés et participer aux escouades partagées nécessite que la guilde ait le niveau maximal. Dissoudre une alliance existante n'est pas restreint par le niveau.",
+      "zh-TW": "結盟、查看盟友與共享活動需要百業開通盟主檔。解除既有結盟不受檔位限制。"
     },
     "activeTitle": {
       "zh-CN": "已结盟百业",
@@ -8527,9 +7758,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "治理功能未開通"
     },
     "lockedBody": {
-      "zh-CN": "细粒度权限、军官私密区与百业审计日志是最高档位（T3）的治理功能。本百业尚未达到该档位，治理数据不会下发。",
-      "en": "Fine-grained permissions, the officer private area and the guild audit log are top-tier (T3) governance features. This guild has not reached that tier, so no governance data is served.",
-      "zh-TW": "細粒度權限、軍官私密區與百業審計日誌是最高檔位（T3）的治理功能。本百業尚未達到該檔位，治理資料不會下發。"
+      "zh-CN": "细粒度权限、军官私密区与百业审计日志是最高档位的治理功能。本百业尚未达到该档位，治理数据不会下发。",
+      "en": "Fine-grained permissions, the officer private area and the guild audit log are top-tier governance features. This guild has not reached that tier, so no governance data is served.",
+      "zh-TW": "細粒度權限、軍官私密區與百業審計日誌是最高檔位的治理功能。本百業尚未達到該檔位，治理資料不會下發。"
     },
     "title": {
       "zh-CN": "治理与审计",
@@ -8666,11 +7897,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Guide data",
       "zh-TW": "攻略資料"
     },
-    "capAnnounce": {
-      "zh-CN": "公告发布",
-      "en": "Announcements",
-      "zh-TW": "公告發布"
-    },
     "capStats": {
       "zh-CN": "数据查看",
       "en": "Statistics",
@@ -8775,6 +8001,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "经 Agent 建车",
       "en": "Created via agent"
     },
+    "actionAgentProxy": {
+      "zh-CN": "经 Agent 代报",
+      "en": "Proxy signup via agent"
+    },
     "actionSignupRemove": {
       "zh-CN": "移除报名",
       "en": "Remove signup",
@@ -8805,16 +8035,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Update guide data",
       "zh-TW": "修改攻略資料"
     },
-    "actionAnnouncementPost": {
-      "zh-CN": "发布公告",
-      "en": "Post announcement",
-      "zh-TW": "發布公告"
-    },
-    "actionAnnouncementDelete": {
-      "zh-CN": "删除公告",
-      "en": "Delete announcement",
-      "zh-TW": "刪除公告"
-    },
     "actionApplicationApprove": {
       "zh-CN": "通过入业申请",
       "en": "Approve join application",
@@ -8824,26 +8044,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "拒绝入业申请",
       "en": "Reject join application",
       "zh-TW": "拒絕入業申請"
-    },
-    "actionMentorSet": {
-      "zh-CN": "设为导师",
-      "en": "Designate mentor",
-      "zh-TW": "設為導師"
-    },
-    "actionMentorUnset": {
-      "zh-CN": "取消导师",
-      "en": "Remove mentor designation",
-      "zh-TW": "取消導師"
-    },
-    "actionPairingCreate": {
-      "zh-CN": "建立导师配对",
-      "en": "Create mentor pairing",
-      "zh-TW": "建立導師配對"
-    },
-    "actionPairingEnd": {
-      "zh-CN": "结束导师配对",
-      "en": "End mentor pairing",
-      "zh-TW": "結束導師配對"
     },
     "actionNoteAdd": {
       "zh-CN": "添加成员备注",
@@ -9154,6 +8354,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "回填鲲鹏图千山图鉴（副本+双首领）",
       "en": "Backfill Kunpeng Dex (dungeon + two bosses)"
     },
+    "backfillBaishangDushanDexLabel": {
+      "zh-CN": "回填白裳殁天狼+笃山衔蝉图鉴（双副本+四首领）",
+      "en": "Backfill Baishang + Dushan Dex (two dungeons + four bosses)"
+    },
     "migrateBossGuidesLabel": {
       "zh-CN": "结构化首领攻略（从攻略文本生成）",
       "en": "Structure Boss Guides (from guide text)"
@@ -9291,8 +8495,8 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Smart Scheduling Advice"
     },
     "lockedBody": {
-      "zh-CN": "智能配队、替补推荐、名额轮换、最优档期与跨车调度建议属于执事档（T2）权益，升级后即可使用。",
-      "en": "Smart team drafts, substitute recommendations, seat rotation, best slots and cross-squad scheduling advice are Steward tier (T2) benefits — upgrade to use them."
+      "zh-CN": "智能配队、替补推荐、名额轮换与跨车调度建议属于执事档权益，升级后即可使用。",
+      "en": "Smart team drafts, substitute recommendations, seat rotation and cross-squad scheduling advice are Steward tier benefits — upgrade to use them."
     },
     "title": {
       "zh-CN": "调度建议",
@@ -9325,22 +8529,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "rotationSavedText": {
       "zh-CN": "轮换依据已留痕保存",
       "en": "Rotation basis saved for the record"
-    },
-    "bestSlotsTitle": {
-      "zh-CN": "最优档期推荐",
-      "en": "Best Slot Recommendations"
-    },
-    "bestSlotsEmptyText": {
-      "zh-CN": "还没有成员填写可用时间，暂无法推荐档期。",
-      "en": "No members have filled in their availability yet, so no slot can be recommended."
-    },
-    "bestSlotCoverTemplate": {
-      "zh-CN": "{count} 人有空",
-      "en": "{count} members available"
-    },
-    "bestSlotUseLabel": {
-      "zh-CN": "以此时段发车",
-      "en": "Start a Squad in This Slot"
     },
     "crossTitle": {
       "zh-CN": "跨车调度建议",
@@ -9393,18 +8581,6 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "reasonNoHistory": {
       "zh-CN": "暂无历史参与记录，按中性评估",
       "en": "No participation history; scored neutrally"
-    },
-    "reasonAvailable": {
-      "zh-CN": "该时段在其可用时间内",
-      "en": "This slot falls within their availability"
-    },
-    "reasonUnavailable": {
-      "zh-CN": "该时段不在其可用时间内",
-      "en": "This slot is outside their availability"
-    },
-    "reasonAvailabilityUnknown": {
-      "zh-CN": "未填写可用时间",
-      "en": "Availability not filled in"
     },
     "reasonLongestWaiting": {
       "zh-CN": "距上次参与已 {days} 天",
@@ -9860,6 +9036,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "以你的身份报名、退报——只能操作你自己的座位，不能代他人报名，也不能管理车队",
       "en": "Sign you up and withdraw you — it can only touch your own seats, cannot sign up other members, and cannot manage groupings"
     },
+    "consentScopeProxy": {
+      "zh-CN": "代本百业成员报名——座位落在对方身份上，你是代报名者",
+      "en": "Sign fellow guild members up on their behalf — the seat lands on their identity, with you recorded as the proxy signer"
+    },
     "consentScopeCreate": {
       "zh-CN": "以你的身份创建由你带队的车队——只能新建你自己的车，不能编辑、合并、解散或完成他人的车队",
       "en": "Create new squads led by you — you can only create your own squads; you cannot edit, merge, disband, or complete other members' squads"
@@ -9907,6 +9087,14 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     "scopesSignupCreateLabel": {
       "zh-CN": "只读 + 报名 + 建车",
       "en": "Read + sign-up + create"
+    },
+    "scopesProxyLabel": {
+      "zh-CN": "只读 + 报名 + 代报",
+      "en": "Read + sign-up + proxy"
+    },
+    "scopesProxyCreateLabel": {
+      "zh-CN": "只读 + 报名 + 代报 + 建车",
+      "en": "Read + sign-up + proxy + create"
     },
     "sourceOauthLabel": {
       "zh-CN": "OAuth 授权",

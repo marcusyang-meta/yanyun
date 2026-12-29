@@ -6,10 +6,7 @@ export type GuildsStringKey =
   | 'guildHome_tabTeam'
   | 'guildHome_tabDex'
   | 'guildHome_tabSect'
-  | 'guildHome_tabAnnouncements'
   | 'guildHome_adminLink'
-  | 'guildHome_tabSchedule'
-  | 'guildHome_tabMarket'
   | 'guildHome_tabAllies'
   | 'guildHome_railProfile'
   | 'guildHome_railMore'
@@ -29,7 +26,6 @@ export type GuildsStringKey =
   | 'guildAdmin_addButton'
   | 'guildAdmin_profileTitle'
   | 'guildAdmin_nameLabel'
-  | 'guildAdmin_announcementLabel'
   | 'guildAdmin_sloganLabel'
   | 'guildAdmin_masterNameLabel'
   | 'guildAdmin_logoUrlLabel'
@@ -220,7 +216,6 @@ export type GuildsStringKey =
   | 'guildAdmin_customDomainDisabledNote'
   | 'guildAdmin_billingSuccess'
   | 'guildAdmin_billingCanceled'
-  | 'guildAdmin_tabAnnouncements'
   | 'guildAdmin_tabTools'
   | 'guildAdmin_lotteryTitle'
   | 'guildAdmin_lotteryHint'
@@ -244,48 +239,6 @@ export type GuildsStringKey =
   | 'guildAdmin_tabRecruit'
   | 'guildAdmin_tabOfficer'
   | 'guildAdmin_tabGovernance'
-  | 'announcements_title'
-  | 'announcements_emptyText'
-  | 'announcements_urgentLabel'
-  | 'announcements_standardLabel'
-  | 'announcements_unreadLabel'
-  | 'announcements_readLabel'
-  | 'announcements_composeTitle'
-  | 'announcements_kindLabel'
-  | 'announcements_kindStandardLabel'
-  | 'announcements_kindUrgentLabel'
-  | 'announcements_titleLabel'
-  | 'announcements_titlePlaceholder'
-  | 'announcements_bodyLabel'
-  | 'announcements_bodyPlaceholder'
-  | 'announcements_postLabel'
-  | 'announcements_postingLabel'
-  | 'announcements_postedText'
-  | 'announcements_deleteLabel'
-  | 'announcements_deleteConfirmTitle'
-  | 'announcements_deleteConfirmMessage'
-  | 'announcements_deletedText'
-  | 'announcements_receiptsTitle'
-  | 'announcements_readCountTemplate'
-  | 'announcements_readListLabel'
-  | 'announcements_unreadListLabel'
-  | 'announcements_authorTemplate'
-  | 'announcements_pushNote'
-  | 'announcements_urgentNote'
-  | 'announcements_dailyLimitTemplate'
-  | 'announcements_translatedSourceLabel'
-  | 'announcements_originalSourceLabel'
-  | 'announcements_generateTranslationsLabel'
-  | 'announcements_generatingTranslationsLabel'
-  | 'announcements_translationsGeneratedText'
-  | 'announcements_translationsPartialText'
-  | 'announcements_translationUnavailableText'
-  | 'announcements_translationStatusNone'
-  | 'announcements_translationStatusDoneTemplate'
-  | 'announcements_translationStatusFailed'
-  | 'announcements_translationLocaleDoneLabel'
-  | 'announcements_translationLocaleFailedLabel'
-  | 'announcements_translationLocalePendingLabel'
   | 'recruit_title'
   | 'recruit_directoryTitle'
   | 'recruit_newcomerTitle'
@@ -307,30 +260,12 @@ export type GuildsStringKey =
   | 'recruit_checklistProgress'
   | 'recruit_itemProfileLabel'
   | 'recruit_itemProfileHint'
-  | 'recruit_itemMentorLabel'
-  | 'recruit_itemMentorHint'
   | 'recruit_itemFirstRunLabel'
   | 'recruit_itemFirstRunHint'
-  | 'recruit_myPairingsTitle'
-  | 'recruit_itemAvailabilityLabel'
-  | 'recruit_itemAvailabilityHint'
-  | 'recruit_pairingStatusActive'
-  | 'recruit_pairingStatusEnded'
-  | 'recruit_mentorRoleLabel'
-  | 'recruit_menteeRoleLabel'
   | 'recruit_adminApplicationsTitle'
   | 'recruit_adminApplicationsEmpty'
   | 'recruit_adminApproveButton'
   | 'recruit_adminRejectButton'
-  | 'recruit_adminMentorPoolTitle'
-  | 'recruit_adminSetMentorButton'
-  | 'recruit_adminUnsetMentorButton'
-  | 'recruit_adminPairingsTitle'
-  | 'recruit_adminPairingsEmpty'
-  | 'recruit_adminPairingCreateButton'
-  | 'recruit_adminPairingEndButton'
-  | 'recruit_adminMentorSelectLabel'
-  | 'recruit_adminMenteeSelectLabel'
   | 'recruit_adminNewcomersTitle'
   | 'recruit_adminNewcomersEmpty'
   | 'recruit_adminRecruitOpenLabel'
@@ -409,7 +344,6 @@ export type GuildsStringKey =
   | 'ops_pointsHint'
   | 'ops_ruleAttendance'
   | 'ops_ruleLeading'
-  | 'ops_ruleMentoring'
   | 'ops_pointsValue'
   | 'ops_pointsBoardEmpty'
   | 'ops_pointsTotalLabel'
@@ -417,63 +351,6 @@ export type GuildsStringKey =
   | 'ops_saveButton'
   | 'ops_myPointsTitle'
   | 'ops_myPointsTotal'
-  | 'market_title'
-  | 'market_body'
-  | 'market_lockedTitle'
-  | 'market_lockedBody'
-  | 'market_supplyTitle'
-  | 'market_supplyHint'
-  | 'market_supplyEmpty'
-  | 'market_schoolLabel'
-  | 'market_windowsLabel'
-  | 'market_noteLabel'
-  | 'market_notePlaceholder'
-  | 'market_publishButton'
-  | 'market_withdrawButton'
-  | 'market_offerStatusOpen'
-  | 'market_homeGuildPattern'
-  | 'market_windowLine'
-  | 'market_weekday0'
-  | 'market_weekday1'
-  | 'market_weekday2'
-  | 'market_weekday3'
-  | 'market_weekday4'
-  | 'market_weekday5'
-  | 'market_weekday6'
-  | 'market_inboxTitle'
-  | 'market_inboxEmpty'
-  | 'market_acceptButton'
-  | 'market_declineButton'
-  | 'market_inviteStatusPending'
-  | 'market_inviteStatusAccepted'
-  | 'market_inviteStatusDeclined'
-  | 'market_inviteStatusExpired'
-  | 'market_inviteFromPattern'
-  | 'market_demandTitle'
-  | 'market_demandLockedTitle'
-  | 'market_demandLockedBody'
-  | 'market_demandNoManageHint'
-  | 'market_requestsTitle'
-  | 'market_requestsEmpty'
-  | 'market_createRequestTitle'
-  | 'market_groupingLabel'
-  | 'market_neededRoleLabel'
-  | 'market_neededSchoolLabel'
-  | 'market_requestNoteLabel'
-  | 'market_createRequestButton'
-  | 'market_closeRequestButton'
-  | 'market_requestStatusOpen'
-  | 'market_requestStatusMatched'
-  | 'market_requestStatusClosed'
-  | 'market_offersTitle'
-  | 'market_offersEmpty'
-  | 'market_inviteButton'
-  | 'market_invitedLabel'
-  | 'market_seatButton'
-  | 'market_seatedLabel'
-  | 'market_roleHealer'
-  | 'market_roleDps'
-  | 'market_backLabel'
   | 'allies_title'
   | 'allies_body'
   | 'allies_lockedTitle'
@@ -536,7 +413,6 @@ export type GuildsStringKey =
   | 'governance_capDiscord'
   | 'governance_capEvents'
   | 'governance_capGuides'
-  | 'governance_capAnnounce'
   | 'governance_capStats'
   | 'governance_capTools'
   | 'governance_capSeason'
@@ -559,20 +435,15 @@ export type GuildsStringKey =
   | 'governance_actionAgentLeave'
   | 'governance_actionAgentReady'
   | 'governance_actionAgentCreate'
+  | 'governance_actionAgentProxy'
   | 'governance_actionSignupRemove'
   | 'governance_actionResultAdd'
   | 'governance_actionResultDelete'
   | 'governance_actionLotteryCreate'
   | 'governance_actionLotteryDraw'
   | 'governance_actionGuideUpdate'
-  | 'governance_actionAnnouncementPost'
-  | 'governance_actionAnnouncementDelete'
   | 'governance_actionApplicationApprove'
   | 'governance_actionApplicationReject'
-  | 'governance_actionMentorSet'
-  | 'governance_actionMentorUnset'
-  | 'governance_actionPairingCreate'
-  | 'governance_actionPairingEnd'
   | 'governance_actionNoteAdd'
   | 'governance_actionNoteUpdate'
   | 'governance_actionNoteDelete'
@@ -591,10 +462,7 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildHome_tabTeam',
   'guildHome_tabDex',
   'guildHome_tabSect',
-  'guildHome_tabAnnouncements',
   'guildHome_adminLink',
-  'guildHome_tabSchedule',
-  'guildHome_tabMarket',
   'guildHome_tabAllies',
   'guildHome_railProfile',
   'guildHome_railMore',
@@ -614,7 +482,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_addButton',
   'guildAdmin_profileTitle',
   'guildAdmin_nameLabel',
-  'guildAdmin_announcementLabel',
   'guildAdmin_sloganLabel',
   'guildAdmin_masterNameLabel',
   'guildAdmin_logoUrlLabel',
@@ -805,7 +672,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_customDomainDisabledNote',
   'guildAdmin_billingSuccess',
   'guildAdmin_billingCanceled',
-  'guildAdmin_tabAnnouncements',
   'guildAdmin_tabTools',
   'guildAdmin_lotteryTitle',
   'guildAdmin_lotteryHint',
@@ -829,48 +695,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_tabRecruit',
   'guildAdmin_tabOfficer',
   'guildAdmin_tabGovernance',
-  'announcements_title',
-  'announcements_emptyText',
-  'announcements_urgentLabel',
-  'announcements_standardLabel',
-  'announcements_unreadLabel',
-  'announcements_readLabel',
-  'announcements_composeTitle',
-  'announcements_kindLabel',
-  'announcements_kindStandardLabel',
-  'announcements_kindUrgentLabel',
-  'announcements_titleLabel',
-  'announcements_titlePlaceholder',
-  'announcements_bodyLabel',
-  'announcements_bodyPlaceholder',
-  'announcements_postLabel',
-  'announcements_postingLabel',
-  'announcements_postedText',
-  'announcements_deleteLabel',
-  'announcements_deleteConfirmTitle',
-  'announcements_deleteConfirmMessage',
-  'announcements_deletedText',
-  'announcements_receiptsTitle',
-  'announcements_readCountTemplate',
-  'announcements_readListLabel',
-  'announcements_unreadListLabel',
-  'announcements_authorTemplate',
-  'announcements_pushNote',
-  'announcements_urgentNote',
-  'announcements_dailyLimitTemplate',
-  'announcements_translatedSourceLabel',
-  'announcements_originalSourceLabel',
-  'announcements_generateTranslationsLabel',
-  'announcements_generatingTranslationsLabel',
-  'announcements_translationsGeneratedText',
-  'announcements_translationsPartialText',
-  'announcements_translationUnavailableText',
-  'announcements_translationStatusNone',
-  'announcements_translationStatusDoneTemplate',
-  'announcements_translationStatusFailed',
-  'announcements_translationLocaleDoneLabel',
-  'announcements_translationLocaleFailedLabel',
-  'announcements_translationLocalePendingLabel',
   'recruit_title',
   'recruit_directoryTitle',
   'recruit_newcomerTitle',
@@ -892,30 +716,12 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'recruit_checklistProgress',
   'recruit_itemProfileLabel',
   'recruit_itemProfileHint',
-  'recruit_itemMentorLabel',
-  'recruit_itemMentorHint',
   'recruit_itemFirstRunLabel',
   'recruit_itemFirstRunHint',
-  'recruit_myPairingsTitle',
-  'recruit_itemAvailabilityLabel',
-  'recruit_itemAvailabilityHint',
-  'recruit_pairingStatusActive',
-  'recruit_pairingStatusEnded',
-  'recruit_mentorRoleLabel',
-  'recruit_menteeRoleLabel',
   'recruit_adminApplicationsTitle',
   'recruit_adminApplicationsEmpty',
   'recruit_adminApproveButton',
   'recruit_adminRejectButton',
-  'recruit_adminMentorPoolTitle',
-  'recruit_adminSetMentorButton',
-  'recruit_adminUnsetMentorButton',
-  'recruit_adminPairingsTitle',
-  'recruit_adminPairingsEmpty',
-  'recruit_adminPairingCreateButton',
-  'recruit_adminPairingEndButton',
-  'recruit_adminMentorSelectLabel',
-  'recruit_adminMenteeSelectLabel',
   'recruit_adminNewcomersTitle',
   'recruit_adminNewcomersEmpty',
   'recruit_adminRecruitOpenLabel',
@@ -994,7 +800,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'ops_pointsHint',
   'ops_ruleAttendance',
   'ops_ruleLeading',
-  'ops_ruleMentoring',
   'ops_pointsValue',
   'ops_pointsBoardEmpty',
   'ops_pointsTotalLabel',
@@ -1002,63 +807,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'ops_saveButton',
   'ops_myPointsTitle',
   'ops_myPointsTotal',
-  'market_title',
-  'market_body',
-  'market_lockedTitle',
-  'market_lockedBody',
-  'market_supplyTitle',
-  'market_supplyHint',
-  'market_supplyEmpty',
-  'market_schoolLabel',
-  'market_windowsLabel',
-  'market_noteLabel',
-  'market_notePlaceholder',
-  'market_publishButton',
-  'market_withdrawButton',
-  'market_offerStatusOpen',
-  'market_homeGuildPattern',
-  'market_windowLine',
-  'market_weekday0',
-  'market_weekday1',
-  'market_weekday2',
-  'market_weekday3',
-  'market_weekday4',
-  'market_weekday5',
-  'market_weekday6',
-  'market_inboxTitle',
-  'market_inboxEmpty',
-  'market_acceptButton',
-  'market_declineButton',
-  'market_inviteStatusPending',
-  'market_inviteStatusAccepted',
-  'market_inviteStatusDeclined',
-  'market_inviteStatusExpired',
-  'market_inviteFromPattern',
-  'market_demandTitle',
-  'market_demandLockedTitle',
-  'market_demandLockedBody',
-  'market_demandNoManageHint',
-  'market_requestsTitle',
-  'market_requestsEmpty',
-  'market_createRequestTitle',
-  'market_groupingLabel',
-  'market_neededRoleLabel',
-  'market_neededSchoolLabel',
-  'market_requestNoteLabel',
-  'market_createRequestButton',
-  'market_closeRequestButton',
-  'market_requestStatusOpen',
-  'market_requestStatusMatched',
-  'market_requestStatusClosed',
-  'market_offersTitle',
-  'market_offersEmpty',
-  'market_inviteButton',
-  'market_invitedLabel',
-  'market_seatButton',
-  'market_seatedLabel',
-  'market_roleHealer',
-  'market_roleDps',
-  'market_backLabel',
   'allies_title',
   'allies_body',
   'allies_lockedTitle',
@@ -1121,7 +869,6 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_capDiscord',
   'governance_capEvents',
   'governance_capGuides',
-  'governance_capAnnounce',
   'governance_capStats',
   'governance_capTools',
   'governance_capSeason',
@@ -1144,20 +891,15 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'governance_actionAgentLeave',
   'governance_actionAgentReady',
   'governance_actionAgentCreate',
+  'governance_actionAgentProxy',
   'governance_actionSignupRemove',
   'governance_actionResultAdd',
   'governance_actionResultDelete',
   'governance_actionLotteryCreate',
   'governance_actionLotteryDraw',
   'governance_actionGuideUpdate',
-  'governance_actionAnnouncementPost',
-  'governance_actionAnnouncementDelete',
   'governance_actionApplicationApprove',
   'governance_actionApplicationReject',
-  'governance_actionMentorSet',
-  'governance_actionMentorUnset',
-  'governance_actionPairingCreate',
-  'governance_actionPairingEnd',
   'governance_actionNoteAdd',
   'governance_actionNoteUpdate',
   'governance_actionNoteDelete',

@@ -63,7 +63,7 @@ const G_PREM = 'g-premium';
 const G_LAPSED = 'g-lapsed';
 const GID: Record<string, number> = {};
 for (const slug of [G_NONE, G_PREM, G_LAPSED]) {
-  GID[slug] = await insertTenant(db, { slug, guildName: '门控测试 ' + slug, passwordHash: '', announcement: '' });
+  GID[slug] = await insertTenant(db, { slug, guildName: '门控测试 ' + slug, passwordHash: '' });
 }
 await upsertEntitlementRow(db, {
   tenant: GID[G_PREM], plan: 'premium', source: 'manual', currentPeriodEnd: nowS + 30 * 86400,

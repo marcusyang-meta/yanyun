@@ -55,14 +55,11 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail,
 } from '../platform/graphql-base.ts';
-import { groupingListPage, touchGuildRoster } from '../groupings/index.ts';
+import { groupingListPage, groupingDetailPageForGuild, touchGuildRoster } from '../groupings/index.ts';
 import { guildAdminTypes, guildAdminMutations, guildAdminPayloadResolvers } from './admin-graphql.ts';
 import { opsTypes, opsMutations, targetedNudgePreviewResult, myContributionResult } from './ops-graphql.ts';
 import { homeRecruitTypes, recruitTypes, recruitMutations } from './recruit-graphql.ts';
 import { networkTypes, networkMutations } from './network-graphql.ts';
-import {
-  announcementPageForMember, guildAnnouncementMutations, guildAnnouncementTypes,
-} from './announcements-graphql.ts';
 import { seasonAdminTypes, seasonAdminMutations } from './season-graphql.ts';
 import { guildOfficerMutations, guildOfficerTypes } from './officer-graphql.ts';
 import {
@@ -135,11 +132,12 @@ export class GuildShell extends ShellBase {
   genGroupings({ tab }: any){
     return groupingListPage(this.ctx, this.genSlug(), tab);
   }
-  /* Announcements (F9/F10/F18): the member variant of the
-   * announcement page — declared on Guild only. Compose and
-   * receipts live only on the admin variant (GuildAdmin shell). */
-  genAnnouncements(){
-    return announcementPageForMember(this.ctx, this.genSlug());
+  // One grouping's detail page under this guild (Phase 1 re-root).
+  // This shell exists only for viewers who may view the guild, so
+  // the factory only enforces tenant isolation (other guilds'
+  // groupings resolve null).
+  genGrouping({ id }: { id: string }){
+    return groupingDetailPageForGuild(this.ctx, this.genSlug(), id, this.access);
   }
   /* Premium insights member reads (T1): the race season board is a
    * showcase surface members may read, and gear self status shows a
@@ -246,7 +244,7 @@ export class GuildShell extends ShellBase {
       return state === 'open' ? this.t('guildAdmin_insightsRaceTitle') : null;
     });
   }
-  /* White-label chrome composition (Premium tier 1): the server
+  /* White-label chrome composition (P21, T3): the server
    * sends this guild's effective chrome copy, so clients render it
    * verbatim with zero branding logic of their own. Branding on
    * (default): the back label carries the platform name and the
@@ -271,9 +269,6 @@ export const GUILD_HOME_TEXT_SPEC = [
   ['homeTabTeamLabel', 'guildHome_tabTeam'],
   ['homeTabDexLabel', 'guildHome_tabDex'],
   ['homeTabSectLabel', 'guildHome_tabSect'],
-  ['homeTabAnnouncementsLabel', 'guildHome_tabAnnouncements'],
-  ['homeTabScheduleLabel', 'guildHome_tabSchedule'],
-  ['homeTabMarketLabel', 'guildHome_tabMarket'],
   // Left-rail convergence (IG web shape): the profile entry at the
   // end of the rail's entry list and the bottom more menu (appearance
   // switch + sign-out) carry their labels from here like every other
@@ -318,7 +313,7 @@ export function guildContentResolvers() {
     memberCount: (p: any) => p.genMemberCount(),
     avatarUrl: (p: any) => p.genAvatarUrl(),
     groupings: (p: any, { tab }: any) => p.genGroupings({ tab }),
-    announcements: (p: any) => p.genAnnouncements(),
+    grouping: (p: GuildShell, { id }: { id: string }) => p.genGrouping({ id }),
     raceSeasonBoard: (p: any) => p.genRaceSeasonBoard(),
     gearSelfStatus: (p: any) => p.genGearSelfStatus(),
     viewerNick: (p: any) => p.genViewerNick(),
@@ -472,7 +467,7 @@ export const guildsResolvers = {
       // on 2026-10-25 (audit A4); this mutation is the only creation
       // path.
       const hash = await sha256hexLocal(crypto.randomUUID() + ':' + user.discordId + ':' + Date.now());
-      const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash, announcement: '' });
+      const newGuildId = await insertTenant(db, { slug, guildName: name, passwordHash: hash });
       await setTenantSetting(db, newGuildId, 'discord_guild_id', dgid, loadersOf(ctx));
       // Stamp the bound server's icon now so the guild has its
       // mark from birth (login refresh keeps it current after).
@@ -498,8 +493,6 @@ export const guildsResolvers = {
     ...guildAdminMutations,
     ...opsMutations,
     ...seasonAdminMutations,
-
-    ...guildAnnouncementMutations,
 
     ...recruitMutations,
 
@@ -550,7 +543,6 @@ export const guildsResolvers = {
   },
   ...guildAdminTypes,
   ...guildAdminPayloadResolvers,
-  ...guildAnnouncementTypes,
   ...seasonAdminTypes,
   ...recruitTypes,
   ...homeRecruitTypes,

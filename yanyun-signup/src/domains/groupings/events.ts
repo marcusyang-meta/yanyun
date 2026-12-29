@@ -446,8 +446,8 @@ export async function listEventsByCreator(d1: D1Database, userId: number): Promi
 }
 
 /** Whether this user leads at least one car in this guild — the
- * schedule page's availability-summary verdict for car leaders (the
- * summary itself is composed only for guild admins and leaders). */
+ * cross-car advice audience verdict for car leaders (the advice
+ * itself is composed only for guild admins and leaders). */
 export async function hasEventsByTenantCreator(d1: D1Database, tenant: number, userId: number): Promise<boolean> {
   const db = createDb(d1);
   const row = await db.get<{ id: number }>(

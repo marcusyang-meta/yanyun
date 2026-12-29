@@ -12,12 +12,12 @@
  * construction.
  *
  * Usage: node scripts/verify-repositories-d1.mjs [section]
- *   Omitting section = all; currently thirty-one sections: tenants /
+ *   Omitting section = all; currently twenty-nine sections: tenants /
  *   events / users / gear / members / results / dex / reference /
  *   state / ddl / guard / stamp / membercount / atomic / audit /
  *   shortlinks / beats / templates / usage / buildshares /
- *   announcements / announcement-i18n / billing / feedback /
- *   activitytools / season / officer / schedule / recruit / network /
+ *   billing / feedback /
+ *   activitytools / season / officer / customfields / recruit / network /
  *   governance, extended as the data-layer migration progresses.
  *   Non-zero exit = an assertion failed.
  * =================================================== */
@@ -66,8 +66,8 @@ if (want('tenants')) {
   console.log('== tenants repository on real D1 ==');
   const repo = await import('../src/domains/guilds/tenants.ts');
 
-  const alphaId = await repo.insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'h1', announcement: '' });
-  const betaId = await repo.insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'h2', announcement: '公告乙' });
+  const alphaId = await repo.insertTenant(db, { slug: 'alpha', guildName: '甲百业', passwordHash: 'h1' });
+  const betaId = await repo.insertTenant(db, { slug: 'beta', guildName: '乙百业', passwordHash: 'h2' });
 
   const row = await repo.getTenantRow(db, 'alpha');
   check('insert+getTenantRow roundtrip', !!row && row.slug === 'alpha' && row.guild_name === '甲百业' && row.password_hash === 'h1');
@@ -99,10 +99,10 @@ if (want('tenants')) {
   eq('updateTenantWebhook', (await repo.getTenantRow(db, 'alpha'))?.discord_webhook, 'https://discord.com/api/webhooks/1/x');
 
   await repo.updateTenantProfile(db, 'alpha', {
-    guildName: '甲改', announcement: '新公告', slogan: '口号', masterName: '掌门', logoUrl: 'http://l', bgImageUrl: 'http://b',
+    guildName: '甲改', slogan: '口号', masterName: '掌门', logoUrl: 'http://l', bgImageUrl: 'http://b',
   });
   const prof = await repo.getTenantRow(db, 'alpha');
-  check('updateTenantProfile writes the real profile fields', !!prof && prof.guild_name === '甲改' && prof.announcement === '新公告'
+  check('updateTenantProfile writes the real profile fields', !!prof && prof.guild_name === '甲改'
     && prof.slogan === '口号');
   eq('updateTenantProfile writes master_name', prof && prof.master_name, '掌门');
   eq('updateTenantProfile writes logo_url', prof && prof.logo_url, 'http://l');
@@ -140,7 +140,7 @@ if (want('events')) {
   // references are user IDs (111 stands for a seeded user row's key
   // space — the column carries the opaque numeric key).
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const gammaId = await tenantIdOf('gamma');
   const alphaId = await tenantIdOf('alpha');
 
@@ -472,8 +472,8 @@ if (want('results')) {
   const evRepo = await import('../src/domains/groupings/events.ts');
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
 
-  const rOneId = await tnRepo.insertTenant(db, { slug: 'r-one', guildName: '丙百业', passwordHash: 'h3', announcement: '' });
-  const rTwoId = await tnRepo.insertTenant(db, { slug: 'r-two', guildName: '丁百业', passwordHash: 'h4', announcement: '' });
+  const rOneId = await tnRepo.insertTenant(db, { slug: 'r-one', guildName: '丙百业', passwordHash: 'h3' });
+  const rTwoId = await tnRepo.insertTenant(db, { slug: 'r-two', guildName: '丁百业', passwordHash: 'h4' });
   const ev1 = await evRepo.insertEvent(db, {
     tenant: rOneId, title: '丙车', type: 'race', description: '', starts_at: '', starts_at_utc: 1700000000,
     max_slots: 5, status: 'open', origin: 'admin', created_by: 't', creator_user_id: null,
@@ -588,7 +588,7 @@ if (want('state')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const g1Id = await tenantIdOf('g1');
   await usersRepo.upsertUserOnLogin(db, { discordId: 'U1', username: 'U1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
   const u1Id = await usersRepo.getUserIdByDiscordId(db, 'U1');
@@ -706,7 +706,7 @@ if (want('atomic')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
 
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const atomId = await tenantIdOf('atom');
   // Batch seating: the second row violates the (event_id, uid) unique
   // index, so the whole batch must roll back — no half-seated rows.
@@ -792,7 +792,7 @@ if (want('beats')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const NOWB = 1_800_100_000;
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const beatsId = await tenantIdOf('beats');
   const bEv = await evRepo.insertEvent(db, {
     tenant: beatsId, title: '拍车', type: 'activity', description: '', starts_at: '', starts_at_utc: NOWB + 1800,
@@ -840,7 +840,7 @@ if (want('audit')) {
   // The stored audit tenant is the guild's typed ID since the ID
   // reform; the service resolves the slug at its seam.
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
 
   const okWrite = await svc.auditHub(db, { action: 'reminder.update', tenant: 'alpha', summary: { webhook: 'replaced', enabled: true }, ip: '203.0.113.7' });
@@ -932,7 +932,7 @@ if (want('templates')) {
   const repo = await import('../src/domains/groupings/templates.ts');
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
 
@@ -1120,7 +1120,7 @@ if (want('billing')) {
 
   // Entitlements are keyed by guild ID since the ID reform.
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   const gammaId = await tenantIdOf('gamma');
@@ -1207,9 +1207,9 @@ if (want('billing')) {
   eq('tier matrix: plan token t2 -> T2 table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ plan: 't2' }))), [2000, 100, 50]);
   eq('tier matrix: legacy premium plan -> T3 table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ plan: 'premium' }))), [5000, 100, 100]);
   eq('tier matrix: unrecognized tier -> free table', triple(limitsSvc.limitsForTier(limitsSvc.quotaTierOfEntitlement({ tier: 'gold' }))), [200, 20, 10]);
-  eq('tier matrix: communication ceilings identical on every tier',
-    [0, 1, 2, 3].map((t) => { const l = limitsSvc.limitsForTier(t); return [l.announcementsPerDay, l.urgentCallsPerDay]; }),
-    [[5, 2], [5, 2], [5, 2], [5, 2]]);
+  eq('tier matrix: cost ceilings identical on every tier',
+    [0, 1, 2, 3].map((t) => { const l = limitsSvc.limitsForTier(t); return [l.aiRecapsPerDay, l.combatImportsPerDay]; }),
+    [[10, 20], [10, 20], [10, 20], [10, 20]]);
 
   // End-to-end on real D1 rows, paygate OFF first: the tier table
   // applies anyway (the switch is not consulted), and flipping the
@@ -1288,108 +1288,6 @@ if (want('feedback')) {
   eq('status flip on unknown id -> false', await repo.setFeedbackStatus(db, 99999, 'resolved', T0), false);
 }
 
-/* ---------------- guild announcements (F9/F10/F18) ---------------- */
-if (want('announcements')) {
-  console.log('== guild announcements repository on real D1 ==');
-  const repo = await import('../src/domains/guilds/announcements.ts');
-  const tnRepo = await import('../src/domains/guilds/tenants.ts');
-  const usersRepo = await import('../src/domains/identity/users.ts');
-  const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
-  const alphaId = await tenantIdOf('alpha');
-  const betaId = await tenantIdOf('beta');
-  for (const did of ['A1', 'B1', 'M1']) {
-    await usersRepo.upsertUserOnLogin(db, { discordId: did, username: did, avatar: '', guildsJson: '[]', checkedAtSec: 1 });
-  }
-  const A1 = await usersRepo.getUserIdByDiscordId(db, 'A1');
-  const B1 = await usersRepo.getUserIdByDiscordId(db, 'B1');
-  const M1 = await usersRepo.getUserIdByDiscordId(db, 'M1');
-
-  eq('list on empty table -> []', await repo.listAnnouncements(db, alphaId, 50), []);
-  eq('get on empty table -> null', await repo.getAnnouncement(db, alphaId, 1), null);
-
-  const T0 = 1760000000; // epoch seconds
-  const id1 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 });
-  const id2 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'urgent', title: '今晚集合', body: '看到请上线', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 60 });
-  const idB = await repo.insertAnnouncement(db, { tenant: betaId, kind: 'standard', title: '乙公告', body: '', authorUserId: B1, authorName: '乙管理员', createdAt: T0 + 120 });
-  check('insert returns increasing ids', id1 > 0 && id2 > id1 && idB > id2, `${id1},${id2},${idB}`);
-
-  const list = await repo.listAnnouncements(db, alphaId, 50);
-  eq('list returns guild rows newest first', list.map((r) => r.id), [id2, id1]);
-  eq('row shape round-trips', list[1] && [list[1].tenant, list[1].kind, list[1].title, list[1].body, list[1].author_user_id, list[1].author_name, list[1].created_at],
-    [alphaId, 'standard', '周六活动安排', '晚八点集合', A1, '管理员甲', T0]);
-  eq('list is guild-scoped', (await repo.listAnnouncements(db, betaId, 50)).map((r) => r.id), [idB]);
-  eq('get inside the guild', (await repo.getAnnouncement(db, alphaId, id1))?.title, '周六活动安排');
-  eq('get with a foreign guild -> null', await repo.getAnnouncement(db, betaId, id1), null);
-
-  eq('read ids on empty receipts -> []', await repo.listReadAnnouncementIds(db, alphaId, M1), []);
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: M1, readAt: T0 + 300 });
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: A1, readAt: T0 + 200 });
-  eq('read ids after marks', (await repo.listReadAnnouncementIds(db, alphaId, M1)).map(Number), [id1]);
-  eq('receipts oldest-read first', (await repo.listAnnouncementReads(db, alphaId, id1)).map((r) => r.user_id), [A1, M1]);
-  await repo.markAnnouncementRead(db, { tenant: alphaId, announcementId: id1, userId: M1, readAt: T0 + 999 });
-  eq('re-mark keeps the first read_at (DO NOTHING)', (await repo.listAnnouncementReads(db, alphaId, id1)).find((r) => r.user_id === M1)?.read_at, T0 + 300);
-  eq('receipts are guild-scoped', await repo.listAnnouncementReads(db, betaId, id1), []);
-
-  eq('delete foreign-guild id -> false', await repo.deleteAnnouncement(db, betaId, id1), false);
-  eq('delete own announcement -> true', await repo.deleteAnnouncement(db, alphaId, id1), true);
-  eq('deleted row is gone', await repo.getAnnouncement(db, alphaId, id1), null);
-  eq('delete cascades the receipts', await repo.listAnnouncementReads(db, alphaId, id1), []);
-  eq('other announcements survive the delete', (await repo.listAnnouncements(db, alphaId, 50)).map((r) => r.id), [id2]);
-}
-
-/* ---------------- announcement translations (P26) ---------------- */
-if (want('announcement-i18n')) {
-  console.log('== announcement translations repository on real D1 ==');
-  const repo = await import('../src/domains/guilds/announcements.ts');
-  const i18n = await import('../src/domains/guilds/announcement-i18n.ts');
-  const tnRepo = await import('../src/domains/guilds/tenants.ts');
-  const usersRepo = await import('../src/domains/identity/users.ts');
-  const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
-  const alphaId = await tenantIdOf('alpha');
-  const betaId = await tenantIdOf('beta');
-  await usersRepo.upsertUserOnLogin(db, { discordId: 'A1', username: 'A1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
-  const A1 = await usersRepo.getUserIdByDiscordId(db, 'A1');
-  const T0 = 1760000000;
-  const aid = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 });
-  const row = await repo.getAnnouncement(db, alphaId, aid);
-  const hash = await i18n.announcementSourceHash(row);
-  check('source hash is a sha256 hex', /^[0-9a-f]{64}$/.test(hash), hash);
-
-  eq('translations on empty table -> empty map', (await i18n.listAnnouncementTranslations(db, alphaId, [aid])).size, 0);
-  await i18n.upsertAnnouncementTranslation(db, { announcementId: aid, tenant: alphaId, locale: 'en', title: 'T', body: 'B', status: 'done', sourceHash: hash, nowSec: T0 });
-  let map = await i18n.listAnnouncementTranslations(db, alphaId, [aid]);
-  eq('upsert lands one row', map.size, 1);
-  eq('row round-trips', map.get(`${aid}|en`)?.title, 'T');
-  await i18n.upsertAnnouncementTranslation(db, { announcementId: aid, tenant: alphaId, locale: 'en', title: 'T2', body: 'B2', status: 'failed', sourceHash: hash, nowSec: T0 + 10 });
-  map = await i18n.listAnnouncementTranslations(db, alphaId, [aid]);
-  eq('upsert overwrites in place (no duplicate)', map.size, 1);
-  eq('overwrite persisted', [map.get(`${aid}|en`)?.title, map.get(`${aid}|en`)?.status], ['T2', 'failed']);
-  eq('list is tenant-scoped', (await i18n.listAnnouncementTranslations(db, betaId, [aid])).size, 0);
-
-  /* Generation over a fake translator: cache dedupes across rows. */
-  let calls = 0;
-  const fake = { async translate(text, { targetLocale }) { calls++; return `[${targetLocale}] ${text}`; } };
-  const outcomes = await i18n.generateAnnouncementTranslations(db, fake, row, T0 + 20);
-  eq('generation covers all target locales', outcomes.map((o) => o.locale), i18n.ANNOUNCEMENT_TARGET_LOCALES);
-  check('generation all done', outcomes.every((o) => o.status === 'done'));
-  eq('provider calls = locales x 2 units', calls, i18n.ANNOUNCEMENT_TARGET_LOCALES.length * 2);
-  const aid2 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '周六活动安排', body: '晚八点集合', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 30 });
-  const row2 = await repo.getAnnouncement(db, alphaId, aid2);
-  await i18n.generateAnnouncementTranslations(db, fake, row2, T0 + 40);
-  eq('identical text generates from cache (no new calls)', calls, i18n.ANNOUNCEMENT_TARGET_LOCALES.length * 2);
-  const failing = { async translate() { throw new Error('provider down'); } };
-  const aid3 = await repo.insertAnnouncement(db, { tenant: alphaId, kind: 'standard', title: '另一条', body: '别的正文', authorUserId: A1, authorName: '管理员甲', createdAt: T0 + 50 });
-  const row3 = await repo.getAnnouncement(db, alphaId, aid3);
-  const failOutcomes = await i18n.generateAnnouncementTranslations(db, failing, row3, T0 + 60);
-  check('provider failure records failed, never throws', failOutcomes.every((o) => o.status === 'failed'));
-  eq('state of failed announcement', i18n.translationStateOf([...(await i18n.listAnnouncementTranslations(db, alphaId, [aid3])).values()], await i18n.announcementSourceHash(row3)), 'failed');
-
-  await i18n.deleteAnnouncementTranslations(db, alphaId, aid);
-  eq('delete drops the translations', (await i18n.listAnnouncementTranslations(db, alphaId, [aid])).size, 0);
-}
-
 /* ---------------- lotteries (F21) ---------------- */
 if (want('activitytools')) {
   console.log('== lotteries repositories on real D1 ==');
@@ -1397,7 +1295,7 @@ if (want('activitytools')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   await usersRepo.upsertUserOnLogin(db, { discordId: 'U1', username: 'U1', avatar: '', guildsJson: '[]', checkedAtSec: 1 });
@@ -1450,7 +1348,7 @@ if (want('season')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2']) {
@@ -1508,7 +1406,7 @@ if (want('officer')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'A1']) {
@@ -1554,17 +1452,15 @@ if (want('officer')) {
   eq('goal delete by owner', await goals.deleteSeasonGoal(db, alphaId, U1, gid), true);
 }
 
-/* ---------------- availability + polls + custom fields (F5/F13/F7) ---------------- */
-if (want('schedule')) {
-  console.log('== availability + time_polls + custom fields repositories on real D1 ==');
-  const av = await import('../src/domains/groupings/availability.ts');
-  const pl = await import('../src/domains/groupings/polls.ts');
+/* ---------------- custom fields (F7) ---------------- */
+if (want('customfields')) {
+  console.log('== custom fields repositories on real D1 ==');
   const cf = await import('../src/domains/groupings/customfields.ts');
 
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'U9']) {
@@ -1573,33 +1469,6 @@ if (want('schedule')) {
   const U1 = await usersRepo.getUserIdByDiscordId(db, 'U1');
   const U2 = await usersRepo.getUserIdByDiscordId(db, 'U2');
   const U9 = await usersRepo.getUserIdByDiscordId(db, 'U9');
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U1, displayName: '甲', slots: [{ weekday: 5, startMinute: 1140, endMinute: 1320 }], updatedAt: 1760000000 });
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U1, displayName: '甲', slots: [{ weekday: 6, startMinute: 600, endMinute: 720 }], updatedAt: 1760000100 });
-  const avRow = await av.getMemberAvailability(db, alphaId, U1);
-  eq('availability upsert replaces the whole set', av.parseAvailabilitySlots(avRow?.slots_json), [{ weekday: 6, startMinute: 600, endMinute: 720 }]);
-  eq('availability is tenant-scoped', await av.getMemberAvailability(db, betaId, U1), null);
-  eq('guild availability list', (await av.listGuildAvailability(db, alphaId)).map((r) => r.user_id), [U1]);
-  eq('guild availability list is tenant-scoped', (await av.listGuildAvailability(db, betaId)).length, 0);
-
-  const p = await pl.insertTimePoll(db, { tenant: alphaId, title: '开荒时间', status: 'open', created_by_user_id: U1, created_at: 1760000000, closed_at: null });
-  const pid = p.last_row_id;
-  const po1 = await pl.insertTimePollOption(db, { pollId: pid, startsAtUtc: 1760100000 });
-  const po2 = await pl.insertTimePollOption(db, { pollId: pid, startsAtUtc: 1760200000 });
-  eq('poll options roundtrip sorted', (await pl.listTimePollOptions(db, pid)).map((o) => o.starts_at_utc), [1760100000, 1760200000]);
-  eq('poll list is tenant-scoped', (await pl.listTimePolls(db, betaId)).length, 0);
-  await pl.replaceTimePollVotes(db, { pollId: pid, userId: U2, displayName: '乙', optionIds: [po1.last_row_id, po2.last_row_id] });
-  eq('multi-select votes stored', (await pl.listTimePollVotes(db, pid)).map((v) => v.option_id), [po1.last_row_id, po2.last_row_id]);
-  await pl.replaceTimePollVotes(db, { pollId: pid, userId: U2, displayName: '乙', optionIds: [po2.last_row_id] });
-  eq('re-vote replaces the whole set', (await pl.listTimePollVotes(db, pid)).map((v) => v.option_id), [po2.last_row_id]);
-  let dupVoteThrew = false;
-  try {
-    await db.prepare('INSERT INTO time_poll_votes (poll_id, option_id, user_id, display_name) VALUES (?, ?, ?, ?)').bind(pid, po2.last_row_id, U2, '乙').run();
-  } catch { dupVoteThrew = true; }
-  check('duplicate vote for one option is rejected by the schema', dupVoteThrew);
-  await pl.closeTimePoll(db, pid, 1760300000);
-  const closedPoll = await pl.getTimePoll(db, pid);
-  eq('close persists status + time', closedPoll && [closedPoll.status, closedPoll.closed_at], ['closed', 1760300000]);
-
   // Custom fields + answers against a real event row (FK target).
   const evRepo = await import('../src/domains/groupings/events.ts');
   const evIns = await evRepo.insertEvent(db, { tenant: alphaId, title: '字段车', type: 'activity', starts_at_utc: 1760400000, max_slots: 10, status: 'open', origin: 'member', creator_user_id: U1 });
@@ -1623,7 +1492,7 @@ if (want('schedule')) {
   eq('replace with empty set clears fields', (await cf.listCustomFields(db, 'event', evId)).length, 0);
 }
 
-/* ---------------- recruit: applications + mentors + pairings (F16/F17/F24) ---------------- */
+/* ---------------- recruit: applications + checklist (F16/F24) ---------------- */
 if (want('recruit')) {
   console.log('== recruit repositories on real D1 ==');
   const rec = await import('../src/domains/guilds/recruit.ts');
@@ -1632,14 +1501,13 @@ if (want('recruit')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
-  for (const did of ['U9', 'M1', 'UA']) {
+  for (const did of ['U9', 'UA']) {
     await usersRepo.upsertUserOnLogin(db, { discordId: did, username: did, avatar: '', guildsJson: '[]', checkedAtSec: 1 });
   }
   const U9 = await usersRepo.getUserIdByDiscordId(db, 'U9');
-  const M1 = await usersRepo.getUserIdByDiscordId(db, 'M1');
   const UA = await usersRepo.getUserIdByDiscordId(db, 'UA');
 
   const a1 = await rec.insertApplication(db, { tenant: alphaId, userId: U9, applicantName: '新人甲', message: '想入业', createdAt: 1760000000 });
@@ -1661,42 +1529,19 @@ if (want('recruit')) {
   eq('application read is tenant-scoped', await rec.getApplicationByTenant(db, a2, betaId), null);
   eq('tenant list newest first', (await rec.listApplicationsByTenant(db, alphaId)).map((r) => r.id), [a2, a1]);
 
-  await rec.insertMentor(db, alphaId, M1, 1760000000);
-  await rec.insertMentor(db, alphaId, M1, 1760000100);
-  eq('mentor designation is idempotent', await rec.listMentorIds(db, alphaId), [M1]);
-  const p1 = await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000500 });
-  check('insertPairing returns a row id', p1 > 0, String(p1));
-  eq('active pairing read for mentee', (await rec.getActivePairingForMentee(db, alphaId, U9))?.id, p1);
-  let pairDupThrew = false;
-  try { await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000600 }); }
-  catch { pairDupThrew = true; }
-  check('second active pairing for the same mentee is rejected by the partial unique index', pairDupThrew);
-  eq('pairings list is tenant-scoped', await rec.listPairingsByTenant(db, betaId), []);
-  eq('pairings-for-user sees both sides', (await rec.listPairingsForUser(db, alphaId, M1)).map((r) => r.id), [p1]);
-
   // F24 derivation against real seats/events: no weapon yet, no completed run yet.
-  const av = await import('../src/domains/groupings/availability.ts');
   const evOpen = await ev.insertEvent(db, { tenant: alphaId, title: '新人车', type: 'activity', description: '', starts_at: null, starts_at_utc: null, dungeon: '', max_slots: 10, meet_info: '', status: 'open', origin: 'member' });
   await sg.insertSignup(db, { event_id: evOpen.last_row_id, nickname: '新人甲', uid: 'q-u9', role: '输出', weapon: '', discord_id: 'U9' });
-  let facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: mentor item ticks from the active pairing alone', [facts.profileDone, facts.availabilityDone, facts.mentorDone, facts.firstRunDone, facts.doneCount], [false, false, true, false, 1]);
+  let facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9');
+  eq('checklist: no weapon and no completed run tick nothing', [facts.profileDone, facts.firstRunDone, facts.doneCount], [false, false, 0]);
   await sg.updateSignupWeaponRoleByUid(db, evOpen.last_row_id, 'q-u9', '破竹·樽', '输出');
   await ev.setEventStatus(db, evOpen.last_row_id, 'completed');
-  await av.upsertMemberAvailability(db, { tenant: alphaId, userId: U9, displayName: '新人甲', slots: [{ weekday: 5, startMinute: 1140, endMinute: 1320 }], updatedAt: 1760000650 });
-  facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9);
-  eq('checklist: weapon + completed seat + saved availability tick the other items', [facts.profileDone, facts.availabilityDone, facts.mentorDone, facts.firstRunDone, facts.allDone], [true, true, true, true, true]);
+  facts = await rec.computeNewcomerChecklist(db, alphaId, 'U9');
+  eq('checklist: weapon + completed seat tick both items', [facts.profileDone, facts.firstRunDone, facts.allDone], [true, true, true]);
 
-  const ended = await rec.endPairing(db, p1, alphaId, 1760000700);
-  eq('endPairing settles the active row', ended.changes, 1);
-  eq('ended pairing no longer ticks the mentor item', (await rec.computeNewcomerChecklist(db, alphaId, 'U9', U9)).mentorDone, false);
-  const p2 = await rec.insertPairing(db, { tenant: alphaId, mentorUserId: M1, mentorName: '导师甲', menteeUserId: U9, menteeName: '新人甲', createdByUserId: UA, createdAt: 1760000800 });
-  check('mentee can be re-paired after the previous pairing ended', p2 > p1, `${p1} -> ${p2}`);
-  await rec.deleteMentor(db, alphaId, M1);
-  eq('mentor undesignation removes the pool row', await rec.listMentorIds(db, alphaId), []);
-  eq('undesignation never rewrites pairings', (await rec.getActivePairingForMentee(db, alphaId, U9))?.id, p2);
 }
 
-/* ---------------- network: fill market + alliances (P19/P20) ---------------- */
+/* ---------------- network: alliances (P20) ---------------- */
 if (want('network')) {
   console.log('== network repositories on real D1 ==');
   const net = await import('../src/domains/guilds/network.ts');
@@ -1705,7 +1550,7 @@ if (want('network')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['US', 'UL', 'UA', 'UD']) {
@@ -1716,48 +1561,8 @@ if (want('network')) {
   const UA = await usersRepo.getUserIdByDiscordId(db, 'UA');
   const UD = await usersRepo.getUserIdByDiscordId(db, 'UD');
 
-  const o1 = await net.insertFillOffer(db, { userId: US, displayName: '补位甲', homeTenant: betaId, school: '牵丝·霖', windowsJson: '[{"weekday":5,"startMinute":1140,"endMinute":1380}]', note: '奶', at: 1760000000 });
-  check('insertFillOffer returns a row id', o1 > 0, String(o1));
-  eq('open offer read roundtrip', (await net.getOpenOfferForUser(db, US))?.id, o1);
-  let offerDupThrew = false;
-  try { await net.insertFillOffer(db, { userId: US, displayName: '补位甲', homeTenant: betaId, school: '破竹·樽', windowsJson: '[]', note: '', at: 1760000100 }); }
-  catch { offerDupThrew = true; }
-  check('second open offer for the same person is rejected by the partial unique index', offerDupThrew);
-  eq('open offers list contains the offer', (await net.listOpenFillOffers(db)).map((r) => r.id), [o1]);
-
   const evN = await ev2.insertEvent(db, { tenant: alphaId, title: '缺奶车', type: 'activity', description: '', starts_at: null, starts_at_utc: null, dungeon: '', max_slots: 2, meet_info: '', status: 'open', origin: 'member', creator_user_id: UL });
   const evIdN = evN.last_row_id;
-  const rq1 = await net.insertFillRequest(db, { tenant: alphaId, eventId: evIdN, neededRole: '奶', neededSchool: '', note: '', createdByUserId: UL, createdByName: '车头', at: 1760000200 });
-  check('insertFillRequest returns a row id', rq1 > 0, String(rq1));
-  eq('request read is tenant-scoped', await net.getFillRequestByTenant(db, rq1, betaId), null);
-  eq('request read roundtrip', (await net.getFillRequestByTenant(db, rq1, alphaId))?.status, 'open');
-
-  const iv1 = await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000300 });
-  check('insertFillInvite returns a row id', iv1 > 0, String(iv1));
-  let invDupThrew = false;
-  try { await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000400 }); }
-  catch { invDupThrew = true; }
-  check('second live invite for the same pair is rejected by the partial unique index', invDupThrew);
-  eq('supplier inbox lists the invite', (await net.listInvitesForSupplier(db, US)).map((r) => r.id), [iv1]);
-
-  const declined = await net.respondFillInvite(db, iv1, US, false, 1760000500);
-  eq('decline settles the pending invite', declined.changes, 1);
-  const raced = await net.respondFillInvite(db, iv1, US, true, 1760000600);
-  eq('a settled invite cannot be re-answered (still-pending guard)', raced.changes, 0);
-  const iv2 = await net.insertFillInvite(db, { requestId: rq1, offerId: o1, tenant: alphaId, eventId: evIdN, fromUserId: UL, fromName: '车头', toUserId: US, toName: '补位甲', at: 1760000700 });
-  check('a declined pair can be re-invited (partial index covers live rows only)', iv2 > iv1, `${iv1} -> ${iv2}`);
-  const accepted = await net.respondFillInvite(db, iv2, US, true, 1760000800);
-  eq('accept settles the pending invite', accepted.changes, 1);
-  eq('request matches', (await net.markFillRequestMatched(db, rq1, 1760000900)).changes, 1);
-  eq('a matched request cannot re-match (still-open guard)', (await net.markFillRequestMatched(db, rq1, 1760001000)).changes, 0);
-  eq('request closes from matched', (await net.closeFillRequest(db, rq1, 1760001100)).changes, 1);
-  eq('a closed request cannot re-close', (await net.closeFillRequest(db, rq1, 1760001200)).changes, 0);
-
-  const wd = await net.withdrawFillOffer(db, US, 1760001300);
-  eq('withdraw settles the open offer', wd.changes, 1);
-  eq('withdrawn offer no longer reads as open', await net.getOpenOfferForUser(db, US), null);
-  eq('second withdraw is a no-op', (await net.withdrawFillOffer(db, US, 1760001400)).changes, 0);
-
   // alliances: canonical pair ordering + state guards
   const al1 = await net.insertAlliance(db, { fromTenant: betaId, toTenant: alphaId, requestedByUserId: UD, requestedByName: '乙管', at: 1760001500 });
   check('insertAlliance returns a row id', al1 > 0, String(al1));
@@ -1798,7 +1603,7 @@ if (want('governance')) {
   const tnRepo = await import('../src/domains/guilds/tenants.ts');
   const usersRepo = await import('../src/domains/identity/users.ts');
   const tenantIdOf = async (slug) => (await tnRepo.getTenantRow(db, slug))?.id
-    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h', announcement: '' }));
+    ?? (await tnRepo.insertTenant(db, { slug, guildName: slug, passwordHash: 'h' }));
   const alphaId = await tenantIdOf('alpha');
   const betaId = await tenantIdOf('beta');
   for (const did of ['U1', 'U2', 'A1']) {

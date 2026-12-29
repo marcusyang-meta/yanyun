@@ -25,8 +25,11 @@ const VARIABLES = { slug: 'rigtest', tab: 'RACE', weekOffset: 0, blocksVersion: 
 
 const RACE_BLOCKS_PAYLOAD = {
   data: {
-    groupingListPage: {
-      blocks: [
+    viewer: {
+      guild: {
+        groupings: {
+          chromeBlocks: [],
+          blocks: [
         {
           __typename: 'BannerBlock',
           __isBlock: 'BannerBlock',
@@ -53,6 +56,11 @@ const RACE_BLOCKS_PAYLOAD = {
           statusText: '报名中',
           occupiedCount: 0,
           maxSlots: 20,
+          sealText: '燕',
+          joinLabel: '报名',
+          proxyLabel: '代报名',
+          leaveLabel: '取消报名',
+          fullLabel: '已满员',
           joinAction: null,
           leaveAction: null,
           proxyAction: null,
@@ -79,6 +87,11 @@ const RACE_BLOCKS_PAYLOAD = {
           statusText: '报名中',
           occupiedCount: 1,
           maxSlots: 5,
+          sealText: '燕',
+          joinLabel: '报名',
+          proxyLabel: '代报名',
+          leaveLabel: '取消报名',
+          fullLabel: '已满员',
           joinAction: null,
           leaveAction: null,
           proxyAction: null,
@@ -93,7 +106,9 @@ const RACE_BLOCKS_PAYLOAD = {
           __module_operation_fragments_BlockNode1Match: 'fragments_GroupingCardBlock$normalization.graphql',
           __module_component_fragments_BlockNode1Match: 'GroupingCardBlock',
         },
-      ],
+          ],
+        },
+      },
     },
   },
 };
@@ -114,7 +129,7 @@ describe('relayEnvironment store wiring', () => {
     const cold = await fetchQuery<documentsGroupingListBlocksQuery>(relayEnvironment, GroupingListBlocksQuery, VARIABLES, {
       fetchPolicy: 'network-only',
     }).toPromise();
-    expect(cold?.groupingListPage?.blocks).toHaveLength(4);
+    expect(cold?.viewer?.guild?.groupings?.blocks).toHaveLength(4);
 
     // Warm re-entry: store.check() walks the cached @module selections.
     // With the Store missing its operationLoader this throws the
@@ -132,7 +147,7 @@ describe('relayEnvironment store wiring', () => {
     const warm = await fetchQuery<documentsGroupingListBlocksQuery>(relayEnvironment, GroupingListBlocksQuery, VARIABLES, {
       fetchPolicy: 'store-or-network',
     }).toPromise();
-    const blocks = warm?.groupingListPage?.blocks ?? [];
+    const blocks = warm?.viewer?.guild?.groupings?.blocks ?? [];
     expect(blocks.map((b) => b.__typename)).toEqual([
       'BannerBlock',
       'SectionHeaderBlock',
@@ -167,7 +182,7 @@ describe('relayEnvironment store wiring', () => {
     // inline action objects the server composes for a member who
     // can join one car and is seated in the other.
     const payload = structuredClone(RACE_BLOCKS_PAYLOAD) as typeof RACE_BLOCKS_PAYLOAD;
-    const cards = payload.data.groupingListPage.blocks.filter(
+    const cards = payload.data.viewer.guild.groupings.blocks.filter(
       (b) => b.__typename === 'GroupingCardBlock',
     ) as Array<Record<string, unknown>>;
     cards[0].joinAction = {
@@ -194,7 +209,7 @@ describe('relayEnvironment store wiring', () => {
       { slug: 'rigtest', tab: 'ACTIVITY', weekOffset: 0, blocksVersion: 4 },
       { fetchPolicy: 'network-only' },
     ).toPromise();
-    expect(cold?.groupingListPage?.blocks).toHaveLength(4);
+    expect(cold?.viewer?.guild?.groupings?.blocks).toHaveLength(4);
 
     const operation = createOperationDescriptor(
       getRequest(GroupingListBlocksQuery),

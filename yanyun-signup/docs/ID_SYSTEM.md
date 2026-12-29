@@ -49,12 +49,12 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 17 | combat encounter | `combat_encounters` |
 | 18 | grouping recurrence | `grouping_recurrences` |
 | 19 | grouping recurrence auto-signup opt-in | `grouping_recurrence_auto_signups` |
-| 20 | guild announcement | `guild_announcements` |
+| 20 | guild announcement (retired 2026-12-28 with the feature; code reserved, never reused) | `guild_announcements` |
 | 30 | gear item | `user_gear_items` |
 | 31 | gear build | `user_gear_builds` |
 | 32 | gear standard | `guild_gear_standards` |
 | 40 | recruit application | `guild_applications` |
-| 41 | mentor pairing | `mentor_pairings` |
+| 41 | mentor pairing (retired 2026-12-28 with the feature; code reserved, never reused) | `mentor_pairings` |
 | 42 | roster entry | `guild_roster_entries` |
 | 43 | roster import batch | `roster_import_batches` |
 | 44 | roster import row | `roster_import_rows` |
@@ -63,11 +63,11 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 47 | officer board post | `guild_officer_posts` |
 | 48 | guild audit event | `guild_audit_events` |
 | 50 | alliance | `guild_alliances` |
-| 51 | fill offer | `fill_offers` |
+| 51 | fill offer (retired 2026-12-28 with the fill market; codes 51-53 reserved, never reused) | `fill_offers` |
 | 52 | fill request | `fill_requests` |
 | 53 | fill invite | `fill_invites` |
 | 60 | lottery | `lotteries` |
-| 61 | time poll | `time_polls` |
+| 61 | time poll (retired 2026-12-28, code reserved) | `time_polls` |
 | 62 | time poll option | `time_poll_options` |
 | 70 | feedback | `feedback` |
 | 80 | ops nudge send | `ops_nudge_sends` |

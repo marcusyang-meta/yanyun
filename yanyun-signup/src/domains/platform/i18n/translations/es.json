@@ -7069,18 +7069,6 @@
       ],
       "types": []
     },
-    "Rzq/niX8Ug0b4VE1x82GlA==": {
-      "description": "Field label for the guild profile form, used for the guild announcement input.",
-      "id": "guilds/guildAdmin_announcementLabel",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Anuncio",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "rzCYJ8uO3wLuf1GfS9KeXA==": {
       "description": "Field label for the guild profile form, used for the guild slogan input.",
       "id": "guilds/guildAdmin_sloganLabel",
@@ -9085,13 +9073,13 @@
       ],
       "types": []
     },
-    "YEsdjfMBqzBP+A5EnRTj+w==": {
+    "iQwAssGGbx81rbxxl6bE7Q==": {
       "description": "Body text for the allied guilds tier locked page, used to explain alliances, viewing allies and joining shared squads need the top tier, while dissolving an existing alliance stays unrestricted.",
       "id": "guilds/allies_tierLockedBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo (T3). Disolver una alianza existente no está restringido por el nivel.",
+          "translation": "Formar alianzas, ver a los aliados y participar en escuadrones compartidos requiere que el gremio tenga el nivel máximo. Disolver una alianza existente no está restringido por el nivel.",
           "variations": {}
         }
       ],
@@ -9200,6 +9188,78 @@
       "translations": [
         {
           "translation": "{n} grupos",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "X0Aeugc50VQ/kB1gS1fnig==": {
+      "description": "Title text for the session-expired dialog, used as the heading shown when a page that was signed in discovers its session is no longer valid.",
+      "id": "identity/login_sessionExpiredTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tu sesión ha caducado",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MyZZHJ/yCkzkyLu2ZE+EUw==": {
+      "description": "Body text for the session-expired dialog, used to explain that signing in again in a new window restores the session while unsubmitted content stays on the current page.",
+      "id": "identity/login_sessionExpiredBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tu inicio de sesión ya no es válido. Vuelve a iniciar sesión en la ventana nueva y regresa a esta página para intentarlo de nuevo: lo que aún no hayas enviado se queda en esta página.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C9VpkZ2Jmj9EW+2oBoHA5Q==": {
+      "description": "Button label for the session-expired dialog, used to dismiss the prompt and stay on the current page without signing in again yet.",
+      "id": "identity/login_sessionExpiredStayLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Ahora no",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Becuw7as0JIiPjTxElTAnQ==": {
+      "description": "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server.",
+      "id": "platform/common_updateRequiredAction",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Actualizar ahora",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6yAKkTXstnh+6H5rDXNRfg==": {
+      "description": "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later.",
+      "id": "platform/common_updateRequiredUnavailable",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aún no hay ninguna actualización disponible. Cierra y vuelve a abrir la app, o inténtalo más tarde.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZrBKYpbdwbGMNoojjN0AGA==": {
+      "description": "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry.",
+      "id": "platform/errors_updateRequired",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Esta versión es demasiado antigua. Actualiza a la última versión e inténtalo de nuevo (cierra y vuelve a abrir la app para obtener la actualización).",
           "variations": {}
         }
       ],

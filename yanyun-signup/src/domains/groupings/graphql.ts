@@ -45,7 +45,6 @@ import {
 } from './index.ts';
 import { carOgImageUrl, guildWeekOgImageUrl } from './reminder.ts';
 import { findWeekDuplicateCar } from './week-duplicate.ts';
-import { scheduleResolvers } from './schedule-graphql.ts';
 import { resolveSharedGrouping } from './shareview.ts';
 import { schedulingAdviceResolvers, composeGroupingSchedulingAdvice, composeCrossCarAdvice, renderAdviceReason, adviceRoleLabel } from './scheduling-graphql.ts';
 import { buildMemberFacts, buildTeamDraft, rankSubstitutes } from './scheduling.ts';
@@ -62,6 +61,8 @@ import { planCloneSeats, nextCloneDefaultStart } from './clone.ts';
 import {
   createRecurrenceRuleForEvent, getActiveRecurrenceForEvent, getRecurrenceRule,
   stopRecurrenceRule, materializeRecurrenceForEvent,
+  materializeOverdueRecurrencesForTenant, materializeRecurrenceIfOverdueForEvent,
+  type MaterializeOptions,
 } from './recurrence.ts';
 import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
@@ -90,7 +91,7 @@ import {
 import {
   ShellBase, defineTextGens, loadMyLocalePref, errText, assertTenant,
   getTenantSetting, setTenantSetting, isDevRequest, getServersForUser,
-  serverCanManage, getGuildAccess, publishGroupingEvent, requireWrite,
+  serverCanManage, getGuildAccess, getGuildAdminAccess, publishGroupingEvent, requireWrite,
   getGroupingManageVerdict, groupingManageGate,
   getSeatModifyContext, seatModifyVerdict, seatModifyGate,
   sha256hexLocal, rateLimitGql as rateLimit, getClientIp, s, roleOf, newUid,
@@ -98,8 +99,8 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { BannerBlockShell, EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell } from '../platform/index.ts';
-import { DungeonShell } from '../dex/index.ts';
+import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
+import { DungeonShell, DexPageShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
 /* Roster-only seat names (ruling 2026-11-02): a seat save carrying a
@@ -393,28 +394,87 @@ export function toGrouping(ctx: Context, ev: any) {
   return new GroupingShell(ctx, ev);
 }
 
+/* Materialization options for one request: skip notifications
+ * ride waitUntil so a slow Discord/Expo round-trip never delays
+ * the mutation or read that triggered materialization (the
+ * push precedent). */
+function materializeOpts(ctx: Context): MaterializeOptions {
+  const opts: MaterializeOptions = { expoBase: ctx.env.EXPO_PUSH_BASE };
+  if (ctx.executionCtx && typeof ctx.executionCtx.waitUntil === 'function') {
+    opts.defer = (p) => ctx.executionCtx!.waitUntil(p);
+  }
+  return opts;
+}
+
 /* Instant recurrence materialization: completing or disbanding a
- * series instance runs the same per-rule materialization the daily
- * cron runs, so the next instance appears immediately instead of at
- * the next sweep (the cron remains the backstop for instances that
- * simply run their course, and for anything this pass misses). The
- * lifecycle action has already succeeded when this runs — a failure
- * here is logged and swallowed, never failed back into the
- * mutation. An instance created inside a request goes out on the
- * same realtime publish as a hand-created car, which the cron
- * (having no request context) cannot do. */
+ * series instance runs the per-rule materialization in-request,
+ * so the next instance appears immediately. There is no
+ * scheduled sweep; instances that simply run their course are
+ * caught by the lazy on-read backstop below. The lifecycle
+ * action has already succeeded when this runs — a failure here
+ * is logged and swallowed, never failed back into the mutation
+ * (the series stays overdue and the next read retries). An
+ * instance created inside a request goes out on the same
+ * realtime publish as a hand-created car. */
 async function materializeSeriesAfterLifecycle(
   ctx: Context, ev: { tenant?: number; recurrence_id?: number | null } | null,
 ): Promise<void> {
   if (!ev || !ev.recurrence_id) return;
   try {
-    const r = await materializeRecurrenceForEvent(ctx.env.DB, ev);
+    const r = await materializeRecurrenceForEvent(
+      ctx.env.DB, ev, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
     if (r.createdEventId) {
       const slug = (await getTenantRowById(ctx.env.DB, Number(ev.tenant)).catch(() => null))?.slug || '';
       publishGroupingEvent(ctx, slug, r.createdEventId, 'created');
     }
   } catch (e) {
     console.error('[recurrence] instant materialization after lifecycle change failed', e);
+  }
+}
+
+/* Lazy on-read backstop (list): before a guild's car list is
+ * read, materialize its overdue weekly series — the ones whose
+ * latest instance ran its course with no complete/disband
+ * trigger. Runs inside the read so the new instance is in the
+ * very list being answered; created instances also go out on
+ * the realtime publish for everyone already looking. A failure
+ * is logged and swallowed: the read answers with what exists
+ * and the next read retries. Gating is the caller's job, the
+ * same contract as the list loader itself — this only runs
+ * where the viewer may already view the guild. */
+async function lazyMaterializeSeriesForList(
+  ctx: Context, guildId: number, slug: string,
+): Promise<void> {
+  try {
+    const { createdEventIds } = await materializeOverdueRecurrencesForTenant(
+      ctx.env.DB, guildId, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
+    for (const id of createdEventIds) {
+      publishGroupingEvent(ctx, slug, id, 'created');
+    }
+  } catch (e) {
+    console.error('[recurrence] lazy materialization on list read failed', e);
+  }
+}
+
+/* Lazy on-read backstop (detail): opening a series car whose
+ * series is overdue materializes the next instance, so a
+ * member following a link to last week's car still surfaces
+ * next week's. Same failure contract as the list backstop. */
+async function lazyMaterializeSeriesForDetail(
+  ctx: Context, ev: { tenant?: number; recurrence_id?: number | null }, slug: string,
+): Promise<void> {
+  if (!ev.recurrence_id) return;
+  try {
+    const r = await materializeRecurrenceIfOverdueForEvent(
+      ctx.env.DB, ev, Math.floor(Date.now() / 1000), materializeOpts(ctx),
+    );
+    if (r.createdEventId) {
+      publishGroupingEvent(ctx, slug, r.createdEventId, 'created');
+    }
+  } catch (e) {
+    console.error('[recurrence] lazy materialization on detail read failed', e);
   }
 }
 
@@ -617,20 +677,15 @@ export class GroupingListPageShell extends ShellBase {
   // Mobile Bloks-lite: block tree for this page's content area, composed per viewer (access decides nav params and empty states), then substituted by the client's blocksVersion.
   async genBlocks({ blocksVersion, weekOffset }: any = {}){
     const v = clampBlocksVersion(blocksVersion);
-    const wo = Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
+    const wo = weekOffset != null && Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
     return this.memo(`blocks:${v}:${wo}`, async () => {
       // The grouping list depends only on slug/tab, so it loads in
-      // the same wave as the access verdict; the tenant row rides
-      // the verdict when the guild exists (re-read only on the
-      // not-exists path, where the banner composition still wants
-      // it), and the viewer nick overlaps the list load.
+      // the same wave as the access verdict, and the viewer nick
+      // overlaps the list load.
       const shellsP = this.genGroupings();
       shellsP.catch(() => { /* surfaced at the await below */ });
       const access = await getGuildAccess(this.db, this.ctx.user, this.data.slug, this.ctx.request, undefined, loadersOf(this.ctx));
-      const [tRow, viewerNick, shells] = await Promise.all([
-        access.tenant
-          ? Promise.resolve(access.tenant)
-          : getTenantRow(this.db, access.slug).catch(() => null),
+      const [viewerNick, shells] = await Promise.all([
         (this.ctx.user && access.bound && access.discordGuildId)
           ? getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null)
           : Promise.resolve(null),
@@ -638,7 +693,6 @@ export class GroupingListPageShell extends ShellBase {
       ]);
       const [ws, we] = weekWindowUtc(wo);
       const blocks = [];
-      if (tRow && tRow.announcement) blocks.push(new BannerBlockShell(this.ctx, { text: tRow.announcement }));
       const inWeek = shells.filter((g: any) => {
         const ts = startsAtEpoch(g.ev);
         return ts != null && ts >= ws && ts < we;
@@ -670,7 +724,7 @@ export class GroupingListPageShell extends ShellBase {
           }));
           for (const { g } of group.items) {
             const nav = new NavigateActionShell(this.ctx, {
-              slug: access.slug, groupingId: g.genId(), name: tRow ? tRow.guild_name : access.slug,
+              slug: access.slug, groupingId: g.genId(), name: access.tenant ? access.tenant.guild_name : access.slug,
               nick: viewerNick || '',
             });
             blocks.push(new GroupingCardBlockShell(this.ctx, { g, occupied: occupiedByShell.get(g) ?? 0, action: nav }));
@@ -678,6 +732,168 @@ export class GroupingListPageShell extends ShellBase {
         }
       }
       return substituteForVersion(blocks, v, () => new FallbackBlockShell(this.ctx));
+    });
+  }
+  // Chrome tree (Phase 1): the list screen's tab set, week
+  // navigation, create entry, and admin entry composed server-side.
+  // Below v5 the tree is empty and the old client's hand-written
+  // chrome stays authoritative -- never FallbackBlock chrome.
+  // Entry presence is the verdict: create only when writable,
+  // admin only for guild admins (same verdicts as the entries they
+  // replace); tab/week are LocalState parameters the host applies.
+  async genChromeBlocks({ blocksVersion, weekOffset }: { blocksVersion?: number; weekOffset?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 5) return [];
+    const wo = weekOffset != null && Number.isFinite(weekOffset) ? weekOffset | 0 : 0;
+    return this.memo(`chrome:${v}:${wo}`, async () => {
+      const slug = s(this.data.slug, 40);
+      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
+      const rows: BlockShell[] = [];
+      const entryRow: BlockShell[] = [];
+      if (access.canWrite) {
+        entryRow.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingList_newCar'), style: 'primary',
+          action: new OpenDialogActionShell(this.ctx, {
+            dialogId: 'grouping-create', title: this.t('groupingForm_createTitle'),
+          }),
+        }));
+      }
+      const admin = await getGuildAdminAccess(
+        this.db, this.ctx.user, slug, this.ctx.request, this.vc, undefined, loadersOf(this.ctx),
+      ).catch(() => null);
+      if (admin && admin.isAdmin) {
+        entryRow.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('guildHome_adminLink'), style: 'ghost',
+          action: new NavigateRouteActionShell(this.ctx, { route: 'guildAdmin', slug }),
+        }));
+      }
+      if (entryRow.length) {
+        rows.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: entryRow }));
+      }
+      const tabKeys = ['ALL', 'ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'];
+      const tabLabelKeys = [
+        'groupingType_tabAll', 'groupingType_tabActivity', 'groupingType_tabTalent',
+        'groupingType_tabRace', 'groupingType_tabTower', 'groupingType_tabExplore',
+      ];
+      rows.push(new RowBlockShell(this.ctx, {
+        align: 'center', gap: 'sm',
+        children: tabKeys.map((key, i) => new ActionButtonBlockShell(this.ctx, {
+          label: this.t(tabLabelKeys[i]),
+          style: this.data.tab === key ? 'primary' : 'ghost',
+          action: new LocalStateActionShell(this.ctx, { key: 'tab', value: key }),
+        })),
+      }));
+      rows.push(new RowBlockShell(this.ctx, {
+        align: 'center', gap: 'sm',
+        children: [
+          new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingList_prevWeek'), style: 'ghost',
+            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
+          }),
+          new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingList_nextWeek'), style: 'ghost',
+            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
+          }),
+        ],
+      }));
+      return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
+    });
+  }
+  // Create-car form tree (Phase 1 FormBlock pilot): the whole field
+  // set composed server-side -- type segmented, title, locked leader
+  // name, sect/dungeon selects (options from the dex data layer),
+  // explore size, native start-time wheel leaf, weekly toggle, and
+  // the guild template rows (apply prefills client-side; nothing
+  // writes until submit). Null when not writable or below v6; the
+  // createGrouping mutation re-verifies everything on submit.
+  async genCreateForm({ blocksVersion }: { blocksVersion?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 6) return null;
+    return this.memo(`createForm:${v}`, async () => {
+      const slug = s(this.data.slug, 40);
+      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
+      if (!access.canWrite) return null;
+      const dex = new DexPageShell(this.ctx, {});
+      const [sectOptions, dungeons, templates, viewerNick] = await Promise.all([
+        dex.genSectOptions(),
+        dex.genCurrent(),
+        this.genGroupingTemplates(),
+        (this.ctx.user && access.bound && access.discordGuildId)
+          ? getGuildNick(this.db, this.ctx.user.discordId, access.discordGuildId).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const nickname = viewerNick || (this.ctx.user ? this.ctx.user.name : '') || '';
+      const typeKeys = ['ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'];
+      const typeLabelKeys = [
+        'groupingType_tabActivity', 'groupingType_tabTalent', 'groupingType_tabRace',
+        'groupingType_tabTower', 'groupingType_tabExplore',
+      ];
+      const initialType = typeKeys.includes(this.data.tab) ? this.data.tab : 'ACTIVITY';
+      const children: BlockShell[] = [
+        new SegmentedBlockShell(this.ctx, {
+          fieldKey: 'type', label: this.t('groupingForm_typeLabel'),
+          options: typeKeys.map((key, i) => ({ value: key, label: this.t(typeLabelKeys[i]) })),
+          initialValue: initialType,
+        }),
+        new TextInputBlockShell(this.ctx, {
+          fieldKey: 'title', label: this.t('groupingForm_titleLabel'),
+          placeholder: this.t('groupingForm_titlePlaceholder'),
+          initialValue: '', required: true,
+          requiredMessage: this.t('groupingForm_titleLabel'),
+        }),
+        new KeyValueBlockShell(this.ctx, {
+          label: this.t('groupingForm_nicknameLabel'), value: nickname,
+        }),
+        new SelectBlockShell(this.ctx, {
+          fieldKey: 'sect', label: this.t('groupingForm_sectLabel'),
+          options: sectOptions.map((o) => ({ value: o.name, label: o.name })),
+          initialValue: '', required: true,
+          requiredMessage: this.t('groupingForm_toastSect'),
+        }),
+        new SelectBlockShell(this.ctx, {
+          fieldKey: 'dungeonId', label: this.t('groupingForm_dungeonLabel'),
+          options: [
+            { value: '', label: this.t('groupingForm_dungeonNone') },
+            ...dungeons.map((d) => ({ value: d.genId(), label: d.genName() })),
+          ],
+          initialValue: '',
+          visibleWhenField: 'type', visibleWhenValues: ['TALENT', 'RACE'],
+        }),
+        new SegmentedBlockShell(this.ctx, {
+          fieldKey: 'exploreSize', label: this.t('groupingForm_sizeLabel'),
+          options: [5, 10].map((n) => ({
+            value: String(n), label: this.t('groupingForm_sizeOption', { n }),
+          })),
+          initialValue: '10',
+          visibleWhenField: 'type', visibleWhenValues: ['EXPLORE'],
+        }),
+        new WheelPickerBlockShell(this.ctx, {
+          fieldKey: 'startsAt', label: this.t('groupingForm_startsLabel'),
+          kind: 'startTime', initialValue: null,
+        }),
+        new ToggleBlockShell(this.ctx, {
+          fieldKey: 'weekly', label: this.t('groupingForm_weeklyLabel'),
+          hint: this.t('groupingForm_weeklyHint'), initialValue: false,
+        }),
+      ];
+      if (templates.length) {
+        children.push(new DividerBlockShell(this.ctx));
+        children.push(new SectionHeaderBlockShell(this.ctx, {
+          text: this.t('groupingTemplate_sectionTitle'),
+        }));
+        for (const tpl of templates) {
+          children.push(new ListRowBlockShell(this.ctx, {
+            title: tpl.genName(), subtitle: tpl.genTitle(),
+            action: new ApplyTemplateActionShell(this.ctx, { templateId: tpl.genId() }),
+          }));
+        }
+      }
+      return new FormBlockShell(this.ctx, {
+        formId: 'grouping-create', title: this.t('groupingForm_createTitle'),
+        submitLabel: this.t('groupingForm_submitCreate'),
+        cancelLabel: this.t('common_cancel'),
+        children,
+      });
     });
   }
   // Slug -> guild ID, resolved once per request and shared by the
@@ -690,6 +906,13 @@ export class GroupingListPageShell extends ShellBase {
     return this.memo('groupings', async () => {
       // completed and closed, like draft, appear in no list: they open only via a direct detail link (marcus ruling 2026-12-27: closed cars are not shown).
       const gid = await this.resolveGuildId();
+      // Lazy backstop: overdue weekly series materialize before
+      // the list is read, so a series whose last instance was
+      // never completed/disbanded still shows its next instance
+      // in this very response (no scheduled sweep exists).
+      if (gid != null) {
+        await lazyMaterializeSeriesForList(this.ctx, gid, s(this.data.slug, 40));
+      }
       // The ALL tab is a view over every type, not a type of its own: it
       // reads the unfiltered tenant list. TAB_TO_TYPE deliberately has
       // no ALL entry, so create paths (which resolve a real type through
@@ -727,6 +950,23 @@ export class GroupingListPageShell extends ShellBase {
 // Grouping list data entry (shared by groupingListPage and Guild.groupings; gating is the caller's job).
 export function groupingListPage(ctx: Context, slug: any, tab: any) {
   return new GroupingListPageShell(ctx, slug, tab);
+}
+
+// Detail page under a guild (Phase 1 re-root): the Guild type is
+// already the member verdict, so this only enforces tenant
+// isolation -- a grouping from another guild resolves null, exactly
+// like a missing one -- then mirrors the flat root's roster touch
+// and lazy series materialization.
+export async function groupingDetailPageForGuild(
+  ctx: Context, slug: string, id: string, access: Parameters<typeof touchGuildRoster>[1],
+) {
+  const ev = await getEventRow(ctx.env.DB, parseInt(id, 10) || 0);
+  if (!ev) return null;
+  const evTenant = await getTenantRowById(ctx.env.DB, ev.tenant).catch(() => null);
+  if (!evTenant || evTenant.slug !== slug) return null;
+  if (access) touchGuildRoster(ctx, access);
+  await lazyMaterializeSeriesForDetail(ctx, ev, slug);
+  return new GroupingDetailPageShell(ctx, ev);
 }
 
 import { FORM_TEXT_SPEC, TYPE_SHORT_SPEC } from './form-text.ts';
@@ -1150,6 +1390,58 @@ export class GroupingDetailPageShell extends ShellBase {
       return tenantRow ? carOgImageUrl(tenantRow.slug, ev.id) : null;
     });
   }
+  // Chrome tree (Phase 1): back entry plus every manage/share entry
+  // as dialog/share buttons. Each entry exists only when its
+  // underlying action object composes for this viewer (the same
+  // gen* verdicts the hand-written header gated on); below v5 the
+  // tree is empty and the old header stays authoritative.
+  async genChromeBlocks({ blocksVersion }: { blocksVersion?: number } = {}){
+    const v = clampBlocksVersion(blocksVersion);
+    if (v < 5) return [];
+    return this.memo(`chrome:${v}`, async () => {
+      const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl] =
+        await Promise.all([
+          this.genTemplateSave(), this.genMerge(), this.genCloneAction(),
+          this.genRecurrence(), this.genNudgeCopy(),
+          this.genShareUrl(), this.genShareImageUrl(),
+        ]);
+      const entries: BlockShell[] = [
+        new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_backToList'), style: 'ghost',
+          action: new NavigateRouteActionShell(this.ctx, { route: 'back' }),
+        }),
+      ];
+      const dialogEntry = (obj: { buttonLabel: string; dialogTitle?: string; confirmTitle?: string } | null, dialogId: string) => {
+        if (!obj) return;
+        entries.push(new ActionButtonBlockShell(this.ctx, {
+          label: obj.buttonLabel, style: 'ghost',
+          action: new OpenDialogActionShell(this.ctx, {
+            dialogId, title: obj.dialogTitle ?? obj.confirmTitle ?? null,
+          }),
+        }));
+      };
+      dialogEntry(templateSave, 'grouping-template-save');
+      dialogEntry(merge, 'grouping-merge');
+      dialogEntry(clone, 'grouping-clone');
+      dialogEntry(recurrence, 'grouping-stop-recurrence');
+      dialogEntry(nudge, 'grouping-nudge');
+      entries.push(new ActionButtonBlockShell(this.ctx, {
+        label: this.t('groupingDetail_share'), style: 'ghost',
+        action: new ShareActionShell(this.ctx, { text: shareUrl, url: shareUrl }),
+      }));
+      if (shareImageUrl) {
+        entries.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_shareImage'), style: 'ghost',
+          action: new ShareImageActionShell(this.ctx, {
+            imageUrl: shareImageUrl, linkUrl: shareUrl,
+            title: this.t('groupingDetail_shareImage'),
+          }),
+        }));
+      }
+      const rows = [new RowBlockShell(this.ctx, { align: 'center', gap: 'sm', children: entries })];
+      return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
+    });
+  }
   // Mobile Bloks-lite: block tree for this page's content area. Per-seat actions and the disband button are composed per viewer (identity-stamp / leader-or-guild-admin checks all server-side), then substituted by blocksVersion.
   async genBlocks({ blocksVersion }: any = {}){
     const v = clampBlocksVersion(blocksVersion);
@@ -1166,7 +1458,6 @@ export class GroupingDetailPageShell extends ShellBase {
         entries.push(new SeatEntryShell(this.ctx, { row: rows[i] || null, index: i, ev, access, creatorDiscordId }));
       }
       const blocks = [];
-      if (tRow && tRow.announcement) blocks.push(new BannerBlockShell(this.ctx, { text: tRow.announcement }));
       blocks.push(new TextBlockShell(this.ctx, { text: ev.title, variant: 'title' }));
       blocks.push(new ChipRowBlockShell(this.ctx, { evType: ev.type, dungeonName: ev.dungeon || null, status: ev.status }));
       blocks.push(new TextBlockShell(this.ctx, {
@@ -1181,13 +1472,16 @@ export class GroupingDetailPageShell extends ShellBase {
       if (hintRef) {
         blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', textRef: [hintRef] }));
       }
-      blocks.push(new SectionBlockShell(this.ctx, {
-        title: null,
-        children: [
-          new SectionHeaderBlockShell(this.ctx, { textRef: ['appBlocks_rosterTitle'] }),
-          new SeatGridBlockShell(this.ctx, { entries }),
-        ],
-      }));
+      // Vocabulary v5 actually served (Phase 1): the roster section
+      // is a CardBlock for v5+ clients; older clients keep the
+      // SectionBlock tree byte-identically (no FallbackBlock noise).
+      const rosterChildren = [
+        new SectionHeaderBlockShell(this.ctx, { textRef: ['appBlocks_rosterTitle'] }),
+        new SeatGridBlockShell(this.ctx, { entries }),
+      ];
+      blocks.push(v >= 5
+        ? new CardBlockShell(this.ctx, { title: null, variant: 'default', children: rosterChildren })
+        : new SectionBlockShell(this.ctx, { title: null, children: rosterChildren }));
       // Proxy signup entry, independent of the viewer's own seat:
       // one-click self signup intercepts the invite row, so proxy
       // needs its own button or it is only reachable after
@@ -1216,7 +1510,7 @@ export class GroupingDetailPageShell extends ShellBase {
           if (adviceState === 'locked') {
             blocks.push(new TextBlockShell(this.ctx, { variant: 'muted', text: this.t('schedulingAdvice_lockedBody') }));
           } else if (adviceState === 'open') {
-            const facts = await buildMemberFacts(this.db, ev.tenant, startsAtEpoch(ev));
+            const facts = await buildMemberFacts(this.db, ev.tenant);
             const seatedIds = new Set(rows.map((r: any) => String(r.discord_id || '')).filter(Boolean));
             const pool = facts.filter((f: any) => !seatedIds.has(f.discordId));
             const draft = buildTeamDraft(pool, ev.max_slots || 0);
@@ -1406,7 +1700,6 @@ export const DETAIL_TEXT_RESOLVERS = {
 
 export const groupingsResolvers = {
   Query: {
-    ...scheduleResolvers.Query,
     ...combatResolvers.Query,
     groupingListPage: async (_: any, { slug, tab }: any, ctx: Context) => {
       const db = ctx.env.DB;
@@ -1432,6 +1725,11 @@ export const groupingsResolvers = {
       const a = await getGuildAccess(db, ctx.user, evSlug, ctx.request, evTenant, loadersOf(ctx));
       if (!a.canView) throw new Error(errText(ctx, 'groupingNotFound'));
       touchGuildRoster(ctx, a);
+      // Lazy backstop: opening an overdue series car surfaces
+      // its next instance (list viewers get the realtime
+      // publish; this detail answer is the car that was asked
+      // for, unchanged).
+      await lazyMaterializeSeriesForDetail(ctx, ev, evSlug);
       return new GroupingDetailPageShell(ctx, ev);
     },
 
@@ -1445,7 +1743,6 @@ export const groupingsResolvers = {
     // ===== Viewer hierarchy (root = user) =====
   },
   Mutation: {
-    ...scheduleResolvers.Mutation,
     ...schedulingAdviceResolvers.Mutation,
     ...recapResolvers.Mutation,
     ...combatResolvers.Mutation,
@@ -1575,7 +1872,8 @@ export const groupingsResolvers = {
       // configuration into a rule and link the car as the first
       // instance; the following weeks materialize from the rule —
       // immediately when an instance is completed or disbanded,
-      // and by the daily cron otherwise (see recurrence.ts).
+      // and lazily on the next list/detail read otherwise
+      // (see recurrence.ts; there is no scheduled sweep).
       if (input.weeklyRecurring) {
         await createRecurrenceRuleForEvent(db, {
           tenant: tenantRow.id, eventId, title, type, dungeon: dungeonName,
@@ -2437,7 +2735,7 @@ export const groupingsResolvers = {
       // owner, the proxy signer, or a platform admin may cancel
       // a seat (the shared seat-modify gate: membership write
       // gate + verdict, re-verified here regardless of what the
-      // clients rendered from Seat.actions). MCP leave rides
+      // clients rendered from Seat.actions). Agent (CLI) leave rides
       // this same mutation with the caller's own seat uid, so it
       // passes on the owner lane by construction.
       const seat = await getSignupByEventUid(db, gid, s(input.uid, 30));
@@ -2486,7 +2784,6 @@ export const groupingsResolvers = {
 
   },
   types: {
-    ...scheduleResolvers.types,
     ...schedulingAdviceResolvers.types,
     CustomField: {
       id: (p: any) => p.id, label: (p: any) => p.label, fieldType: (p: any) => p.fieldType,
@@ -2697,6 +2994,8 @@ export const groupingsResolvers = {
     groupingTemplates: (p: any) => p.genGroupingTemplates(),
     currentVersion: (p: any) => p.genCurrentVersion(),
     blocks: (p: any, args: any) => p.genBlocks(args),
+    chromeBlocks: (p: GroupingListPageShell, args: { blocksVersion?: number; weekOffset?: number }) => p.genChromeBlocks(args),
+    createForm: (p: GroupingListPageShell, args: { blocksVersion?: number }) => p.genCreateForm(args),
     ...LIST_TEXT_RESOLVERS,
   },
   GroupingDetailPage: {
@@ -2713,6 +3012,7 @@ export const groupingsResolvers = {
     autoSignup: (p: any) => p.genAutoSignup(),
     nudgeCopy: (p: any) => p.genNudgeCopy(),
     blocks: (p: any, args: any) => p.genBlocks(args),
+    chromeBlocks: (p: GroupingDetailPageShell, args: { blocksVersion?: number }) => p.genChromeBlocks(args),
     manageActions: (p: any) => p.genManageActions(),
     detailOpenHint: (p: GroupingDetailPageShell) => p.genDetailOpenHint(),
     allySharing: (p: any) => p.genAllySharing(),

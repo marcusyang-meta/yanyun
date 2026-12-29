@@ -40,19 +40,12 @@ import {
   CreateLotteryAdminMutation,
   DrawLotteryAdminMutation,
   ReviewGuildApplicationAdminMutation,
-  SetGuildMentorAdminMutation,
-  CreateMentorPairingAdminMutation,
-  EndMentorPairingAdminMutation,
   ApplyToGuildMutation,
   UpdateGuildVisibilityAdminMutation,
   UpdateGuildRecruitOpenAdminMutation,
   UpsertGearStandardAdminMutation,
   DeleteGearStandardAdminMutation,
   CreateAdminEventMutation,
-  PostGuildAnnouncementMutation,
-  MarkGuildAnnouncementReadMutation,
-  DeleteGuildAnnouncementMutation,
-  GenerateGuildAnnouncementTranslationsMutation,
   UpdateAdminEventMutation,
   DeleteAdminEventMutation,
   RemoveEventSignupAdminMutation,
@@ -90,11 +83,7 @@ import type { documentsExportMyDataMutation } from './__generated__/documentsExp
 import type { documentsRequestAccountDeletionMutation } from './__generated__/documentsRequestAccountDeletionMutation.graphql';
 import type { documentsCancelAccountDeletionMutation } from './__generated__/documentsCancelAccountDeletionMutation.graphql';
 import type { documentsResetCalendarFeedMutation } from './__generated__/documentsResetCalendarFeedMutation.graphql';
-import type { documentsPostGuildAnnouncementMutation } from './__generated__/documentsPostGuildAnnouncementMutation.graphql';
 import type { documentsApplyToGuildMutation } from './__generated__/documentsApplyToGuildMutation.graphql';
-import type { documentsMarkGuildAnnouncementReadMutation } from './__generated__/documentsMarkGuildAnnouncementReadMutation.graphql';
-import type { documentsDeleteGuildAnnouncementMutation } from './__generated__/documentsDeleteGuildAnnouncementMutation.graphql';
-import type { documentsGenerateGuildAnnouncementTranslationsMutation } from './__generated__/documentsGenerateGuildAnnouncementTranslationsMutation.graphql';
 
 // Data layer is Relay (same GraphQL contract and schema as Web).
 // Auth uses Authorization Bearer (injected by relay.ts fetch); the backend
@@ -116,8 +105,6 @@ export type GuildItem = {
   homeTabTeamLabel?: string | null;
   homeTabDexLabel?: string | null;
   homeTabSectLabel?: string | null;
-  homeTabAnnouncementsLabel?: string | null;
-  homeTabScheduleLabel?: string | null;
   // Premium insights board tab (P15): the label plus the board's
   // composed variant — the guild screen shows the tab only when the
   // variant is the full RaceSeasonBoard (tier verdict as type).
@@ -153,6 +140,8 @@ export type SiteText = {
   commonUnknownErrorText?: string | null;
   commonRenderErrorTemplate?: string | null;
   commonRenderErrorHint?: string | null;
+  commonUpdateRequiredActionLabel?: string | null;
+  commonUpdateRequiredUnavailableHint?: string | null;
 };
 export type Seat = {
   index: number;
@@ -193,15 +182,6 @@ export type HomeRecruitNewcomerItem = {
     progressText: string;
     items: { key: string; label: string; hint: string; done: boolean }[];
   } | null;
-  myPairings?: {
-    id: string;
-    mentorName: string;
-    menteeName: string;
-    status: string;
-    statusLabel: string;
-    createdAtText: string;
-    endedAtText?: string | null;
-  }[] | null;
 };
 export type HomeRecruitData = {
   directoryTitle: string;
@@ -218,9 +198,6 @@ export type HomeRecruitData = {
   approvedNextStepText: string;
   rejectedHint: string;
   checklistTitle: string;
-  myPairingsTitle: string;
-  pairingMentorRoleLabel: string;
-  pairingMenteeRoleLabel: string;
   guilds: HomeRecruitGuildItem[];
   myNewcomer: HomeRecruitNewcomerItem[];
 };
@@ -270,6 +247,8 @@ export async function fetchViewer(): Promise<ViewerData> {
       commonUnknownErrorText: viewer?.commonUnknownErrorText,
       commonRenderErrorTemplate: viewer?.commonRenderErrorTemplate,
       commonRenderErrorHint: viewer?.commonRenderErrorHint,
+      commonUpdateRequiredActionLabel: viewer?.commonUpdateRequiredActionLabel,
+      commonUpdateRequiredUnavailableHint: viewer?.commonUpdateRequiredUnavailableHint,
     },
   };
 }
@@ -603,12 +582,6 @@ export const adminCreateLottery = (slug: string, input: any) => adminRun(CreateL
 export const adminDrawLottery = (slug: string, lotteryId: string) => adminRun(DrawLotteryAdminMutation, { slug, lotteryId }, 'drawLottery');
 export const adminReviewGuildApplication = (slug: string, applicationId: string, approve: boolean) =>
   adminRun(ReviewGuildApplicationAdminMutation, { slug, applicationId, approve }, 'reviewGuildApplication');
-export const adminSetGuildMentor = (slug: string, discordId: string, isMentor: boolean) =>
-  adminRun(SetGuildMentorAdminMutation, { slug, discordId, isMentor }, 'setGuildMentor');
-export const adminCreateMentorPairing = (slug: string, mentorDiscordId: string, menteeDiscordId: string) =>
-  adminRun(CreateMentorPairingAdminMutation, { slug, mentorDiscordId, menteeDiscordId }, 'createMentorPairing');
-export const adminEndMentorPairing = (slug: string, pairingId: string) =>
-  adminRun(EndMentorPairingAdminMutation, { slug, pairingId }, 'endMentorPairing');
 
 /* Recruit line (F16): the member-side join application. The payload
  * carries the backend-localized error text like every admin write. */
@@ -630,49 +603,6 @@ export const adminAddResult = (slug: string, eventId: string, input: any) => adm
 export const adminDeleteResult = (slug: string, resultId: string) => adminRun(DeleteEventResultAdminMutation, { slug, resultId }, 'deleteEventResult');
 export const adminUpdateGuide = (slug: string, input: any) => adminRun(UpdateSchoolGuideAdminMutation, { slug, input }, 'updateSchoolGuide');
 
-/* Guild announcements (F9/F10/F18): one payload shape for post /
- * mark-read / delete; the backend payload carries the localized
- * error text and the stable errorCode. Posting is admin-gated
- * server-side, marking is the caller's own receipt only. */
-export type AnnouncementPayload = {
-  ok: boolean;
-  error?: string | null;
-  errorCode?: string | null;
-  announcement?: { id: string } | null;
-};
-
-export async function postGuildAnnouncementRemote(
-  slug: string, kind: 'STANDARD' | 'URGENT', title: string, body: string,
-): Promise<AnnouncementPayload> {
-  const r = await commit<documentsPostGuildAnnouncementMutation>(PostGuildAnnouncementMutation, { slug, kind, title, body });
-  return r.postGuildAnnouncement as AnnouncementPayload;
-}
-
-export async function markGuildAnnouncementReadRemote(slug: string, id: string): Promise<AnnouncementPayload> {
-  const r = await commit<documentsMarkGuildAnnouncementReadMutation>(MarkGuildAnnouncementReadMutation, { slug, id });
-  return r.markGuildAnnouncementRead as AnnouncementPayload;
-}
-
-export async function deleteGuildAnnouncementRemote(slug: string, id: string): Promise<AnnouncementPayload> {
-  const r = await commit<documentsDeleteGuildAnnouncementMutation>(DeleteGuildAnnouncementMutation, { slug, id });
-  return r.deleteGuildAnnouncement as AnnouncementPayload;
-}
-
-export type GenerateTranslationsPayload = {
-  ok: boolean;
-  error?: string | null;
-  errorCode?: string | null;
-  announcement?: {
-    id: string;
-    translationStatusText?: string | null;
-    translations?: readonly { locale: string; status: string }[] | null;
-  } | null;
-};
-
-export async function generateGuildAnnouncementTranslationsRemote(slug: string, id: string): Promise<GenerateTranslationsPayload> {
-  const r = await commit<documentsGenerateGuildAnnouncementTranslationsMutation>(GenerateGuildAnnouncementTranslationsMutation, { slug, id });
-  return r.generateGuildAnnouncementTranslations as GenerateTranslationsPayload;
-}
 export const adminSetSeasonChecklistItem = (slug: string, itemKey: string, checked: boolean) => adminRun(SetSeasonChecklistItemAdminMutation, { slug, itemKey, checked }, 'setSeasonChecklistItem');
 export const adminDeleteRosterEntry = (slug: string, entryId: string) => adminRun(DeleteGuildRosterEntryAdminMutation, { slug, entryId }, 'deleteGuildRosterEntry');
 

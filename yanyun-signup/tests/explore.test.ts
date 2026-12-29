@@ -72,7 +72,7 @@ const tables = {
   ],
   mint: new Map(),
 };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '探索测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '探索测试百业', slogan: '' }];
 const settings = new Map([[`${GID}|discord_guild_id`, 'G123']]);
 const dungeons = [
   { id: 7, name: '定极分更', size: 5 },

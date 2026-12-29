@@ -1,0 +1,26 @@
+# Pinned legacy operation: shipped in a shipped mobile OTA (Relay artifact text at bb3b56d0); clients that have not updated keep sending it.
+# Do not edit or delete without proof no shipped client sends it.
+# Pinned 2026-12-28 when the announcements / schedule /
+# fill-market features were removed: this document no longer
+# validates and its clients are force-updated (UPDATE_REQUIRED),
+# never shimmed. See README.md in this directory.
+
+mutation documentsVoteTimePollMutation(
+  $input: VoteTimePollInput!
+) {
+  voteTimePoll(input: $input) {
+    ok
+    error
+    errorCode
+    poll {
+      id
+      myOptionIds
+      options {
+        id
+        voteCount
+        voterNames
+        votedByMe
+      }
+    }
+  }
+}

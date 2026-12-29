@@ -7,7 +7,7 @@
  * above the client's declared blocksVersion are replaced with
  * FallbackBlock; actions above it are nulled (block kept, not tappable).
  * This registry owns only safe downgrade for old clients. */
-export const BLOCK_VOCAB_MAX = 5;
+export const BLOCK_VOCAB_MAX = 6;
 export const BLOCK_TYPE_SINCE: Record<string, number> = {
   FallbackBlock: 0,
   SectionBlock: 1, SectionHeaderBlock: 1, TextBlock: 1, GroupingCardBlock: 1,
@@ -16,6 +16,9 @@ export const BLOCK_TYPE_SINCE: Record<string, number> = {
   // v5: generic basic elements (mobile rewrite Phase 0).
   CardBlock: 5, RowBlock: 5, ColumnBlock: 5, DividerBlock: 5,
   KeyValueBlock: 5, ImageBlock: 5, AvatarBlock: 5, ListRowBlock: 5,
+  // v6: form elements (mobile rewrite Phase 1).
+  FormBlock: 6, TextInputBlock: 6, SegmentedBlock: 6, SelectBlock: 6,
+  ToggleBlock: 6, WheelPickerBlock: 6,
 };
 export const ACTION_TYPE_SINCE: Record<string, number> = {
   NavigateAction: 1, JoinAction: 1, LeaveAction: 1, DisbandAction: 1,
@@ -29,6 +32,8 @@ export const ACTION_TYPE_SINCE: Record<string, number> = {
   // v5: generic actions (mobile rewrite Phase 0).
   NavigateRouteAction: 5, OpenDialogAction: 5, CloseDialogAction: 5,
   ShareAction: 5, CopyTextAction: 5,
+  // v6: chrome/form actions (mobile rewrite Phase 1).
+  LocalStateAction: 6, ShareImageAction: 6, ApplyTemplateAction: 6,
 };
 
 export function clampBlocksVersion(v: any) {

@@ -4,16 +4,19 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import { fonts, theme } from '../theme';
-import { Backdrop, GoldFill, GuildHeader, SiteChrome, TabFill } from '../components/ui';
+import { Backdrop, GuildHeader, SiteChrome, TabFill } from '../components/ui';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildGuildTabEntries } from '../guildTabEntries';
 import { BLOCKS_VERSION } from '../config';
-import { GroupingListBlocksQuery, ListPageTextQuery } from '../documents';
-import { CreateGroupingFormMount } from '../components/GroupingForm';
+import {
+  CreateGroupingFormQuery, GroupingListBlocksQuery, ListPageTextQuery,
+} from '../documents';
+import type { documentsCreateGroupingFormQuery } from '../__generated__/documentsCreateGroupingFormQuery.graphql';
+import { FormNode1View } from '../blocks/modules/FormBlockView';
+import { prefillForm } from '../blocks/formContext';
+import { registerDialogPage } from '../infra/dialog';
 import DexView from './DexView';
 import SectView from './SectView';
-import AnnouncementsView from './AnnouncementsView';
-import ScheduleView from './ScheduleView';
 import GuildInsightsSection from './GuildInsightsSection';
 import { useSession } from '../session';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
@@ -21,7 +24,7 @@ import { BlockNode1View } from '../blocks/BlockRenderer';
 import type { ActionHandlers } from '../blocks/actions';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { useGuildLive } from '../live';
-import { joinGrouping, leaveGrouping } from '../api';
+import { createGrouping, joinGrouping, leaveGrouping } from '../api';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import type { documentsGroupingListBlocksQuery } from '../__generated__/documentsGroupingListBlocksQuery.graphql';
 import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
@@ -39,7 +42,7 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 // icon is this screen's one personal entry) -> guild name
 // (calligraphy 42) + version row -> the active
 // section panel. Section switching lives in the floating bottom
-// capsule (GuildTabBar, IG-style): 组队/攻略/公告/排期/我的, built
+// capsule (GuildTabBar, IG-style): 组队/攻略/我的, built
 // from the Guild shell's homeTab*Label fields (same source as Web);
 // 攻略 covers both guide sections, with an opaque in-section switch
 // between DexView and SectView. Grouping panel = new-grouping gold
@@ -50,13 +53,10 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 // Refresh (WS ping / pull) refetches over the network into the store via
 // the same imperative path; mounted queries re-render from store
 // updates without flashing the Suspense fallback.
-const TAB_KEYS = ['ALL', 'ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'] as const;
-const TAB_FALLBACK_LABELS = ['全部', '双十人本', '天赋组队', '竞速报名', '爬塔', '联机探索'];
-
-type TabKey = (typeof TAB_KEYS)[number];
+type TabKey = 'ALL' | 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
 type Props = { slug: string; name: string; nick: string; gameVersion?: string; avatarUrl?: string };
 
-type SectionKey = 'team' | 'dex' | 'sect' | 'announcements' | 'schedule' | 'insights';
+type SectionKey = 'team' | 'dex' | 'sect' | 'insights';
 
 export default function GroupingListScreen({ slug, name, nick, gameVersion, avatarUrl }: Props) {
   const router = useRouter();
@@ -67,7 +67,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
   const [weekOffset, setWeekOffset] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [epoch, setEpoch] = useState(0);
-  const [showCreate, setShowCreate] = useState(false);
   const refresh = useCallback(() => setRefreshTick((k) => k + 1), []);
   const retry = useCallback(() => { setEpoch((e) => e + 1); setRefreshTick((k) => k + 1); }, []);
 
@@ -116,16 +115,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         ['team', guildItem.homeTabTeamLabel],
         ['dex', guildItem.homeTabDexLabel],
         ['sect', guildItem.homeTabSectLabel],
-        // Announcements tab: label is backend-supplied like the other
-        // three; a guild payload without it simply omits the tab.
-        ...(guildItem.homeTabAnnouncementsLabel
-          ? [['announcements', guildItem.homeTabAnnouncementsLabel] as [SectionKey, string]]
-          : []),
-        // Schedule tab (F5 summary + F13 polls): the label is carried
-        // only by the member shell, so its presence is the gate.
-        ...(guildItem.homeTabScheduleLabel
-          ? [['schedule', guildItem.homeTabScheduleLabel] as [SectionKey, string]]
-          : []),
         // Insights tab (P15 board + own P9 status): exists only when
         // the session payload's board composed the full variant —
         // the tier verdict is the type, exactly like Web's home tab.
@@ -183,37 +172,21 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
       )}
 
       {section === 'team' && (
-        <>
-          <View style={s.createRow}>
-            <Suspense fallback={null}>
-              <CreateCarButton slug={slug} onPress={() => setShowCreate(true)} />
-            </Suspense>
-            <Suspense fallback={null}>
-              <AdminEntryButton slug={slug} />
-            </Suspense>
-          </View>
-
-          <View style={s.chipsZone}>
-            <Suspense fallback={<ChipsRow labels={TAB_FALLBACK_LABELS} tab={tab} onChange={setTab} />}>
-              <TypeChips slug={slug} tab={tab} onChange={setTab} />
-            </Suspense>
-          </View>
-
-          <AsyncBoundary key={`${tab}:${weekOffset}:${epoch}`} onRetry={retry}>
-            <Suspense fallback={<LoadingView />}>
-              <ListBlocks
-                slug={slug}
-                tab={tab}
-                weekOffset={weekOffset}
-                onWeekChange={setWeekOffset}
-                refreshTick={refreshTick}
-                refresh={refresh}
-                handlers={handlers}
-                nick={nick}
-              />
-            </Suspense>
-          </AsyncBoundary>
-        </>
+        <AsyncBoundary key={`${tab}:${weekOffset}:${epoch}`} onRetry={retry}>
+          <Suspense fallback={<LoadingView />}>
+            <ListBlocks
+              slug={slug}
+              tab={tab}
+              weekOffset={weekOffset}
+              onTabChange={setTab}
+              onWeekChange={setWeekOffset}
+              refreshTick={refreshTick}
+              refresh={refresh}
+              handlers={handlers}
+              nick={nick}
+            />
+          </Suspense>
+        </AsyncBoundary>
       )}
 
       {section === 'dex' && (
@@ -232,16 +205,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         </AsyncBoundary>
       )}
 
-      {section === 'announcements' && (
-        <AnnouncementsView key={`announcements:${epoch}`} slug={slug} />
-      )}
-
-      {section === 'schedule' && (
-        <AsyncBoundary key={`schedule:${epoch}`} onRetry={retry}>
-          <ScheduleView slug={slug} defaultNickname={nick} refreshTick={refreshTick} />
-        </AsyncBoundary>
-      )}
-
       {section === 'insights' && (
         <AsyncBoundary key={`insights:${epoch}`} onRetry={retry}>
           <Suspense fallback={<LoadingView />}>
@@ -254,17 +217,6 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
         <GuildTabBar entries={tabEntries} onSelect={onTabSelect} />
       )}
 
-      {showCreate && (
-        <CreateGroupingFormMount
-          slug={slug}
-          // ALL is a list view, not a grouping type: creating from it
-          // keeps the historical default type (ACTIVITY).
-          tab={tab === 'ALL' ? 'ACTIVITY' : tab}
-          defaultNickname={nick}
-          onClose={() => setShowCreate(false)}
-          onDone={() => { setShowCreate(false); refresh(); }}
-        />
-      )}
     </View>
   );
 }
@@ -278,103 +230,35 @@ function GuildHeaderLive({ slug, name, fallbackVersion, avatarUrl }: { slug: str
     { slug, tab: 'ACTIVITY' },
     { fetchPolicy: 'store-or-network' },
   );
-  return <GuildHeader name={name} version={data.groupingListPage?.currentVersion ?? fallbackVersion} avatarUrl={avatarUrl} />;
+  return <GuildHeader name={name} version={data.viewer?.guild?.groupings?.currentVersion ?? fallbackVersion} avatarUrl={avatarUrl} />;
 }
 
-// Production wiring for the share-image action (same shape as the
-// detail screen's: download into the cache directory via
-// expo-file-system, hand the local file to expo-sharing; the link
-// fallback is the plain RN Share call).
-// New-grouping entry: same position as Web's list page (gold button,
-// right-aligned above the list); newCarLabel is supplied by the list
-// shell per locale; shown only for writable guilds.
-function CreateCarButton({ slug, onPress }: { slug: string; onPress: () => void }) {
-  const data = useLazyLoadQuery<documentsListPageTextQuery>(
-    ListPageTextQuery,
-    { slug, tab: 'ACTIVITY' },
-    { fetchPolicy: 'store-or-network' },
+// Create-car dialogPage content: the FormBlock tree the server
+// composed for this guild/tab. Null form (not writable) renders
+// nothing -- the chrome entry that opened it was verdict-gated, so
+// this is only a race guard.
+function CreateFormDialogPage({ slug, tab, handlers }: {
+  slug: string;
+  tab: 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
+  handlers: ActionHandlers;
+}) {
+  const data = useLazyLoadQuery<documentsCreateGroupingFormQuery>(
+    CreateGroupingFormQuery,
+    { slug, tab, blocksVersion: BLOCKS_VERSION },
+    { fetchPolicy: 'network-only' },
   );
-  const label = data.groupingListPage?.newCarLabel;
-  if (!label) return null;
-  return (
-    <Pressable style={s.createBtn} onPress={onPress}>
-      <GoldFill />
-      <Text style={s.createBtnText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function AdminEntryButton({ slug }: { slug: string }) {
-  const router = useRouter();
-  const data = useLazyLoadQuery<documentsListPageTextQuery>(
-    ListPageTextQuery,
-    { slug, tab: 'ACTIVITY' },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const g: any = (data as any)?.viewer?.guild;
-  // The label itself is the variant signal: the shell emits it only on the
-  // admin-verdict Guild (null for plain members, absent when guild is null).
-  // (No __typename check: the reader AST does not surface it on this field.)
-  const label = g?.homeAdminLabel ?? null;
-  if (!label) return null;
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/guild/[slug]/admin', params: { slug } })}
-      style={{ marginLeft: 10, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(201,163,92,.45)' }}
-    >
-      <Text style={{ fontFamily: fonts.serif, color: theme.gold, fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-// Type filter: Web's .yy-fchip ghost-chip row (not a full-width segmented control);
-// labels tabAllLabel/tabActivityLabel/tabTalentLabel/tabRaceLabel/tabTowerLabel/tabExploreLabel come from the list shell.
-function ChipsRow({ labels, tab, onChange }: { labels: string[]; tab: TabKey; onChange: (t: TabKey) => void }) {
-  // Plain opaque row in both themes (IG-style layout: the floating
-  // capsule is the screen's only glass surface; the type filter is a
-  // content-level control, not chrome).
-  return (
-    <View style={s.chips}>
-      {TAB_KEYS.map((key, i) => {
-        const on = tab === key;
-        return (
-          <Pressable
-            key={key}
-            onPress={() => onChange(key)}
-            style={[s.fchip, on && s.fchipOn]}
-          >
-            <Text style={[s.fchipText, on && s.fchipTextOn]}>{labels[i]}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function TypeChips({ slug, tab, onChange }: { slug: string; tab: TabKey; onChange: (t: TabKey) => void }) {
-  const data = useLazyLoadQuery<documentsListPageTextQuery>(
-    ListPageTextQuery,
-    { slug, tab: 'ACTIVITY' },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const page = data.groupingListPage;
-  const labels = [
-    page?.tabAllLabel ?? TAB_FALLBACK_LABELS[0],
-    page?.tabActivityLabel ?? TAB_FALLBACK_LABELS[1],
-    page?.tabTalentLabel ?? TAB_FALLBACK_LABELS[2],
-    page?.tabRaceLabel ?? TAB_FALLBACK_LABELS[3],
-    page?.tabTowerLabel ?? TAB_FALLBACK_LABELS[4],
-    page?.tabExploreLabel ?? TAB_FALLBACK_LABELS[5],
-  ];
-  return <ChipsRow labels={labels} tab={tab} onChange={onChange} />;
+  const form = data.viewer?.guild?.groupings?.createForm;
+  if (!form) return null;
+  return <FormNode1View FormNode1={form} handlers={handlers} />;
 }
 
 function ListBlocks({
-  slug, tab, weekOffset, onWeekChange, refreshTick, refresh, handlers, nick,
+  slug, tab, weekOffset, onTabChange, onWeekChange, refreshTick, refresh, handlers, nick,
 }: {
   slug: string;
   tab: TabKey;
   weekOffset: number;
+  onTabChange: (t: TabKey) => void;
   onWeekChange: (n: number) => void;
   refreshTick: number;
   refresh: () => void;
@@ -385,8 +269,9 @@ function ListBlocks({
   const variables = { slug, tab, weekOffset, blocksVersion: BLOCKS_VERSION };
   const { data, key: blocksKey } = useComponentQuery(groupingListBlocks, variables);
   const pageText = useScreenQuery(groupingListScreen, { slug, tab });
-  const page = pageText.groupingListPage;
-  const blocks = data.groupingListPage?.blocks ?? [];
+  const page = pageText.viewer?.guild?.groupings;
+  const blocks = data.viewer?.guild?.groupings?.blocks ?? [];
+  const chromeBlocks = data.viewer?.guild?.groupings?.chromeBlocks ?? [];
   const [refreshing, setRefreshing] = useState(false);
 
   const firstTick = useRef(true);
@@ -433,6 +318,9 @@ function ListBlocks({
       Alert.alert('', page?.seatToastJoinFailedTemplate ?? '');
     }
   };
+  const appliedCustomFields = useRef<
+    { label: string; fieldType: 'TEXT' | 'CHOICE'; options: string[]; required: boolean }[]
+  >([]);
   const leafHandlers: ActionHandlers = {
     ...handlers,
     join: (a) => { void doCardJoin(a); },
@@ -443,26 +331,107 @@ function ListBlocks({
         refresh();
       } catch { /* keep current content */ }
     },
-    pageText: {
-      sealText: page?.sealText ?? undefined,
-      statusOpenLabel: page?.statusOpenLabel ?? undefined,
-      joinLabel: page?.joinLabel ?? undefined,
-      proxyLabel: page?.seatProxyTabLabel ?? undefined,
-      leaveLabel: page?.leaveLabel ?? undefined,
-      fullLabel: page?.fullLabel ?? undefined,
+    // Chrome tree landings: tab/week are screen-local state the
+    // server composed as LocalState parameters.
+    localState: ({ key, value }) => {
+      if (key === 'tab') onTabChange(value as TabKey);
+      else if (key === 'weekOffset') onWeekChange(Number(value) || 0);
+    },
+    // Template rows inside the create form prefill its engine; the
+    // template's custom signup fields ride along to submit.
+    applyTemplate: ({ templateId }) => {
+      const tpl = (page?.groupingTemplates ?? []).find((t) => t.id === templateId);
+      if (!tpl) return;
+      appliedCustomFields.current = (tpl.customFields ?? []).map((f) => ({
+        label: f.label,
+        fieldType: f.fieldType === 'CHOICE' ? 'CHOICE' : 'TEXT',
+        options: [...(f.options ?? [])],
+        required: !!f.required,
+      }));
+      const target = new Date();
+      target.setDate(target.getDate() + (tpl.startDaysAhead || 0));
+      target.setHours(tpl.startHour, tpl.startMinute, 0, 0);
+      prefillForm('grouping-create', {
+        type: tpl.type,
+        title: tpl.title,
+        dungeonId: tpl.dungeonId ?? '',
+        exploreSize: String(tpl.maxSlots),
+        startsAt: String(Math.floor(target.getTime() / 1000)),
+      });
+    },
+    // FormBlock submit landing: map the tree's values to the known
+    // create mutation (the server re-verifies everything).
+    submitForm: async (formId, values) => {
+      if (formId !== 'grouping-create') return { ok: false };
+      const type = String(values.type || 'ACTIVITY') as
+        'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
+      const typeShorts: Record<string, string | undefined> = {
+        ACTIVITY: page?.typeShortActivity,
+        TALENT: page?.typeShortTalent,
+        RACE: page?.typeShortRace,
+        TOWER: page?.typeShortTower,
+        EXPLORE: page?.typeShortCoopExplore,
+      };
+      const title = String(values.title || '').trim()
+        || (page?.formTitleTemplate ?? '')
+          .split('{nickname}').join(nick)
+          .split('{type}').join(typeShorts[type] ?? '');
+      try {
+        const r = await createGrouping({
+          slug,
+          title,
+          type,
+          startsAt: String(values.startsAt || ''),
+          dungeonId: type === 'TALENT' || type === 'RACE'
+            ? (String(values.dungeonId || '') || null)
+            : null,
+          ...(type === 'EXPLORE' ? { maxSlots: Number(values.exploreSize) || 10 } : {}),
+          ...(values.weekly ? { weeklyRecurring: true } : {}),
+          seats: [{ nickname: nick, weapon: String(values.sect || '') }],
+          customFields: appliedCustomFields.current,
+        });
+        if (!r.ok) {
+          return {
+            ok: false,
+            error: (page?.formToastCreateFailedTemplate ?? '')
+              .split('{error}').join(r.error || pageText.viewer?.commonUnknownErrorText || ''),
+          };
+        }
+        refresh();
+        return { ok: true };
+      } catch (e) {
+        return {
+          ok: false,
+          error: (page?.formToastCreateFailedTemplate ?? '')
+            .split('{error}').join(
+              e instanceof Error ? e.message : (pageText.viewer?.commonUnknownErrorText ?? ''),
+            ),
+        };
+      }
     },
   };
+  // Dialog registry: the chrome tree's create entry opens this
+  // dialogPage; its content is the server-composed FormBlock tree.
+  const leafHandlersRef = useRef(leafHandlers);
+  useEffect(() => { leafHandlersRef.current = leafHandlers; }, [leafHandlers]);
+  useEffect(() => registerDialogPage('grouping-create', () => (
+    <Suspense fallback={<LoadingView />}>
+      <CreateFormDialogPage
+        slug={slug}
+        tab={tab === 'ALL' ? 'ACTIVITY' : tab}
+        handlers={leafHandlersRef.current}
+      />
+    </Suspense>
+  )), [slug, tab]);
   return (
     <>
-      {/* Week navigation only: the day headers carry the dates, so
-          no range/count bar repeats them. */}
-      <View style={s.weekBar}>
-        <Pressable onPress={() => onWeekChange(weekOffset - 1)} hitSlop={6} style={s.weekBtn}>
-          <Text style={s.weekArrow}>‹</Text>
-        </Pressable>
-        <Pressable onPress={() => onWeekChange(weekOffset + 1)} hitSlop={6} style={s.weekBtn}>
-          <Text style={s.weekArrow}>›</Text>
-        </Pressable>
+      {/* Chrome tree (Phase 1): create/admin entries, tab set, and
+          week navigation composed server-side; entry presence is
+          the verdict, tab/week land as LocalState. */}
+      <View style={s.chromeZone}>
+        {chromeBlocks.map((b, i) => (
+          <BlockNode1View key={i} block={b} handlers={leafHandlers} />
+        ))}
       </View>
       <ScrollView
         style={{ flex: 1 }}
@@ -499,28 +468,5 @@ const s = StyleSheet.create({
   tabOn: { borderWidth: 1, borderColor: 'rgba(60,42,12,.55)' },
   tabText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 15 },
   tabTextOn: { color: theme.goldHi, fontWeight: '600' },
-  createRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20, marginTop: 14, marginBottom: 12 },
-  createBtn: {
-    position: 'relative', overflow: 'hidden', borderRadius: 10,
-    borderWidth: 1, borderColor: 'rgba(236,210,143,.5)',
-    paddingHorizontal: 22, paddingVertical: 10,
-  },
-  createBtnText: { fontFamily: fonts.serif, color: theme.onGold, fontSize: 14, fontWeight: '700' },
-  // .yy-fchip row: left-aligned ghost chips; active = gold text + gold border + pale gold fill + 600
-  chipsZone: { paddingHorizontal: 20, marginBottom: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fchip: {
-    borderWidth: 1, borderColor: theme.chipBorder, borderRadius: 999,
-    paddingVertical: 6, paddingHorizontal: 16,
-  },
-  fchipOn: { borderColor: theme.gold, backgroundColor: 'rgba(201,163,92,.10)' },
-  fchipText: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13 },
-  fchipTextOn: { color: theme.goldHi, fontWeight: '600' },
-  // Week nav: outlined square buttons at both ends (navBtn), centered title copy at 13px gold
-  weekBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 12, paddingHorizontal: 20, gap: 10 },
-  weekBtn: {
-    borderWidth: 1, borderColor: 'rgba(201,163,92,.4)', borderRadius: 8,
-    paddingVertical: 6, paddingHorizontal: 16,
-  },
-  weekArrow: { color: theme.gold, fontSize: 16, lineHeight: 19 },
+  chromeZone: { paddingHorizontal: 20, marginTop: 14, gap: 10 },
 });

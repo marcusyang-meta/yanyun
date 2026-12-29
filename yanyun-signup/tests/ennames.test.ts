@@ -35,7 +35,7 @@ const SCHOOLS = [
   { name: '鸣金·虹', slug: 'mingjin-hong', short: '虹', family: '鸣金', color: '', attr: '敏', talent_desc: '' },
   { name: '鸣金·霆', slug: 'mingjin-ting', short: '双枪', family: '鸣金', color: null, attr: '势', talent_desc: null },
 ];
-const TENANT = { slug: 'livetest', guild_name: '测试百业', slogan: '', announcement: '', discord_guild_id: '', dev_only: '0', created_at: 1 };
+const TENANT = { slug: 'livetest', guild_name: '测试百业', slogan: '', discord_guild_id: '', dev_only: '0', created_at: 1 };
 const EVENT = {
   id: 42, tenant: 'livetest', type: 'activity', title: '周日双十', dungeon: '玉魄染青苍',
   note: '', status: 'open', max_slots: 10, starts_at: null, starts_at_utc: NOW,

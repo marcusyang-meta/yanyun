@@ -103,7 +103,7 @@ for (let i = 1; i <= 8; i++) {
   users.push({ id: UID['U' + i], discord_id: 'U' + i, username: '队员' + i, guilds_json: '[]' });
 }
 const tables: any = { events: [], signups: [], guild_members: [], users, mint: new Map() };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '同周确认测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '同周确认测试百业', slogan: '' }];
 const settings = new Map([[`${GID}|discord_guild_id`, 'G123']]);
 let nextId = 100;
 const unknownSql = new Set<string>();

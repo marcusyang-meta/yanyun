@@ -86,12 +86,12 @@ function ev(id, over = {}) {
 function makeDb() {
   const state = {
     tenants: [
-      { id: GID.sharetest, slug: SLUG, guild_name: '分享测试百业', slogan: '', announcement: '', password_hash: 'h', recruit_open: 0 },
-      { id: GID.othertest, slug: SLUG_B, guild_name: '另一百业', slogan: '', announcement: '', password_hash: 'h', recruit_open: 0 },
+      { id: GID.sharetest, slug: SLUG, guild_name: '分享测试百业', slogan: '', password_hash: 'h', recruit_open: 0 },
+      { id: GID.othertest, slug: SLUG_B, guild_name: '另一百业', slogan: '', password_hash: 'h', recruit_open: 0 },
       // Unbound guild (no discord_guild_id setting row): its name /
       // slogan double as sentinels for the anonymous zero-disclosure
       // scans in the follow-up-ruling suite below.
-      { id: GID.freetest, slug: SLUG_FREE, guild_name: '未绑百业名SENTINEL', slogan: '未绑标语SENTINEL', announcement: '', password_hash: 'h', recruit_open: 0 },
+      { id: GID.freetest, slug: SLUG_FREE, guild_name: '未绑百业名SENTINEL', slogan: '未绑标语SENTINEL', password_hash: 'h', recruit_open: 0 },
     ],
     settings: [
       { tenant: GID.sharetest, key: 'discord_guild_id', value: DGID },

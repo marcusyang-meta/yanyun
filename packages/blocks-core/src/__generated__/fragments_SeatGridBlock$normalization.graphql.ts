@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<22116c5f7f2a25f5e28fe4f1674c8f0d>>
+ * @generated SignedSource<<8e7b27e90e72ab64455c07c8f08aa6c8>>
  * @lightSyntaxTransform
  */
 
@@ -67,6 +67,13 @@ v8 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
+  "name": "title",
+  "storageKey": null
+},
+v9 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
   "name": "text",
   "storageKey": null
 };
@@ -75,6 +82,34 @@ return {
   "metadata": {},
   "name": "fragments_SeatGridBlock$normalization",
   "selections": [
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyJoinLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyLabel",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "emptyInviteTemplate",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaderLabel",
+      "storageKey": null
+    },
     {
       "alias": null,
       "args": null,
@@ -286,13 +321,7 @@ return {
                   "name": "dialogId",
                   "storageKey": null
                 },
-                {
-                  "alias": null,
-                  "args": null,
-                  "kind": "ScalarField",
-                  "name": "title",
-                  "storageKey": null
-                }
+                (v8/*:: as any*/)
               ],
               "type": "OpenDialogAction",
               "abstractKey": null
@@ -314,7 +343,7 @@ return {
             {
               "kind": "InlineFragment",
               "selections": [
-                (v8/*:: as any*/),
+                (v9/*:: as any*/),
                 {
                   "alias": null,
                   "args": null,
@@ -329,9 +358,66 @@ return {
             {
               "kind": "InlineFragment",
               "selections": [
-                (v8/*:: as any*/)
+                (v9/*:: as any*/)
               ],
               "type": "CopyTextAction",
+              "abstractKey": null
+            },
+            {
+              "kind": "InlineFragment",
+              "selections": [
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "key",
+                  "storageKey": null
+                },
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "value",
+                  "storageKey": null
+                }
+              ],
+              "type": "LocalStateAction",
+              "abstractKey": null
+            },
+            {
+              "kind": "InlineFragment",
+              "selections": [
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "imageUrl",
+                  "storageKey": null
+                },
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "linkUrl",
+                  "storageKey": null
+                },
+                (v8/*:: as any*/)
+              ],
+              "type": "ShareImageAction",
+              "abstractKey": null
+            },
+            {
+              "kind": "InlineFragment",
+              "selections": [
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "templateId",
+                  "storageKey": null
+                }
+              ],
+              "type": "ApplyTemplateAction",
               "abstractKey": null
             }
           ],
@@ -344,6 +430,6 @@ return {
 };
 })();
 
-(node as any).hash = "9b8faf9240ea39909a633fdf3e2fc932";
+(node as any).hash = "59c911bb4516c8da77ec5514b64df9be";
 
 export default node;

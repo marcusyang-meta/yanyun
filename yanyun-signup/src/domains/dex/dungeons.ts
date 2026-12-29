@@ -78,6 +78,45 @@ export async function listDungeonsDex(d1: D1Database): Promise<DungeonRow[]> {
   return rows || [];
 }
 
+/* ---------- Version codes and display labels ----------
+ * Dungeon rows carry a version code (intl-v2.6); the page header
+ * shows a display label (settings.game_version, e.g.
+ * 国际服 V2.5(12月10日上线)). The label used to be hand-edited after
+ * every tier rotation and went stale (2026-12-28: the S6 tier was
+ * live while the header still said V2.5). Dex tier updates now
+ * derive and write the label themselves; these pure helpers are
+ * the shared parsing/derivation rule. */
+
+/** Parse intl-v2.6 / v2.6 / 2.6 into [major, minor, patch]. */
+export function parseVersionCode(code: string | null | undefined): [number, number, number] | null {
+  const m = /v?(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(code ?? ''));
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)];
+}
+
+/** Version embedded in a display label (国际服 V2.5(...) -> [2,5,0]). */
+export function parseVersionLabel(label: string | null | undefined): [number, number, number] | null {
+  const m = /[Vv](\d+)\.(\d+)(?:\.(\d+))?/.exec(String(label ?? ''));
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)];
+}
+
+export function compareVersions(
+  a: [number, number, number], b: [number, number, number],
+): number {
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Plain display label for a version code: intl-v2.6 -> 国际服 V2.6. */
+export function versionLabelForCode(code: string | null | undefined): string | null {
+  const v = parseVersionCode(code);
+  if (!v) return null;
+  return `国际服 V${v[0]}.${v[1]}${v[2] ? `.${v[2]}` : ''}`;
+}
+
 /** Current game version: the newest dungeon row carrying a real version. */
 export async function getLatestDungeonVersion(d1: D1Database): Promise<string | null> {
   const db = createDb(d1);

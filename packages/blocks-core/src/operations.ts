@@ -30,6 +30,13 @@ import RowNode1Op from './__generated__/fragments_RowNode1$normalization.graphql
 import RowNode2Op from './__generated__/fragments_RowNode2$normalization.graphql';
 import ColumnNode1Op from './__generated__/fragments_ColumnNode1$normalization.graphql';
 import ColumnNode2Op from './__generated__/fragments_ColumnNode2$normalization.graphql';
+import TextInputBlockOp from './__generated__/fragments_TextInputBlock$normalization.graphql';
+import SegmentedBlockOp from './__generated__/fragments_SegmentedBlock$normalization.graphql';
+import SelectBlockOp from './__generated__/fragments_SelectBlock$normalization.graphql';
+import ToggleBlockOp from './__generated__/fragments_ToggleBlock$normalization.graphql';
+import WheelPickerBlockOp from './__generated__/fragments_WheelPickerBlock$normalization.graphql';
+import FormNode1Op from './__generated__/fragments_FormNode1$normalization.graphql';
+import FormNode2Op from './__generated__/fragments_FormNode2$normalization.graphql';
 
 const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_TextBlock$normalization.graphql': TextBlockOp,
@@ -55,6 +62,13 @@ const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_RowNode2$normalization.graphql': RowNode2Op,
   'fragments_ColumnNode1$normalization.graphql': ColumnNode1Op,
   'fragments_ColumnNode2$normalization.graphql': ColumnNode2Op,
+  'fragments_TextInputBlock$normalization.graphql': TextInputBlockOp,
+  'fragments_SegmentedBlock$normalization.graphql': SegmentedBlockOp,
+  'fragments_SelectBlock$normalization.graphql': SelectBlockOp,
+  'fragments_ToggleBlock$normalization.graphql': ToggleBlockOp,
+  'fragments_WheelPickerBlock$normalization.graphql': WheelPickerBlockOp,
+  'fragments_FormNode1$normalization.graphql': FormNode1Op,
+  'fragments_FormNode2$normalization.graphql': FormNode2Op,
 };
 
 function lookupSplitOperation(ref: unknown): NormalizationSplitOperation | null {

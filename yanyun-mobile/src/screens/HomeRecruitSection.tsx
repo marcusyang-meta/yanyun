@@ -18,17 +18,17 @@ import {
 // section per viewer — the guild directory lists only guilds whose
 // recruitment switch is open; an application section exists on an
 // entry only for a logged-in non-member of that guild; newcomer
-// entries exist only for members (checklist) and the paired
-// (pairings), switch or not. This component renders exactly what
-// was composed and carries no membership logic of its own.
+// entries exist only for members (checklist), switch or not. This
+// component renders exactly what was composed and carries no
+// membership logic of its own.
 //
 // Presentation (ruling 2026-10-27): the home carries SUMMARY ROWS
 // only — guild avatar/name plus one status line (checklist progress
 // / application status / slogan). Tapping a row pushes the detail
 // page (/home-recruit/[slug]) where the full detail renders — the
-// apply form / my-application card, the four checklist items, my
-// pairings — from the same composed data (ApplicationBlock and
-// NewcomerCard below, shared with that page).
+// apply form / my-application card, the checklist items — from the
+// same composed data (ApplicationBlock and NewcomerCard below,
+// shared with that page).
 function StatusChip({ label }: { label: string }) {
   return <Text style={s.statusChip}>{label}</Text>;
 }
@@ -113,7 +113,7 @@ export function NewcomerCard({ section, entry }: { section: HomeRecruitData; ent
       <CardFill />
       <Text style={s.sectionTitle}>{entry.guildName}</Text>
       {!!entry.checklist && (
-        <View style={{ marginBottom: entry.myPairings && entry.myPairings.length > 0 ? 16 : 0 }}>
+        <View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
             <Text style={s.subTitleNoMargin}>{section.checklistTitle}</Text>
             <Text style={s.muted}>{entry.checklist.progressText}</Text>
@@ -131,22 +131,6 @@ export function NewcomerCard({ section, entry }: { section: HomeRecruitData; ent
           ))}
         </View>
       )}
-      {!!entry.myPairings && entry.myPairings.length > 0 && (
-        <View>
-          <Text style={s.subTitle}>{section.myPairingsTitle}</Text>
-          {entry.myPairings.map((p) => (
-            <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-              <Text style={s.muted}>{section.pairingMentorRoleLabel}</Text>
-              <Text style={s.memberName}>{p.mentorName}</Text>
-              <Text style={s.muted}>{section.pairingMenteeRoleLabel}</Text>
-              <Text style={s.memberName}>{p.menteeName}</Text>
-              <StatusChip label={p.statusLabel} />
-              <Text style={s.muted}>{p.createdAtText}</Text>
-              {!!p.endedAtText && <Text style={s.muted}>{p.endedAtText}</Text>}
-            </View>
-          ))}
-        </View>
-      )}
     </View>
   );
 }
@@ -155,9 +139,7 @@ function NewcomerSummary({ section, entry }: { section: HomeRecruitData; entry: 
   const router = useRouter();
   const line = entry.checklist
     ? `${section.checklistTitle} · ${entry.checklist.progressText}`
-    : (entry.myPairings && entry.myPairings.length > 0
-      ? `${section.myPairingsTitle} · ${entry.myPairings[0].statusLabel}`
-      : '');
+    : '';
   return (
     <Pressable
       style={s.card}
@@ -207,7 +189,7 @@ export default function HomeRecruitSection({ section }: { section: HomeRecruitDa
   if (!section) return null;
   if (section.guilds.length === 0 && section.myNewcomer.length === 0) return null;
   // Two independent sections, one per audience (ruling 2026-10-28,
-  // same split as Web): "newcomers" (my checklist / pairings, for
+  // same split as Web): "newcomers" (my checklist, for
   // members) above "recruiting" (the open directory + applications,
   // for the not-yet-member). Each renders only when its composed
   // list is non-empty.

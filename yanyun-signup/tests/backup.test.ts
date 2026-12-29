@@ -58,7 +58,7 @@ const GID = 1030100001;
 const UID = { ADMIN: 2030100001, USER: 2030100002 };
 function makeDb() {
   const tables = {
-    tenants: [{ id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'hash-alpha', announcement: '', created_at: '2026-01-01', discord_webhook: 'https://discord.com/api/webhooks/111/aaa', slogan: null, master_name: null, logo_url: null, bg_image_url: null }],
+    tenants: [{ id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'hash-alpha', created_at: '2026-01-01', discord_webhook: 'https://discord.com/api/webhooks/111/aaa', slogan: null, master_name: null, logo_url: null, bg_image_url: null }],
     users: [{ id: UID.ADMIN, discord_id: '1001', username: '甲用户', avatar: '', guilds_json: '[]', guilds_checked_at: 0, created_at: '2026-01-01', updated_at: '2026-01-01', locale_pref: null },
             { id: UID.USER, discord_id: '2002', username: '乙用户', avatar: '', guilds_json: '[]', guilds_checked_at: 0, created_at: '2026-01-01', updated_at: '2026-01-01', locale_pref: null }],
     // Complete grants (refresh token + guilds.members.read scope):

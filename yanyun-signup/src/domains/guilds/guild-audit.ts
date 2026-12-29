@@ -7,8 +7,8 @@
  * mutations (verdict / shape / not-found) leave no row, so the log
  * reads as a history of what actually happened, not of attempts.
  * The summary is a target label snapshot only (a title, a member
- * name): sensitive body text (note bodies, announcement bodies,
- * application messages) is NEVER copied into the log.
+ * name): sensitive body text (note bodies, application
+ * messages) is NEVER copied into the log.
  *
  * recordGuildAudit never throws: an audit failure must not fail the
  * management action it describes (the write already landed). The
@@ -22,7 +22,7 @@ import { mintPublicId } from '../platform/id-mint.ts';
 const col = (name: string) => sql.identifier(name);
 
 /** Audit list page size: time-descending pages along the platform's
- * LIST_LIMIT discipline (announcements list caliber). */
+ * LIST_LIMIT discipline. */
 export const GUILD_AUDIT_LIST_LIMIT = 50;
 /** Hard cap for one page request, whatever the caller asks for. */
 export const GUILD_AUDIT_MAX_LIMIT = 200;
@@ -54,20 +54,15 @@ export const GUILD_AUDIT_ACTIONS = [
   'agent.leave',
   'agent.ready',
   'agent.create',
+  'agent.proxy',
   'signup.remove',
   'result.add',
   'result.delete',
   'lottery.create',
   'lottery.draw',
   'guide.update',
-  'announcement.post',
-  'announcement.delete',
   'application.approve',
   'application.reject',
-  'mentor.set',
-  'mentor.unset',
-  'pairing.create',
-  'pairing.end',
   'note.add',
   'note.update',
   'note.delete',

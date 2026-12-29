@@ -36,6 +36,8 @@ export abstract class CommonFbtUtils {
   static unknownError(fbs: FbsAPI) { return fbs("未知错误", "Error message for failed operations across the app, used as the fallback when no specific error code is available."); }
   static renderError(fbs: FbsAPI, p?: StringParams) { return fbs(["渲染出错: ", fbs.param("message", pv(p, "message"))], "Error heading for the render error boundary, used when a page section fails to render, where {message} is the caught error message."); }
   static renderErrorHint(fbs: FbsAPI) { return fbs("这一页出了问题，其他页面不受影响。", "Hint text for the render error boundary, used under the error heading to reassure the user that other pages are unaffected."); }
+  static updateRequiredAction(fbs: FbsAPI) { return fbs("立即更新", "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server."); }
+  static updateRequiredUnavailable(fbs: FbsAPI) { return fbs("暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。", "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later."); }
   static backToHub(fbs: FbsAPI) { return fbs("返回百业集结", "Link label for error and empty states, used to return the user to the guild hub."); }
   static loadingGuild(fbs: FbsAPI) { return fbs("正在展开百业…", "Loading text for guild pages, used as a placeholder while a guild page is being loaded."); }
   static close(fbs: FbsAPI) { return fbs("关闭", "Button label for dialogs and dismissible panels, used to close the current surface."); }
@@ -182,6 +184,7 @@ export abstract class ErrorsFbtUtils {
   static avatarDataInvalid(fbs: FbsAPI) { return fbs("图片数据无效", "Error message for avatar uploads, used when the uploaded image data cannot be decoded."); }
   static schoolRequired(fbs: FbsAPI) { return fbs("缺少流派", "Error message for sect selection, used when a signup or gear entry is submitted without a sect."); }
   static generic(fbs: FbsAPI) { return fbs("操作失败，请稍后再试", "Error message for failed operations, used as the fallback when an operation fails without a more specific cause."); }
+  static updateRequired(fbs: FbsAPI) { return fbs("版本太旧，请更新到最新版后重试（关闭 App 重新打开即可获取更新）", "Error message for outdated app versions, used when a client sends a GraphQL document the server no longer supports or declares a blocks version below the supported floor, telling the user to update to the latest version and retry."); }
   static templateNotFound(fbs: FbsAPI) { return fbs("模板不存在", "Error message for missing templates, used when an operation references a squad template that does not exist."); }
   static templateNameRequired(fbs: FbsAPI) { return fbs("请填写模板名", "Error message for squad templates, used when a template is saved without a name."); }
   static templateForbidden(fbs: FbsAPI) { return fbs("只有模板创建者或百业管理员可以改删模板", "Error message for squad templates, used when someone other than the template creator or a guild admin tries to modify or delete the template."); }
@@ -202,7 +205,7 @@ export abstract class ErrorsFbtUtils {
   static gearStandardInvalid(fbs: FbsAPI) { return fbs("达标线参数不合法", "Error message for gear readiness lines, used when a readiness line is saved with an empty scene label or a score outside the allowed range."); }
   static gearStandardNotFound(fbs: FbsAPI) { return fbs("达标线不存在", "Error message for gear readiness lines, used when an update or delete references a line that does not exist in this guild."); }
   static capabilityRequired(fbs: FbsAPI) { return fbs("你没有这项管理权限（需要百业管理员授予对应的军官能力）", "Error message for capability-gated admin operations, used when a delegated officer attempts an operation outside their granted capability set."); }
-  static governanceTierRequired(fbs: FbsAPI) { return fbs("治理功能需要百业达到最高档位（T3）", "Error message for governance operations, used when a guild below tier 3 attempts to grant officer capabilities or use the officer board."); }
+  static governanceTierRequired(fbs: FbsAPI) { return fbs("治理功能需要百业达到最高档位", "Error message for governance operations, used when a guild below tier 3 attempts to grant officer capabilities or use the officer board."); }
   static officerTargetNotFound(fbs: FbsAPI) { return fbs("目标成员不在本百业名册中", "Error message for officer grants, used when a grant targets someone who is not on the guild roster."); }
   static officerBoardBodyRequired(fbs: FbsAPI) { return fbs("私密区留言不能为空", "Error message for the officer private board, used when a board post is submitted with an empty body."); }
   static officerBoardBodyTooLong(fbs: FbsAPI) { return fbs("私密区留言过长", "Error message for the officer private board, used when a board post exceeds the body length limit."); }
@@ -220,14 +223,6 @@ export abstract class ErrorsFbtUtils {
   static feedbackEmpty(fbs: FbsAPI) { return fbs("反馈内容不能为空", "Error message for feedback submission, used when the feedback body is empty."); }
   static feedbackTooLong(fbs: FbsAPI) { return fbs("反馈内容太长，请精简到 2000 字以内", "Error message for feedback submission, used when the feedback body exceeds two thousand characters."); }
   static feedbackRateLimited(fbs: FbsAPI) { return fbs("今天提交的反馈已达上限，请明天再来", "Error message for feedback submission, used when the user reaches the daily feedback quota."); }
-  static announcementTitleRequired(fbs: FbsAPI) { return fbs("请填写公告标题", "Error message for announcements, used when an announcement is submitted without a title."); }
-  static announcementTitleTooLong(fbs: FbsAPI) { return fbs("公告标题太长，请精简到 80 字以内", "Error message for announcements, used when an announcement title exceeds eighty characters."); }
-  static announcementBodyTooLong(fbs: FbsAPI) { return fbs("公告正文太长，请精简到 2000 字以内", "Error message for announcements, used when an announcement body exceeds two thousand characters."); }
-  static announcementNotFound(fbs: FbsAPI) { return fbs("公告不存在", "Error message for announcements, used when an operation references an announcement that does not exist."); }
-  static translationNotConfigured(fbs: FbsAPI) { return fbs("多语翻译尚未配置", "Error message for multilingual announcements, used when generating translations before the translation provider is configured."); }
-  static translationTierLocked(fbs: FbsAPI) { return fbs("多语公告需要更高的百业档位", "Error message for multilingual announcements, used when the guild's tier does not include multilingual announcements."); }
-  static announcementDailyLimit(fbs: FbsAPI, p?: StringParams) { return fbs(["今天的公告已达上限（每天 ", fbs.param("limit", pv(p, "limit")), " 条），明天再发"], "Error message for announcements, used when the guild reaches its daily announcement quota, where {limit} is the number of announcements allowed per day."); }
-  static urgentCallDailyLimit(fbs: FbsAPI, p?: StringParams) { return fbs(["今天的紧急集合呼叫已达上限（每天 ", fbs.param("limit", pv(p, "limit")), " 次），明天再试"], "Error message for urgent calls, used when the guild reaches its daily urgent-call quota, where {limit} is the number of calls allowed per day."); }
   static lotteryTitleRequired(fbs: FbsAPI) { return fbs("请填写抽奖标题", "Error message for lotteries, used when a lottery is created without a title."); }
   static lotteryEntriesEmpty(fbs: FbsAPI) { return fbs("参与名单为空，请先选择参与者", "Error message for lotteries, used when a lottery is created with no participants selected."); }
   static lotteryNotFound(fbs: FbsAPI) { return fbs("抽奖不存在", "Error message for lotteries, used when an operation references a lottery that does not exist."); }
@@ -235,27 +230,8 @@ export abstract class ErrorsFbtUtils {
   static lotteryWinnerCountInvalid(fbs: FbsAPI) { return fbs("中奖人数必须在 1 与参与人数之间", "Error message for lotteries, used when the winner count falls outside the range from one to the participant count."); }
   static lotteryWeightInvalid(fbs: FbsAPI) { return fbs("权重必须是 1 到 1000 之间的整数", "Error message for lotteries, used when a participant weight is not an integer between one and one thousand."); }
   static lotteryMemberNotInGuild(fbs: FbsAPI) { return fbs("所选成员不在本百业名册中", "Error message for lotteries, used when a selected participant is not on the guild roster."); }
-  static availabilitySlotInvalid(fbs: FbsAPI) { return fbs("可用时段不合法", "Error message for availability settings, used when a submitted availability slot is invalid, such as a reversed or out-of-range window."); }
-  static availabilityTooManySlots(fbs: FbsAPI) { return fbs("可用时段太多（最多 21 个）", "Error message for availability settings, used when more than twenty-one availability slots are submitted."); }
-  static pollTitleRequired(fbs: FbsAPI) { return fbs("请填写投票标题", "Error message for time polls, used when a poll is created without a title."); }
-  static pollOptionsInvalid(fbs: FbsAPI) { return fbs("候选时间不合法（需 2–8 个不同的未来时间）", "Error message for time polls, used when the candidate times are not two to eight distinct future times."); }
-  static pollNotFound(fbs: FbsAPI) { return fbs("投票不存在", "Error message for time polls, used when an operation references a poll that does not exist."); }
-  static pollClosed(fbs: FbsAPI) { return fbs("该投票已关闭", "Error message for time polls, used when voting on or closing a poll that is already closed."); }
-  static pollOptionInvalid(fbs: FbsAPI) { return fbs("所选时间不属于该投票", "Error message for time polls, used when a vote targets a candidate time that is not part of the poll."); }
-  static pollForbidden(fbs: FbsAPI) { return fbs("只有发起人或百业管理员可以关闭投票", "Error message for time polls, used when someone other than the poll creator or a guild admin tries to close the poll."); }
   static customFieldInvalid(fbs: FbsAPI) { return fbs("自定义字段不合法", "Error message for signup form fields, used when a custom field definition is invalid."); }
-  static fillOfferExists(fbs: FbsAPI) { return fbs("你已有一份发布中的补位供给，请先撤下再重新发布", "Error message for fill-in offers, used when a member publishes while an earlier offer is still open."); }
-  static fillSchoolRequired(fbs: FbsAPI) { return fbs("请填写流派", "Error message for fill-in offers, used when an offer or request is submitted without a school."); }
-  static fillWindowsInvalid(fbs: FbsAPI) { return fbs("可补位时段不合法", "Error message for fill-in offers, used when a submitted availability window is invalid, such as a reversed or out-of-range window."); }
-  static fillRequestNotFound(fbs: FbsAPI) { return fbs("补位需求不存在", "Error message for fill requests, used when an operation references a request that does not exist in this guild."); }
-  static fillRequestNotOpen(fbs: FbsAPI) { return fbs("该补位需求已撮合或已关闭", "Error message for fill requests, used when acting on a request that is no longer open."); }
-  static fillOfferNotOpen(fbs: FbsAPI) { return fbs("该补位供给已撤下", "Error message for fill invitations, used when inviting a supplier whose offer is no longer open."); }
-  static fillInviteExists(fbs: FbsAPI) { return fbs("已经邀请过这位补位人选了", "Error message for fill invitations, used when a live invitation already exists for this request and supplier."); }
-  static fillInviteNotFound(fbs: FbsAPI) { return fbs("补位邀请不存在", "Error message for fill invitations, used when an operation references an invitation that does not exist."); }
-  static fillInviteNotPending(fbs: FbsAPI) { return fbs("该邀请已经处理过了", "Error message for fill invitations, used when answering an invitation that was already accepted, declined or expired."); }
-  static fillInviteNotAccepted(fbs: FbsAPI) { return fbs("对方尚未接受邀请，不能落座", "Error message for fill seating, used when seating a supplier whose invitation is not in the accepted state."); }
-  static fillSelfInvite(fbs: FbsAPI) { return fbs("不能邀请自己补位", "Error message for fill invitations, used when a leader tries to invite their own offer."); }
-  static marketManageOnly(fbs: FbsAPI) { return fbs("只有该车队的车头或本百业管理员可以操作补位需求", "Error message for fill requests, used when someone other than the squad leader or a guild admin tries to post, invite or seat for that squad."); }
+  static groupingManageOnly(fbs: FbsAPI) { return fbs("只有该车队的车头或本百业管理员可以操作这辆车", "Error message for grouping management, used when someone other than the squad leader or a guild admin tries to change that squad's settings."); }
   static allianceSelf(fbs: FbsAPI) { return fbs("不能和自己的百业结盟", "Error message for alliances, used when a guild tries to ally with itself."); }
   static allianceExists(fbs: FbsAPI) { return fbs("与该百业已有待确认或生效中的结盟关系", "Error message for alliances, used when a live relation already exists between the two guilds."); }
   static allianceNotFound(fbs: FbsAPI) { return fbs("结盟关系不存在", "Error message for alliances, used when an operation references an alliance that does not exist for this guild."); }
@@ -273,13 +249,6 @@ export abstract class ErrorsFbtUtils {
   static recruitUnavailable(fbs: FbsAPI) { return fbs("该百业尚未绑定 Discord 服务器，暂不开放招新申请", "Error message for join applications, used when applying to a guild that has not bound a Discord server and is not open for recruiting."); }
   static applicationNotFound(fbs: FbsAPI) { return fbs("申请不存在", "Error message for join applications, used when an operation references an application that does not exist."); }
   static applicationNotPending(fbs: FbsAPI) { return fbs("该申请已经审核过了", "Error message for join applications, used when reviewing an application that has already been decided."); }
-  static mentorNotDesignated(fbs: FbsAPI) { return fbs("所选导师不在本百业导师人选中，请先设为导师", "Error message for mentor pairing, used when the chosen mentor has not been designated as a mentor in the guild."); }
-  static mentorNotInGuild(fbs: FbsAPI) { return fbs("所选导师不在本百业名册中", "Error message for mentor pairing, used when the chosen mentor is not on the guild roster."); }
-  static menteeNotInGuild(fbs: FbsAPI) { return fbs("所选新人不在本百业名册中", "Error message for mentor pairing, used when the chosen newcomer is not on the guild roster."); }
-  static menteeAlreadyPaired(fbs: FbsAPI) { return fbs("该新人已有一段进行中的配对，请先结束它再改配", "Error message for mentor pairing, used when the newcomer already has an active pairing that must be ended first."); }
-  static mentorSelfPairing(fbs: FbsAPI) { return fbs("导师和新人不能是同一个人", "Error message for mentor pairing, used when the mentor and the newcomer are the same person."); }
-  static pairingNotFound(fbs: FbsAPI) { return fbs("配对不存在", "Error message for mentor pairing, used when an operation references a pairing that does not exist."); }
-  static pairingAlreadyEnded(fbs: FbsAPI) { return fbs("该配对已经结束了", "Error message for mentor pairing, used when ending a pairing that has already ended."); }
   static officerNoteBodyRequired(fbs: FbsAPI) { return fbs("请填写备注内容", "Error message for officer notes, used when a note is saved without body text."); }
   static officerNoteBodyTooLong(fbs: FbsAPI) { return fbs("备注太长，请精简到 500 字以内", "Error message for officer notes, used when a note body exceeds five hundred characters."); }
   static officerNoteNotFound(fbs: FbsAPI) { return fbs("备注不存在", "Error message for officer notes, used when an operation references a note that does not exist."); }
@@ -365,6 +334,7 @@ export abstract class PlatformAdminFbtUtils {
   static backfillReminderIdentityLabel(fbs: FbsAPI) { return fbs("回填提醒身份（名册+座位戳）", "Button label for the reminder identity backfill on the platform admin page, used on the tool that seeds rosters and stamps signup seats with Discord IDs."); }
   static backfillCreatorsLabel(fbs: FbsAPI) { return fbs("回填车头身份戳", "Button label for the creator stamp backfill on the platform admin page, used on the tool that backfills creator Discord IDs for legacy squads."); }
   static backfillKunpengDexLabel(fbs: FbsAPI) { return fbs("回填鲲鹏图千山图鉴（副本+双首领）", "Button label for the Kunpeng dex backfill on the platform admin page, used on the tool that inserts the Kunpeng dungeon and its two bosses into the boss compendium."); }
+  static backfillBaishangDushanDexLabel(fbs: FbsAPI) { return fbs("回填白裳殁天狼+笃山衔蝉图鉴（双副本+四首领）", "Button label for the Baishang and Dushan dex backfill on the platform admin page, used on the tool that inserts the Baishang Motianlang and Dushan Xianchan dungeons and their four bosses into the boss compendium."); }
   static migrateBossGuidesLabel(fbs: FbsAPI) { return fbs("结构化首领攻略（从攻略文本生成）", "Button label for the boss guide structured migration on the platform admin page, used on the tool that parses guide text into structured mechanics, talents and shouts."); }
   static statusOpenText(fbs: FbsAPI) { return fbs("待处理", "Status text for an open feedback item on the platform admin page, used in the feedback triage list."); }
   static statusResolvedText(fbs: FbsAPI) { return fbs("已解决", "Status text for a resolved feedback item on the platform admin page, used in the feedback triage list."); }

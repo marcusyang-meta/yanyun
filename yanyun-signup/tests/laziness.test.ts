@@ -62,7 +62,7 @@ const tables = {
     { id: 1, event_id: 201, nickname: '车头', uid: 'u1', role: '输出', weapon: '破竹·樽', discord_id: 'U1' },
   ],
 };
-const tenants = [{ id: GID, slug: SLUG, guild_name: '惰性测试百业', slogan: '', announcement: '' }];
+const tenants = [{ id: GID, slug: SLUG, guild_name: '惰性测试百业', slogan: '' }];
 const settings = new Map([[`${GID}|discord_guild_id`, 'G1']]);
 let dbStatements = 0;
 function stmt(sql: string) {

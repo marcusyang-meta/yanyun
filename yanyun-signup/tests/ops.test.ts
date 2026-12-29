@@ -27,8 +27,8 @@
 //    while the paid engines keep their verdicts untouched.
 //  - P14: no backfill (pre-watermark history credits nothing),
 //    accrual from completed cars is idempotent under re-reads, rule
-//    edits change only future accruals, mentoring credits once per
-//    pairing, and a member's own view is membership-gated only.
+//    edits change only future accruals, and a member's own view is
+//    membership-gated only.
 // Real yoga + real resolvers + FakeDB routing by SQL shape.
 import { yoga } from '../src/graphql.ts';
 import { typeDefs } from '../src/graphql-schema.ts';
@@ -78,7 +78,7 @@ const W = (off) => weekWindowUtc(off)[0] + 3600; // one hour into the product we
 function makeDb() {
   const state = {
     tenants: [
-      { id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', announcement: '', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', recruit_open: 0, created_at: '0' },
+      { id: GID, slug: 'alpha', guild_name: '甲百业', password_hash: 'x', slogan: '', master_name: '', logo_url: '', bg_image_url: '', discord_webhook: '', recruit_open: 0, created_at: '0' },
     ],
     settings: new Map([
       [`${GID}|discord_guild_id`, 'DG1'],
@@ -112,7 +112,6 @@ function makeDb() {
       { id: 2, tenant: GID, name: '爬塔模板', type: 'tower', title: '爬塔', dungeon: '', max_slots: 10, start_days_ahead: 2, start_minutes: 1260, creator_user_id: UID.A1, created_at: 1, updated_at: 1, season_key: '' },
       { id: 3, tenant: GID, name: '双十模板', type: 'activity', title: '双十', dungeon: '试炼本', max_slots: 20, start_days_ahead: 1, start_minutes: 1200, creator_user_id: UID.A1, created_at: 2, updated_at: 2, season_key: 'intl-v2.3:S5' },
     ],
-    pairings: [],
     nudgeSends: [],
     rollovers: [],
     contribRules: [],
@@ -159,7 +158,7 @@ function makeDb() {
   /* ---------------- FakeDB routing ---------------- */
   function norm(sql) {
     return sql.replace(/"/g, '')
-      .replace(/\b(tenants|settings|users|guild_members|guild_entitlements|events|signups|dungeons|grouping_templates|mentor_pairings|ops_nudge_sends|season_rollovers|contribution_rules|contribution_entries|push_tokens)\./g, '')
+      .replace(/\b(tenants|settings|users|guild_members|guild_entitlements|events|signups|dungeons|grouping_templates|ops_nudge_sends|season_rollovers|contribution_rules|contribution_entries|push_tokens)\./g, '')
       .replace(/\s+/g, ' ');
   }
   function genericInsert(table, cols, b, rows, idRef) {
@@ -281,9 +280,6 @@ function makeDb() {
     }
     if (/FROM grouping_templates/i.test(sql)) {
       return all(state.templates.filter((t) => t.tenant === b[0]).sort((x, y) => y.id - x.id));
-    }
-    if (/FROM mentor_pairings/i.test(sql)) {
-      return all(state.pairings.filter((p) => p.tenant === b[0]));
     }
     if (/FROM events/i.test(sql)) {
       if (/signup_count/i.test(sql)) {
@@ -530,7 +526,7 @@ const myQ = `query($slug: String!) { myContribution(slug: $slug) { __typename
   const r0 = await getOps();
   eq('P14 初始总览为空 (历史不回填)', r0.data?.viewer?.guildAdmin?.ops?.contributionBoard, []);
   eq('P14 默认规则下发', (r0.data?.viewer?.guildAdmin?.ops?.contributionRules || []).map((x) => [x.actionKey, x.points]),
-    [['attendance', 10], ['leading', 20], ['mentoring', 15]]);
+    [['attendance', 10], ['leading', 20]]);
 
   // A completed car AFTER the watermark (stamped by the reads above).
   const nowS = Math.floor(Date.now() / 1000);
@@ -560,7 +556,6 @@ const myQ = `query($slug: String!) { myContribution(slug: $slug) { __typename
   const okRule = await gql(ruleM, { variables: { slug: 'alpha', a: 'attendance', p: 30, e: true } });
   eq('P14 改出席为 30 分 ok', okRule.data?.updateContributionRule?.ok, true);
 
-  state.pairings.push({ id: 9, tenant: GID, mentor_user_id: UID.R3, mentor_name: '新兵', mentee_user_id: UID.R5, mentee_name: '潜水君', status: 'active', created_by_user_id: UID.A1, created_at: nowS + 10, ended_at: null });
   const newId2 = 901;
   state.events.push({
     id: newId2, tenant: GID, title: '改规后新车', type: 'activity', description: '', starts_at: null,
@@ -571,7 +566,7 @@ const myQ = `query($slug: String!) { myContribution(slug: $slug) { __typename
   state.signups.push({ id: 9003, event_id: newId2, nickname: '流失君', uid: 'uR1', role: '奶', weapon: '万丝', contact: '', note: '', team_name: '', members: '', created_at: '2026-01-01 00:00:00', discord_id: 'R1', ready_at: null });
   const r2 = await getOps();
   const board2 = Object.fromEntries((r2.data?.viewer?.guildAdmin?.ops?.contributionBoard || []).map((x) => [x.discordId, x.totalPoints]));
-  eq('P14 新规只影响未来累计 + 导师入账', [board2.R2, board2.R1, board2.R3], [40, 40, 25]);
+  eq('P14 新规只影响未来累计', [board2.R2, board2.R1, board2.R3], [40, 40, 10]);
 
   const mine = await gql(myQ, { user: member1, variables: { slug: 'alpha' } });
   eq('P14 本人视图 (免费层): 总分 40', [mine.data?.myContribution?.__typename, mine.data?.myContribution?.totalPoints], ['MyContribution', 40]);

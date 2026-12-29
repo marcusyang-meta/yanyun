@@ -24,7 +24,7 @@ export async function getUserIdByDiscordId(d1: D1Database, discordId: string): P
 
 /* The audit-actor face of a user row: the Discord identity the
  * guild audit log records (class-A Discord ID + display name).
- * Used by system-driven writes (the weekly-recurrence cron) that
+ * Used by system-driven writes (weekly-recurrence materialization) that
  * act in the name of the member who set the series up. */
 export async function getUserIdentityById(
   d1: D1Database, userId: number,
@@ -86,7 +86,7 @@ export async function listDiscordIdsByUserIds(
 
 /** Resolve a Discord ID to the internal user ID, first-registering
  * a blank account row when the person has none yet. Class-B write
- * paths that take a Discord-keyed target (a note subject, a mentor)
+ * paths that take a Discord-keyed target (a note subject)
  * go through here so every internal reference resolves; the row is
  * completed by the person's first real login. Mirrors the 0036
  * migration's orphan-minting semantics. */

@@ -1,8 +1,9 @@
 /* identity domain service: the agent-native OAuth 2.1
  * authorization server's data layer (migration 0042).
  *
- * The platform is its own authorization server for the MCP
- * endpoint. MCP clients register dynamically (public clients: the
+ * The platform is its own authorization server for agent access
+ * (the yanyun CLI; MCP was removed 2026-12-28). Clients register
+ * dynamically (public clients: the
  * authorization-code flow with a mandatory PKCE S256 challenge is
  * the only grant that exists, so no client secret is ever issued),
  * a member authorizes a client on the platform consent page behind
@@ -18,12 +19,15 @@
  *
  * Scopes are composable atoms on a `read` base (space-separated
  * storage form): `read` alone, plus the `signup` atom (own-seat
- * signup writes) and the `create` atom (creating new groupings
- * led by the member — added 2026-11-11 when marcus ruled agents
- * must be able to 发车). A grant holds one canonical string:
- * atoms in read/signup/create order, each write atom implying
- * read. Grants issued before the create atom existed keep their
- * exact strings — nothing widens retroactively.
+ * signup writes), the `proxy` atom (proxy signup for fellow guild
+ * members — added with the CLI, 2026-12-28; implies signup), and
+ * the `create` atom (creating new groupings led by the member —
+ * added 2026-11-11 when marcus ruled agents must be able to 发车).
+ * A grant holds one canonical string: atoms in
+ * read/signup/proxy/create order, each write atom implying read
+ * (proxy also implies signup). Grants issued before an atom
+ * existed keep their exact strings — nothing widens retroactively,
+ * so pre-CLI grants never gain proxy.
  *
  * Revocation sets revoked_at on the grant row and kills both
  * tokens at once (the row IS the grant); refresh rotation rewrites
@@ -41,10 +45,14 @@ export const AGENT_ACCESS_TTL_SEC = 3600;
 export const AGENT_AUTH_CODE_TTL_SEC = 600;
 export const AGENT_SCOPE_READ = 'read';
 export const AGENT_SCOPE_SIGNUP = 'signup';
+export const AGENT_SCOPE_PROXY = 'proxy';
 export const AGENT_SCOPE_CREATE = 'create';
 /** The canonical scope strings a grant may hold (atoms in
  * read/signup/create order; `read` is always present). */
-export const AGENT_SCOPE_SETS = ['read', 'read signup', 'read create', 'read signup create'] as const;
+export const AGENT_SCOPE_SETS = [
+  'read', 'read signup', 'read create',
+  'read signup proxy', 'read signup create', 'read signup proxy create',
+] as const;
 
 /** The scope set a registration lands on when the client omits
  * the `scope` member. RFC 7591 makes that member optional and
@@ -58,27 +66,31 @@ export const AGENT_SCOPE_SETS = ['read', 'read signup', 'read create', 'read sig
  * set: the canonical form of the atoms discovery lists as
  * scopes_supported. An explicit registration scope keeps its
  * exact behavior, and already-registered clients are untouched. */
-export const AGENT_REGISTRATION_DEFAULT_SCOPES = 'read signup create';
+export const AGENT_REGISTRATION_DEFAULT_SCOPES = 'read signup proxy create';
 
 export function parseScopes(scopes: string | null | undefined): Set<string> {
   return new Set(String(scopes || '').split(/\s+/).filter(Boolean));
 }
 
 /** Canonicalize a requested scope string to one of the canonical
- * sets; null when it asks for an atom outside read/signup/create.
- * An empty request means the read tier; each write atom implies
- * read, and the stored order is always read, signup, create — so
- * pre-create grants keep byte-identical strings ('read',
- * 'read signup'). */
+ * sets; null when it asks for an atom outside
+ * read/signup/proxy/create. An empty request means the read tier;
+ * each write atom implies read (proxy also implies signup), and
+ * the stored order is always read, signup, proxy, create — so
+ * older grants keep byte-identical strings ('read',
+ * 'read signup', 'read signup create'). */
 export function canonicalAgentScopes(requested: string | null | undefined): string | null {
   const atoms = parseScopes(requested);
   if (atoms.size === 0) return AGENT_SCOPE_READ;
   for (const a of atoms) {
-    if (a !== AGENT_SCOPE_READ && a !== AGENT_SCOPE_SIGNUP && a !== AGENT_SCOPE_CREATE) return null;
+    if (a !== AGENT_SCOPE_READ && a !== AGENT_SCOPE_SIGNUP
+      && a !== AGENT_SCOPE_PROXY && a !== AGENT_SCOPE_CREATE) return null;
   }
   atoms.add(AGENT_SCOPE_READ);
+  if (atoms.has(AGENT_SCOPE_PROXY)) atoms.add(AGENT_SCOPE_SIGNUP);
   const ordered = [AGENT_SCOPE_READ];
   if (atoms.has(AGENT_SCOPE_SIGNUP)) ordered.push(AGENT_SCOPE_SIGNUP);
+  if (atoms.has(AGENT_SCOPE_PROXY)) ordered.push(AGENT_SCOPE_PROXY);
   if (atoms.has(AGENT_SCOPE_CREATE)) ordered.push(AGENT_SCOPE_CREATE);
   return ordered.join(' ');
 }
@@ -348,7 +360,7 @@ export async function rotateAgentTokens(
 
 /** Resolve an access token to its grant, or null when the value is
  * unknown, revoked, or past its access expiry. The three failures
- * are deliberately indistinguishable at the MCP edge. */
+ * are deliberately indistinguishable at the agent edge. */
 export async function verifyAgentAccessToken(d1: D1Database, accessToken: string): Promise<AgentTokenRow | null> {
   if (!accessToken || !accessToken.startsWith('yyag_')) return null;
   const db = createDb(d1);

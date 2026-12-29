@@ -26,6 +26,7 @@ import {
 import {
   getDungeonByName, getDungeonNameSizeById, listDungeonsDex,
 } from './index.ts';
+import { deriveMechanicTable, splitMechanicDescription, deriveDangerLevel, type MechanicTable, type MechanicTableRow } from './mechanic-table.ts';
 import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
@@ -132,6 +133,11 @@ export class BossShell extends ShellBase {
     });
   }
   async genMechanics(){ return (await this.genStructured()).mechanics; }
+  /* Cheat-sheet projection of the same structured entries: core
+   * one-liner + table rows + source-note footer (mechanic-table.ts). */
+  async genMechanicTable(){
+    return deriveMechanicTable((await this.genStructured()).mechanics);
+  }
   async genTalents(){ return (await this.genStructured()).talents; }
   async genShouts(){ return (await this.genStructured()).shouts; }
 }
@@ -239,16 +245,23 @@ export function parseGuideStructured(guide: any) {
 
 /* ---------- Guide seasons/categories (user ruling, 2026-10-24) ----------
  * In-game categories map 1:1 to season level tiers: 试锋=S1(51/56/61/66/71)
- * 梦洄=S2(81/86) 鉴心=S3(91) 铸矩=S4(96) 传薪=S5(100, current). Only S1 has
+ * 梦洄=S2(81/86) 鉴心=S3(91) 铸矩=S4(96) 传薪=S5(100). Only S1 has
  * an official Chinese season name, 「出鞘之刃」 (PS Blog); S2–S5 were never
  * officially named in Chinese, so English names are used. Never use the
  * CN-server season names (different cadence). Category/season/level all
- * come from the backend; the frontend hardcodes none of them. */
+ * come from the backend; the frontend hardcodes none of them.
+ *
+ * S6 (intl-v2.6, from 2027-01-07): the in-game category/season name is
+ * not confirmed from the client, and the tier must not sit under the
+ * S5 传薪 heading (user ruling 2026-12-28: 更新到2.6里面去), so the
+ * S6 dungeons carry the version itself as their category until the
+ * client confirms the real name. Which category is current derives
+ * from the current version code, never a hardcoded category. */
 export const SEASON_NAMES: Record<string, string> = {
   S1: '出鞘之刃', S2: 'Rewind', S3: 'Seek Within', S4: 'Forge Ahead', S5: 'Ever Aflame',
 };
-export const DEX_CATEGORY_ORDER = ['传薪', '铸矩', '鉴心', '梦洄', '试锋'];
-export const DEX_CATEGORY_SEASON: Record<string, string> = { '传薪': 'S5', '铸矩': 'S4', '鉴心': 'S3', '梦洄': 'S2', '试锋': 'S1' };
+export const DEX_CATEGORY_ORDER = ['V2.6', '传薪', '铸矩', '鉴心', '梦洄', '试锋'];
+export const DEX_CATEGORY_SEASON: Record<string, string> = { 'V2.6': 'S6', '传薪': 'S5', '铸矩': 'S4', '鉴心': 'S3', '梦洄': 'S2', '试锋': 'S1' };
 
 /* ---------- Event creator identity (user ruling, 2026-10-24: only the creator may disband) ----------
  * events.creator_discord_id is written from the session discord_id when a
@@ -269,8 +282,21 @@ export function parseStoredArray(text: any, fallback: any) {
 export async function bossStructured(db: any, row: any) {
   if (!row) return { mechanics: [], talents: [], shouts: [] };
   const parsed = parseGuideStructured(row.guide);
+  const rawMechanics = parseStoredArray(row.mechanics_json, parsed.mechanics);
   return {
-    mechanics: parseStoredArray(row.mechanics_json, parsed.mechanics),
+    /* Every Mechanic carries its cheat-sheet columns (see/do/note
+     * split + danger level), derived from the entry text so stored
+     * and freshly parsed guides project identically. */
+    mechanics: rawMechanics.map((m: any) => {
+      const split = splitMechanicDescription(m.description);
+      return {
+        ...m,
+        seeText: split.seeText,
+        doText: split.doText,
+        noteText: split.noteText,
+        dangerLevel: deriveDangerLevel(m.title, m.description),
+      };
+    }),
     talents: parseStoredArray(row.talents_json, parsed.talents),
     shouts: parseStoredArray(row.shouts_json, parsed.shouts),
   };
@@ -401,17 +427,26 @@ export class DexPageShell extends ShellBase {
         // Current is decided by version code (compared with game_version_code, not the display string); there is no is_current boolean.
         (d.version === versionCode ? current : past).push(dd);
       }
-      // In-game category order: 传薪 (current) -> 铸矩 -> 鉴心 -> 梦洄 -> 试锋; within a category, level descending, 10-player dungeons first on ties.
+      // Category order newest first (V2.6 -> 传薪 -> 铸矩 -> 鉴心 ->
+      // 梦洄 -> 试锋); within a category, level descending, 10-player
+      // dungeons first on ties. The current category is the one
+      // holding the current version's dungeons — derived, so a tier
+      // rotation moves the heading with the rows.
       const categories: any[] = [];
       for (const cat of DEX_CATEGORY_ORDER) {
         const season = DEX_CATEGORY_SEASON[cat];
+        const rows = (results || []).filter((d) => d.category === cat);
         const ds = all
           .filter((x: any) => x.genCategory() === cat)
           .sort((a: any, b: any) => ((b.genLevel() ?? -1) - (a.genLevel() ?? -1)) || (b.genPlayerCount() - a.genPlayerCount()) || (Number(a.genId()) - Number(b.genId())));
         if (ds.length) {
           categories.push(new DexCategoryShell(this.ctx, {
-            category: cat, season, seasonName: SEASON_NAMES[season],
-            isCurrent: cat === '传薪', dungeons: ds,
+            category: cat, season,
+            // No confirmed season name (S6): the category itself is
+            // the label, never an invented name.
+            seasonName: SEASON_NAMES[season] ?? cat,
+            isCurrent: rows.some((d) => d.version === versionCode),
+            dungeons: ds,
           }));
         }
       }
@@ -466,6 +501,16 @@ export const BOSS_TEXT_RESOLVERS = defineTextGens(BossPageShell, [
   ['bossNoTalentsText', 'boss_noTalents'],
   ['bossTalentTitleTemplate', 'boss_talentTitle'],
   ['bossTalentPendingSuffix', 'boss_talentPending'],
+  ['bossCoreLabel', 'boss_coreLabel'],
+  ['bossColSeeLabel', 'boss_colSee'],
+  ['bossColDoLabel', 'boss_colDo'],
+  ['bossColDangerLabel', 'boss_colDanger'],
+  ['bossNoteLabel', 'boss_noteLabel'],
+  ['bossDangerCriticalLabel', 'boss_dangerCritical'],
+  ['bossDangerHighLabel', 'boss_dangerHigh'],
+  ['bossDangerKeyLabel', 'boss_dangerKey'],
+  ['bossDangerNormalLabel', 'boss_dangerNormal'],
+  ['bossSourceNoteLabel', 'boss_sourceNoteLabel'],
 ]);
 
 /* ---------- Sect page ---------- */
@@ -693,7 +738,8 @@ export const dexResolvers = {
     // (previously these relied on GraphQL default field resolution).
     AffixMax: { key: (p: any) => p.key, name: (p: any) => p.name, maxValue: (p: any) => p.maxValue, unit: (p: any) => p.unit },
     BisTable: { mainWeapon: (p: any) => p.mainWeapon, offWeapon: (p: any) => p.offWeapon, accessories: (p: any) => p.accessories, headBody: (p: any) => p.headBody, legsWrists: (p: any) => p.legsWrists },
-    Mechanic: { phase: (p: any) => p.phase, title: (p: any) => p.title, description: (p: any) => p.description },
+    Mechanic: { phase: (p: MechanicTableRow) => p.phase, title: (p: MechanicTableRow) => p.title, description: (p: MechanicTableRow) => p.description, seeText: (p: MechanicTableRow) => p.seeText, doText: (p: MechanicTableRow) => p.doText, noteText: (p: MechanicTableRow) => p.noteText, dangerLevel: (p: MechanicTableRow) => p.dangerLevel },
+    MechanicTable: { coreLine: (p: MechanicTable) => p.coreLine, sourceNote: (p: MechanicTable) => p.sourceNote, rows: (p: MechanicTable) => p.rows },
     RateTargets: { accuracy: (p: any) => p.accuracy, crit: (p: any) => p.crit, critDamage: (p: any) => p.critDamage, note: (p: any) => p.note },
     Rotation: { greydust: (p: any) => p.greydust, opener: (p: any) => p.opener, loop: (p: any) => p.loop, keyPoints: (p: any) => p.keyPoints, innerSkills: (p: any) => p.innerSkills, videoUrl: (p: any) => p.videoUrl },
     SectOption: { slug: (p: any) => p.slug, name: (p: any) => p.name },
@@ -718,6 +764,7 @@ export const dexResolvers = {
     name: (p: any) => p.genName(),
     dungeon: (p: any) => p.genDungeon(),
     mechanics: (p: any) => p.genMechanics(),
+    mechanicTable: (p: any) => p.genMechanicTable(),
     talents: (p: any) => p.genTalents(),
     shouts: (p: any) => p.genShouts(),
   },

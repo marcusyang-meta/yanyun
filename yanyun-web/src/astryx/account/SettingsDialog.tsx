@@ -1,8 +1,8 @@
 // Settings dialog: ONE Astryx Dialog host whose content lives on
-// dialog pages (main / feedback / gear / goals / availability /
-// agent / internal) navigated as a stack — pages push and pop
-// inside the same dialog, never spawn another one. The host owns
-// open state, the yy:open-settings deep-open listener and the
+// dialog pages (main / feedback / gear / goals / agent /
+// internal) navigated as a stack — pages push and pop inside
+// the same dialog, never spawn another one. The host owns
+// open state and the
 // ?accountflow=export|delete|agent fresh-auth return landing.
 // All copy is backend-served (SettingsDialogQuery) except the
 // literal '[intern only] internal settings' page, whose entry row
@@ -24,9 +24,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { ChevronLeftIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { TimeInput } from '@astryxdesign/core/TimeInput';
 import { useOperationQuery } from '../../lib/graphql';
-import { fill } from '../../lib/format';
 import { emitLocaleChanged, writePrefMirror } from '../../lib/locale';
 import { guardedServerThemePref, type ThemePref } from '../../lib/theme';
 import { useThemeSave } from '../../lib/useThemeSave';
@@ -34,15 +32,15 @@ import { appearanceForThemePref, type Appearance } from '../../lib/appearance';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import { avatarToneClass } from '../avatarTone';
 import {
-  MultilineText, NoticeBanner, SelectField, copyText, localToUtc,
-  runMutation, useNotice, utcToLocal, type LocalSlot, type Rec, type UtcSlot,
+  MultilineText, NoticeBanner, SelectField, copyText,
+  runMutation, useNotice, type Rec,
 } from '../guild/common';
 import { downloadText } from '../admin/shared';
 import { GearLibrary } from '../gear/GearLibrary';
 import { PlatformAdmin } from './PlatformAdmin';
 
 export type AccountFlow = 'export' | 'delete';
-export type DialogPage = 'main' | 'feedback' | 'gear' | 'goals' | 'availability' | 'agent' | 'internal';
+export type DialogPage = 'main' | 'feedback' | 'gear' | 'goals' | 'agent' | 'internal';
 
 export interface SettingsUser {
   discordId: string;
@@ -83,18 +81,6 @@ export function SettingsHost(props: SettingsHostProps) {
   const [accountFlow, setAccountFlow] = useState<AccountFlow | null>(null);
   const [pageReq, setPageReq] = useState<DialogPage | null>(null);
   const [seq, setSeq] = useState(0);
-
-  useEffect(() => {
-    const onOpenSettings = (e: Event) => {
-      const page = (e as CustomEvent).detail?.page;
-      if (page !== 'availability') return;
-      setPageReq(page);
-      setSeq((n) => n + 1);
-      setOpen(true);
-    };
-    window.addEventListener('yy:open-settings', onOpenSettings);
-    return () => window.removeEventListener('yy:open-settings', onOpenSettings);
-  }, []);
 
   // Fresh-OAuth return landing: reopen with the flow (export/delete
   // resume in the dialog; agent lands on the agent page), then
@@ -168,7 +154,6 @@ function SettingsDialog(props: SettingsHostProps & {
     : view === 'feedback' ? page.feedbackTitle
       : view === 'gear' ? data?.gradPage?.gearMyLibTitle
         : view === 'goals' ? page.seasonGoals?.title
-          : view === 'availability' ? page.availabilityTitle
             : view === 'agent' ? page.agentGrants?.agentSectionTitle
               : view === 'internal' ? '[intern only] internal settings'
                 : page.settingsTitle;
@@ -417,30 +402,6 @@ function SettingsPages(props: SettingsHostProps & {
       <GoalsPage page={page} unknown={unknown} show={show} notice={notice} refetch={refetch} />
     );
   }
-  if (view === 'availability') {
-    return (
-      <VStack gap={4}>
-        <NoticeBanner notice={notice} />
-        <Text color="secondary">{page.availabilityHint}</Text>
-        {(page.availabilityGuilds ?? []).length === 0 ? (
-          <EmptyState title={page.availabilityNoGuildsText} />
-        ) : null}
-        {(page.availabilityGuilds as Rec[]).map((g) => (
-          <VStack key={g.slug} gap={3}>
-            <Heading level={3}>{g.guildName}</Heading>
-            <AvailabilityEditor
-              slug={g.slug}
-              initialSlots={g.slots ?? []}
-              page={page}
-              unknown={unknown}
-              show={show}
-              refetch={refetch}
-            />
-          </VStack>
-        ))}
-      </VStack>
-    );
-  }
   if (view === 'agent') {
     return (
       <AgentPage
@@ -511,7 +472,6 @@ function SettingsPages(props: SettingsHostProps & {
       <List density="balanced" hasDividers edge="outset">
         {entryRow(props.data.gradPage?.gearMyLibTitle, 'gear')}
         {entryRow(page.seasonGoals?.entryLabel, 'goals')}
-        {entryRow(page.availabilityTitle, 'availability')}
         {page.agentGrants ? entryRow(page.agentGrants.agentSectionTitle, 'agent') : null}
         {entryRow(page.feedbackEntryLabel, 'feedback')}
         {props.data.viewer?.platformAdmin?.__typename === 'PlatformAdmin'
@@ -981,99 +941,6 @@ function AgentPage({ page, unknown, show, notice, refetch, startReauth }: {
           </VStack>
         </Card>
       ))}
-    </VStack>
-  );
-}
-
-function AvailabilityEditor({ slug, initialSlots, page, unknown, show, refetch }: {
-  slug: string;
-  initialSlots: UtcSlot[];
-  page: Rec;
-  unknown: string;
-  show: ShowFn;
-  refetch: () => void;
-}) {
-  const weekdayNames: string[] = page.availabilityWeekdayNames ?? [];
-  const [slots, setSlots] = useState<LocalSlot[]>(
-    () => (initialSlots ?? []).map(utcToLocal),
-  );
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    setSaving(true);
-    const utc = slots
-      .filter((s) => s.start && s.end && s.end > s.start)
-      .map(localToUtc);
-    const res = await runMutation('AvailabilityEditorSetAvailabilityMutation',
-      { input: { slug, slots: utc } }, 'setMyAvailability');
-    setSaving(false);
-    if (res.ok) {
-      show('success', page.availabilitySavedText);
-      if (res.payload?.slots) {
-        setSlots((res.payload.slots as UtcSlot[]).map(utcToLocal));
-      }
-      refetch();
-    } else {
-      show('error', fill(page.availabilitySaveFailedTemplate ?? '', {
-        error: res.error || unknown,
-      }));
-    }
-  };
-  return (
-    <VStack gap={3}>
-      {slots.length === 0
-        ? <Text color="secondary">{page.availabilityEmptyText}</Text> : null}
-      {slots.map((slot, i) => (
-        <HStack key={i} gap={2} wrap="wrap" vAlign="end">
-          <StackItem size="fill">
-            <SelectField
-              label={weekdayNames[slot.weekday] ?? page.availabilityTitle}
-              value={String(slot.weekday)}
-              options={weekdayNames.map((n, d) => ({ value: String(d), label: n }))}
-              onChange={(v) => setSlots(slots.map((x, xi) => (
-                xi === i ? { ...x, weekday: Number(v) } : x
-              )))}
-            />
-          </StackItem>
-          <TimeInput
-            label={page.availabilityTitle}
-            isLabelHidden
-            value={slot.start as never}
-            onChange={(v) => setSlots(slots.map((x, xi) => (
-              xi === i ? { ...x, start: v ?? '' } : x
-            )))}
-          />
-          <TimeInput
-            label={page.availabilityTitle}
-            isLabelHidden
-            value={slot.end as never}
-            onChange={(v) => setSlots(slots.map((x, xi) => (
-              xi === i ? { ...x, end: v ?? '' } : x
-            )))}
-          />
-          <Button
-            label={page.availabilityRemoveLabel}
-            variant="ghost"
-            size="md"
-            onClick={() => setSlots(slots.filter((_, xi) => xi !== i))}
-          />
-        </HStack>
-      ))}
-      <HStack gap={2}>
-        <Button
-          label={page.availabilityAddSlotLabel}
-          variant="secondary"
-          size="md"
-          onClick={() => setSlots([...slots, { weekday: 5, start: '19:00', end: '22:00' }])}
-        />
-        <Button
-          label={page.availabilitySaveLabel}
-          variant="primary"
-          size="md"
-          isDisabled={saving}
-          isLoading={saving}
-          onClick={() => { void save(); }}
-        />
-      </HStack>
     </VStack>
   );
 }

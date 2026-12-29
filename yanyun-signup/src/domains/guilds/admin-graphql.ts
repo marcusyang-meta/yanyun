@@ -41,6 +41,7 @@ import { updateTenantProfile, updateTenantWebhook, updateTenantRecruitOpen, getG
 import {
   getWhiteLabelSettings, getEffectiveWhiteLabelSettings, setWhiteLabelSettings, ogAccentOption,
   sanitizeOgTitleSuffix, OG_ACCENT_PALETTE,
+  WHITELABEL_HIDE_BRANDING_TIER, WHITELABEL_OG_TIER,
 } from './whitelabel.ts';
 import {
   getCustomDomainByTenant, customDomainDnsGuidance, customDomainFallbackOrigin,
@@ -59,20 +60,18 @@ import {
   insertLottery, insertLotteryEntry, insertLotteryWinner, markLotteryDrawn,
   drawWinners, capturedTzOrNull,
 } from '../groupings/index.ts';
-import { listGuildMembers, getGuildMember, upsertGuildMember, listUserIdsByDiscordIds, getDiscordIdByUserId, getUserIdByDiscordId, ensureUserIdByDiscordId, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
+import { listGuildMembers, upsertGuildMember, getDiscordIdByUserId, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { getGuildNick } from '../identity/auth.ts';
 import {
   listApplicationsByTenant, getApplicationByTenant, reviewApplication,
-  listMentorIds, insertMentor, deleteMentor,
-  listPairingsByTenant, getPairingByTenant, getActivePairingForMentee,
-  insertPairing, endPairing, computeNewcomerChecklist,
+  computeNewcomerChecklist,
 } from './recruit.ts';
 import {
-  RecruitApplicationShell, MentorPairingShell, RecruitMemberShell, NewcomerProgressShell,
+  RecruitApplicationShell, NewcomerProgressShell,
 } from './recruit-graphql.ts';
 import { listSchoolBis, listSchoolRotations, upsertSchoolBis, upsertSchoolRotation } from '../dex/index.ts';
 import {
-  premiumGate, isPaygateEnabled, getEffectiveEntitlement, tierLocked, tierSurfaceState,
+  legacyTierGateLocked, isPaygateEnabled, getEffectiveEntitlement, tierLocked, tierSurfaceState,
   PREMIUM_PLANS, PAST_DUE_GRACE_DAYS,
   stripeConfig, fetchStripePrice, createCheckoutSession, stripePriceIdForTier,
 } from '../platform/index.ts';
@@ -80,7 +79,6 @@ import { computeGuildStats } from './stats.ts';
 import {
   reliabilityForAdmin, heatmapForAdmin, gearBoardForAdmin, raceBoardForViewer,
 } from './insights-graphql.ts';
-import { announcementPageForAdmin, announcementPageForMember } from './announcements-graphql.ts';
 import { adminRecapsForGuild, adminCombatReportsForGuild } from '../groupings/index.ts';
 import { SeasonChecklistShell, GuildRosterShell } from './season-graphql.ts';
 import { officerPageForAdmin } from './officer-graphql.ts';
@@ -516,7 +514,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminTabDiscordLabel', 'guildAdmin_tabDiscord'],
   ['adminTabEventsLabel', 'guildAdmin_tabEvents'],
   ['adminTabGuidesLabel', 'guildAdmin_tabGuides'],
-  ['adminTabAnnouncementsLabel', 'guildAdmin_tabAnnouncements'],
   ['adminTabOfficerLabel', 'guildAdmin_tabOfficer'],
   ['adminTabOpsLabel', 'ops_tabOps'],
   ['adminTabRecapsLabel', 'recap_adminTabLabel'],
@@ -528,7 +525,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminAddLabel', 'guildAdmin_addButton'],
   ['adminProfileTitle', 'guildAdmin_profileTitle'],
   ['adminNameLabel', 'guildAdmin_nameLabel'],
-  ['adminAnnouncementLabel', 'guildAdmin_announcementLabel'],
   ['adminSloganLabel', 'guildAdmin_sloganLabel'],
   ['adminMasterNameLabel', 'guildAdmin_masterNameLabel'],
   ['adminLogoUrlLabel', 'guildAdmin_logoUrlLabel'],
@@ -653,15 +649,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminRecruitApplicationsEmptyText', 'recruit_adminApplicationsEmpty'],
   ['adminRecruitApproveLabel', 'recruit_adminApproveButton'],
   ['adminRecruitRejectLabel', 'recruit_adminRejectButton'],
-  ['adminRecruitMentorPoolTitle', 'recruit_adminMentorPoolTitle'],
-  ['adminRecruitSetMentorLabel', 'recruit_adminSetMentorButton'],
-  ['adminRecruitUnsetMentorLabel', 'recruit_adminUnsetMentorButton'],
-  ['adminRecruitPairingsTitle', 'recruit_adminPairingsTitle'],
-  ['adminRecruitPairingsEmptyText', 'recruit_adminPairingsEmpty'],
-  ['adminRecruitPairingCreateLabel', 'recruit_adminPairingCreateButton'],
-  ['adminRecruitPairingEndLabel', 'recruit_adminPairingEndButton'],
-  ['adminRecruitMentorSelectLabel', 'recruit_adminMentorSelectLabel'],
-  ['adminRecruitMenteeSelectLabel', 'recruit_adminMenteeSelectLabel'],
   ['adminRecruitNewcomersTitle', 'recruit_adminNewcomersTitle'],
   ['adminRecruitNewcomersEmptyText', 'recruit_adminNewcomersEmpty'],
   ['adminRecruitOpenLabel', 'recruit_adminRecruitOpenLabel'],
@@ -690,7 +677,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminInsightsRaceWinsLabel', 'guildAdmin_insightsRaceWinsLabel'],
   ['adminInsightsRaceBestLabel', 'guildAdmin_insightsRaceBestLabel'],
   ['adminRecruitProfileLabel', 'recruit_itemProfileLabel'],
-  ['adminRecruitMentorLabel', 'recruit_itemMentorLabel'],
   ['adminRecruitFirstRunLabel', 'recruit_itemFirstRunLabel'],
   ['adminTabGovernanceLabel', 'guildAdmin_tabGovernance'],
 ];
@@ -733,7 +719,6 @@ export class GuildAdminShell extends ShellBase {
   /* Profile settings values are the 'profile' capability's surface:
    * an officer without it receives the neutral composition (the
    * guild name itself is public card data and stays). */
-  genAnnouncement(){ return this.hasCap('profile') ? (this.access.tenant.announcement || '') : ''; }
   genSlogan(){ return this.hasCap('profile') ? (this.access.tenant.slogan || '') : ''; }
   genMasterName(){ return this.hasCap('profile') ? (this.access.tenant.master_name || '') : ''; }
   genLogoUrl(){ return this.hasCap('profile') ? (this.access.tenant.logo_url || '') : ''; }
@@ -789,17 +774,6 @@ export class GuildAdminShell extends ShellBase {
     });
   }
   genSchoolGuides(){ return new GuildAdminSchoolGuidesShell(this.ctx, { denied: !this.hasCap('guides') }); }
-  /* Announcements (F9/F10/F18): the admin variant of the announcement
-   * page — compose form copy, remaining daily quota and per-post read
-   * receipts. Only on the GuildAdmin type: GuildAdminLocked never
-   * resolves it, the verdict is the type. */
-  genAnnouncements(){
-    // Without the announce capability the admin variant (compose +
-    // receipts + quota) must not compose: the member variant is the
-    // zero composition — the same list members see, nothing more.
-    if (!this.hasCap('announce')) return announcementPageForMember(this.ctx, this.genSlug());
-    return announcementPageForAdmin(this.ctx, this.genSlug());
-  }
   /* Season surface (F23 checklist + F25 roster): free features,
    * composed in season-graphql.ts; shells are lazy like every other
    * admin field, so unselected season data costs nothing. */
@@ -807,7 +781,7 @@ export class GuildAdminShell extends ShellBase {
   genRoster(){ return new GuildRosterShell(this.ctx, { slug: this.genSlug(), denied: !this.hasCap('season') }); }
   /* Officer tools (F12/F11/F19, free — no gate): member notes, the
    * guild data export and the season-goal overview, composed as one
-   * page object. Only on the GuildAdmin type, like announcements. */
+   * page object. Only on the GuildAdmin type. */
   /* Ops engine (P8/P11/P14, T2): the surface state picks the
    * full shell vs the Locked shell vs absence inside
    * opsPageForAdmin — below tier the engines are never computed. */
@@ -870,9 +844,11 @@ export class GuildAdminShell extends ShellBase {
       // Capability gate (P16) first: an officer without the stats
       // capability gets the section-locked variant.
       if (!this.hasCap('stats')) return new GuildAdminSectionLockedShell(this.ctx, {});
-      // Premium read gate: gated guilds get the locked variant —
-      // the computed stats are never even produced for them.
-      if (await premiumGate(this.db, this.guildId, loadersOf(this.ctx))) return new GuildAdminStatsLockedShell(this.ctx, {});
+      // P1 tier read gate (T1, DESIGN §8): below-tier guilds get
+      // the locked variant while the paygate is ON — the computed
+      // stats are never even produced for them. Paygate OFF keeps
+      // today's full stats for every guild.
+      if (await legacyTierGateLocked(this.db, this.guildId, 1, loadersOf(this.ctx))) return new GuildAdminStatsLockedShell(this.ctx, {});
       return new GuildAdminStatsShell(this.ctx, await computeGuildStats(this.db, this.genSlug()));
     });
   }
@@ -919,7 +895,8 @@ export class GuildAdminShell extends ShellBase {
       return new GuildAdminCustomDomainShell(this.ctx, { slug: this.genSlug(), guildId });
     });
   }
-  /* White-label+ (Premium tier 1): branding toggle + share-card
+  /* White-label+ (P21 de-branding T3, P22 OG customization T2):
+   * branding toggle + share-card
    * customization. All three live in tenant settings (whitelabel.ts);
    * the admin surface is the only read/write path — member-facing
    * shells receive only the composed chrome copy, never these raw
@@ -973,9 +950,8 @@ export class GuildAdminShell extends ShellBase {
       }));
     });
   }
-  /* Recruitment line (F16/F17/F24, free — no gate): the review
-   * queue, the pairing list, the roster with mentor designations,
-   * and the newcomer checklist overview. All four live only on the
+  /* Recruitment line (F16/F24, free — no gate): the review queue
+   * and the newcomer checklist overview. Both live only on the
    * GuildAdmin type; every write re-runs the admin verdict in the
    * mutations below. */
   /* The recruitment switch (tenants.recruit_open, default closed):
@@ -988,37 +964,6 @@ export class GuildAdminShell extends ShellBase {
       if (!this.hasCap('recruit')) return [];
       const rows = await listApplicationsByTenant(this.db, this.guildId);
       return rows.map((r) => new RecruitApplicationShell(this.ctx, r));
-    });
-  }
-  genRecruitPairings(){
-    return this.memo('recruitPairings', async () => {
-      if (!this.hasCap('recruit')) return [];
-      const rows = await listPairingsByTenant(this.db, this.guildId);
-      return rows.map((r) => new MentorPairingShell(this.ctx, r));
-    });
-  }
-  genRecruitRoster(){
-    return this.memo('recruitRoster', async () => {
-      if (!this.hasCap('recruit')) return [];
-      const [rows, liveNicks] = await Promise.all([
-        loadersOf(this.ctx).rosterByTenant.load(this.guildId),
-        liveNickMapForGuild(this.db, this.guildId).catch(() => new Map<string, string>()),
-      ]);
-      const guildId = this.guildId || null;
-      const mentors = new Set(guildId == null ? [] : await listMentorIds(this.db, guildId));
-      const memberUserIds = await listUserIdsByDiscordIds(
-        this.db, (rows || []).map((r) => String(r.discord_id))).catch(() => new Map());
-      const out = [];
-      for (const r of rows || []) {
-        const displayName = rosterDisplayName(liveNicks, r);
-        if (!displayName) continue;
-        out.push(new RecruitMemberShell(this.ctx, {
-          discordId: String(r.discord_id), displayName,
-          isMentor: mentors.has(memberUserIds.get(String(r.discord_id)) || 0),
-        }));
-      }
-      out.sort((a: any, b: any) => a.data.displayName.localeCompare(b.data.displayName, 'zh-Hans-CN'));
-      return out;
     });
   }
   /* Newcomer overview: roster members whose derived checklist is
@@ -1034,14 +979,12 @@ export class GuildAdminShell extends ShellBase {
           loadersOf(this.ctx).rosterByTenant.load(guildId),
           liveNickMapForGuild(this.db, guildId).catch(() => new Map<string, string>()),
         ]);
-      const memberUserIds = await listUserIdsByDiscordIds(
-        this.db, (rows || []).map((r) => String(r.discord_id))).catch(() => new Map());
       const out = [];
       for (const r of rows || []) {
         const displayName = rosterDisplayName(liveNicks, r);
         if (!displayName) continue;
         const facts = await computeNewcomerChecklist(
-          this.db, guildId!, String(r.discord_id), memberUserIds.get(String(r.discord_id)) || 0);
+          this.db, guildId!, String(r.discord_id));
         if (facts.allDone) continue;
         out.push(new NewcomerProgressShell(this.ctx, {
           discordId: String(r.discord_id), displayName, facts,
@@ -1061,7 +1004,6 @@ function contentResolvers() {
   return {
     slug: (p: any) => p.genSlug(),
     name: (p: any) => p.genName(),
-    announcement: (p: any) => p.genAnnouncement(),
     slogan: (p: any) => p.genSlogan(),
     masterName: (p: any) => p.genMasterName(),
     logoUrl: (p: any) => p.genLogoUrl(),
@@ -1078,7 +1020,6 @@ function contentResolvers() {
     gameVersion: (p: any) => p.genGameVersion(),
     events: (p: any) => p.genEvents(),
     schoolGuides: (p: any) => p.genSchoolGuides(),
-    announcements: (p: any) => p.genAnnouncements(),
     officer: (p: any) => p.genOfficer(),
     ops: (p: GuildAdminShell) => p.genOps(),
     seasonRollover: (p: GuildAdminShell) => p.genSeasonRollover(),
@@ -1104,8 +1045,6 @@ function contentResolvers() {
     lotteryRoster: (p: any) => p.genLotteryRoster(),
     recruitOpen: (p: any) => p.genRecruitOpen(),
     recruitApplications: (p: any) => p.genRecruitApplications(),
-    recruitPairings: (p: any) => p.genRecruitPairings(),
-    recruitRoster: (p: any) => p.genRecruitRoster(),
     newcomerProgress: (p: any) => p.genNewcomerProgress(),
   };
 }
@@ -1345,7 +1284,6 @@ export const guildAdminMutations = {
     if (String(name).trim().length < 2) return aFail(ctx, 'guildNameShort');
     await updateTenantProfile(ctx.env.DB, g.access.slug, {
       guildName: name,
-      announcement: input.announcement != null ? s(input.announcement, 200) : (t.announcement || ''),
       slogan: input.slogan != null ? s(input.slogan, 50) : (t.slogan || ''),
       masterName: input.masterName != null ? s(input.masterName, 20) : (t.master_name || ''),
       logoUrl: input.logoUrl != null ? s(input.logoUrl, 300) : (t.logo_url || ''),
@@ -1399,8 +1337,10 @@ export const guildAdminMutations = {
    * Always nudges the hub — the alarm schedule depends on these. */
   updateGuildReminderSettings: async (_: any, { slug, offsets, customText }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
-    // Premium write gate (advanced reminder settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
+    // P7 tier write gate (T2, DESIGN §8): advanced reminder
+    // settings refuse below T2 while the paygate is ON; OFF
+    // keeps today's open write.
+    if (await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, 2, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const db = ctx.env.DB;
     const list = Array.isArray(offsets) ? offsets.map((n: any) => Number(n)) : [];
     if (list.some((n: number) => !REMINDER_OFFSET_PRESETS.includes(n))) return aFail(ctx, 'reminderOffsetsInvalid');
@@ -1420,15 +1360,31 @@ export const guildAdminMutations = {
    * key only — free-form colors are rejected) + title suffix. */
   updateGuildWhiteLabel: async (_: any, { slug, hideBranding, ogAccent, ogTitleSuffix }: any, ctx: Context) => {
     const g = await capGate(ctx, slug, 'discord'); if (g.fail) return g.fail;
-    // Premium write gate (white-label settings).
-    if (await premiumGate(ctx.env.DB, g.access.tenant.id, loadersOf(ctx))) return aFail(ctx, 'premiumRequired');
     const accent = String(ogAccent ?? '').trim();
     if (accent && !ogAccentOption(accent)) return aFail(ctx, 'ogAccentInvalid');
-    await setWhiteLabelSettings(ctx.env.DB, g.access.slug, {
+    const next = {
       hideBranding: !!hideBranding,
       ogAccent: accent,
       ogTitleSuffix: sanitizeOgTitleSuffix(ogTitleSuffix),
-    });
+    };
+    // Tier write gates, per changed field (DESIGN §8): changing
+    // the branding toggle is P21 (T3), changing the OG accent or
+    // suffix is P22 (T2). A field submitted at its stored value
+    // changes nothing and needs no tier, so a T2 guild can save
+    // OG settings from the same form that carries the frozen
+    // branding toggle; a refused write applies nothing at all.
+    // Paygate OFF locks nobody, as today.
+    const stored = await getWhiteLabelSettings(ctx.env.DB, g.access.slug);
+    const loaders = loadersOf(ctx);
+    if (next.hideBranding !== stored.hideBranding
+      && await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, WHITELABEL_HIDE_BRANDING_TIER, loaders)) {
+      return aFail(ctx, 'premiumRequired');
+    }
+    if ((next.ogAccent !== stored.ogAccent || next.ogTitleSuffix !== stored.ogTitleSuffix)
+      && await legacyTierGateLocked(ctx.env.DB, g.access.tenant.id, WHITELABEL_OG_TIER, loaders)) {
+      return aFail(ctx, 'premiumRequired');
+    }
+    await setWhiteLabelSettings(ctx.env.DB, g.access.slug, next);
     for (const key of ['whitelabel_hide_branding', 'og_accent', 'og_title_suffix']) {
       invalidateSetting(loadersOf(ctx), g.access.tenant.id, key);
     }
@@ -1876,95 +1832,6 @@ export const guildAdminMutations = {
       targetType: 'application', targetId: app.id, targetLabel: app.applicant_name || '',
     });
     return aOk(ctx, { id: app.id });
-  },
-
-  /* F17 mentor designation: the target must be on this guild's
-   * roster. Undesignating never touches existing pairings. */
-  setGuildMentor: async (_: any, { slug, discordId, isMentor }: any, ctx: Context) => {
-    const g = await capGate(ctx, slug, 'recruit'); if (g.fail) return g.fail;
-    const db = ctx.env.DB;
-    const target = String(discordId || '');
-    if (isMentor) {
-      const member = await getGuildMember(db, g.access.tenant.id, target).catch(() => null);
-      if (!member) return aFail(ctx, 'mentorNotInGuild');
-      const mentorUserId = await ensureUserIdByDiscordId(db, target);
-      // ensure may have minted the users row; drop cached
-      // null for it so same-request verdicts read the real row.
-      loadersOf(ctx).discordIdByUserId.clear(mentorUserId);
-      loadersOf(ctx).userGuildsJson.clear(mentorUserId);
-      await insertMentor(db, g.access.tenant.id, mentorUserId, Math.floor(Date.now() / 1000));
-    } else {
-      const mentorUserId = await getUserIdByDiscordId(db, target).catch(() => null);
-      if (mentorUserId != null) await deleteMentor(db, g.access.tenant.id, mentorUserId);
-    }
-    await recordGuildAudit(db, {
-      tenant: g.access.tenant.id, actor: auditActorOf(ctx),
-      action: isMentor ? 'mentor.set' : 'mentor.unset',
-      targetType: 'member', targetId: target,
-    });
-    return aOk(ctx);
-  },
-
-  /* F17 pairing creation: mentor must be designated AND on the
-   * roster, mentee must be on the roster, nobody pairs with
-   * themselves, and a mentee carries at most one active pairing
-   * (re-pairing = end the old one first — the partial unique index
-   * backstops the check). Display names snapshot from the roster. */
-  createMentorPairing: async (_: any, { slug, mentorDiscordId, menteeDiscordId }: any, ctx: Context) => {
-    const g = await capGate(ctx, slug, 'recruit'); if (g.fail) return g.fail;
-    const db = ctx.env.DB;
-    const mentorId = String(mentorDiscordId || '');
-    const menteeId = String(menteeDiscordId || '');
-    if (mentorId && mentorId === menteeId) return aFail(ctx, 'mentorSelfPairing');
-    const mentorRow = await getGuildMember(db, g.access.tenant.id, mentorId).catch(() => null);
-    if (!mentorRow) return aFail(ctx, 'mentorNotInGuild');
-    const mentorUserId = await ensureUserIdByDiscordId(db, mentorId);
-    loadersOf(ctx).discordIdByUserId.clear(mentorUserId);
-    loadersOf(ctx).userGuildsJson.clear(mentorUserId);
-    const designated = await listMentorIds(db, g.access.tenant.id);
-    if (!designated.includes(mentorUserId)) return aFail(ctx, 'mentorNotDesignated');
-    const menteeRow = await getGuildMember(db, g.access.tenant.id, menteeId).catch(() => null);
-    if (!menteeRow) return aFail(ctx, 'menteeNotInGuild');
-    const menteeUserId = await ensureUserIdByDiscordId(db, menteeId);
-    loadersOf(ctx).discordIdByUserId.clear(menteeUserId);
-    loadersOf(ctx).userGuildsJson.clear(menteeUserId);
-    const active = await getActivePairingForMentee(db, g.access.tenant.id, menteeUserId).catch(() => null);
-    if (active) return aFail(ctx, 'menteeAlreadyPaired');
-    const nameOf = (r: { nick: string; global_name: string }) =>
-      String(r.nick || '').trim() || String(r.global_name || '').trim();
-    let id: number;
-    try {
-      id = await insertPairing(db, {
-        tenant: g.access.tenant.id,
-        mentorUserId, mentorName: nameOf(mentorRow),
-        menteeUserId, menteeName: nameOf(menteeRow),
-        createdByUserId: ctx.user ? ctx.user.userId : 0,
-        createdAt: Math.floor(Date.now() / 1000),
-      });
-    } catch {
-      return aFail(ctx, 'menteeAlreadyPaired');
-    }
-    await recordGuildAudit(db, {
-      tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'pairing.create',
-      targetType: 'pairing', targetId: id, targetLabel: nameOf(menteeRow),
-    });
-    return aOk(ctx, { id });
-  },
-
-  /* F17 pairing end: settles the row (status + ended_at), never
-   * deletes it — the ended pairing stays in the list as history. */
-  endMentorPairing: async (_: any, { slug, pairingId }: any, ctx: Context) => {
-    const g = await capGate(ctx, slug, 'recruit'); if (g.fail) return g.fail;
-    const db = ctx.env.DB;
-    const pairing = await getPairingByTenant(db, parseInt(String(pairingId), 10) || 0, g.access.tenant.id);
-    if (!pairing) return aFail(ctx, 'pairingNotFound');
-    const ended = await endPairing(db, pairing.id, g.access.tenant.id, Math.floor(Date.now() / 1000));
-    if (!ended.changes) return aFail(ctx, 'pairingAlreadyEnded');
-    await recordGuildAudit(db, {
-      tenant: g.access.tenant.id, actor: auditActorOf(ctx), action: 'pairing.end',
-      targetType: 'pairing', targetId: pairing.id, targetLabel: pairing.mentee_name || '',
-    });
-    return aOk(ctx, { id: pairing.id });
   },
 
   updateSchoolGuide: async (_: any, { slug, input }: any, ctx: Context) => {
