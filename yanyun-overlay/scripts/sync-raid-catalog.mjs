@@ -34,6 +34,6 @@ const result={packs,rules,phases,windows};
 const out=new URL('src/raid-catalog.generated.json',root);
 const serialized=JSON.stringify(result,null,2)+'\n';
 if(process.argv.includes('--check')){
- if(readFileSync(out,'utf8')!==serialized)throw Error('Native DBM guide catalog drift; run npm run sync:raids');
+ if(readFileSync(out,'utf8').replace(/\r\n/g,'\n')!==serialized)throw Error('Native DBM guide catalog drift; run npm run sync:raids');
 }else writeFileSync(out,serialized);
 console.log('Guide catalog:',Object.keys(packs).length,'bosses,',rules.length,'mechanics');
