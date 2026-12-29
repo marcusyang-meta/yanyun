@@ -1720,12 +1720,16 @@ fn trace_replay_hud(s:&Status, paint_now:u64){
     let fresh=s.phase=="observing" && s.last_sample_ms.is_some_and(|t|paint_now.saturating_sub(t)<5000);
     let rows=crate::quick_guide::rows(s,paint_now);
     let boss=if fresh{s.visible_boss.as_deref().or(s.assistant.boss.as_deref()).or(s.boss_name.as_deref())}else{None};
-    let warning=s.assistant.warning.as_ref().filter(|w|fresh&&s.assistant.active&&!w.estimated&&w.source=="visible");
+    let painted_warning=s.assistant.warning.as_ref().filter(|_|fresh&&s.assistant.active);
+    let warning=painted_warning.filter(|w|!w.estimated&&w.source=="visible");
+    let prediction=painted_warning.filter(|w|w.estimated||w.source!="visible");
     let payload=serde_json::json!({
         "boss":boss,"guide_rows":rows.map_or(0,|r|r.len()),
         "guide_text":rows,
         "visible_action":if fresh{s.visible_mechanic_action.as_deref()}else{None},
-        "warning_cue":warning.map(|w|&w.cue),"warning_action":warning.map(|w|&w.text)
+        "warning_cue":warning.map(|w|&w.cue),"warning_action":warning.map(|w|&w.text),
+        "prediction_cue":prediction.map(|w|&w.cue),"prediction_action":prediction.map(|w|&w.text),
+        "prediction_source":prediction.map(|w|&w.source),"prediction_estimated":prediction.map(|w|w.estimated)
     });
     if p.hud_trace.last().is_some_and(|last|last["state"]==payload){return;}
     if p.hud_trace.len()>=4096 {p.hud_trace_truncated=true;return;}
