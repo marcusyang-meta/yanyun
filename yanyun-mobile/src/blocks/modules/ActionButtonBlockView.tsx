@@ -6,6 +6,7 @@ import { AccentFill } from '../../components/ui';
 import type { ActionHandlers, fragments_ActionButtonBlock$key } from '@yanyun/blocks-core';
 import ActionPressable from './ActionPressable';
 import { useBlockStyles } from './styles';
+import { stripLeadingPictograph } from '../buttonLabel';
 
 export default function ActionButtonBlockView(props: {
   ActionButtonBlock: fragments_ActionButtonBlock$key;
@@ -14,12 +15,20 @@ export default function ActionButtonBlockView(props: {
   const bs = useBlockStyles();
   const { handlers } = props;
   const data = useFragment(ActionButtonBlockFragment, props.ActionButtonBlock);
-  const btnStyle = data.style === 'danger' ? bs.btnDanger : data.style === 'ghost' ? bs.btnGhost : bs.btnPrimary;
-  const txtStyle = data.style === 'danger' ? bs.btnDangerText : data.style === 'ghost' ? bs.btnGhostText : bs.btnPrimaryText;
+  const styles = {
+    primary: [bs.btnPrimary, bs.btnPrimaryText],
+    ghost: [bs.btnGhost, bs.btnGhostText],
+    danger: [bs.btnDanger, bs.btnDangerText],
+    chip: [bs.btnChip, bs.btnChipText],
+    chipSelected: [bs.btnChipSelected, bs.btnChipSelectedText],
+    compact: [bs.btnCompact, bs.btnCompactText],
+    compactDanger: [bs.btnCompactDanger, bs.btnCompactDangerText],
+  } as const;
+  const [btnStyle, txtStyle] = styles[data.style as keyof typeof styles] ?? styles.ghost;
   const label = (
     <>
-      {data.style !== 'danger' && data.style !== 'ghost' ? <AccentFill /> : null}
-      <Text style={txtStyle}>{data.label}</Text>
+      {data.style === 'primary' ? <AccentFill /> : null}
+      <Text style={txtStyle} numberOfLines={1}>{stripLeadingPictograph(data.label)}</Text>
     </>
   );
   if (data.action) {

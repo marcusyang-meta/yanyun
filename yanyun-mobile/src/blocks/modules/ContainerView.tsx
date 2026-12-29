@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import { useBlockStyles } from './styles';
 
@@ -29,11 +29,31 @@ export function CardView({ title, variant, children }: {
 export function RowView({ align, gap, children }: {
   align: string; gap: string; children: ReactNode;
 }) {
+  // Vocabulary v7 layout tiers: gap 'scroll' is a single
+  // horizontally scrolling row (filter chips never wrap into a
+  // wall); align 'between'/'start'/'end' distribute along the row
+  // instead of only aligning across it.
+  if (gap === 'scroll') {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 4 }}
+      >
+        {children}
+      </ScrollView>
+    );
+  }
+  const justify = align === 'between' ? 'space-between'
+    : align === 'start' ? 'flex-start'
+    : align === 'end' ? 'flex-end'
+    : undefined;
   return (
     <View style={{
       flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: ALIGN_TIERS[align] ?? 'center',
+      flexWrap: justify === 'space-between' ? 'nowrap' : 'wrap',
+      alignItems: justify ? 'center' : (ALIGN_TIERS[align] ?? 'center'),
+      justifyContent: justify,
       gap: GAP_TIERS[gap] ?? GAP_TIERS.md,
     }}>
       {children}

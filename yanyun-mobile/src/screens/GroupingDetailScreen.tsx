@@ -1098,7 +1098,7 @@ function DetailBlocks({
     </View>
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 36 + insets.bottom }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 36 + insets.bottom }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -1141,8 +1141,8 @@ function DetailBlocks({
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
-  headZone: { paddingHorizontal: 20 },
-  chromeZone: { paddingHorizontal: 20, marginTop: 12, marginBottom: 4 },
+  headZone: { paddingHorizontal: 16 },
+  chromeZone: { paddingHorizontal: 16, marginTop: 10, marginBottom: 0 },
   // Seat dialog mirrors the Web modal: centered over a dark scrim; panel with ink-2 background, gold border and 2px gold top edge
   overlay: {
     flex: 1, backgroundColor: theme.scrim,
