@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<bb9bca9f5e9bc6b866f5f7f30a1ef5a1>>
+ * @generated SignedSource<<868b6aa72dc0be16565c7d82d75ab284>>
  * @lightSyntaxTransform
  */
 
@@ -8,6 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
+export type MechanicDanger = "CRITICAL" | "HIGH" | "KEY" | "NORMAL" | "%future added value";
 export type documentsBossPageQuery$variables = {
   bossId: string;
 };
@@ -19,11 +20,18 @@ export type documentsBossPageQuery$data = {
         readonly level: number | null | undefined;
         readonly name: string;
       };
-      readonly mechanics: ReadonlyArray<{
-        readonly description: string;
-        readonly phase: string;
-        readonly title: string;
-      }>;
+      readonly mechanicTable: {
+        readonly coreLine: string | null | undefined;
+        readonly rows: ReadonlyArray<{
+          readonly dangerLevel: MechanicDanger;
+          readonly doText: string;
+          readonly noteText: string;
+          readonly phase: string;
+          readonly seeText: string;
+          readonly title: string;
+        }>;
+        readonly sourceNote: string | null | undefined;
+      };
       readonly name: string;
       readonly shouts: ReadonlyArray<{
         readonly copyable: boolean;
@@ -36,14 +44,24 @@ export type documentsBossPageQuery$data = {
       }>;
     };
     readonly bossBackLabel: string;
+    readonly bossColDangerLabel: string;
+    readonly bossColDoLabel: string;
+    readonly bossColSeeLabel: string;
     readonly bossCopyFailedText: string;
     readonly bossCopyLabel: string;
     readonly bossCopyManualText: string;
+    readonly bossCoreLabel: string;
+    readonly bossDangerCriticalLabel: string;
+    readonly bossDangerHighLabel: string;
+    readonly bossDangerKeyLabel: string;
+    readonly bossDangerNormalLabel: string;
     readonly bossNoMechanicsText: string;
     readonly bossNoTalentsText: string;
     readonly bossNotFoundText: string;
+    readonly bossNoteLabel: string;
     readonly bossShoutCopiedText: string;
     readonly bossShoutsTitle: string;
+    readonly bossSourceNoteLabel: string;
     readonly bossTabMechanicsLabel: string;
     readonly bossTabTalentsLabel: string;
     readonly bossTalentPendingSuffix: string;
@@ -165,57 +183,172 @@ v15 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "name",
+  "name": "bossCoreLabel",
   "storageKey": null
 },
 v16 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "level",
+  "name": "bossColSeeLabel",
   "storageKey": null
 },
 v17 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "category",
+  "name": "bossColDoLabel",
   "storageKey": null
 },
 v18 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "description",
+  "name": "bossColDangerLabel",
   "storageKey": null
 },
 v19 = {
   "alias": null,
   "args": null,
-  "concreteType": "Mechanic",
+  "kind": "ScalarField",
+  "name": "bossNoteLabel",
+  "storageKey": null
+},
+v20 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "bossDangerCriticalLabel",
+  "storageKey": null
+},
+v21 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "bossDangerHighLabel",
+  "storageKey": null
+},
+v22 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "bossDangerKeyLabel",
+  "storageKey": null
+},
+v23 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "bossDangerNormalLabel",
+  "storageKey": null
+},
+v24 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "bossSourceNoteLabel",
+  "storageKey": null
+},
+v25 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "name",
+  "storageKey": null
+},
+v26 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "level",
+  "storageKey": null
+},
+v27 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "category",
+  "storageKey": null
+},
+v28 = {
+  "alias": null,
+  "args": null,
+  "concreteType": "MechanicTable",
   "kind": "LinkedField",
-  "name": "mechanics",
-  "plural": true,
+  "name": "mechanicTable",
+  "plural": false,
   "selections": [
     {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
-      "name": "phase",
+      "name": "coreLine",
       "storageKey": null
     },
     {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
-      "name": "title",
+      "name": "sourceNote",
       "storageKey": null
     },
-    (v18/*:: as any*/)
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": "Mechanic",
+      "kind": "LinkedField",
+      "name": "rows",
+      "plural": true,
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "phase",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "title",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "seeText",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "doText",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "noteText",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "dangerLevel",
+          "storageKey": null
+        }
+      ],
+      "storageKey": null
+    }
   ],
   "storageKey": null
 },
-v20 = {
+v29 = {
   "alias": null,
   "args": null,
   "concreteType": "Talent",
@@ -230,7 +363,13 @@ v20 = {
       "name": "code",
       "storageKey": null
     },
-    (v18/*:: as any*/),
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "description",
+      "storageKey": null
+    },
     {
       "alias": null,
       "args": null,
@@ -241,7 +380,7 @@ v20 = {
   ],
   "storageKey": null
 },
-v21 = {
+v30 = {
   "alias": null,
   "args": null,
   "concreteType": "Shout",
@@ -266,7 +405,7 @@ v21 = {
   ],
   "storageKey": null
 },
-v22 = {
+v31 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -301,6 +440,16 @@ return {
           (v12/*:: as any*/),
           (v13/*:: as any*/),
           (v14/*:: as any*/),
+          (v15/*:: as any*/),
+          (v16/*:: as any*/),
+          (v17/*:: as any*/),
+          (v18/*:: as any*/),
+          (v19/*:: as any*/),
+          (v20/*:: as any*/),
+          (v21/*:: as any*/),
+          (v22/*:: as any*/),
+          (v23/*:: as any*/),
+          (v24/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -309,7 +458,7 @@ return {
             "name": "boss",
             "plural": false,
             "selections": [
-              (v15/*:: as any*/),
+              (v25/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -318,15 +467,15 @@ return {
                 "name": "dungeon",
                 "plural": false,
                 "selections": [
-                  (v15/*:: as any*/),
-                  (v16/*:: as any*/),
-                  (v17/*:: as any*/)
+                  (v25/*:: as any*/),
+                  (v26/*:: as any*/),
+                  (v27/*:: as any*/)
                 ],
                 "storageKey": null
               },
-              (v19/*:: as any*/),
-              (v20/*:: as any*/),
-              (v21/*:: as any*/)
+              (v28/*:: as any*/),
+              (v29/*:: as any*/),
+              (v30/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -364,6 +513,16 @@ return {
           (v12/*:: as any*/),
           (v13/*:: as any*/),
           (v14/*:: as any*/),
+          (v15/*:: as any*/),
+          (v16/*:: as any*/),
+          (v17/*:: as any*/),
+          (v18/*:: as any*/),
+          (v19/*:: as any*/),
+          (v20/*:: as any*/),
+          (v21/*:: as any*/),
+          (v22/*:: as any*/),
+          (v23/*:: as any*/),
+          (v24/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -372,7 +531,7 @@ return {
             "name": "boss",
             "plural": false,
             "selections": [
-              (v15/*:: as any*/),
+              (v25/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -381,17 +540,17 @@ return {
                 "name": "dungeon",
                 "plural": false,
                 "selections": [
-                  (v15/*:: as any*/),
-                  (v16/*:: as any*/),
-                  (v17/*:: as any*/),
-                  (v22/*:: as any*/)
+                  (v25/*:: as any*/),
+                  (v26/*:: as any*/),
+                  (v27/*:: as any*/),
+                  (v31/*:: as any*/)
                 ],
                 "storageKey": null
               },
-              (v19/*:: as any*/),
-              (v20/*:: as any*/),
-              (v21/*:: as any*/),
-              (v22/*:: as any*/)
+              (v28/*:: as any*/),
+              (v29/*:: as any*/),
+              (v30/*:: as any*/),
+              (v31/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -401,16 +560,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "09432a62a9c10e8f67ee64ebc6610526",
+    "cacheID": "86d1831a3e171fd03f3e2115586c2dd8",
     "id": null,
     "metadata": {},
     "name": "documentsBossPageQuery",
     "operationKind": "query",
-    "text": "query documentsBossPageQuery(\n  $bossId: ID!\n) {\n  bossPage(bossId: $bossId) {\n    bossBackLabel\n    bossNotFoundText\n    bossTabMechanicsLabel\n    bossTabTalentsLabel\n    bossShoutsTitle\n    bossCopyLabel\n    bossShoutCopiedText\n    bossCopyFailedText\n    bossCopyManualText\n    bossNoMechanicsText\n    bossNoTalentsText\n    bossTalentTitleTemplate\n    bossTalentPendingSuffix\n    boss {\n      name\n      dungeon {\n        name\n        level\n        category\n        id\n      }\n      mechanics {\n        phase\n        title\n        description\n      }\n      talents {\n        code\n        description\n        verified\n      }\n      shouts {\n        text\n        copyable\n      }\n      id\n    }\n  }\n}\n"
+    "text": "query documentsBossPageQuery(\n  $bossId: ID!\n) {\n  bossPage(bossId: $bossId) {\n    bossBackLabel\n    bossNotFoundText\n    bossTabMechanicsLabel\n    bossTabTalentsLabel\n    bossShoutsTitle\n    bossCopyLabel\n    bossShoutCopiedText\n    bossCopyFailedText\n    bossCopyManualText\n    bossNoMechanicsText\n    bossNoTalentsText\n    bossTalentTitleTemplate\n    bossTalentPendingSuffix\n    bossCoreLabel\n    bossColSeeLabel\n    bossColDoLabel\n    bossColDangerLabel\n    bossNoteLabel\n    bossDangerCriticalLabel\n    bossDangerHighLabel\n    bossDangerKeyLabel\n    bossDangerNormalLabel\n    bossSourceNoteLabel\n    boss {\n      name\n      dungeon {\n        name\n        level\n        category\n        id\n      }\n      mechanicTable {\n        coreLine\n        sourceNote\n        rows {\n          phase\n          title\n          seeText\n          doText\n          noteText\n          dangerLevel\n        }\n      }\n      talents {\n        code\n        description\n        verified\n      }\n      shouts {\n        text\n        copyable\n      }\n      id\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "b33887aef107808afaa220a2857c59a5";
+(node as any).hash = "89f9fe527f80a202fe2d53fa5a68eb57";
 
 export default node;

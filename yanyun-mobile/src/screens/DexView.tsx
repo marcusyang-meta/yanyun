@@ -250,14 +250,7 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
 
       {btab === 'mech' && (
         <View style={{ gap: 12 }}>
-          {!b.mechanics.length && <Text style={s.emptySmall}>{page?.bossNoMechanicsText}</Text>}
-          {b.mechanics.map((m, i) => (
-            <View key={i} style={s.card}>
-              <CardFill />
-              <Text style={s.cardTitle}>{m.phase ? `${m.phase} · ` : ''}{m.title}</Text>
-              <Text style={s.mechDesc}>{m.description}</Text>
-            </View>
-          ))}
+          <MechanicCheatSheet page={page} table={b.mechanicTable} />
           {b.shouts.length > 0 && (
             <View style={s.card}>
               <CardFill />
@@ -284,6 +277,86 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
           {!t1.length && !t2.length && <Text style={[s.emptySmall, { flex: 1 }]}>{page?.bossNoTalentsText}</Text>}
         </View>
       )}
+    </View>
+  );
+}
+
+/* Mechanic cheat sheet (variant B, mirrors Web): core-loop banner,
+ * then dense rows — title + danger pill, see/do columns with
+ * server labels, the caution note muted under the action — and the guide
+ * source note as a footer. Structure and copy are server-derived
+ * (Boss.mechanicTable + BossPage labels); only the pill color maps
+ * client-side from the server danger level. */
+type BossPageData = documentsBossPageQuery['response']['bossPage'];
+type MechanicTableData = BossPageData['boss']['mechanicTable'];
+
+const DANGER_COLORS: Record<string, { border: string; text: string }> = {
+  CRITICAL: { border: theme.danger, text: theme.danger },
+  HIGH: { border: '#d99a4e', text: '#e8b06a' },
+  KEY: { border: theme.gold, text: theme.goldHi },
+  NORMAL: { border: theme.muted, text: theme.muted },
+};
+
+function MechanicCheatSheet({ page, table }: { page: BossPageData; table: MechanicTableData }) {
+  const dangerLabel = (level: string) => ({
+    CRITICAL: page?.bossDangerCriticalLabel,
+    HIGH: page?.bossDangerHighLabel,
+    KEY: page?.bossDangerKeyLabel,
+    NORMAL: page?.bossDangerNormalLabel,
+  } as Record<string, string | undefined>)[level] ?? page?.bossDangerNormalLabel;
+
+  if (!table.coreLine && !table.rows.length && !table.sourceNote) {
+    return <Text style={s.emptySmall}>{page?.bossNoMechanicsText}</Text>;
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      {table.coreLine ? (
+        <View style={s.mechCore}>
+          <CardFill />
+          <Text style={s.mechCoreText}>
+            <Text style={s.mechCoreLabel}>{page?.bossCoreLabel}：</Text>
+            {table.coreLine}
+          </Text>
+        </View>
+      ) : null}
+      {table.rows.length > 0 && (
+        <View style={s.card}>
+          <CardFill />
+          {table.rows.map((m, i) => {
+            const danger = DANGER_COLORS[m.dangerLevel] ?? DANGER_COLORS.NORMAL;
+            return (
+              <View key={i} style={[s.mechRow, i > 0 && s.mechRowDivider]}>
+                <View style={s.mechRowHead}>
+                  <Text style={s.mechTitle}>{m.phase ? `${m.phase} · ` : ''}{m.title}</Text>
+                  <View style={[s.dangerPill, { borderColor: danger.border }]}>
+                    <Text style={[s.dangerPillText, { color: danger.text }]}>
+                      {dangerLabel(m.dangerLevel)}
+                    </Text>
+                  </View>
+                </View>
+                {m.seeText ? (
+                  <Text style={s.mechSee}>
+                    <Text style={s.mechColLabel}>{page?.bossColSeeLabel}：</Text>
+                    {m.seeText}
+                  </Text>
+                ) : null}
+                {m.doText ? (
+                  <Text style={s.mechDo}>
+                    <Text style={s.mechColLabel}>{page?.bossColDoLabel}：</Text>
+                    {m.doText}
+                  </Text>
+                ) : null}
+                {m.noteText ? (
+                  <Text style={s.mechNote}>{page?.bossNoteLabel}：{m.noteText}</Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      )}
+      {table.sourceNote ? (
+        <Text style={s.mechSource}>{page?.bossSourceNoteLabel}：{table.sourceNote}</Text>
+      ) : null}
     </View>
   );
 }
@@ -327,7 +400,27 @@ const s = StyleSheet.create({
     backgroundColor: theme.ink2, padding: 16,
   },
   cardTitle: { fontFamily: fonts.serif, color: theme.gold, fontSize: 15, fontWeight: '600', marginBottom: 8 },
-  mechDesc: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 24 },
+  // Cheat sheet: core banner (gold rule + card fill), dense rows
+  // split by hairlines inside one card, danger pill at the title's
+  // right edge, source note as a muted footer.
+  mechCore: {
+    position: 'relative', overflow: 'hidden',
+    borderWidth: 1, borderColor: theme.cardBorder, borderLeftWidth: 3, borderLeftColor: theme.gold,
+    borderRadius: 10, backgroundColor: theme.ink2, padding: 14,
+  },
+  mechCoreText: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 22 },
+  mechCoreLabel: { color: theme.goldHi, fontWeight: '600' },
+  mechRow: { paddingVertical: 10 },
+  mechRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(201,163,92,.18)' },
+  mechRowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 4 },
+  mechTitle: { flex: 1, fontFamily: fonts.serif, color: theme.goldHi, fontSize: 15, fontWeight: '600' },
+  dangerPill: { borderWidth: 1, borderRadius: 999, paddingVertical: 1, paddingHorizontal: 8 },
+  dangerPillText: { fontFamily: fonts.serif, fontSize: 11 },
+  mechColLabel: { color: theme.muted },
+  mechSee: { fontFamily: fonts.serif, color: theme.muted, fontSize: 13, lineHeight: 20 },
+  mechDo: { fontFamily: fonts.serif, color: theme.paper, fontSize: 14, lineHeight: 22, marginTop: 2 },
+  mechNote: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 19, marginTop: 3 },
+  mechSource: { fontFamily: fonts.serif, color: theme.muted, fontSize: 12, lineHeight: 19 },
   talentDesc: { fontFamily: fonts.serif, color: theme.paper, fontSize: 13, lineHeight: 22 },
   shoutRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8,
