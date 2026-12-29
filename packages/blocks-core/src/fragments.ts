@@ -339,6 +339,25 @@ export const ColumnNode1Fragment = graphql`
   }
 `;
 
+// Vocabulary v8 overflow menu containers (children are the
+// collapsed secondary action buttons, Leaf layer).
+export const MenuNode2Fragment = graphql`
+  fragment fragments_MenuNode2 on MenuBlock {
+    label
+    children {
+      ...fragments_BlockLeafMatch
+    }
+  }
+`;
+export const MenuNode1Fragment = graphql`
+  fragment fragments_MenuNode1 on MenuBlock {
+    label
+    children {
+      ...fragments_BlockNode2Match
+    }
+  }
+`;
+
 // Vocabulary v6 form fields (mobile rewrite Phase 1). Each field
 // declares its key, label, options/initial value, and visibility
 // rule; the host form engine holds values (mechanism), the tree
@@ -490,6 +509,7 @@ export const BlockNode2MatchFragment = graphql`
     ...fragments_ToggleBlock @module(name: "ToggleBlock")
     ...fragments_WheelPickerBlock @module(name: "WheelPickerBlock")
     ...fragments_FormNode2 @module(name: "FormNode2")
+    ...fragments_MenuNode2 @module(name: "MenuNode2")
   }
 `;
 
@@ -521,5 +541,6 @@ export const BlockNode1MatchFragment = graphql`
     ...fragments_ToggleBlock @module(name: "ToggleBlock")
     ...fragments_WheelPickerBlock @module(name: "WheelPickerBlock")
     ...fragments_FormNode1 @module(name: "FormNode1")
+    ...fragments_MenuNode1 @module(name: "MenuNode1")
   }
 `;

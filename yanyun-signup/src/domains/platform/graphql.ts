@@ -324,6 +324,15 @@ export class ListRowBlockShell extends BlockShell {
   genValue(){ return this.data.value ?? null; }
 }
 
+/* Vocabulary v8 overflow menu shell: trigger label is server copy,
+ * children are the collapsed secondary action buttons. */
+export class MenuBlockShell extends BlockShell {
+  constructor(ctx: Context, data: { label: string; children?: BlockShell[] }){
+    super(ctx, 'MenuBlock', data);
+  }
+  genLabel(){ return this.data.label; }
+}
+
 /* Vocabulary v6 form shells (mobile rewrite Phase 1). Field data
  * carries already-localized copy; visibility is a declared rule the
  * client form engine evaluates against current values. */
@@ -664,6 +673,9 @@ export const platformResolvers = {
     title: (p: ListRowBlockShell) => p.genTitle(), subtitle: (p: ListRowBlockShell) => p.genSubtitle(),
     value: (p: ListRowBlockShell) => p.genValue(), action: (p: ListRowBlockShell) => p.genAction(),
     children: (p: ListRowBlockShell) => p.genChildren() },
+  MenuBlock: { js: (p: MenuBlockShell, a: { module: string }) => a.module,
+    label: (p: MenuBlockShell) => p.genLabel(),
+    children: (p: MenuBlockShell) => p.genChildren() },
   FormOption: {
     value: (p: { value: string }) => p.value, label: (p: { label: string }) => p.label,
   },

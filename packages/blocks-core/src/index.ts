@@ -44,3 +44,5 @@ export type { fragments_ToggleBlock$key } from './__generated__/fragments_Toggle
 export type { fragments_WheelPickerBlock$key } from './__generated__/fragments_WheelPickerBlock.graphql';
 export type { fragments_FormNode1$key } from './__generated__/fragments_FormNode1.graphql';
 export type { fragments_FormNode2$key } from './__generated__/fragments_FormNode2.graphql';
+export type { fragments_MenuNode1$key } from './__generated__/fragments_MenuNode1.graphql';
+export type { fragments_MenuNode2$key } from './__generated__/fragments_MenuNode2.graphql';

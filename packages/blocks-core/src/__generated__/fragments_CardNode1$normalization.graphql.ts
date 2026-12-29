@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<e906b5d253288d0736d735acd0cdfbc2>>
+ * @generated SignedSource<<e6763123acb586f48fd2b4179f1e0990>>
  * @lightSyntaxTransform
  */
 
@@ -396,6 +396,20 @@ const node: NormalizationSplitOperation = {
             }
           ],
           "type": "FormBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_MenuNode2",
+              "fragmentPropName": "MenuNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "MenuBlock",
           "abstractKey": null
         }
       ],

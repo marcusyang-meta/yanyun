@@ -297,7 +297,7 @@ type SeatEntry {
 
 type ActionButtonBlock implements Block {
   label: String!
-  style: String! # primary | ghost | danger
+  style: String! # primary | ghost | danger | chip | chipSelected | compact | compactDanger | text | menu | menuDanger
   action: Action
   children: [Block!]!
   js(module: String!, id: String): JSDependency
@@ -390,6 +390,16 @@ type ListRowBlock implements Block {
   subtitle: String
   value: String
   action: Action
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
+# ---- Vocabulary v8: overflow menu. Trigger label is server copy
+# (more-actions); children are the secondary/danger action buttons
+# that used to render as a wrapping pill wall. Presence of each
+# child is still the verdict; the client only collapses them.
+type MenuBlock implements Block {
+  label: String!
   children: [Block!]!
   js(module: String!, id: String): JSDependency
 }

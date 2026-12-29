@@ -99,7 +99,7 @@ import {
   PayloadBase, GroupingPayloadShell, SeatPayloadShell, DeletePayloadShell, TemplatePayloadShell,
   CreateGuildPayloadShell, UpdateLocalePayloadShell, uFail, gFail, sFail, dFail, cFail, tFail,
 } from '../platform/graphql-base.ts';
-import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, JoinActionShell, LeaveActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell } from '../platform/index.ts';
+import { EmptyStateBlockShell, SectionHeaderBlockShell, NavigateActionShell, GroupingCardBlockShell, FallbackBlockShell, TextBlockShell, ChipRowBlockShell, SectionBlockShell, SeatGridBlockShell, SpacerBlockShell, ActionButtonBlockShell, UncompleteActionShell, EditActionShell, DisbandActionShell, CompleteActionShell, SeatEntryShell, ProxyJoinActionShell, JoinActionShell, LeaveActionShell, BlockShell, RowBlockShell, ColumnBlockShell, CardBlockShell, DividerBlockShell, KeyValueBlockShell, ListRowBlockShell, OpenDialogActionShell, ShareActionShell, NavigateRouteActionShell, LocalStateActionShell, ShareImageActionShell, ApplyTemplateActionShell, FormBlockShell, TextInputBlockShell, SegmentedBlockShell, SelectBlockShell, ToggleBlockShell, WheelPickerBlockShell, MenuBlockShell } from '../platform/index.ts';
 import { DungeonShell, DexPageShell } from '../dex/index.ts';
 import { selfStampFor, identityNamesFor, canonicalSignupName, identityNameForDiscordId, resolveSeatName } from '../identity/index.ts';
 
@@ -755,6 +755,7 @@ export class GroupingListPageShell extends ShellBase {
       // row, and week navigation is a compact right-aligned row.
       // Below v7 the previous composition is served unchanged.
       const compact = v >= 7;
+      const menu = v >= 8;
       if (access.canWrite) {
         entryRow.push(new ActionButtonBlockShell(this.ctx, {
           label: this.t('groupingList_newCar'),
@@ -769,23 +770,31 @@ export class GroupingListPageShell extends ShellBase {
       ).catch(() => null);
       if (admin && admin.isAdmin) {
         entryRow.push(new ActionButtonBlockShell(this.ctx, {
-          label: this.t('guildHome_adminLink'), style: compact ? 'compact' : 'ghost',
+          label: this.t('guildHome_adminLink'), style: menu ? 'text' : compact ? 'compact' : 'ghost',
           action: new NavigateRouteActionShell(this.ctx, { route: 'guildAdmin', slug }),
         }));
       }
       const weekRow = [
         new ActionButtonBlockShell(this.ctx, {
-          label: this.t('groupingList_prevWeek'), style: compact ? 'compact' : 'ghost',
+          label: this.t('groupingList_prevWeek'), style: menu ? 'text' : compact ? 'compact' : 'ghost',
           action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
         }),
         new ActionButtonBlockShell(this.ctx, {
-          label: this.t('groupingList_nextWeek'), style: compact ? 'compact' : 'ghost',
+          label: this.t('groupingList_nextWeek'), style: menu ? 'text' : compact ? 'compact' : 'ghost',
           action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
         }),
       ];
-      if (compact) {
-        // Entry and week rows stay separate compact rows: sharing
-        // one row overflows at phone width in longer locales.
+      if (menu) {
+        // v8: one chrome row -- create/manage left, week text
+        // buttons right; no bordered pill wall above the filters.
+        rows.push(new RowBlockShell(this.ctx, {
+          align: 'between', gap: 'sm',
+          children: [
+            new RowBlockShell(this.ctx, { align: 'start', gap: 'sm', children: entryRow }),
+            new RowBlockShell(this.ctx, { align: 'end', gap: 'sm', children: weekRow }),
+          ],
+        }));
+      } else if (compact) {
         if (entryRow.length) {
           rows.push(new RowBlockShell(this.ctx, { align: 'start', gap: 'sm', children: entryRow }));
         }
@@ -807,9 +816,11 @@ export class GroupingListPageShell extends ShellBase {
           action: new LocalStateActionShell(this.ctx, { key: 'tab', value: key }),
         })),
       }));
-      rows.push(new RowBlockShell(this.ctx, {
-        align: compact ? 'end' : 'center', gap: 'sm', children: weekRow,
-      }));
+      if (!menu) {
+        rows.push(new RowBlockShell(this.ctx, {
+          align: compact ? 'end' : 'center', gap: 'sm', children: weekRow,
+        }));
+      }
       return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
     });
   }
@@ -1529,7 +1540,7 @@ export class GroupingDetailPageShell extends ShellBase {
         }));
       } else if (leave) {
         actionEntries.push(new ActionButtonBlockShell(this.ctx, {
-          labelRef: ['seat_leaveConfirmTitle'], style: 'ghost',
+          labelRef: ['seat_leaveConfirmTitle'], style: v >= 8 ? 'compact' : 'ghost',
           action: new LeaveActionShell(this.ctx, {
             groupingId: String(ev.id), uid: leave.uid, nickname: leave.nickname,
           }),
@@ -1537,17 +1548,83 @@ export class GroupingDetailPageShell extends ShellBase {
       }
       if (proxy) {
         actionEntries.push(new ActionButtonBlockShell(this.ctx, {
-          labelRef: ['seat_proxyTab'], style: 'ghost',
+          labelRef: ['seat_proxyTab'], style: v >= 8 ? 'compact' : 'ghost',
           action: new ProxyJoinActionShell(this.ctx, {
             groupingId: String(ev.id), seatIndex: proxy.seatIndex,
           }),
         }));
       }
+      if (v >= 8) {
+        // Overflow menu (v8): share stays visible; template/merge/
+        // clone/recurrence/nudge/share-image and manage entries
+        // collapse into the more-actions menu, like web. Each
+        // child keeps its exact verdict object.
+        const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl, manageEarly] =
+          await Promise.all([
+            this.genTemplateSave(), this.genMerge(), this.genCloneAction(),
+            this.genRecurrence(), this.genNudgeCopy(),
+            this.genShareUrl(), this.genShareImageUrl(), this.genManageVerdict(),
+          ]);
+        const menuChildren: BlockShell[] = [];
+        const menuDialog = (obj: { buttonLabel: string; dialogTitle?: string; confirmTitle?: string } | null, dialogId: string) => {
+          if (!obj) return;
+          menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+            label: obj.buttonLabel, style: 'menu',
+            action: new OpenDialogActionShell(this.ctx, {
+              dialogId, title: obj.dialogTitle ?? obj.confirmTitle ?? null,
+            }),
+          }));
+        };
+        menuDialog(templateSave, 'grouping-template-save');
+        menuDialog(merge, 'grouping-merge');
+        menuDialog(clone, 'grouping-clone');
+        menuDialog(recurrence, 'grouping-stop-recurrence');
+        menuDialog(nudge, 'grouping-nudge');
+        if (shareImageUrl) {
+          menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingDetail_shareImage'), style: 'menu',
+            action: new ShareImageActionShell(this.ctx, {
+              imageUrl: shareImageUrl, linkUrl: shareUrl,
+              title: this.t('groupingDetail_shareImage'),
+            }),
+          }));
+        }
+        if (manageEarly.canManage && access.canWrite) {
+          if (ev.status === 'completed') {
+            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_restore'], style: 'menu',
+              action: new UncompleteActionShell(this.ctx, { groupingId: String(ev.id) }),
+            }));
+          } else {
+            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_edit'], style: 'menu',
+              action: new EditActionShell(this.ctx, { groupingId: String(ev.id) }),
+            }));
+            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_complete'], style: 'menu',
+              action: new CompleteActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
+            }));
+            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_disband'], style: 'menuDanger',
+              action: new DisbandActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
+            }));
+          }
+        }
+        actionEntries.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_share'), style: 'compact',
+          action: new ShareActionShell(this.ctx, { text: shareUrl, url: shareUrl }),
+        }));
+        if (menuChildren.length) {
+          actionEntries.push(new MenuBlockShell(this.ctx, {
+            label: this.t('groupingDetail_moreActions'), children: menuChildren,
+          }));
+        }
+      }
       if (actionEntries.length) {
-        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: actionEntries }));
+        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: v >= 8 ? 'sm' : 'md', children: actionEntries }));
         blocks.push(new SpacerBlockShell(this.ctx, { size: v >= 7 ? 10 : 14 }));
       }
-      if (v >= 7) {
+      if (v === 7) {
         // Manage/share entries (the v6 chrome wall) as one compact
         // wrapping row under the header; each entry keeps the exact
         // verdict object that gated it in the chrome tree.
@@ -1636,7 +1713,7 @@ export class GroupingDetailPageShell extends ShellBase {
           }
         } catch { /* advice is additive: never break the detail blocks */ }
       }
-      if (manage.canManage && access.canWrite) {
+      if (v < 8 && manage.canManage && access.canWrite) {
         // Manage entries as one wrapping row, like web's action row
         // + more-menu tail (edit / complete / disband; completed
         // cars offer only restore).

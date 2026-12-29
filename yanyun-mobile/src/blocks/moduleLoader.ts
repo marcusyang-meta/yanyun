@@ -47,6 +47,9 @@ const MODULE_LOADERS: Record<string, () => ComponentType<any>> = {
   SelectBlock: () => require('./modules/FormFieldViews').SelectBlockView,
   ToggleBlock: () => require('./modules/FormFieldViews').ToggleBlockView,
   WheelPickerBlock: () => require('./modules/FormFieldViews').WheelPickerBlockView,
+  // Vocabulary v8 overflow menu.
+  MenuNode1: () => require('./modules/MenuBlockView').MenuNode1View,
+  MenuNode2: () => require('./modules/MenuBlockView').MenuNode2View,
 };
 
 const moduleCache = new Map<string, ComponentType<any>>();

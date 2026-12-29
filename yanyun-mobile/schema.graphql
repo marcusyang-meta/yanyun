@@ -338,6 +338,12 @@ type ListRowBlock implements Block {
   js(module: String!, id: String): JSDependency
 }
 
+type MenuBlock implements Block {
+  label: String!
+  children: [Block!]!
+  js(module: String!, id: String): JSDependency
+}
+
 type FormOption {
   value: String!
   label: String!

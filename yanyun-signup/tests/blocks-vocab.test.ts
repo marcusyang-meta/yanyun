@@ -105,7 +105,10 @@ describe('substituteForVersion', () => {
     expect(out6[0]._children.map((b: { __typename: string }) => b.__typename))
       .toEqual(['TextInputBlock', 'WheelPickerBlock']);
     expect(out6[1]._action.__typename).toBe('LocalStateAction');
-    expect(BLOCK_VOCAB_MAX).toBe(7);
+    expect(BLOCK_VOCAB_MAX).toBe(8);
+    const menu = [block('MenuBlock', { _children: [block('ActionButtonBlock')] })];
+    expect(substituteForVersion(structuredClone(menu), 7, fallback)[0].__typename).toBe('FallbackBlock');
+    expect(substituteForVersion(structuredClone(menu), 8, fallback)[0].__typename).toBe('MenuBlock');
   });
 
   it('treats unregistered types as above every version', () => {
