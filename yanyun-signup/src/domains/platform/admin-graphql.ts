@@ -867,14 +867,17 @@ const platformAdminMutations = {
     if (!(await viewerIsPlatformAdmin(ctx))) {
       return {
         ...denied(ctx), dryRun, dungeonCreated: false, dungeonName: '鲲鹏图千山',
-        bossesCreated: 0, previousCurrentCleared: false, bosses: [],
+        bossesCreated: 0, previousCurrentCleared: false,
+        versionLabel: '', versionLabelUpdated: false, bosses: [],
       };
     }
     const report = await runKunpengDexBackfill(ctx.env.DB, dryRun);
+    if (!dryRun && report.versionLabelUpdated) invalidateSetting(loadersOf(ctx), 0, 'game_version');
     const bosses = await chainGuideMigration(ctx, report.dryRun, report.bosses);
     await audit(ctx, 'backfill.kunpeng_dex', '', {
       dryRun: report.dryRun, dungeonCreated: report.dungeonCreated,
       bossesCreated: report.bossesCreated, previousCurrentCleared: report.previousCurrentCleared,
+      versionLabel: report.versionLabel, versionLabelUpdated: report.versionLabelUpdated,
     });
     return { ok: true, ...report, bosses };
   },
@@ -884,15 +887,18 @@ const platformAdminMutations = {
     if (!(await viewerIsPlatformAdmin(ctx))) {
       return {
         ...denied(ctx), dryRun, dungeonsCreated: 0, bossesCreated: 0,
-        previousCurrentsCleared: 0, dungeons: [], bosses: [],
+        previousCurrentsCleared: 0, versionLabel: '', versionLabelUpdated: false,
+        dungeons: [], bosses: [],
       };
     }
     const report = await runBaishangDushanDexBackfill(ctx.env.DB, dryRun);
+    if (!dryRun && report.versionLabelUpdated) invalidateSetting(loadersOf(ctx), 0, 'game_version');
     const bosses = await chainGuideMigration(ctx, report.dryRun, report.bosses);
     await audit(ctx, 'backfill.baishang_dushan_dex', '', {
       dryRun: report.dryRun, dungeonsCreated: report.dungeonsCreated,
       bossesCreated: report.bossesCreated,
       previousCurrentsCleared: report.previousCurrentsCleared,
+      versionLabel: report.versionLabel, versionLabelUpdated: report.versionLabelUpdated,
     });
     return { ok: true, ...report, bosses };
   },
@@ -1092,6 +1098,8 @@ export const platformAdminTypes = {
     dungeonName: (p: KunpengDexBackfillReport) => p.dungeonName,
     bossesCreated: (p: KunpengDexBackfillReport) => p.bossesCreated,
     previousCurrentCleared: (p: KunpengDexBackfillReport) => p.previousCurrentCleared,
+    versionLabel: (p: KunpengDexBackfillReport) => p.versionLabel,
+    versionLabelUpdated: (p: KunpengDexBackfillReport) => p.versionLabelUpdated,
     bosses: (p: KunpengDexBackfillReport) => p.bosses,
   },
   PlatformKunpengDexBossEntry: {
@@ -1110,6 +1118,8 @@ export const platformAdminTypes = {
     dungeonsCreated: (p: BaishangDushanDexBackfillReport) => p.dungeonsCreated,
     bossesCreated: (p: BaishangDushanDexBackfillReport) => p.bossesCreated,
     previousCurrentsCleared: (p: BaishangDushanDexBackfillReport) => p.previousCurrentsCleared,
+    versionLabel: (p: BaishangDushanDexBackfillReport) => p.versionLabel,
+    versionLabelUpdated: (p: BaishangDushanDexBackfillReport) => p.versionLabelUpdated,
     dungeons: (p: BaishangDushanDexBackfillReport) => p.dungeons,
     bosses: (p: BaishangDushanDexBackfillReport) => p.bosses,
   },

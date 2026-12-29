@@ -4697,6 +4697,8 @@ type PlatformKunpengDexBackfillPayload {
   dungeonName: String!
   bossesCreated: Int!
   previousCurrentCleared: Boolean!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
   bosses: [PlatformKunpengDexBossEntry!]!
 }
 
@@ -4718,6 +4720,8 @@ type PlatformBaishangDushanDexBackfillPayload {
   dungeonsCreated: Int!
   bossesCreated: Int!
   previousCurrentsCleared: Int!
+  versionLabel: String!
+  versionLabelUpdated: Boolean!
   dungeons: [PlatformDexBackfillDungeonEntry!]!
   bosses: [PlatformDexBackfillBossEntry!]!
 }

@@ -11,6 +11,7 @@
  */
 import {
   listNonEmptySettingsByKey, listSettingsByKey, getTenantRowById,
+  getSettingValue, setSettingValue,
 } from '../guilds/index.ts';
 import {
   upsertGuildMember, listUnstampedSeatsByTenant, stampSignupDiscordId,
@@ -20,6 +21,7 @@ import { listUsersDirectory, listAllNicks, listNicksByGuild } from '../identity/
 import {
   listBossesWithGuide, updateBossFields, getDungeonByName, insertDungeonDex,
   updateDungeonFields, insertBoss, getBossById, getBossIdByNameAndDungeon,
+  parseVersionCode, parseVersionLabel, compareVersions, versionLabelForCode,
 } from '../dex/index.ts';
 import { parseGuideStructured } from '../dex/graphql.ts';
 
@@ -438,6 +440,12 @@ export interface DexTierBackfillReport {
   dungeonsCreated: number;
   bossesCreated: number;
   previousCurrentsCleared: number;
+  /* The header version label this tier carries (settings.game_version)
+   * and whether this run writes it (dryRun: would write). The label
+   * only ever advances: re-running an older tier's backfill never
+   * downgrades it. */
+  versionLabel: string;
+  versionLabelUpdated: boolean;
   dungeons: DexBackfillDungeonEntry[];
   bosses: DexBackfillBossEntry[];
 }
@@ -456,20 +464,51 @@ interface DexTierDungeonDef {
  * dungeons and bosses are matched by name, missing pieces are
  * filled in, present pieces (above all a non-empty guide) are never
  * overwritten, and each size's is_current switch rides along in the
- * same run. All writes go through the dex repositories. */
+ * same run. All writes go through the dex repositories.
+ *
+ * The header version label (settings.game_version) rides along too:
+ * a tier rotation updates it automatically instead of waiting for a
+ * hand edit (the S6 tier went live under a stale V2.5 header). The
+ * label is the tier's explicit versionLabel when given (it carries
+ * the launch date), otherwise derived from the version code
+ * (intl-v2.6 -> 国际服 V2.6). It only ever advances — a stored label
+ * at the same version with richer copy (a poetic name, a date) is
+ * kept, and re-running an older tier never downgrades it. The one
+ * same-version write is enriching a plain derived label with the
+ * tier's dated one. */
 async function runDexTierBackfill(
   db: D1Database, dryRun: boolean, defs: DexTierDungeonDef[],
+  tierVersionLabel?: string,
 ): Promise<DexTierBackfillReport> {
+  const tierVersion = defs.length ? parseVersionCode(defs[0].version) : null;
+  const plainLabel = defs.length ? versionLabelForCode(defs[0].version) : null;
+  const versionLabel = tierVersionLabel || plainLabel || '';
+  const storedLabel = await getSettingValue(db, 0, 'game_version');
+  const storedVersion = parseVersionLabel(storedLabel);
+  const versionLabelUpdated = !!versionLabel && !!tierVersion && (
+    !storedVersion
+    || compareVersions(tierVersion, storedVersion) > 0
+    || (compareVersions(tierVersion, storedVersion) === 0
+      && storedLabel === plainLabel && versionLabel !== storedLabel)
+  );
   const report: DexTierBackfillReport = {
     dryRun, dungeonsCreated: 0, bossesCreated: 0,
-    previousCurrentsCleared: 0, dungeons: [], bosses: [],
+    previousCurrentsCleared: 0, versionLabel, versionLabelUpdated,
+    dungeons: [], bosses: [],
   };
+  if (!dryRun && versionLabelUpdated) {
+    await setSettingValue(db, 0, 'game_version', versionLabel);
+  }
   for (const def of defs) {
     // Dungeon: create when missing (the insert writes legacy
     // defaults, so the real field values land through a follow-up
-    // field patch); when present, fill still-missing fields only
-    // and converge the current flag, which is the point of the
-    // backfill.
+    // field patch); when present, the tier definition is
+    // authoritative for its own dungeons' season/category (rows
+    // inserted ahead of a category ruling converge on re-run),
+    // still-missing fields fill in, and the current flag converges,
+    // which is the point of the backfill. The version only ever
+    // advances: an older tier's definition never downgrades a row
+    // a newer tier already stamped.
     const existingDungeon = await getDungeonByName(db, def.name);
     const dungeonCreated = !existingDungeon;
     if (dungeonCreated) report.dungeonsCreated++;
@@ -478,10 +517,14 @@ async function runDexTierBackfill(
       if (existingDungeon) {
         dungeonId = existingDungeon.id;
         const patch: Record<string, unknown> = {};
-        if (!existingDungeon.season) patch.season = def.season;
-        if (!existingDungeon.category) patch.category = def.category;
+        if (existingDungeon.season !== def.season) patch.season = def.season;
+        if (existingDungeon.category !== def.category) patch.category = def.category;
         if (!existingDungeon.level) patch.level = def.level;
-        if (!existingDungeon.version || existingDungeon.version === 'legacy') patch.version = def.version;
+        const existingVersion = parseVersionCode(existingDungeon.version);
+        const defVersion = parseVersionCode(def.version);
+        if (!existingVersion || (defVersion && compareVersions(defVersion, existingVersion) > 0)) {
+          patch.version = def.version;
+        }
         if (!existingDungeon.sort_order) patch.sort_order = def.sortOrder;
         if (!existingDungeon.is_current) patch.is_current = 1;
         if (Object.keys(patch).length) await updateDungeonFields(db, dungeonId, patch);
@@ -551,6 +594,8 @@ export interface KunpengDexBackfillReport {
   dungeonName: string;
   bossesCreated: number;
   previousCurrentCleared: boolean;
+  versionLabel: string;
+  versionLabelUpdated: boolean;
   bosses: KunpengDexBossEntry[];
 }
 
@@ -583,6 +628,8 @@ export async function runKunpengDexBackfill(
     dungeonName: dungeon.name,
     bossesCreated: report.bossesCreated,
     previousCurrentCleared: dungeon.previousCurrentCleared,
+    versionLabel: report.versionLabel,
+    versionLabelUpdated: report.versionLabelUpdated,
     bosses: report.bosses.map(({ dungeon: _dungeon, ...boss }) => boss),
   };
 }
@@ -594,12 +641,14 @@ export async function runKunpengDexBackfill(
  * in the same run. Content rulings baked in:
  * - version intl-v2.6, level 100, season S6 on both rows. The
  *   in-game category name for the new season is not yet confirmed
- *   from the client, and the dex page only renders the known
- *   DEX_CATEGORY_ORDER categories, so both dungeons stay in the
- *   传薪 category until the client confirms the new name (never
- *   the CN-server season names — different cadence). Current/past
- *   follows the version code, which derives from the newest
- *   dungeon row, so the switch lands with the insert.
+ *   from the client (never the CN-server season names — different
+ *   cadence), so both dungeons carry the version itself as their
+ *   category ('V2.6', user ruling 2026-12-28: the new tier belongs
+ *   under 2.6, not under the S5 传薪 heading) until the client
+ *   confirms the real name. Current/past follows the version code,
+ *   which derives from the newest dungeon row, so the switch lands
+ *   with the insert; the header version label advances in the same
+ *   run (see runDexTierBackfill).
  * - Guide text is frozen from the researched drafts (2026-11-22
  *   Baishang, 2026-12-28 Dushan), talent sections topped up
  *   2026-12-28 from Bilibili talent-panel frames / narration
@@ -803,7 +852,7 @@ const YUMAO_GUIDE = `【说明】
 
 const BAISHANG_DUSHAN_DEFS: DexTierDungeonDef[] = [
   {
-    name: '白裳殁天狼', size: 10, season: 'S6', category: '传薪',
+    name: '白裳殁天狼', size: 10, season: 'S6', category: 'V2.6',
     level: 100, version: 'intl-v2.6', sortOrder: 10,
     previousCurrent: '鲲鹏图千山',
     bosses: [
@@ -820,7 +869,7 @@ const BAISHANG_DUSHAN_DEFS: DexTierDungeonDef[] = [
     ],
   },
   {
-    name: '笃山衔蝉', size: 5, season: 'S6', category: '传薪',
+    name: '笃山衔蝉', size: 5, season: 'S6', category: 'V2.6',
     level: 100, version: 'intl-v2.6', sortOrder: 12,
     previousCurrent: '霜催落月',
     bosses: [
@@ -843,5 +892,7 @@ export type BaishangDushanDexBackfillReport = DexTierBackfillReport;
 export async function runBaishangDushanDexBackfill(
   db: D1Database, dryRun: boolean,
 ): Promise<BaishangDushanDexBackfillReport> {
-  return runDexTierBackfill(db, dryRun, BAISHANG_DUSHAN_DEFS);
+  // S6 starts 2027-01-07; the dated label rides the tier rotation
+  // (same shape as the hand-written V2.5 label it replaces).
+  return runDexTierBackfill(db, dryRun, BAISHANG_DUSHAN_DEFS, '国际服 V2.6(1月7日上线)');
 }
