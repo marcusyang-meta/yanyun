@@ -10,6 +10,7 @@ on:
     paths:
       - 'yanyun-web/**'
       - 'packages/schema/**'
+      - 'packages/theme/src/modern-theme.ts'
       - '.github/workflows/web-check.yml'
 
 jobs:
