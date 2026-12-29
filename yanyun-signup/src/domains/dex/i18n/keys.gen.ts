@@ -33,6 +33,16 @@ export type DexStringKey =
   | 'boss_noTalents'
   | 'boss_talentTitle'
   | 'boss_talentPending'
+  | 'boss_coreLabel'
+  | 'boss_colSee'
+  | 'boss_colDo'
+  | 'boss_colDanger'
+  | 'boss_noteLabel'
+  | 'boss_dangerCritical'
+  | 'boss_dangerHigh'
+  | 'boss_dangerKey'
+  | 'boss_dangerNormal'
+  | 'boss_sourceNoteLabel'
   | 'sect_empty'
   | 'sect_back'
   | 'sect_tabBis'
@@ -101,6 +111,16 @@ export const DEX_STRING_KEYS: readonly DexStringKey[] = [
   'boss_noTalents',
   'boss_talentTitle',
   'boss_talentPending',
+  'boss_coreLabel',
+  'boss_colSee',
+  'boss_colDo',
+  'boss_colDanger',
+  'boss_noteLabel',
+  'boss_dangerCritical',
+  'boss_dangerHigh',
+  'boss_dangerKey',
+  'boss_dangerNormal',
+  'boss_sourceNoteLabel',
   'sect_empty',
   'sect_back',
   'sect_tabBis',

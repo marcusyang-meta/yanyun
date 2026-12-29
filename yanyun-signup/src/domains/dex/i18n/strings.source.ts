@@ -66,6 +66,16 @@ export abstract class BossFbtUtils {
   static noTalents(fbs: FbsAPI) { return fbs("暂无天赋", "Empty-state text for the boss guide talents tab, used when no talent content exists yet."); }
   static talentTitle(fbs: FbsAPI, p?: StringParams) { return fbs(["天赋 ", fbs.param("code", pv(p, "code"))], "Title text for talent entries on the boss guide page, used to head a talent build, where {code} is the talent build code."); }
   static talentPending(fbs: FbsAPI) { return " " + fbs("· 待确认", "Suffix text for talent entries on the boss guide page, used after a talent title to mark the build as unconfirmed."); }
+  static coreLabel(fbs: FbsAPI) { return fbs("核心", "Label for the core-loop banner on the boss mechanics cheat sheet, used before the one-line summary of the fight."); }
+  static colSee(fbs: FbsAPI) { return fbs("看到什么", "Column header for the boss mechanics cheat sheet, used above what the player sees when a mechanic happens."); }
+  static colDo(fbs: FbsAPI) { return fbs("怎么做", "Column header for the boss mechanics cheat sheet, used above what the player should do about a mechanic."); }
+  static colDanger(fbs: FbsAPI) { return fbs("危险度", "Column header for the boss mechanics cheat sheet, used above the danger-level pill of each mechanic row."); }
+  static noteLabel(fbs: FbsAPI) { return fbs("注意", "Label for caution notes inside a boss mechanics cheat-sheet row, used before the note text under the action column."); }
+  static dangerCritical(fbs: FbsAPI) { return fbs("团灭", "Danger-level pill text for boss mechanics, used when the guide states the mechanic wipes the raid if mishandled."); }
+  static dangerHigh(fbs: FbsAPI) { return fbs("危险", "Danger-level pill text for boss mechanics, used when the guide states heavy raid-wide punishment short of a wipe."); }
+  static dangerKey(fbs: FbsAPI) { return fbs("关键", "Danger-level pill text for boss mechanics, used for coordination beats such as shield breaks, interrupts and rescues."); }
+  static dangerNormal(fbs: FbsAPI) { return fbs("常规", "Danger-level pill text for boss mechanics, used for ordinary mechanics with no stated special severity."); }
+  static sourceNoteLabel(fbs: FbsAPI) { return fbs("说明", "Label for the source note footer on the boss mechanics cheat sheet, used before the guide provenance text."); }
 }
 
 export abstract class SectFbtUtils {

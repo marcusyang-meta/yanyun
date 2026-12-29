@@ -990,6 +990,36 @@ export abstract class BossFbtUtils {
 	static talentPending(fbs: FbsRuntime) {
 		return " " + fbs._("· 待确认", null, { hk: "3MpsYE" });
 	}
+	static coreLabel(fbs: FbsRuntime) {
+		return fbs._("核心", null, { hk: "2iwrUf" });
+	}
+	static colSee(fbs: FbsRuntime) {
+		return fbs._("看到什么", null, { hk: "2okb5r" });
+	}
+	static colDo(fbs: FbsRuntime) {
+		return fbs._("怎么做", null, { hk: "4uLInO" });
+	}
+	static colDanger(fbs: FbsRuntime) {
+		return fbs._("危险度", null, { hk: "1B12d0" });
+	}
+	static noteLabel(fbs: FbsRuntime) {
+		return fbs._("注意", null, { hk: "4exEcg" });
+	}
+	static dangerCritical(fbs: FbsRuntime) {
+		return fbs._("团灭", null, { hk: "1pdHzB" });
+	}
+	static dangerHigh(fbs: FbsRuntime) {
+		return fbs._("危险", null, { hk: "4AZQ4E" });
+	}
+	static dangerKey(fbs: FbsRuntime) {
+		return fbs._("关键", null, { hk: "3c3nMh" });
+	}
+	static dangerNormal(fbs: FbsRuntime) {
+		return fbs._("常规", null, { hk: "2l7cs7" });
+	}
+	static sourceNoteLabel(fbs: FbsRuntime) {
+		return fbs._("说明", null, { hk: "4Aypl8" });
+	}
 }
 export abstract class SectFbtUtils {
 	static empty(fbs: FbsRuntime) {
@@ -5299,6 +5329,16 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"boss_noTalents": BossFbtUtils.noTalents,
 	"boss_talentTitle": BossFbtUtils.talentTitle,
 	"boss_talentPending": BossFbtUtils.talentPending,
+	"boss_coreLabel": BossFbtUtils.coreLabel,
+	"boss_colSee": BossFbtUtils.colSee,
+	"boss_colDo": BossFbtUtils.colDo,
+	"boss_colDanger": BossFbtUtils.colDanger,
+	"boss_noteLabel": BossFbtUtils.noteLabel,
+	"boss_dangerCritical": BossFbtUtils.dangerCritical,
+	"boss_dangerHigh": BossFbtUtils.dangerHigh,
+	"boss_dangerKey": BossFbtUtils.dangerKey,
+	"boss_dangerNormal": BossFbtUtils.dangerNormal,
+	"boss_sourceNoteLabel": BossFbtUtils.sourceNoteLabel,
 	"sect_empty": SectFbtUtils.empty,
 	"sect_back": SectFbtUtils.back,
 	"sect_tabBis": SectFbtUtils.tabBis,
