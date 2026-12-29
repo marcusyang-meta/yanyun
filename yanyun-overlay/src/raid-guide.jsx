@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import catalog from './raid-catalog.generated.json';
-import {guides} from './raid-guide-content.mjs';
+import {guides,packAliases} from './raid-guide-content.mjs';
 import './raid-guide.css';
 const roles={tank:'坦克',heal:'治疗',dps:'输出'};
 const groupOrder=["Rouge & Rite","Compass & Chime","Pincer Paws","Horizon's Chart","Liminal Ascension","Gilded Wolf","Dream Jinming Pool","Ye Wanshan"];
@@ -10,7 +10,7 @@ export function matchesRaid(boss,filter,query){
  const pack=catalog.packs[boss],g=guides[boss];
  if(!pack||!g)return false;
  if(filter!=='all'&&!pack.startsWith(filter+' 人')&&!pack.startsWith('5 / 10 人'))return false;
- return !normalize(query)||normalize([boss,g.zh,pack,g.summary,...catalog.rules.filter(r=>r.boss===boss).map(r=>r.cue)].join(' ')).includes(normalize(query));
+ return !normalize(query)||normalize([boss,g.zh,pack,packAliases[labelPack(boss)]||'',g.summary,...catalog.rules.filter(r=>r.boss===boss).map(r=>r.cue)].join(' ')).includes(normalize(query));
 }
 function labelPack(boss){return catalog.packs[boss].split(' · ')[1]}
 export function RaidGuidePanel({initialBoss,onBack,native=false}){
@@ -25,11 +25,11 @@ export function RaidGuidePanel({initialBoss,onBack,native=false}){
   <div className="heading"><div><div className="eyebrow">DUNGEON JOURNAL · GLOBAL</div><h1>副本攻略</h1><p>5 / 10 人副本 · 开荒前准备 · 机制处理 · 分职业职责。</p></div><span className="guide-count">{Object.keys(guides).length} Boss · 离线可查</span></div>
   <div className="guide-filter"><div role="group" aria-label="副本人数">{[['all','全部'],['5','5 人剑试'],['10','10 人侠境']].map(([k,t])=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{t}</button>)}</div><input aria-label="搜索副本攻略" placeholder="搜索 Boss / 副本 / 技能…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
   <div className="guide-layout"><nav className="guide-nav" aria-label="副本 Boss">
-    {groupOrder.map(pack=>{const entries=list.filter(b=>labelPack(b)===pack);return entries.length?<section key={pack}><h3>{pack}</h3>{entries.map(b=><button key={b} aria-current={current===b?'true':undefined} onClick={()=>{setSelected(b);setExpanded(false)}}><span>{guides[b].zh}</span><small>{b}</small></button>)}</section>:null})}
+    {groupOrder.map(pack=>{const entries=list.filter(b=>labelPack(b)===pack);return entries.length?<section key={pack}><h3>{packAliases[pack]||pack}{packAliases[pack]&&<small className="guide-pack-en">{pack}</small>}</h3>{entries.map(b=><button key={b} aria-current={current===b?'true':undefined} onClick={()=>{setSelected(b);setExpanded(false)}}><span>{guides[b].zh}</span><small>{b}</small></button>)}</section>:null})}
     {!list.length&&<p className="note">没有匹配的 Boss。<button onClick={()=>{setQuery('');setFilter('all')}}>清除筛选</button></p>}
   </nav>
   {g?<article className="guide-detail" aria-label="Boss 攻略">
-   <div className="guide-intro"><div className="eyebrow">{catalog.packs[current]}</div><h2>{g.zh}</h2><p className="guide-english">{current}</p><p>{g.summary}</p><span className="guide-chip">{rules.length} 条 DBM 可见提示</span><span className="guide-chip">社区资料 · 非官方</span></div>
+   <div className="guide-intro"><div className="eyebrow">{catalog.packs[current]}{packAliases[labelPack(current)]?' · '+packAliases[labelPack(current)]:''}</div><h2>{g.zh}</h2><p className="guide-english">{current}</p><p>{g.summary}</p><span className="guide-chip">{rules.length} 条 DBM 可见提示</span><span className="guide-chip">社区资料 · 非官方</span></div>
    <section className="guide-card"><h3>开打前</h3><p>{g.prep}</p><div className="guide-danger"><strong>最容易翻车</strong><p>{g.wipe}</p></div></section>
    <section className="guide-card"><h3>机制阶段 / 应对</h3><p className="note">以下按关键机制组织，并非固定出招顺序或血量阈值。以游戏读条、阶段和难度为准。</p>
     <ol className="guide-stages">{g.phases.map((p,i)=><li key={p.title}><span className="guide-step">{i+1}</span><div><h4>{p.title}</h4>{p.cue&&<span className="guide-cue">{p.cue}</span>}<p>{p.description}</p>{p.cue&&rules.some(r=>r.cue===p.cue)&&<small className="guide-dbm">已关联 DBM 可见机制{phase[p.cue]?' · 阶段锚点':''}</small>}</div></li>)}</ol>

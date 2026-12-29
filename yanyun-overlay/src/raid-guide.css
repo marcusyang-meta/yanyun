@@ -2,3 +2,5 @@
 
 .guide-source-link{display:block;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}.guide-filter input{background:#151a20;color:#efefef;border:1px solid #4b4e56;border-radius:7px;padding:8px}
 @media(max-width:810px){.shell>.topbar{height:auto;min-height:54px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;gap:7px}.shell .windowButtons{flex-wrap:wrap;gap:4px}.shell .windowButtons button{padding:5px 7px}}
+
+.guide-pack-en{display:block;color:#a0a3ab;font-weight:400;margin-top:2px}
