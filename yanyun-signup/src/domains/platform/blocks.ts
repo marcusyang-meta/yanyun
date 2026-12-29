@@ -7,7 +7,11 @@
  * above the client's declared blocksVersion are replaced with
  * FallbackBlock; actions above it are nulled (block kept, not tappable).
  * This registry owns only safe downgrade for old clients. */
-export const BLOCK_VOCAB_MAX = 6;
+// v7 adds no block/action types: it gates compact chrome tiers
+// (button styles chip/chipSelected/compact, row scroll/between
+// layout) composed only for v7+ clients; v6 and below keep the
+// previous composition, so no registry entries change.
+export const BLOCK_VOCAB_MAX = 7;
 export const BLOCK_TYPE_SINCE: Record<string, number> = {
   FallbackBlock: 0,
   SectionBlock: 1, SectionHeaderBlock: 1, TextBlock: 1, GroupingCardBlock: 1,

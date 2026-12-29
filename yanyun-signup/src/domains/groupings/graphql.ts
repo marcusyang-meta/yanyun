@@ -750,9 +750,15 @@ export class GroupingListPageShell extends ShellBase {
       const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
       const rows: BlockShell[] = [];
       const entryRow: BlockShell[] = [];
+      // v7 compact chrome: create is secondary (only the card join
+      // action is primary), filter tabs are chips in one scrolling
+      // row, and week navigation is a compact right-aligned row.
+      // Below v7 the previous composition is served unchanged.
+      const compact = v >= 7;
       if (access.canWrite) {
         entryRow.push(new ActionButtonBlockShell(this.ctx, {
-          label: this.t('groupingList_newCar'), style: 'primary',
+          label: this.t('groupingList_newCar'),
+          style: compact ? 'compact' : 'primary',
           action: new OpenDialogActionShell(this.ctx, {
             dialogId: 'grouping-create', title: this.t('groupingForm_createTitle'),
           }),
@@ -763,11 +769,27 @@ export class GroupingListPageShell extends ShellBase {
       ).catch(() => null);
       if (admin && admin.isAdmin) {
         entryRow.push(new ActionButtonBlockShell(this.ctx, {
-          label: this.t('guildHome_adminLink'), style: 'ghost',
+          label: this.t('guildHome_adminLink'), style: compact ? 'compact' : 'ghost',
           action: new NavigateRouteActionShell(this.ctx, { route: 'guildAdmin', slug }),
         }));
       }
-      if (entryRow.length) {
+      const weekRow = [
+        new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingList_prevWeek'), style: compact ? 'compact' : 'ghost',
+          action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
+        }),
+        new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingList_nextWeek'), style: compact ? 'compact' : 'ghost',
+          action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
+        }),
+      ];
+      if (compact) {
+        // Entry and week rows stay separate compact rows: sharing
+        // one row overflows at phone width in longer locales.
+        if (entryRow.length) {
+          rows.push(new RowBlockShell(this.ctx, { align: 'start', gap: 'sm', children: entryRow }));
+        }
+      } else if (entryRow.length) {
         rows.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: entryRow }));
       }
       const tabKeys = ['ALL', 'ACTIVITY', 'TALENT', 'RACE', 'TOWER', 'EXPLORE'];
@@ -776,25 +798,17 @@ export class GroupingListPageShell extends ShellBase {
         'groupingType_tabRace', 'groupingType_tabTower', 'groupingType_tabExplore',
       ];
       rows.push(new RowBlockShell(this.ctx, {
-        align: 'center', gap: 'sm',
+        align: 'center', gap: compact ? 'scroll' : 'sm',
         children: tabKeys.map((key, i) => new ActionButtonBlockShell(this.ctx, {
           label: this.t(tabLabelKeys[i]),
-          style: this.data.tab === key ? 'primary' : 'ghost',
+          style: compact
+            ? (this.data.tab === key ? 'chipSelected' : 'chip')
+            : (this.data.tab === key ? 'primary' : 'ghost'),
           action: new LocalStateActionShell(this.ctx, { key: 'tab', value: key }),
         })),
       }));
       rows.push(new RowBlockShell(this.ctx, {
-        align: 'center', gap: 'sm',
-        children: [
-          new ActionButtonBlockShell(this.ctx, {
-            label: this.t('groupingList_prevWeek'), style: 'ghost',
-            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
-          }),
-          new ActionButtonBlockShell(this.ctx, {
-            label: this.t('groupingList_nextWeek'), style: 'ghost',
-            action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
-          }),
-        ],
+        align: compact ? 'end' : 'center', gap: 'sm', children: weekRow,
       }));
       return substituteForVersion(rows, v, () => new FallbackBlockShell(this.ctx));
     });
@@ -1399,6 +1413,21 @@ export class GroupingDetailPageShell extends ShellBase {
     const v = clampBlocksVersion(blocksVersion);
     if (v < 5) return [];
     return this.memo(`chrome:${v}`, async () => {
+      // v7: chrome is the compact back entry only; manage/share
+      // entries move into the block tree below the title/time/action
+      // header (genBlocks), so the detail no longer opens with a
+      // wall of buttons. Below v7 the previous chrome is unchanged.
+      if (v >= 7) {
+        return substituteForVersion([
+          new RowBlockShell(this.ctx, {
+            align: 'start', gap: 'sm',
+            children: [new ActionButtonBlockShell(this.ctx, {
+              label: this.t('groupingDetail_backToList'), style: 'compact',
+              action: new NavigateRouteActionShell(this.ctx, { route: 'back' }),
+            })],
+          }),
+        ], v, () => new FallbackBlockShell(this.ctx));
+      }
       const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl] =
         await Promise.all([
           this.genTemplateSave(), this.genMerge(), this.genCloneAction(),
@@ -1516,7 +1545,48 @@ export class GroupingDetailPageShell extends ShellBase {
       }
       if (actionEntries.length) {
         blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'md', children: actionEntries }));
-        blocks.push(new SpacerBlockShell(this.ctx, { size: 14 }));
+        blocks.push(new SpacerBlockShell(this.ctx, { size: v >= 7 ? 10 : 14 }));
+      }
+      if (v >= 7) {
+        // Manage/share entries (the v6 chrome wall) as one compact
+        // wrapping row under the header; each entry keeps the exact
+        // verdict object that gated it in the chrome tree.
+        const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl] =
+          await Promise.all([
+            this.genTemplateSave(), this.genMerge(), this.genCloneAction(),
+            this.genRecurrence(), this.genNudgeCopy(),
+            this.genShareUrl(), this.genShareImageUrl(),
+          ]);
+        const compactEntries: BlockShell[] = [];
+        const compactDialog = (obj: { buttonLabel: string; dialogTitle?: string; confirmTitle?: string } | null, dialogId: string) => {
+          if (!obj) return;
+          compactEntries.push(new ActionButtonBlockShell(this.ctx, {
+            label: obj.buttonLabel, style: 'compact',
+            action: new OpenDialogActionShell(this.ctx, {
+              dialogId, title: obj.dialogTitle ?? obj.confirmTitle ?? null,
+            }),
+          }));
+        };
+        compactDialog(templateSave, 'grouping-template-save');
+        compactDialog(merge, 'grouping-merge');
+        compactDialog(clone, 'grouping-clone');
+        compactDialog(recurrence, 'grouping-stop-recurrence');
+        compactDialog(nudge, 'grouping-nudge');
+        compactEntries.push(new ActionButtonBlockShell(this.ctx, {
+          label: this.t('groupingDetail_share'), style: 'compact',
+          action: new ShareActionShell(this.ctx, { text: shareUrl, url: shareUrl }),
+        }));
+        if (shareImageUrl) {
+          compactEntries.push(new ActionButtonBlockShell(this.ctx, {
+            label: this.t('groupingDetail_shareImage'), style: 'compact',
+            action: new ShareImageActionShell(this.ctx, {
+              imageUrl: shareImageUrl, linkUrl: shareUrl,
+              title: this.t('groupingDetail_shareImage'),
+            }),
+          }));
+        }
+        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'sm', children: compactEntries }));
+        blocks.push(new SpacerBlockShell(this.ctx, { size: 12 }));
       }
       // Vocabulary v5 actually served (Phase 1): the roster section
       // is a CardBlock for v5+ clients; older clients keep the
@@ -1573,20 +1643,20 @@ export class GroupingDetailPageShell extends ShellBase {
         blocks.push(new SpacerBlockShell(this.ctx, { size: 18 }));
         const manageEntries: BlockShell[] = ev.status === 'completed'
           ? [new ActionButtonBlockShell(this.ctx, {
-              labelRef: ['groupingDetail_restore'], style: 'ghost',
+              labelRef: ['groupingDetail_restore'], style: v >= 7 ? 'compact' : 'ghost',
               action: new UncompleteActionShell(this.ctx, { groupingId: String(ev.id) }),
             })]
           : [
               new ActionButtonBlockShell(this.ctx, {
-                labelRef: ['groupingDetail_edit'], style: 'ghost',
+                labelRef: ['groupingDetail_edit'], style: v >= 7 ? 'compact' : 'ghost',
                 action: new EditActionShell(this.ctx, { groupingId: String(ev.id) }),
               }),
               new ActionButtonBlockShell(this.ctx, {
-                labelRef: ['groupingDetail_complete'], style: 'ghost',
+                labelRef: ['groupingDetail_complete'], style: v >= 7 ? 'compact' : 'ghost',
                 action: new CompleteActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
               }),
               new ActionButtonBlockShell(this.ctx, {
-                labelRef: ['groupingDetail_disband'], style: 'danger',
+                labelRef: ['groupingDetail_disband'], style: v >= 7 ? 'compactDanger' : 'danger',
                 action: new DisbandActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
               }),
             ];
