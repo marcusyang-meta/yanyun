@@ -26,6 +26,7 @@ import {
 import {
   getDungeonByName, getDungeonNameSizeById, listDungeonsDex,
 } from './index.ts';
+import { deriveMechanicTable, splitMechanicDescription, deriveDangerLevel, type MechanicTable, type MechanicTableRow } from './mechanic-table.ts';
 import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
 } from '../guilds/index.ts';
@@ -132,6 +133,11 @@ export class BossShell extends ShellBase {
     });
   }
   async genMechanics(){ return (await this.genStructured()).mechanics; }
+  /* Cheat-sheet projection of the same structured entries: core
+   * one-liner + table rows + source-note footer (mechanic-table.ts). */
+  async genMechanicTable(){
+    return deriveMechanicTable((await this.genStructured()).mechanics);
+  }
   async genTalents(){ return (await this.genStructured()).talents; }
   async genShouts(){ return (await this.genStructured()).shouts; }
 }
@@ -276,8 +282,21 @@ export function parseStoredArray(text: any, fallback: any) {
 export async function bossStructured(db: any, row: any) {
   if (!row) return { mechanics: [], talents: [], shouts: [] };
   const parsed = parseGuideStructured(row.guide);
+  const rawMechanics = parseStoredArray(row.mechanics_json, parsed.mechanics);
   return {
-    mechanics: parseStoredArray(row.mechanics_json, parsed.mechanics),
+    /* Every Mechanic carries its cheat-sheet columns (see/do/note
+     * split + danger level), derived from the entry text so stored
+     * and freshly parsed guides project identically. */
+    mechanics: rawMechanics.map((m: any) => {
+      const split = splitMechanicDescription(m.description);
+      return {
+        ...m,
+        seeText: split.seeText,
+        doText: split.doText,
+        noteText: split.noteText,
+        dangerLevel: deriveDangerLevel(m.title, m.description),
+      };
+    }),
     talents: parseStoredArray(row.talents_json, parsed.talents),
     shouts: parseStoredArray(row.shouts_json, parsed.shouts),
   };
@@ -482,6 +501,16 @@ export const BOSS_TEXT_RESOLVERS = defineTextGens(BossPageShell, [
   ['bossNoTalentsText', 'boss_noTalents'],
   ['bossTalentTitleTemplate', 'boss_talentTitle'],
   ['bossTalentPendingSuffix', 'boss_talentPending'],
+  ['bossCoreLabel', 'boss_coreLabel'],
+  ['bossColSeeLabel', 'boss_colSee'],
+  ['bossColDoLabel', 'boss_colDo'],
+  ['bossColDangerLabel', 'boss_colDanger'],
+  ['bossNoteLabel', 'boss_noteLabel'],
+  ['bossDangerCriticalLabel', 'boss_dangerCritical'],
+  ['bossDangerHighLabel', 'boss_dangerHigh'],
+  ['bossDangerKeyLabel', 'boss_dangerKey'],
+  ['bossDangerNormalLabel', 'boss_dangerNormal'],
+  ['bossSourceNoteLabel', 'boss_sourceNoteLabel'],
 ]);
 
 /* ---------- Sect page ---------- */
@@ -709,7 +738,8 @@ export const dexResolvers = {
     // (previously these relied on GraphQL default field resolution).
     AffixMax: { key: (p: any) => p.key, name: (p: any) => p.name, maxValue: (p: any) => p.maxValue, unit: (p: any) => p.unit },
     BisTable: { mainWeapon: (p: any) => p.mainWeapon, offWeapon: (p: any) => p.offWeapon, accessories: (p: any) => p.accessories, headBody: (p: any) => p.headBody, legsWrists: (p: any) => p.legsWrists },
-    Mechanic: { phase: (p: any) => p.phase, title: (p: any) => p.title, description: (p: any) => p.description },
+    Mechanic: { phase: (p: MechanicTableRow) => p.phase, title: (p: MechanicTableRow) => p.title, description: (p: MechanicTableRow) => p.description, seeText: (p: MechanicTableRow) => p.seeText, doText: (p: MechanicTableRow) => p.doText, noteText: (p: MechanicTableRow) => p.noteText, dangerLevel: (p: MechanicTableRow) => p.dangerLevel },
+    MechanicTable: { coreLine: (p: MechanicTable) => p.coreLine, sourceNote: (p: MechanicTable) => p.sourceNote, rows: (p: MechanicTable) => p.rows },
     RateTargets: { accuracy: (p: any) => p.accuracy, crit: (p: any) => p.crit, critDamage: (p: any) => p.critDamage, note: (p: any) => p.note },
     Rotation: { greydust: (p: any) => p.greydust, opener: (p: any) => p.opener, loop: (p: any) => p.loop, keyPoints: (p: any) => p.keyPoints, innerSkills: (p: any) => p.innerSkills, videoUrl: (p: any) => p.videoUrl },
     SectOption: { slug: (p: any) => p.slug, name: (p: any) => p.name },
@@ -734,6 +764,7 @@ export const dexResolvers = {
     name: (p: any) => p.genName(),
     dungeon: (p: any) => p.genDungeon(),
     mechanics: (p: any) => p.genMechanics(),
+    mechanicTable: (p: any) => p.genMechanicTable(),
     talents: (p: any) => p.genTalents(),
     shouts: (p: any) => p.genShouts(),
   },

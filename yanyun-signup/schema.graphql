@@ -67,15 +67,37 @@ type Boss {
   id: ID!
   name: String!
   dungeon: Dungeon!
-  mechanics: [Mechanic!]!  # 结构化机制
+  mechanics: [Mechanic!]!  # 结构化机制 (原始条目, 含说明/核心; 图鉴完整度徽标按此计数)
+  mechanicTable: MechanicTable!  # 机制速查表派生视图 (核心一句话 + 表格行 + 说明页脚)
   talents: [Talent!]!      # 1-x / 2-x 天赋
   shouts: [Shout!]!        # 喊话宏
+}
+
+# 机制速查表: 服务端由结构化机制条目确定性派生 (说明条目降为页脚,
+# 核心条目提为顶部一句话并离开表格), 不改写攻略原文。
+type MechanicTable {
+  coreLine: String      # 核心循环一句话 (无核心条目且说明无整场句时为 null)
+  sourceNote: String    # 说明/来源注 (页脚; 无说明条目时为 null)
+  rows: [Mechanic!]!    # 表格行 (机制 / 看到什么 / 怎么做 / 危险度)
+}
+
+# 危险度: 服务端按攻略原文关键词确定性推导 (团灭 > 危险 > 关键 > 常规),
+# 只标原文已声明的严重程度; 展示文案在 BossPage 的 bossDanger*Label。
+enum MechanicDanger {
+  CRITICAL  # 团灭级 (原文写明团灭/致命/秒杀等)
+  HIGH      # 危险 (全团伤害/全屏高伤/最高优先级等)
+  KEY       # 关键 (破盾/打断/救人/轮换/输出窗口等协同节点)
+  NORMAL    # 常规
 }
 
 type Mechanic {
   phase: String!        # 如 "P1", "P2", "P3"
   title: String!
-  description: String!  # 中文
+  description: String!  # 中文 (原文, 含看到什么/怎么做/注意标签行)
+  seeText: String!      # 看到什么 (服务端拆分; 无标签条目为空串)
+  doText: String!       # 怎么做 (无标签条目为全文)
+  noteText: String!     # 注意 (无则为空串)
+  dangerLevel: MechanicDanger!
 }
 
 type Talent {
@@ -1726,6 +1748,17 @@ type BossPage {
   bossNoTalentsText: String!
   bossTalentTitleTemplate: String!
   bossTalentPendingSuffix: String!
+  # 机制速查表文案 (核心横幅 / 表头 / 危险度 / 页脚)
+  bossCoreLabel: String!
+  bossColSeeLabel: String!
+  bossColDoLabel: String!
+  bossColDangerLabel: String!
+  bossNoteLabel: String!
+  bossDangerCriticalLabel: String!
+  bossDangerHighLabel: String!
+  bossDangerKeyLabel: String!
+  bossDangerNormalLabel: String!
+  bossSourceNoteLabel: String!
 }
 
 # ============ 页面：流派攻略 ============

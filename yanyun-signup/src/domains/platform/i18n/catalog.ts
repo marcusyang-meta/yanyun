@@ -1947,6 +1947,46 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "es": " · Sin verificar",
       "fr": " · Non vérifié",
       "zh-TW": " · 待確認"
+    },
+    "coreLabel": {
+      "zh-CN": "核心",
+      "en": "Core loop"
+    },
+    "colSee": {
+      "zh-CN": "看到什么",
+      "en": "What you see"
+    },
+    "colDo": {
+      "zh-CN": "怎么做",
+      "en": "What to do"
+    },
+    "colDanger": {
+      "zh-CN": "危险度",
+      "en": "Danger"
+    },
+    "noteLabel": {
+      "zh-CN": "注意",
+      "en": "Note"
+    },
+    "dangerCritical": {
+      "zh-CN": "团灭",
+      "en": "Wipe"
+    },
+    "dangerHigh": {
+      "zh-CN": "危险",
+      "en": "Dangerous"
+    },
+    "dangerKey": {
+      "zh-CN": "关键",
+      "en": "Key"
+    },
+    "dangerNormal": {
+      "zh-CN": "常规",
+      "en": "Routine"
+    },
+    "sourceNoteLabel": {
+      "zh-CN": "说明",
+      "en": "About this guide"
     }
   },
   "sect": {

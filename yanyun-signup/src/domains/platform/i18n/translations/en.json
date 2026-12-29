@@ -19318,6 +19318,126 @@
         }
       ],
       "types": []
+    },
+    "3og+az6Iqb8/hHa4kMBmtA==": {
+      "description": "Label for the core-loop banner on the boss mechanics cheat sheet, used before the one-line summary of the fight.",
+      "id": "dex/boss_coreLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Core loop",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "k0faVpG1ZcKyfSuLEajL3Q==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above what the player sees when a mechanic happens.",
+      "id": "dex/boss_colSee",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What you see",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zeCH5Yotrhi+63YYUILmkA==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above what the player should do about a mechanic.",
+      "id": "dex/boss_colDo",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What to do",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TQ4J21yYWWjfAxoYLlrniA==": {
+      "description": "Column header for the boss mechanics cheat sheet, used above the danger-level pill of each mechanic row.",
+      "id": "dex/boss_colDanger",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Danger",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "h7o6V5pp8ILQyGBhFeNGVg==": {
+      "description": "Label for caution notes inside a boss mechanics cheat-sheet row, used before the note text under the action column.",
+      "id": "dex/boss_noteLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Note",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RmoBQznBpo/CcJ0p6Gcpug==": {
+      "description": "Danger-level pill text for boss mechanics, used when the guide states the mechanic wipes the raid if mishandled.",
+      "id": "dex/boss_dangerCritical",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Wipe",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "scl/RIKOpxm9IV0G90tMWg==": {
+      "description": "Danger-level pill text for boss mechanics, used when the guide states heavy raid-wide punishment short of a wipe.",
+      "id": "dex/boss_dangerHigh",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dangerous",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "W6KJEGyITJBD2qglLi/jZg==": {
+      "description": "Danger-level pill text for boss mechanics, used for coordination beats such as shield breaks, interrupts and rescues.",
+      "id": "dex/boss_dangerKey",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Key",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qpFkmQH9FXHUDPxwTsnVHQ==": {
+      "description": "Danger-level pill text for boss mechanics, used for ordinary mechanics with no stated special severity.",
+      "id": "dex/boss_dangerNormal",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Routine",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bqcLN6Iw2CZHzSHsNHgzAQ==": {
+      "description": "Label for the source note footer on the boss mechanics cheat sheet, used before the guide provenance text.",
+      "id": "dex/boss_sourceNoteLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "About this guide",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

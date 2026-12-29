@@ -59,14 +59,32 @@ type Boss {
   name: String!
   dungeon: Dungeon!
   mechanics: [Mechanic!]!
+  mechanicTable: MechanicTable!
   talents: [Talent!]!
   shouts: [Shout!]!
+}
+
+type MechanicTable {
+  coreLine: String
+  sourceNote: String
+  rows: [Mechanic!]!
+}
+
+enum MechanicDanger {
+  CRITICAL
+  HIGH
+  KEY
+  NORMAL
 }
 
 type Mechanic {
   phase: String!
   title: String!
   description: String!
+  seeText: String!
+  doText: String!
+  noteText: String!
+  dangerLevel: MechanicDanger!
 }
 
 type Talent {
@@ -1358,6 +1376,16 @@ type BossPage {
   bossNoTalentsText: String!
   bossTalentTitleTemplate: String!
   bossTalentPendingSuffix: String!
+  bossCoreLabel: String!
+  bossColSeeLabel: String!
+  bossColDoLabel: String!
+  bossColDangerLabel: String!
+  bossNoteLabel: String!
+  bossDangerCriticalLabel: String!
+  bossDangerHighLabel: String!
+  bossDangerKeyLabel: String!
+  bossDangerNormalLabel: String!
+  bossSourceNoteLabel: String!
 }
 
 type AffixMax {
