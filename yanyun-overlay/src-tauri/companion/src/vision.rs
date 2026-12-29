@@ -151,6 +151,7 @@ mod encounter_tests {
             assert_eq!(boss_label(alias,true).name(),Some(name));
         }
         assert_eq!(boss_label("天涯客\nWayfarer",true).name(),Some("Wayfarer"));
+        assert!(has_han("天涯客"));assert!(!has_han("Wayfarer"));
         assert_eq!(boss_label("青山",true),LabelReading::Absent);
         assert_eq!(boss_label("天涯客\n鹏",true),LabelReading::Ambiguous);
         assert_eq!(visible_encounter("鲲鹏图千山").name(),Some("Horizon's Chart"));
@@ -657,6 +658,8 @@ impl Tracker {
     }
 }
 /// Only fixed known names and explicit mechanic titles are retained; never store arbitrary OCR text.
+/// Script evidence comes from recognized game-window text, not OS locale.
+pub fn has_han(text:&str)->bool {text.chars().any(|c|matches!(c as u32,0x3400..=0x4DBF|0x4E00..=0x9FFF|0xF900..=0xFAFF))}
 fn compact(s: &str) -> String {
     s.to_lowercase()
         .chars()
