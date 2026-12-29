@@ -10,14 +10,31 @@ const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const stateAt=(trace,t)=>trace.findLast(x=>x.at_ms<=t)?.state??{};
 const allIndices=(arr,n)=>Array.isArray(arr)&&arr.length===n&&arr.every((x,i)=>x===i);
+// Each painted action is one episode until it disappears or changes.
+// A final uncleared state is not evidence of a timely clear.
 function partition(trace,key) {
- const episodes=[];let previous=new Set();
+ const episodes=[];let active=new Map();
  for(const entry of trace) {
   const now=new Map(key(entry.state).map(x=>[JSON.stringify(x),x]));
-  for(const [id,v] of now) if(!previous.has(id))episodes.push({at_ms:entry.at_ms,...v});
-  previous=new Set(now.keys());
+  for(const [id,episode] of active)if(!now.has(id)){episode.end_ms=entry.at_ms;active.delete(id);}
+  for(const [id,v] of now)if(!active.has(id)){
+   const episode={at_ms:entry.at_ms,end_ms:null,...v};episodes.push(episode);active.set(id,episode);
+  }
  }
  return episodes;
+}
+function matchEpisodes(episodes,expected,maxDelay,prediction=false){
+ const consumed=new Set(),hits=[],missed=[],overdue_alerts=[];
+ for(const ex of [...expected].sort((a,b)=>a.start_ms-b.start_ms)){
+  const latest=prediction?ex.end_ms:Math.min(ex.end_ms+maxDelay,ex.start_ms+maxDelay);
+  const ix=episodes.findIndex((o,i)=>!consumed.has(i)&&o.boss===ex.boss&&o.action===ex.action&&o.at_ms>=ex.start_ms&&o.at_ms<=latest);
+  if(ix<0){missed.push(ex.id);continue;}
+  consumed.add(ix);
+  const e=episodes[ix];
+  hits.push({id:ex.id,at_ms:e.at_ms,latency_ms:e.at_ms-ex.start_ms,cleared_ms:e.end_ms});
+  if(e.end_ms===null||e.end_ms>ex.clear_by_ms)overdue_alerts.push({id:ex.id,cleared_ms:e.end_ms,clear_by_ms:ex.clear_by_ms});
+ }
+ return {hits,missed,overdue_alerts,false_alerts:episodes.filter((_,i)=>!consumed.has(i))};
 }
 export function scoreReplay(manifestBytes,report,truth){
  const m=JSON.parse(manifestBytes.toString());
@@ -38,14 +55,16 @@ export function scoreReplay(manifestBytes,report,truth){
  if(end!==report.source_duration_ms||!integer(maxDelay)||maxDelay<100||maxDelay>1500)invalid('录像时长或延迟上限不合格');
  const tr=report.hud_trace;
  if(!Array.isArray(tr)||!tr.length||tr.some((x,i)=>!integer(x.at_ms)||!x.state||typeof x.state!=='object'||(i>0&&x.at_ms<tr[i-1].at_ms)))invalid('缺少 HUD 实际绘制记录');
- const expected=truth.mechanics,guides=truth.guides;
- if(!Array.isArray(expected)||!expected.length||!Array.isArray(guides)||!guides.length)invalid('必须事先标注所有机制事件及攻略可见区间');
+ const expected=truth.mechanics,guides=truth.guides,predictions=truth.predictions;
+ if(!Array.isArray(expected)||!expected.length||!Array.isArray(guides)||!guides.length||!Array.isArray(predictions))invalid('必须事先标注所有机制事件、预测预警及攻略可见区间（无预测时填写空数组）');
+ if(tr.some(x=>!Object.hasOwn(x.state,'prediction_action')||(x.state.prediction_action!==null&&typeof x.state.prediction_action!=='string')))invalid('缺少独立预测预警绘制记录');
+ if(tr.some(x=>!x.state.boss&&[x.state.visible_action,x.state.warning_action,x.state.prediction_action].some(a=>typeof a==='string'&&a.length)))invalid('存在无归属的已绘制预警');
  const ids=new Set();
- for(const x of [...expected,...guides]){
+ for(const x of [...expected,...guides,...predictions]){
   if(typeof x.id!=='string'||!x.id||ids.has(x.id)||typeof x.boss!=='string'||!x.boss||!integer(x.start_ms)||!integer(x.end_ms)||x.start_ms>=x.end_ms||x.end_ms>end)invalid('标注区间或唯一 ID 不合格');
   ids.add(x.id);
  }
- for(const x of expected)if(typeof x.action!=='string'||!x.action)invalid('每个机制必须有独立审核的预期操作文案');
+ for(const x of [...expected,...predictions])if(typeof x.action!=='string'||!x.action||!integer(x.clear_by_ms)||x.clear_by_ms<x.end_ms||x.clear_by_ms>end)invalid('每个机制及预测预警必须有独立审核的操作文案及清除期限');
  for(const x of guides)if(!integer(x.min_rows)||x.min_rows<1)invalid('每段攻略必须要求可见的实际内容');
  // Match onscreen actions, not timers. If the same warning and visible
  // action are painted at once they are one event. A reappearance after a
@@ -55,20 +74,19 @@ export function scoreReplay(manifestBytes,report,truth){
   const actions=[s.visible_action,s.warning_action].filter(x=>typeof x==='string'&&x.length);
   return [...new Set(actions)].map(action=>({boss:s.boss,action}));
  });
- const consumed=new Set(),hits=[],missed=[];
- for(const ex of [...expected].sort((a,b)=>a.start_ms-b.start_ms)){
-  const ix=episodes.findIndex((o,i)=>!consumed.has(i)&&o.boss===ex.boss&&o.action===ex.action&&o.at_ms>=ex.start_ms&&o.at_ms<=Math.min(ex.end_ms+maxDelay,ex.start_ms+maxDelay));
-  if(ix<0)missed.push(ex.id);
-  else{consumed.add(ix);hits.push({id:ex.id,at_ms:episodes[ix].at_ms,latency_ms:episodes[ix].at_ms-ex.start_ms});}
- }
- const false_alerts=episodes.filter((_,i)=>!consumed.has(i));
- // Every labelled guide must appear by the deadline. From the deadline to
- // the end of its visible interval, any wrong or cleared guide is a failure.
+ const {hits,missed,overdue_alerts,false_alerts}=matchEpisodes(episodes,expected,maxDelay);
+ const prediction_episodes=partition(tr.filter(x=>x.at_ms<=end+maxDelay),s=>
+  s.boss&&s.prediction_action?[{boss:s.boss,action:s.prediction_action}]:[]);
+ const prediction_results=matchEpisodes(prediction_episodes,predictions,maxDelay,true);
+ // Every labelled guide must appear by the deadline and remain correct
+ // continuously after its first correct paint, even during acquisition grace.
  const guide_failures=[];
  for(const g of guides){
   const deadline=Math.min(g.start_ms+maxDelay,g.end_ms);
   const correct=s=>s.boss===g.boss&&Number.isInteger(s.guide_rows)&&s.guide_rows>=g.min_rows&&Array.isArray(s.guide_text)&&s.guide_text.length>=g.min_rows;
-  if(!correct(stateAt(tr,deadline))||tr.some(x=>x.at_ms>=deadline&&x.at_ms<g.end_ms&&!correct(x.state)))guide_failures.push(g.id);
+  const first=correct(stateAt(tr,g.start_ms))?g.start_ms:
+   tr.find(x=>x.at_ms>=g.start_ms&&x.at_ms<=deadline&&x.at_ms<g.end_ms&&correct(x.state))?.at_ms;
+  if(first===undefined||tr.some(x=>x.at_ms>=first&&x.at_ms<g.end_ms&&!correct(x.state)))guide_failures.push(g.id);
  }
  // Guides outside annotated windows or for the wrong boss are also failures.
  // A transition's state persists until the next transition, including
@@ -89,8 +107,8 @@ export function scoreReplay(manifestBytes,report,truth){
   }
   if(cursor<until)wrong_guides.push({at_ms:cursor,end_ms:until,boss:state.boss});
  }
- return {pass:missed.length===0&&false_alerts.length===0&&guide_failures.length===0&&wrong_guides.length===0,
-  expected_mechanics:expected.length,hits,missed,false_alerts,guide_failures,wrong_guides,
+ return {pass:missed.length===0&&false_alerts.length===0&&overdue_alerts.length===0&&guide_failures.length===0&&wrong_guides.length===0&&prediction_results.missed.length===0&&prediction_results.false_alerts.length===0&&prediction_results.overdue_alerts.length===0,
+  expected_mechanics:expected.length,hits,missed,false_alerts,overdue_alerts,guide_failures,wrong_guides,predictions:prediction_results,
   recall: hits.length/expected.length,max_latency_ms:maxDelay,
   scope:'Only this entire annotated recording; not a guarantee for unseen footage or invisible game events'};
 }
