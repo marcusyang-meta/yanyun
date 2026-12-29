@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 pub mod assistant;
+pub mod raid_triggers;
 #[cfg(test)]
 mod replay_fixture;
 pub mod timeline;
@@ -164,6 +165,26 @@ pub fn scene_with_bar(textual: Scene, confirmed: Option<vision::Bar>) -> Scene {
     }
 }
 
+/// Keep a previously confirmed fight through a shield or occluded red bar
+/// only when the same exact Boss name AND a boss-specific mechanic are
+/// independently visible. Other recognized scenes cannot be overridden.
+pub fn phase_evidence(
+    previous: Scene,
+    textual: Scene,
+    stable_boss: Option<&str>,
+    visible_boss: Option<&str>,
+    cue: Option<&str>,
+) -> bool {
+    if previous != Scene::Combat || !matches!(textual, Scene::Unknown | Scene::Combat) {
+        return false;
+    }
+    let (Some(stable), Some(visible), Some(cue)) = (stable_boss, visible_boss, cue) else {
+        return false;
+    };
+    let stable = assistant::canonical_boss(stable);
+    assistant::canonical_boss(visible) == stable && assistant::is_boss_specific(stable, cue)
+}
+
 #[derive(Default)]
 pub struct SceneFilter {
     last: Option<Scene>,
@@ -268,5 +289,43 @@ mod tests {
             }
         }
         assert!(regions(100, 100).is_empty());
+    }
+    #[test]
+    fn shield_phase_requires_same_visible_boss_and_specific_cue() {
+        assert!(phase_evidence(
+            Scene::Combat,
+            Scene::Unknown,
+            Some("Wayfarer"),
+            Some("Wayfarer"),
+            Some("Dragonspine Sunderer")
+        ));
+        assert!(!phase_evidence(
+            Scene::Combat,
+            Scene::Gear,
+            Some("Wayfarer"),
+            Some("Wayfarer"),
+            Some("Dragonspine Sunderer")
+        ));
+        assert!(!phase_evidence(
+            Scene::Unknown,
+            Scene::Unknown,
+            Some("Wayfarer"),
+            Some("Wayfarer"),
+            Some("Dragonspine Sunderer")
+        ));
+        assert!(!phase_evidence(
+            Scene::Combat,
+            Scene::Unknown,
+            Some("Wayfarer"),
+            Some("Peng"),
+            Some("Dragonspine Sunderer")
+        ));
+        assert!(!phase_evidence(
+            Scene::Combat,
+            Scene::Unknown,
+            Some("Wayfarer"),
+            Some("Wayfarer"),
+            Some("Core Break")
+        ));
     }
 }
