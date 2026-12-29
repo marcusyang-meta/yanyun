@@ -6,9 +6,12 @@ use std::{
 };
 
 const MAX_MANIFEST_BYTES: u64 = 1_000_000;
-const MAX_INPUT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+// Frames are read and decoded one at a time; this bounds disk input, not
+// the sum of all decoded frames. A 15-minute 4 fps run needs 3600 frames.
+const MAX_STORED_BYTES: u64 = 12 * 1024 * 1024 * 1024;
+const MAX_ZLIB_OVERHEAD: u64 = 64 * 1024;
 const MAX_REPLAY_MS: u64 = 900_000;
-const MAX_FRAMES: usize = 1800;
+const MAX_FRAMES: usize = 3600;
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -43,12 +46,17 @@ pub struct Replay {
 }
 
 fn simple_frame_name(s: &str) -> bool {
-    s.len() <= 80
-        && s.ends_with(".bgra")
-        && s.len() > 5
-        && s[..s.len() - 5]
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+    let stem = s.strip_suffix(".bgra.zlib").or_else(|| s.strip_suffix(".bgra"));
+    s.len() <= 85 && stem.is_some_and(|name| !name.is_empty() && name
+        .bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
+}
+
+fn valid_stored_size(file: &str, bytes: u64, decoded: usize) -> bool {
+    if file.ends_with(".bgra.zlib") {
+        bytes > 0 && bytes <= decoded as u64 + MAX_ZLIB_OVERHEAD
+    } else {
+        bytes == decoded as u64
+    }
 }
 
 impl Replay {
@@ -74,14 +82,9 @@ impl Replay {
             .checked_mul(manifest.height as usize)
             .and_then(|n| n.checked_mul(4))
             .ok_or("Frame byte count overflow")?;
-        if (frame_bytes as u64)
-            .checked_mul(manifest.frames.len() as u64)
-            .is_none_or(|n| n > MAX_INPUT_BYTES)
-        {
-            return Err("Replay exceeds decoded pixel budget".into());
-        }
         let base = path.parent().unwrap_or(Path::new(".")).to_path_buf();
         let mut previous_end = 0;
+        let mut stored_bytes = 0u64;
         let mut seen = std::collections::BTreeSet::new();
         for f in &manifest.frames {
             let end = f
@@ -98,9 +101,12 @@ impl Replay {
             }
             let p = base.join(&f.file);
             let meta = fs::symlink_metadata(p).map_err(|e| e.to_string())?;
-            if !meta.is_file() || meta.len() != frame_bytes as u64 {
+            if !meta.is_file() || !valid_stored_size(&f.file, meta.len(), frame_bytes) {
                 return Err("Replay frame has wrong size or is not a regular file".into());
             }
+            stored_bytes = stored_bytes.checked_add(meta.len())
+                .filter(|&total| total <= MAX_STORED_BYTES)
+                .ok_or("Replay exceeds stored pixel budget")?;
             previous_end = end;
         }
         Ok(Self {
@@ -143,17 +149,29 @@ impl Replay {
         // Recheck at use time, and read no more than the known frame size plus one byte.
         let p = self.base.join(&entry.file);
         let meta = fs::symlink_metadata(&p).map_err(|e| e.to_string())?;
-        if !meta.is_file() || meta.len() != self.frame_bytes as u64 {
+        if !meta.is_file() || !valid_stored_size(&entry.file, meta.len(), self.frame_bytes) {
             return Err("Replay frame changed".into());
         }
         use std::io::Read;
         let file = fs::File::open(p).map_err(|e| e.to_string())?;
-        let mut bytes = Vec::with_capacity(self.frame_bytes);
-        file.take(self.frame_bytes as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() != self.frame_bytes {
+        let limit = meta.len();
+        let mut stored = Vec::with_capacity(limit as usize);
+        file.take(limit + 1).read_to_end(&mut stored).map_err(|e| e.to_string())?;
+        if stored.len() as u64 != limit {
             return Err("Replay frame changed".into());
+        }
+        if !entry.file.ends_with(".bgra.zlib") {
+            return Ok(stored);
+        }
+        // A bounded lossless zlib stream; never allocate a full clip or trust
+        // the input's claimed uncompressed size. Reject trailing data and
+        // corrupted/overlong streams too.
+        let mut decoder = flate2::bufread::ZlibDecoder::new(stored.as_slice());
+        let mut bytes = Vec::with_capacity(self.frame_bytes);
+        (&mut decoder).take(self.frame_bytes as u64 + 1)
+            .read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+        if bytes.len() != self.frame_bytes || decoder.total_in() != limit {
+            return Err("Replay compressed frame has wrong length or trailing bytes".into());
         }
         Ok(bytes)
     }
@@ -229,4 +247,57 @@ mod tests {
         assert!(r.read_frame(0).is_err());
         assert!(Replay::open(&path).is_err());
     }
+    #[test]
+    fn compressed_frames_are_lossless_and_bounded() {
+        use std::io::Write;
+        let (dir, path, mut data) = make();
+        let original = (0..480*270*4).map(|i| (i % 251) as u8).collect::<Vec<_>>();
+        let encode = |pixels: &[u8]| {
+            let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+            encoder.write_all(pixels).unwrap();
+            encoder.finish().unwrap()
+        };
+        let compressed = encode(&original);
+        data["frames"][0]["file"] = json!("a.bgra.zlib");
+        fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+        let file = dir.0.join("a.bgra.zlib");
+        fs::write(&file, &compressed).unwrap();
+        let replay = Replay::open(&path).unwrap();
+        assert_eq!(replay.read_frame(0).unwrap(), original);
+        let mut trailing = compressed.clone();trailing.push(0);
+        fs::write(&file, trailing).unwrap();
+        assert!(replay.read_frame(0).is_err());
+        fs::write(&file, &compressed[..compressed.len()-2]).unwrap();
+        assert!(replay.read_frame(0).is_err());
+        let mut overlong = original.clone();overlong.push(1);
+        fs::write(&file, encode(&overlong)).unwrap();
+        assert!(replay.read_frame(0).is_err());
+    }
+
+    #[test]
+    fn ten_minute_compressed_replay_has_one_continuous_clock() {
+        use std::io::Write;
+        let dir = Scratch::new();
+        let path = dir.0.join("manifest.json");
+        let frame = vec![0; 1280*720*4];
+        let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        encoder.write_all(&frame).unwrap();
+        let compressed = encoder.finish().unwrap();
+        let entries = (0..2400).map(|i| {
+            let file = format!("frame-{i}.bgra.zlib");
+            fs::write(dir.0.join(&file), &compressed).unwrap();
+            json!({"offset_ms":i*250,"display_ms":250,"file":file})
+        }).collect::<Vec<_>>();
+        let data = json!({"schema_version":1,"mode":"timed","width":1280,"height":720,"frames":entries});
+        fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+        let replay = Replay::open(&path).unwrap();
+        assert_eq!(replay.frame_count(), 2400);
+        assert_eq!(replay.duration_ms(), 600_000);
+        assert_eq!(replay.frame_at(299_999), Some(1199));
+        assert_eq!(replay.frame_at(300_000), Some(1200));
+        assert_eq!(replay.frame_at(599_999), Some(2399));
+        assert_eq!(replay.frame_at(600_000), None);
+        assert_eq!(replay.read_frame(2399).unwrap(), frame);
+    }
+
 }
