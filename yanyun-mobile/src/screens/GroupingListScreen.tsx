@@ -432,7 +432,7 @@ function ListBlocks({
       </View>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -451,6 +451,6 @@ function ListBlocks({
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
-  headZone: { paddingHorizontal: 20 },
-  chromeZone: { paddingHorizontal: 20, marginTop: 14, gap: 10 },
+  headZone: { paddingHorizontal: 16 },
+  chromeZone: { paddingHorizontal: 16, marginTop: 12, gap: 10 },
 });

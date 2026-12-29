@@ -248,24 +248,24 @@ export function SiteChrome({ backLabel, solid = false }: { backLabel?: string | 
 export function GuildHeader({ name, version, avatarUrl }: { name: string; version?: string | null; avatarUrl?: string | null }) {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, marginBottom: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, marginBottom: 2 }}>
       {avatarUrl ? (
         <Image
           source={{ uri: avatarUrl }}
           style={{
-            width: 52, height: 52, borderRadius: 14,
+            width: 36, height: 36, borderRadius: 10,
             borderWidth: 1, borderColor: theme.border, backgroundColor: theme.accentMuted,
           }}
         />
       ) : (
-        <GuildMark char={name.slice(0, 1)} size={52} />
+        <GuildMark char={name.slice(0, 1)} size={36} />
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontSize: 26, fontWeight: '700', color: theme.text, lineHeight: 32 }}>
+        <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: '700', color: theme.text, lineHeight: 25 }}>
           {name}
         </Text>
         {version ? (
-          <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{version}</Text>
+          <Text numberOfLines={1} style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 16 }}>{version}</Text>
         ) : null}
       </View>
     </View>

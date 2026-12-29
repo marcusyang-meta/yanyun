@@ -8,13 +8,14 @@ import type { ActionHandlers, fragments_GroupingCardBlock$key } from '@yanyun/bl
 import ActionPressable from './ActionPressable';
 import { useBlockStyles } from './styles';
 
-// B card (UI unify): the same structure as the web car card —
-// indigo time block (weekday + big local clock + date, no zone
-// label), title + type chip (+ closed chip), dungeon · leader
-// meta, avatar stack + seat count + seats-left + progress, and
-// the action column where only join is primary. Every value is
-// server-composed on GroupingCardBlock; presence of an action
-// object is the verdict, exactly as on web.
+// B card, mobile geometry: compact indigo time block (weekday +
+// big local clock + date, no zone label), title on its own line,
+// type chip + leader meta below it, avatar stack + seat count +
+// seats-left on one non-wrapping line, a full-width progress bar,
+// and a bottom action row of equal-size buttons where only join
+// is primary. Every value is server-composed on
+// GroupingCardBlock; presence of an action object is the verdict,
+// exactly as on web.
 export default function GroupingCardBlockView(props: {
   GroupingCardBlock: fragments_GroupingCardBlock$key;
   handlers: ActionHandlers;
@@ -29,91 +30,98 @@ export default function GroupingCardBlockView(props: {
   const closed = !!data.statusText;
   const members = data.seatedNicknames ?? [];
   const overflow = occupied - members.length;
-  const meta = [data.dungeonName, data.leaderText].filter(Boolean).join(' · ');
+  const meta = [data.dungeonName, data.leaderText].filter(Boolean).join(' \u00b7 ');
   const tones = modernAvatarTones[mode];
+  const hasActions = !!(data.leaveAction || data.joinAction || data.proxyAction);
 
   const inner = (
-    <View style={bs.cardRow}>
-      <View style={bs.timeBlock}>
-        {data.clockText ? (
-          <>
-            <Text style={bs.timeWeekday}>{data.weekdayText}</Text>
-            <Text style={bs.timeClock}>{data.clockText}</Text>
-            {data.dateText ? <Text style={bs.timeDate}>{data.dateText}</Text> : null}
-          </>
-        ) : (
-          <Text style={bs.timeUndated}>{data.undatedText}</Text>
-        )}
-      </View>
-      <View style={bs.cardMain}>
-        <View style={bs.cardTitleRow}>
+    <>
+      <View style={bs.cardRow}>
+        <View style={bs.timeBlock}>
+          {data.clockText ? (
+            <>
+              <Text style={bs.timeWeekday} numberOfLines={1}>{data.weekdayText}</Text>
+              <Text style={bs.timeClock} numberOfLines={1}>{data.clockText}</Text>
+              {data.dateText ? <Text style={bs.timeDate} numberOfLines={1}>{data.dateText}</Text> : null}
+            </>
+          ) : (
+            <Text style={bs.timeUndated}>{data.undatedText}</Text>
+          )}
+        </View>
+        <View style={bs.cardMain}>
           <Text style={bs.cardTitle} numberOfLines={1}>{data.cardTitle}</Text>
-          {data.badgeText ? (
-            <View style={bs.typeChip}><Text style={bs.typeChipText}>{data.badgeText}</Text></View>
-          ) : null}
-          {closed ? (
-            <View style={bs.statusPill}>
-              <Text style={[bs.statusText, bs.statusClosedText]}>{data.statusText}</Text>
+          {(data.badgeText || closed || meta) ? (
+            <View style={bs.cardMetaRow}>
+              {data.badgeText ? (
+                <View style={bs.typeChip}><Text style={bs.typeChipText} numberOfLines={1}>{data.badgeText}</Text></View>
+              ) : null}
+              {closed ? (
+                <View style={bs.statusPill}>
+                  <Text style={[bs.statusText, bs.statusClosedText]} numberOfLines={1}>{data.statusText}</Text>
+                </View>
+              ) : null}
+              {meta ? <Text style={bs.cardMeta} numberOfLines={1}>{meta}</Text> : null}
             </View>
           ) : null}
-        </View>
-        {meta ? <Text style={bs.cardMeta} numberOfLines={1}>{meta}</Text> : null}
-        <View style={bs.seatLine}>
-          <View style={bs.avatarStack}>
-            {members.map((nickname, i) => {
-              const tone = tones[avatarToneIndex(nickname)];
-              return (
-                <View
-                  key={i}
-                  style={[
-                    bs.stackAvatar,
-                    i === 0 && bs.stackAvatarFirst,
-                    { backgroundColor: tone.bg },
-                  ]}
-                >
-                  <Text style={[bs.stackAvatarText, { color: tone.fg }]}>
-                    {nickname.slice(0, 1)}
-                  </Text>
+          <View style={bs.seatLine}>
+            <View style={bs.avatarStack}>
+              {members.map((nickname, i) => {
+                const tone = tones[avatarToneIndex(nickname)];
+                return (
+                  <View
+                    key={i}
+                    style={[
+                      bs.stackAvatar,
+                      i === 0 && bs.stackAvatarFirst,
+                      { backgroundColor: tone.bg },
+                    ]}
+                  >
+                    <Text style={[bs.stackAvatarText, { color: tone.fg }]}>
+                      {nickname.slice(0, 1)}
+                    </Text>
+                  </View>
+                );
+              })}
+              {overflow > 0 ? (
+                <View style={bs.stackMore}>
+                  <Text style={bs.stackMoreText}>+{overflow}</Text>
                 </View>
-              );
-            })}
-            {overflow > 0 ? (
-              <View style={bs.stackMore}>
-                <Text style={bs.stackMoreText}>+{overflow}</Text>
-              </View>
+              ) : null}
+            </View>
+            <Text style={bs.seatsNum} numberOfLines={1}>
+              {occupied}
+              <Text style={bs.seatsCap}>/{max}</Text>
+            </Text>
+            {data.seatsLeftText ? (
+              <Text style={bs.seatsLeft} numberOfLines={1}>{data.seatsLeftText}</Text>
             ) : null}
-          </View>
-          <Text style={bs.seatsNum}>
-            {occupied}
-            <Text style={bs.seatsCap}>/{max}</Text>
-          </Text>
-          {data.seatsLeftText ? (
-            <Text style={bs.seatsLeft}>{data.seatsLeftText}</Text>
-          ) : null}
-          <View style={bs.progressTrack}>
-            <View
-              style={[
-                bs.progressFill,
-                full && !closed && bs.progressFull,
-                closed && bs.progressClosed,
-                { width: `${max > 0 ? Math.min(100, (occupied / max) * 100) : 0}%` },
-              ]}
-            />
           </View>
         </View>
       </View>
-      {data.leaveAction || data.joinAction || data.proxyAction ? (
+      <View style={bs.progressTrack}>
+        <View
+          style={[
+            bs.progressFill,
+            full && !closed && bs.progressFull,
+            closed && bs.progressClosed,
+            { width: `${max > 0 ? Math.min(100, (occupied / max) * 100) : 0}%` },
+          ]}
+        />
+      </View>
+      {hasActions ? (
         <View style={bs.cardActions}>
           {data.leaveAction ? (
-            // Seated: cancel is the action (secondary), same fixed
-            // size as join. Presence of the action object is the
-            // server verdict; leave confirm copy rides the object.
+            // Seated: cancel is the action (secondary), same size
+            // as join. Presence of the action object is the server
+            // verdict; leave confirm copy rides the object.
             <ActionPressable
               actionRef={data.leaveAction}
               handlers={handlers}
               style={[bs.cardAction, bs.cardActionSecondary]}
             >
-              <Text style={bs.cardActionSecondaryText}>{data.leaveLabel ?? handlers.pageText?.leaveLabel ?? ''}</Text>
+              <Text style={bs.cardActionSecondaryText} numberOfLines={1}>
+                {data.leaveLabel ?? handlers.pageText?.leaveLabel ?? ''}
+              </Text>
             </ActionPressable>
           ) : data.joinAction ? (
             // One-click seat (backend joinLabel): the only primary.
@@ -122,7 +130,9 @@ export default function GroupingCardBlockView(props: {
               handlers={handlers}
               style={[bs.cardAction, bs.cardActionPrimary]}
             >
-              <Text style={bs.cardActionPrimaryText}>{data.joinLabel ?? handlers.pageText?.joinLabel ?? ''}</Text>
+              <Text style={bs.cardActionPrimaryText} numberOfLines={1}>
+                {data.joinLabel ?? handlers.pageText?.joinLabel ?? ''}
+              </Text>
             </ActionPressable>
           ) : null}
           {data.proxyAction ? (
@@ -131,16 +141,22 @@ export default function GroupingCardBlockView(props: {
               handlers={handlers}
               style={[bs.cardAction, bs.cardActionSecondary]}
             >
-              <Text style={bs.cardActionSecondaryText}>{data.proxyLabel ?? handlers.pageText?.proxyLabel ?? ''}</Text>
+              <Text style={bs.cardActionSecondaryText} numberOfLines={1}>
+                {data.proxyLabel ?? handlers.pageText?.proxyLabel ?? ''}
+              </Text>
             </ActionPressable>
           ) : null}
         </View>
       ) : full ? (
-        <View style={[bs.cardAction, bs.cardActionMuted]}>
-          <Text style={bs.cardActionMutedText}>{data.fullLabel ?? handlers.pageText?.fullLabel ?? ''}</Text>
+        <View style={bs.cardActions}>
+          <View style={[bs.cardAction, bs.cardActionMuted]}>
+            <Text style={bs.cardActionMutedText} numberOfLines={1}>
+              {data.fullLabel ?? handlers.pageText?.fullLabel ?? ''}
+            </Text>
+          </View>
         </View>
       ) : null}
-    </View>
+    </>
   );
   if (data.action) {
     return (
