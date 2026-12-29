@@ -29,11 +29,13 @@ export function RaidAssistantPanel({native,status,fresh,onToggleVoice,onSelectVo
  const raid=fresh&&status.assistant?.active?status.assistant:null;
  return (
  <section className="raid-assistant"><div className="raid-head"><div><div className="eyebrow">BOSS ASSISTANT · 机制预警</div><h2>{raid?.boss||'自动识别 Boss'}</h2></div><button className="subtle" disabled={!native} onClick={onToggleVoice}>{status.voice_enabled===false?'语音关闭 · 开启':'语音开启 · 静音'}</button></div>
- <p>{raid?`已观察 ${raid.observed_seconds||0} 秒`:'开启后切回游戏，自动识别可见 Boss 名称和已配置的机制。'}</p>
+ <p>{raid?`已观察 ${raid.observed_seconds||0} 秒${raid.phase?' · 阶段：'+raid.phase:''}`:'开启后切回游戏，自动识别可见 Boss 名称和已配置的机制。'}</p>
  {raid?.group_pack?<p className="note">匹配团本模块：{raid.group_pack}（并非已识别当前副本或难度）</p>:raid?.boss?<p className="note">该 Boss 暂未配置 5 / 10 人模块，不猜测机制。</p>:null}
- {raid?.warning&&<div className={'raid-warning '+(raid.warning.estimated?'estimated':'observed')} role="status"><span>{raid.warning.estimated?'估算预警':'画面机制'}</span><strong>{raid.warning.text}</strong><small>{raid.warning.cue}</small></div>}
- {raid?.timers?.length>0?<div className="raid-timers">{raid.timers.map(t=><div className="raid-timer" key={t.cue}><div className="raid-timer-fill" style={{width:Math.min(100,Math.max(0,(t.remaining_permille||0)/10))+'%'}}/><span>≈ {t.cue}</span><b>{t.remaining_seconds}s</b></div>)}</div>:<p className="note">同一机制至少出现三次且间隔稳定后，才生成估算倒计时。不确定时不编造技能时间。</p>}
+ {raid?.warning&&<div className={'raid-warning '+(raid.warning.estimated?'estimated':'observed')} role="status"><span>{raid.warning.source==='health'?'血量估算预警':raid.warning.estimated?'时间估算预警':'画面机制'}</span><strong>{raid.warning.text}</strong><small>{raid.warning.cue}</small></div>}
+ {raid?.next_phase_hint&&<p className="note">{raid.next_phase_hint}（依据已出现的阶段）</p>}
+ {raid?.learned_triggers>0&&<p className="note">本机历史校准：{raid.learned_triggers} 条时间/血量候选规律</p>}
+ {raid?.timers?.length>0?<div className="raid-timers">{raid.timers.map(t=><div className="raid-timer" key={t.cue}><div className="raid-timer-fill" style={{width:Math.min(100,Math.max(0,(t.remaining_permille||0)/10))+'%'}}/><span>≈ {t.cue}{t.source==='phase'?' · 机制窗口':''}</span><b>{t.health?`HP ${(t.health[0]/10).toFixed(1)}% → ${(t.health[1]/10).toFixed(1)}%`:`${t.remaining_seconds}s`}</b></div>)}</div>:<p className="note">等待已知阶段或稳定的本机战斗历史。至少三次可比较完整战斗后才能自动学习不同血量/时间触发；重复机制也可在当前战斗内估算。</p>}
  <div className="voice-controls"><label>语音包 <select aria-label="语音包" value={status.voice_pack||'energetic'} disabled={!native} onChange={e=>onSelectVoice?.(e.target.value)}><option value="energetic">热血小燕 · 默认战斗语音</option><option value="xiaoyan">软萌小燕 · 轻柔语音</option><option value="english">系统英文语音</option></select></label><button className="subtle" disabled={!native} onClick={onPreviewVoice}>试听小燕</button></div>
- <small>{status.enabled&&status.voice_available===false?'语音尚未确认可用，仍显示视觉预警。':status.voice_pack==='english'?'使用本机 Windows 英文语音。':'小燕语音文件内置，离线播放，无需中文语音库。'} 预警来自可见文字，可能漏读；≈ 计时属于估算。</small></section>
+ <small>{status.enabled&&status.voice_available===false?'语音尚未确认可用，仍显示视觉预警。':status.voice_pack==='english'?'使用本机 Windows 英文语音。':'小燕语音文件内置，离线播放，无需中文语音库。'} 当前机制来自可见文字；≈ 血量及时间为估算。副本难度未自动确认。</small></section>
  );
 }

@@ -41,6 +41,9 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 struct Live {
     recorder: timeline::Recorder,
     assistant: assistant::Engine,
+    evidence: crate::raid_triggers::Evidence,
+    last_scene: Scene,
+    last_detected_id: u64,
     start: Instant,
     dir: Option<PathBuf>,
     last_saved: Instant,
@@ -84,15 +87,47 @@ fn observe(
     l.recorder.observe_hud(now_ms(), t, raw, readings, context);
     let v = l.recorder.view();
     let scene = v.scene.unwrap_or(Scene::Unknown);
-    l.assistant.sample(
+    if l.last_scene == Scene::Combat && scene != Scene::Combat {
+        l.evidence.ingest(&l.recorder.session);
+        l.assistant.set_profiles(l.evidence.profiles());
+    }
+    l.last_scene = scene;
+    l.assistant.sample_readings(
         t,
         scene == Scene::Combat,
         v.context.boss.as_deref(),
         raw_boss.as_deref(),
         instant_cue,
+        readings,
     );
     l.assistant.tick(t);
     let assistant = l.assistant.view(t);
+    let mut recorded = false;
+    if let (Some(w), Some(speech), Some(boss)) = (
+        assistant.warning.as_ref(),
+        assistant.speech.as_ref(),
+        assistant.boss.as_deref(),
+    ) {
+        if w.source == "visible" && speech.id > l.last_detected_id {
+            if raw_boss
+                .as_deref()
+                .is_some_and(|b| assistant::canonical_boss(b) == boss)
+                && raw == Scene::Combat
+                && instant_cue == Some(w.cue.as_str())
+            {
+                l.last_detected_id = speech.id;
+                l.recorder.record_mechanic(
+                    now_ms(),
+                    t,
+                    boss,
+                    &w.cue,
+                    crate::raid_triggers::health(readings),
+                );
+                recorded = true;
+            }
+        }
+    }
+    let v = if recorded { l.recorder.view() } else { v };
     drop(g);
     sync_view(v, assistant);
     scene
@@ -348,9 +383,20 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
         std::process::id(),
         NEXT_ID.fetch_add(1, Ordering::Relaxed)
     );
+    let evidence = if fixture {
+        crate::raid_triggers::Evidence::default()
+    } else {
+        dir.as_deref()
+            .map(crate::raid_triggers::load_evidence)
+            .unwrap_or_default()
+    };
+    let profiles = evidence.profiles();
     let l = Live {
         recorder: timeline::Recorder::new(id, now),
-        assistant: assistant::Engine::default(),
+        assistant: assistant::Engine::with_profiles(profiles),
+        evidence,
+        last_scene: Scene::Unknown,
+        last_detected_id: 0,
         start: Instant::now(),
         dir,
         last_saved: Instant::now() - Duration::from_secs(6),
@@ -574,7 +620,7 @@ impl GraphicsCaptureApiHandler for Capture {
             );
         }
         let textual = classify(&joined);
-        let raw = crate::scene_with_bar(textual, confirmed);
+        let mut raw = crate::scene_with_bar(textual, confirmed);
         let mut readings = if raw == Scene::Combat {
             timeline::parse_metrics(&joined)
         } else {
@@ -619,11 +665,18 @@ impl GraphicsCaptureApiHandler for Capture {
         {
             // A short occlusion must not silence a known, exact mechanic cue.
             // The Engine still requires a recently confirmed boss and combat.
-            instant_cue = status()
-                .assistant
-                .boss
+            let stable = status().assistant.boss;
+            instant_cue = stable
                 .as_deref()
                 .and_then(|b| assistant::recognize_cue(b, &top));
+            let visible = vision::boss_name(&top);
+            if crate::phase_evidence(self.scene, textual, stable.as_deref(), visible, instant_cue) {
+                raw = Scene::Combat;
+                context.boss = visible.map(str::to_string);
+                context.prompt = instant_cue.map(str::to_string);
+                // A gold or locked bar is not an authorized numeric HP sample.
+                // Preserve the confirmed phase but don't synthesize health.
+            }
         }
         self.scene = observe(raw, &readings, context, instant_cue);
         #[cfg(test)]
@@ -910,9 +963,14 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 let unit = |v: i32| v * scale / 96;
                 let mut y = rect.top + unit(70);
                 let heading = format!(
-                    "机制助手 · 已观察 {:02}:{:02}",
+                    "机制助手 · {:02}:{:02}{}",
                     s.assistant.observed_seconds / 60,
-                    s.assistant.observed_seconds % 60
+                    s.assistant.observed_seconds % 60,
+                    s.assistant
+                        .phase
+                        .as_ref()
+                        .map(|p| format!(" · {}", p))
+                        .unwrap_or_default()
                 );
                 let mut text = wide(&heading);
                 let mut row = RECT {
@@ -984,8 +1042,17 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     let brush = CreateSolidBrush(0x935738);
                     FillRect(dc, &progress, brush);
                     DeleteObject(brush);
-                    let mut label =
-                        wide(&format!("≈ {} · {}s", timer.cue, timer.remaining_seconds));
+                    let label_text = if let Some((hp, th)) = timer.health {
+                        format!(
+                            "≈ HP {:.1}%→{:.1}% · {}",
+                            hp as f64 / 10.0,
+                            th as f64 / 10.0,
+                            timer.cue
+                        )
+                    } else {
+                        format!("≈ {} · {}s", timer.cue, timer.remaining_seconds)
+                    };
+                    let mut label = wide(&label_text);
                     let mut tr = RECT {
                         left: bar.left + unit(4),
                         top: bar.top + unit(2),
@@ -1002,8 +1069,26 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     );
                     y += unit(26);
                 }
+                if let Some(hint) = s.assistant.next_phase_hint.as_ref() {
+                    let mut line = wide(hint);
+                    let mut rr = RECT {
+                        left: rect.left,
+                        top: y,
+                        right: rect.right,
+                        bottom: y + unit(26),
+                    };
+                    SetTextColor(dc, 0xE2D69E);
+                    DrawTextW(
+                        dc,
+                        line.as_mut_ptr(),
+                        -1,
+                        &mut rr,
+                        DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
+                    );
+                    y += unit(26);
+                }
                 if s.assistant.warning.is_none() && s.assistant.timers.is_empty() {
-                    let mut line = wide("等待机制提示；重复周期稳定后生成估算条");
+                    let mut line = wide("等待有效机制 · 血量/时间估算依赖历史");
                     let mut rr = RECT {
                         left: rect.left,
                         top: y,
@@ -1177,6 +1262,11 @@ fn supervise(fixture: bool) {
             let assistant_height = if s.assistant.active {
                 146 + if s.assistant.warning.is_some() { 32 } else { 0 }
                     + (s.assistant.timers.len() as i32) * 26
+                    + if s.assistant.next_phase_hint.is_some() {
+                        26
+                    } else {
+                        0
+                    }
             } else {
                 88
             };
@@ -1248,7 +1338,7 @@ fn supervise(fixture: bool) {
                 s.readings,
                 s.boss_name,
                 s.mechanic_prompt,
-                s.assistant.warning,
+                (&s.assistant.warning, &s.assistant.phase),
                 s.assistant.timers,
                 s.assistant.observed_seconds
             );
@@ -1805,6 +1895,7 @@ pub fn smoke() -> Result<(), String> {
             && s.events.iter().any(|e|matches!(e.data,timeline::EventKind::MetricUnavailable{metric:timeline::Metric::BossBarFillTenths}))
             && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::BossIdentified{boss} if boss=="Sleeping Daoist"))
             && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::PromptObserved{prompt} if prompt=="Illusion Donkey"))
+            && s.events.iter().any(|e|matches!(&e.data,timeline::EventKind::MechanicDetected{boss,prompt,reading:Some(_)} if boss=="Sleeping Daoist" && prompt=="Illusion Donkey"))
             && s.events.iter().any(|e|matches!(e.data,timeline::EventKind::SessionStopped))
     });
     if persisted_ok {

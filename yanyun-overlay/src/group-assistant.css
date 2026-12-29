@@ -1,0 +1,14 @@
+.group-assistant {display:grid;gap:12px;background:#1b2d27;border:1px solid #4b6253;padding:16px;border-radius:13px;min-width:0}
+.group-assistant h2,.group-assistant h3 {margin:0}
+.group-assistant p {margin:0;line-height:1.45}
+.group-assistant .ga-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.group-assistant .ga-row {display:flex;gap:8px;align-items:end;flex-wrap:wrap;min-width:0}
+.group-assistant label {display:grid;gap:5px;min-width:0;flex:1;font-size:12px}
+.group-assistant input,.group-assistant textarea,.group-assistant select {width:100%;min-width:0;padding:9px;border-radius:8px;background:#15231f;color:inherit;border:1px solid #4b6253}
+.group-assistant textarea {min-height:62px;resize:vertical}
+.group-assistant .ga-card {display:grid;gap:8px;border:1px solid #446557;border-radius:12px;background:#162620;padding:13px;overflow-wrap:anywhere}
+.group-assistant .ga-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.group-assistant .ga-seat {text-align:center;padding:6px;border:1px solid #455c4f;border-radius:7px;color:#a4baa4;font-size:12px}
+.group-assistant .ga-seat.occupied {background:#335b43;border-color:#719d69;color:#f1f5db}
+.group-assistant .ga-mode button[aria-pressed=true] {border-color:#b8d690;background:#34583b}
+.group-assistant .ga-error {color:#ffcc99}

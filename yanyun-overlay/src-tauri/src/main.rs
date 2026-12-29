@@ -132,6 +132,32 @@ fn companion_open_tools() -> Result<(), String> {
         Err("Windows only".into())
     }
 }
+// Open only the service's documented public capability link (or the Hub).
+// No generic URL/shell capability is exposed to the WebView.
+#[tauri::command]
+fn companion_open_grouping(code: Option<String>) -> Result<(), String> {
+    let url = match code {
+        Some(code) if code.len() == 7 && code.bytes().all(|b| b.is_ascii_alphanumeric()) => {
+            format!("https://yanyun.app/c/{}", code)
+        }
+        Some(_) => return Err("Invalid grouping share code".into()),
+        None => "https://yanyun.app/".to_string(),
+    };
+    #[cfg(target_os = "windows")]
+    {
+        let root = std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
+        std::process::Command::new(std::path::PathBuf::from(root).join("explorer.exe"))
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = url;
+        Err("Windows only".into())
+    }
+}
 // Fixed local script, structured arguments only. No arbitrary shell/command capability.
 #[tauri::command]
 async fn desktop_action(payload: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -202,6 +228,7 @@ fn main() {
             companion_set_voice_pack,
             companion_preview_voice,
             companion_open_tools,
+            companion_open_grouping,
             companion_history,
             companion_session,
             companion_export

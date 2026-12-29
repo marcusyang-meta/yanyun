@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {afterEach,expect,it,vi} from 'vitest';
+import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {GroupAssistantPanel} from '../src/group-assistant.jsx';
+import {App} from '../src/main.jsx';
+afterEach(()=>{cleanup();localStorage.clear()});
+const fixture={data:{sharedGrouping:{exists:true,guildName:'模拟百业',title:'模拟晚间车',type:'ACTIVITY',startsAt:'1798848000',status:'open',occupiedCount:7,maxSlots:10,seats:Array.from({length:10},(_,index)=>({index,occupied:index<7}))}}};
+it('Companion exposes the group tab and can return to existing tools',()=>{
+ render(<App/>);
+ fireEvent.click(screen.getByRole('button',{name:'双十组队'}));
+ expect(screen.getByRole('region',{name:'双十组队助手'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'游戏 Companion'}));
+ expect(screen.getByText('燕云 Boss 助手')).toBeTruthy();
+});
+it('imports mocked public share occupancy, copies generated shout and opens exactly the supplied code',async()=>{
+ const fetcher=vi.fn(async()=>({ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(fixture)}));
+ const copyText=vi.fn(async()=>{}),openSignup=vi.fn(async()=>{});
+ render(<GroupAssistantPanel fetcher={fetcher} copyText={copyText} openSignup={openSignup}/>);
+ expect(screen.getByRole('button',{name:'读取报名'}).disabled).toBe(true);
+ fireEvent.change(screen.getByRole('textbox',{name:'车队分享链接'}),{target:{value:'https://yanyun.app/c/Ab1c2D3'}});
+ fireEvent.click(screen.getByRole('button',{name:'读取报名'}));
+ await waitFor(()=>expect(screen.getByText('已报 7/10')).toBeTruthy());
+ expect(screen.getByText('模拟晚间车',{selector:'h3'})).toBeTruthy();
+ expect(screen.getByText('8 空位')).toBeTruthy();
+ fireEvent.change(screen.getByRole('textbox',{name:'招募需求'}),{target:{value:'来奶'}});
+ fireEvent.click(screen.getByRole('button',{name:'一键复制喊话'}));
+ await waitFor(()=>expect(copyText).toHaveBeenCalledTimes(1));
+ expect(copyText.mock.calls[0][0]).toMatch(/已报 7\/10，缺 3 人.*来奶/);
+ fireEvent.click(screen.getByRole('button',{name:'打开报名 ↗'}));
+ await waitFor(()=>expect(openSignup).toHaveBeenCalledWith('Ab1c2D3'));
+ fireEvent.change(screen.getByRole('textbox',{name:'车队分享链接'}),{target:{value:'bad.invalid'}});
+ expect(screen.queryByText('已报 7/10')).toBeNull();
+ expect(screen.queryByRole('button',{name:'一键复制喊话'})).toBeNull();
+});
+it('network error leaves no fabricated roster; can use manual fallback and copy join request',async()=>{
+ const fetcher=vi.fn(async()=>{throw Error('模拟断网')});
+ const copyText=vi.fn(async()=>{});
+ render(<GroupAssistantPanel fetcher={fetcher} copyText={copyText}/>);
+ fireEvent.change(screen.getByRole('textbox',{name:'车队分享链接'}),{target:{value:'Ab1c2D3'}});
+ fireEvent.click(screen.getByRole('button',{name:'读取报名'}));
+ await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('模拟断网'));
+ expect(screen.queryByRole('button',{name:'一键复制喊话'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'离线手填'}));
+ expect(screen.queryByRole('alert')).toBeNull();
+ fireEvent.change(screen.getByRole('spinbutton',{name:'已报人数'}),{target:{value:'8'}});
+ fireEvent.change(screen.getByRole('textbox',{name:'流派职责'}),{target:{value:'奶'}});
+ fireEvent.click(screen.getByRole('button',{name:'一键复制入队申请'}));
+ await waitFor(()=>expect(copyText).toHaveBeenCalledTimes(1));
+ expect(copyText.mock.calls[0][0]).toContain('流派/职责 奶');
+ fireEvent.change(screen.getByRole('spinbutton',{name:'已报人数'}),{target:{value:'10'}});
+ expect(screen.queryByRole('button',{name:'一键复制喊话'})).toBeNull();
+});

@@ -81,3 +81,17 @@ it('renders DBM observed warning, estimated timer, and suppresses stale display'
  ui.rerender(<RaidAssistantPanel native={true} status={status} fresh={false} onToggleVoice={onToggleVoice}/>);
  expect(screen.queryByText('≈ Hailbloom')).toBeNull();expect(screen.queryByText('Dragon Rise')).toBeNull();
 });
+
+it('renders health estimates separately from stage and time predictions',()=>{
+ const status={enabled:true,assistant:{active:true,boss:'Wayfarer',observed_seconds:32,phase:'盾阶段',next_phase_hint:'下一环节：放伞',learned_triggers:2,
+ warning:{cue:'Dragon Rise',text:'血量预计',estimated:true,source:'health'},timers:[{cue:'Hailbloom',source:'health',health:[745,700],remaining_seconds:0,remaining_permille:150},{cue:'碰伞窗口',source:'phase',remaining_seconds:7,remaining_permille:350}]}};
+ const ui=render(<RaidAssistantPanel native={true} status={status} fresh={true}/>);
+ expect(screen.getByText('血量估算预警')).toBeTruthy();
+ expect(screen.getByText('HP 74.5% → 70.0%')).toBeTruthy();
+ expect(screen.getByText('下一环节：放伞（依据已出现的阶段）')).toBeTruthy();
+ expect(screen.getByText('≈ 碰伞窗口 · 机制窗口')).toBeTruthy();
+ expect(screen.getByText('7s')).toBeTruthy();
+ expect(eventLabel({kind:'mechanic_detected',boss:'Wayfarer',prompt:'Dragon Rise',reading:{metric:'boss_bar_fill_tenths',value:745}})).toContain('≈74.5%');
+ ui.rerender(<RaidAssistantPanel native={true} status={status} fresh={false}/>);
+ expect(screen.queryByText('HP 74.5% → 70.0%')).toBeNull();
+});

@@ -63,6 +63,12 @@ pub enum EventKind {
     PromptObserved {
         prompt: String,
     },
+    /// One new, recognized boss-specific visible cue, with same-frame HP if available.
+    MechanicDetected {
+        boss: String,
+        prompt: String,
+        reading: Option<Reading>,
+    },
     PromptUnavailable,
     SessionStopped,
 }
@@ -430,6 +436,28 @@ impl Recorder {
             }
             self.boss = LabelFilter::default();
             self.prompt = LabelFilter::default();
+        }
+    }
+    pub fn record_mechanic(
+        &mut self,
+        at: u64,
+        t: u64,
+        boss: &str,
+        prompt: &str,
+        reading: Option<Reading>,
+    ) {
+        if self.scene == Scene::Combat && self.active && self.session.summary.ended_at_ms.is_none()
+        {
+            let t = self.elapsed(t);
+            self.push(
+                at,
+                t,
+                EventKind::MechanicDetected {
+                    boss: boss.into(),
+                    prompt: prompt.into(),
+                    reading,
+                },
+            );
         }
     }
     pub fn finish(&mut self, at: u64, t: u64) {

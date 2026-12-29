@@ -1,5 +1,5 @@
 //! DBM-style, read-only encounter assistant. No authoritative game event stream:
-//! only exact known on-screen cues, and explicitly estimated recurring intervals.
+//! known on-screen cues, local learned health/time predictions, and phase anchors.
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -618,7 +618,7 @@ fn compact(s: &str) -> String {
         .flat_map(|c| c.to_lowercase())
         .collect()
 }
-fn canonical_boss(s: &str) -> &str {
+pub(crate) fn canonical_boss(s: &str) -> &str {
     match s {
         "睡道人" => "Sleeping Daoist",
         "容鸢" => "Murong Yuan",
@@ -652,6 +652,9 @@ fn get_rule(boss: &str, cue: &str) -> Option<&'static Rule> {
         .iter()
         .find(|r| (r.boss == boss || r.boss == "*") && r.cue == cue)
 }
+pub(crate) fn is_boss_specific(boss: &str, cue: &str) -> bool {
+    RULES.iter().any(|r| r.boss == boss && r.cue == cue)
+}
 /// Only exact normalized known cue lines. A generic substring in chat or a
 /// different boss's cue is not treated as an urgent warning.
 pub fn recognize_cue(boss: &str, text: &str) -> Option<&'static str> {
@@ -677,6 +680,7 @@ pub fn recognize_cue(boss: &str, text: &str) -> Option<&'static str> {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Warning {
     pub cue: String,
+    pub source: &'static str,
     pub text: String,
     pub estimated: bool,
     pub until_ms: u64,
@@ -691,6 +695,9 @@ pub struct Speech {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Timer {
     pub cue: String,
+    pub source: &'static str,
+    pub health: Option<(u64, u64)>,
+    pub evidence: usize,
     pub remaining_seconds: u64,
     pub remaining_permille: u64,
     pub estimated: bool,
@@ -700,6 +707,9 @@ pub struct View {
     pub active: bool,
     pub boss: Option<String>,
     pub group_pack: Option<String>,
+    pub phase: Option<String>,
+    pub next_phase_hint: Option<String>,
+    pub learned_triggers: usize,
     pub observed_seconds: u64,
     pub warning: Option<Warning>,
     pub timers: Vec<Timer>,
@@ -723,19 +733,45 @@ pub struct Engine {
     warning: Option<Warning>,
     speech: Option<Speech>,
     sequence: u64,
+    profiles: crate::raid_triggers::Profiles,
+    prediction: crate::raid_triggers::Active,
 }
 impl Engine {
+    pub fn with_profiles(profiles: crate::raid_triggers::Profiles) -> Self {
+        Self {
+            profiles,
+            ..Self::default()
+        }
+    }
+    pub fn set_profiles(&mut self, profiles: crate::raid_triggers::Profiles) {
+        self.profiles = profiles;
+    }
     pub fn clear(&mut self) {
         let seq = self.sequence;
-        *self = Self::default();
+        let profiles = std::mem::take(&mut self.profiles);
+        *self = Self::with_profiles(profiles);
         self.sequence = seq; // do not reuse speech IDs after focus loss
     }
-    fn alert(&mut self, t: u64, r: &Rule, estimated: bool) {
+    fn alert(&mut self, t: u64, r: &Rule, estimated: bool, source: &'static str) {
+        if estimated {
+            if let Some(h) = self.history.get_mut(r.cue) {
+                h.notified = true;
+            }
+        }
         self.sequence = self.sequence.saturating_add(1);
         self.warning = Some(Warning {
             cue: r.cue.into(),
+            source,
             text: if estimated {
-                format!("预计即将出现：{}", r.action)
+                format!(
+                    "{}预计：{}",
+                    if source == "health" {
+                        "血量"
+                    } else {
+                        "时间"
+                    },
+                    r.action
+                )
             } else {
                 r.action.into()
             },
@@ -761,6 +797,17 @@ impl Engine {
         raw_boss: Option<&str>,
         cue: Option<&str>,
     ) {
+        self.sample_readings(t, combat, confirmed_boss, raw_boss, cue, &[]);
+    }
+    pub fn sample_readings(
+        &mut self,
+        t: u64,
+        combat: bool,
+        confirmed_boss: Option<&str>,
+        raw_boss: Option<&str>,
+        cue: Option<&str>,
+        readings: &[crate::timeline::Reading],
+    ) {
         if !combat {
             self.clear();
             return;
@@ -779,9 +826,7 @@ impl Engine {
             let b = canonical_boss(b);
             if self.boss.as_deref() != Some(b) {
                 // Boss switching cannot inherit timers or a spoken warning.
-                let seq = self.sequence;
-                *self = Self::default();
-                self.sequence = seq;
+                self.clear();
                 self.started = Some(t);
                 self.last_frame = Some(t);
                 self.boss = Some(b.into());
@@ -808,41 +853,81 @@ impl Engine {
             return;
         };
         if raw_boss.is_some_and(|b| canonical_boss(b) != boss) {
+            self.clear();
             return;
         }
-        let Some(r) = cue.and_then(|cue| get_rule(&boss, cue)) else {
-            return;
-        };
-        if let Some((active, last)) = self.active_cue.as_mut() {
-            if active == r.cue {
-                *last = t;
-                return;
-            }
-        }
-        self.active_cue = Some((r.cue.into(), t));
-        let h = self.history.entry(r.cue.into()).or_default();
-        if h.last.is_some_and(|last| t.saturating_sub(last) < 3000) {
-            return;
-        }
-        h.due = None;
-        h.notified = false;
-        if r.learns {
-            if let (Some(first), Some(last)) = (h.previous, h.last) {
-                let a = last.saturating_sub(first);
-                let b = t.saturating_sub(last);
-                let period = (a + b) / 2;
-                let tolerance = (period / 8).clamp(1000, 3000);
-                if (6000..=180000).contains(&a)
-                    && (6000..=180000).contains(&b)
-                    && a.abs_diff(b) <= tolerance
-                {
-                    h.due = Some((t + period, period));
+        let mut observed = None;
+        if let Some(r) = cue.and_then(|cue| get_rule(&boss, cue)) {
+            let repeated = self.active_cue.as_mut().is_some_and(|(active, last)| {
+                if active == r.cue {
+                    *last = t;
+                    true
+                } else {
+                    false
+                }
+            });
+            if !repeated {
+                self.active_cue = Some((r.cue.into(), t));
+                let recent = self
+                    .history
+                    .get(r.cue)
+                    .and_then(|h| h.last)
+                    .is_some_and(|last| t.saturating_sub(last) < 3000);
+                if !recent {
+                    observed = Some(r);
+                    // Repeating intervals are only valid within one observed
+                    // phase; an explicit stage anchor clears stale timers.
+                    if crate::raid_triggers::phase_marker(&boss, r.cue).is_some()
+                        && !self.prediction.phase_is(r.cue)
+                    {
+                        self.history.clear();
+                    }
+                    let h = self.history.entry(r.cue.into()).or_default();
+                    h.due = None;
+                    h.notified = false;
+                    if r.learns {
+                        if let (Some(first), Some(last)) = (h.previous, h.last) {
+                            let a = last.saturating_sub(first);
+                            let b = t.saturating_sub(last);
+                            let period = (a + b) / 2;
+                            let tolerance = (period / 8).clamp(1000, 3000);
+                            if (6000..=180000).contains(&a)
+                                && (6000..=180000).contains(&b)
+                                && a.abs_diff(b) <= tolerance
+                            {
+                                h.due = Some((t + period, period));
+                            }
+                        }
+                    }
+                    h.previous = h.last;
+                    h.last = Some(t);
                 }
             }
         }
-        h.previous = h.last;
-        h.last = Some(t);
-        self.alert(t, r, false);
+        let predicted = self.prediction.on_sample(
+            t,
+            &boss,
+            readings,
+            raw_boss.is_some_and(|b| canonical_boss(b) == boss),
+            observed.map(|r| r.cue),
+            self.warning
+                .as_ref()
+                .is_none_or(|w| w.estimated || t >= w.until_ms),
+            &self.profiles,
+        );
+        if let Some(r) = observed {
+            self.alert(t, r, false, "visible");
+        } else if self
+            .warning
+            .as_ref()
+            .is_none_or(|w| w.estimated || t >= w.until_ms)
+        {
+            if let Some((cue, kind)) = predicted {
+                if let Some(r) = get_rule(&boss, &cue) {
+                    self.alert(t, r, true, kind);
+                }
+            }
+        }
     }
     pub fn tick(&mut self, t: u64) {
         if self
@@ -864,6 +949,16 @@ impl Engine {
         }
         if self.speech.as_ref().is_some_and(|s| t >= s.until_ms) {
             self.speech = None;
+        }
+        if let Some(boss) = self.boss.clone() {
+            if let Some((cue, kind)) =
+                self.prediction
+                    .tick(t, &boss, &self.profiles, self.warning.is_none())
+            {
+                if let Some(r) = get_rule(&boss, &cue) {
+                    self.alert(t, r, true, kind);
+                }
+            }
         }
         let mut upcoming: Option<(String, u64)> = None;
         for (cue, h) in &mut self.history {
@@ -887,7 +982,7 @@ impl Engine {
                 if let Some(h) = self.history.get_mut(&cue) {
                     h.notified = true;
                 }
-                self.alert(t, r, true);
+                self.alert(t, r, true, "repeat");
             }
         }
     }
@@ -903,13 +998,47 @@ impl Engine {
                 let remaining = due - t;
                 Some(Timer {
                     cue: cue.clone(),
+                    source: "repeat",
+                    health: None,
+                    evidence: 3,
                     remaining_seconds: remaining.div_ceil(1000),
                     remaining_permille: (remaining * 1000 / period).min(1000),
                     estimated: true,
                 })
             })
             .collect();
-        timers.sort_by_key(|x| x.remaining_seconds);
+        if let Some(boss) = self.boss.as_deref() {
+            for a in self.prediction.advisories(t, boss, &self.profiles) {
+                // Do not double-list a current-pull repeat timer and a
+                // historical predicted timer for the same mechanism.
+                if timers.iter().any(|x| x.cue == a.cue) {
+                    continue;
+                }
+                let fraction = if let Some((hp, threshold)) = a.health {
+                    (hp.saturating_sub(threshold) * 1000
+                        / (1000u64.saturating_sub(threshold).max(1)))
+                    .min(1000)
+                } else {
+                    (a.remaining_ms * 1000 / a.period_ms.max(1)).min(1000)
+                };
+                timers.push(Timer {
+                    cue: a.cue,
+                    source: a.kind,
+                    health: a.health,
+                    evidence: a.evidence,
+                    remaining_seconds: a.remaining_ms.div_ceil(1000),
+                    remaining_permille: fraction,
+                    estimated: true,
+                });
+            }
+        }
+        timers.sort_by_key(|x| (x.source == "health", x.remaining_seconds));
+        if timers.len() > 3 && !timers[..3].iter().any(|x| x.source == "health") {
+            if let Some(i) = timers.iter().position(|x| x.source == "health") {
+                let hp = timers.remove(i);
+                timers[2] = hp;
+            }
+        }
         timers.truncate(3);
         View {
             active: self.started.is_some(),
@@ -919,6 +1048,19 @@ impl Engine {
                 .as_deref()
                 .and_then(group_pack)
                 .map(str::to_string),
+            phase: self.prediction.label(),
+            next_phase_hint: self
+                .boss
+                .as_deref()
+                .and_then(|b| self.prediction.next_phase_hint(b))
+                .map(str::to_string),
+            learned_triggers: self.boss.as_deref().map_or(0, |b| {
+                self.profiles
+                    .triggers
+                    .iter()
+                    .filter(|p| p.boss == b)
+                    .count()
+            }),
             observed_seconds: self.started.map_or(0, |s| t.saturating_sub(s) / 1000),
             warning: self.warning.clone(),
             timers,
@@ -1067,5 +1209,53 @@ mod tests {
         assert_eq!(e.view(1750).boss.as_deref(), Some("Wayfarer"));
         sample(&mut e, 2500, Some("Dragon Rise"));
         assert_eq!(e.sequence, 1);
+    }
+    #[test]
+    fn learned_health_prediction_integrates_with_voice_and_focus_reset() {
+        use crate::raid_triggers::{Basis, Profiles, Trigger, PULL};
+        use crate::timeline::{Metric, Reading};
+        let mut e = Engine::with_profiles(Profiles {
+            triggers: vec![Trigger {
+                boss: "Wayfarer".into(),
+                phase: PULL.into(),
+                cue: "Dragon Rise".into(),
+                basis: Basis::Health(Metric::BossBarFillTenths, 700),
+                evidence: 3,
+            }],
+        });
+        for (t, hp) in [(0, 990), (1000, 760), (2000, 728), (3000, 720)] {
+            e.sample_readings(
+                t,
+                true,
+                Some("Wayfarer"),
+                Some("Wayfarer"),
+                None,
+                &[Reading {
+                    metric: Metric::BossBarFillTenths,
+                    value: hp,
+                }],
+            );
+            e.tick(t);
+        }
+        let v = e.view(3000);
+        assert_eq!(v.warning.as_ref().unwrap().source, "health");
+        assert!(v.warning.unwrap().estimated);
+        assert_eq!(v.speech.unwrap().clip, crate::voices::Clip::Estimated);
+        e.sample(3500, false, None, None, None);
+        assert!(!e.view(3500).active);
+        // Profile retained, but re-entering in mid-fight doesn't rearm it.
+        e.sample_readings(
+            4000,
+            true,
+            Some("Wayfarer"),
+            Some("Wayfarer"),
+            None,
+            &[Reading {
+                metric: Metric::BossBarFillTenths,
+                value: 710,
+            }],
+        );
+        assert!(e.view(4000).warning.is_none());
+        assert_eq!(e.view(4000).learned_triggers, 1);
     }
 }
