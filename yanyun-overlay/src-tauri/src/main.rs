@@ -159,6 +159,48 @@ fn companion_open_grouping(code: Option<String>) -> Result<(), String> {
         Err("Windows only".into())
     }
 }
+// The guide opens only its pinned community reference pages in the default
+// browser, never inside the privileged local WebView.
+#[tauri::command]
+fn companion_open_guide_source(url: String) -> Result<(), String> {
+    let allowed = matches!(url.as_str(),
+        "https://www.whereguildsmeet.org/bosses/rosy-faced-swordsworn"
+        | "https://www.whereguildsmeet.org/bosses/yelu-abuli"
+        | "https://www.whereguildsmeet.org/bosses/lodestar-swordmaster"
+        | "https://www.whereguildsmeet.org/bosses/bell-toller"
+        | "https://www.whereguildsmeet.org/bosses/cat-emperor"
+        | "https://www.whereguildsmeet.org/bosses/inkpincer-scorpion"
+        | "https://www.whereguildsmeet.org/bosses/wayfarer"
+        | "https://www.whereguildsmeet.org/bosses/peng"
+        | "https://www.whereguildsmeet.org/bosses/bai-chuyu"
+        | "https://www.whereguildsmeet.org/bosses/halcyon"
+        | "https://www.whereguildsmeet.org/bosses/gilded-lament"
+        | "https://www.whereguildsmeet.org/bosses/xiao-han"
+        | "https://www.whereguildsmeet.org/bosses/sleeping-daoist"
+        | "https://www.whereguildsmeet.org/bosses/murong-yuan"
+        | "https://www.whereguildsmeet.org/bosses/ye-wanshan"
+        | "https://www.wherewindsmeetgame.org/guides/where-winds-meet-rouge-and-rite"
+        | "https://www.wherewindsmeetgame.org/guides/where-winds-meet-horizons-chart"
+        | "https://www.whereguildsmeet.org/guides/bai-chuyu-halcyon"
+        | "https://zilliongamer.com/wwm/c/guides/win-dreamjinming-pool-supreme"
+    );
+    if !allowed {
+        return Err("Unknown pinned guide source".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let root = std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
+        std::process::Command::new(std::path::PathBuf::from(root).join("explorer.exe"))
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Windows only".into())
+    }
+}
 // Fixed local script, structured arguments only. No arbitrary shell/command capability.
 #[tauri::command]
 async fn desktop_action(payload: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -235,6 +277,7 @@ fn main() {
             companion_preview_voice,
             companion_open_tools,
             companion_open_grouping,
+            companion_open_guide_source,
             group_oauth::group_login_begin,
             group_oauth::group_login_open,
             group_oauth::group_login_poll,
