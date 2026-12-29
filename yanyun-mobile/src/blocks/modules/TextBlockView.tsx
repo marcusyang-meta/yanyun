@@ -11,6 +11,6 @@ import { useBlockStyles } from './styles';
 export default function TextBlockView(props: { TextBlock: fragments_TextBlock$key }) {
   const bs = useBlockStyles();
   const data = useFragment(TextBlockFragment, props.TextBlock);
-  const st = data.variant === 'title' ? bs.bTitle : data.variant === 'meta' ? bs.bMeta : bs.bMuted;
+  const st = data.variant === 'title' ? bs.bTitle : data.variant === 'time' ? bs.bTime : data.variant === 'meta' ? bs.bMeta : bs.bMuted;
   return <Text style={st}>{data.text}</Text>;
 }

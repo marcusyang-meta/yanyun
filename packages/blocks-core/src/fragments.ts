@@ -155,7 +155,13 @@ export const GroupingCardBlockFragment = graphql`
     statusText
     occupiedCount
     maxSlots
-    sealText
+    weekdayText
+    clockText
+    dateText
+    undatedText
+    leaderText
+    seatedNicknames
+    seatsLeftText
     joinLabel
     proxyLabel
     leaveLabel

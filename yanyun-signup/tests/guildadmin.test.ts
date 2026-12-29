@@ -252,6 +252,18 @@ function makeDb(fx = {}) {
       // objects in this FakeDB; consumers pick their columns.
       return all(tables.signups.filter((r) => r.event_id === Number(b[0])).sort((a, c) => a.id - c.id));
     }
+    if (/AS weapon/.test(sql) && /ORDER BY/.test(sql) && /DESC/.test(sql)) {
+      // getLastUsedWeapon (detail action-row join default sect):
+      // binds [discordId]
+      const rows = tables.signups
+        .filter((r) => r.discord_id === String(b[0]) && r.weapon)
+        .map((r) => ({ r, ev: tables.events.find((e) => e.id === r.event_id) }))
+        .filter((x) => x.ev)
+        .sort((x, y) => y.r.id - x.r.id)
+        .slice(0, 1)
+        .map((x) => ({ weapon: x.r.weapon }));
+      return all(rows);
+    }
     if (/FROM signups s JOIN events/i.test(sql)) {
       const sRow = tables.signups.find((x) => x.id === Number(b[0]));
       const ev = sRow && tables.events.find((e) => e.id === sRow.event_id && e.tenant === b[1]);
@@ -872,11 +884,18 @@ describe('guildadmin', () => {
       groupingDetailPage(slug: $slug, id: $id) {
         detailEditLabel
         manageActions { editLabel disbandLabel }
-        blocks(blocksVersion: 4) { __typename ... on ActionButtonBlock { action { __typename } } }
+        blocks(blocksVersion: 6) { __typename
+          ... on ActionButtonBlock { action { __typename } }
+          ... on RowBlock { children { __typename ... on ActionButtonBlock { action { __typename } } } }
+        }
       }
     }`;
-    const actionTypes = (blocks) => (blocks || [])
-      .filter((b) => b.__typename === 'ActionButtonBlock').map((b) => b.action?.__typename);
+    const actionTypes = (blocks) => {
+      const flat = [];
+      const walk = (bs) => { for (const b of bs || []) { flat.push(b); if (b.children) walk(b.children); } };
+      walk(blocks);
+      return flat.filter((b) => b.__typename === 'ActionButtonBlock').map((b) => b.action?.__typename);
+    };
     r2 = await gqlB(detailQ2, { user: B_MANAGER, variables: { slug: 'admintest', id: '201' } });
     check('管理员详情: manageActions 在场', !!r2.data?.groupingDetailPage?.manageActions, JSON.stringify(r2.errors || r2.data).slice(0, 200));
     eq('管理员详情: manageActions.editLabel 与页内文案同源', r2.data?.groupingDetailPage?.manageActions?.editLabel, r2.data?.groupingDetailPage?.detailEditLabel);
@@ -885,7 +904,7 @@ describe('guildadmin', () => {
       JSON.stringify(actionTypes(r2.data?.groupingDetailPage?.blocks)));
     r2 = await gqlB(detailQ2, { user: B_MEMBER, variables: { slug: 'admintest', id: '201' } });
     eq('成员详情: manageActions 为 null', r2.data?.groupingDetailPage?.manageActions, null);
-    check('成员详情: 积木无管理动作 (仅代报名)', actionTypes(r2.data?.groupingDetailPage?.blocks).join(',') === 'ProxyJoinAction',
+    check('成员详情: 积木无管理动作 (仅离队/代报名)', actionTypes(r2.data?.groupingDetailPage?.blocks).join(',') === 'LeaveAction,ProxyJoinAction',
       JSON.stringify(actionTypes(r2.data?.groupingDetailPage?.blocks)));
     r2 = await gqlB(detailQ2, { user: B_LEADER, variables: { slug: 'admintest', id: '204' } });
     check('车头详情: manageActions 在场', !!r2.data?.groupingDetailPage?.manageActions);

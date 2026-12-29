@@ -65,7 +65,7 @@ export default function GuildInsightsSection({ slug }: { slug: string }) {
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingBottom: TAB_BAR_CLEARANCE + 16 },
-  title: { color: theme.accent, fontSize: 16, letterSpacing: 2, marginTop: 20, marginBottom: 10 },
+  title: { color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 20, marginBottom: 10 },
   seasonLabel: { color: theme.accentText, fontSize: 12.5, marginTop: 6, marginBottom: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   rowDiv: { borderTopWidth: 1, borderTopColor: theme.accentMuted },

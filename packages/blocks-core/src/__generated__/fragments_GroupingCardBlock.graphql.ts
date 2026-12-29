@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8d338f2c8218a20daaad471e9273fa45>>
+ * @generated SignedSource<<9adf78e03b9e81897749678d1f4b9c9f>>
  * @lightSyntaxTransform
  */
 
@@ -15,6 +15,8 @@ export type fragments_GroupingCardBlock$data = {
   } | null | undefined;
   readonly badgeText: string;
   readonly cardTitle: string;
+  readonly clockText: string;
+  readonly dateText: string;
   readonly dungeonName: string | null | undefined;
   readonly fullLabel: string | null | undefined;
   readonly groupingId: string;
@@ -22,6 +24,7 @@ export type fragments_GroupingCardBlock$data = {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
   readonly joinLabel: string | null | undefined;
+  readonly leaderText: string | null | undefined;
   readonly leaveAction: {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
@@ -33,9 +36,12 @@ export type fragments_GroupingCardBlock$data = {
     readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
   } | null | undefined;
   readonly proxyLabel: string | null | undefined;
-  readonly sealText: string | null | undefined;
+  readonly seatedNicknames: ReadonlyArray<string>;
+  readonly seatsLeftText: string;
   readonly statusText: string;
   readonly timeText: string;
+  readonly undatedText: string;
+  readonly weekdayText: string;
   readonly " $fragmentType": "fragments_GroupingCardBlock";
 };
 export type fragments_GroupingCardBlock$key = {
@@ -124,7 +130,49 @@ return {
       "alias": null,
       "args": null,
       "kind": "ScalarField",
-      "name": "sealText",
+      "name": "weekdayText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "clockText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "dateText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "undatedText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "leaderText",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "seatedNicknames",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "seatsLeftText",
       "storageKey": null
     },
     {
@@ -201,6 +249,6 @@ return {
 };
 })();
 
-(node as any).hash = "15f55fab5b12c34a450b2e759e488f91";
+(node as any).hash = "2ef7d9e827b01fd2de8515c6e3c6fbef";
 
 export default node;

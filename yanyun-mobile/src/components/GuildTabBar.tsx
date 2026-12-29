@@ -50,10 +50,14 @@ export function nativeGlassAvailable(): boolean {
 }
 
 const ICONS: Record<GuildTabIcon, [string, string]> = {
-  // [active (filled), inactive (outline)] Ionicons glyph names.
+  // [active (filled), inactive (outline)] Ionicons glyph names,
+  // matching the web sidebar glyphs (people / book / sparkles /
+  // link / chart / person).
   team: ['people', 'people-outline'],
   dex: ['book', 'book-outline'],
-  insights: ['trophy', 'trophy-outline'],
+  sect: ['sparkles', 'sparkles-outline'],
+  allies: ['link', 'link-outline'],
+  insights: ['bar-chart', 'bar-chart-outline'],
   profile: ['person', 'person-outline'],
 };
 

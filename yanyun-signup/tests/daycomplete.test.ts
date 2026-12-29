@@ -323,11 +323,12 @@ const detailQ = `query($slug: String, $id: ID!) {
   groupingDetailPage(slug: $slug, id: $id) {
     grouping { id status }
     detailCompleteLabel detailStatusCompletedLabel detailRestoreLabel detailCompletedHint
-    blocks(blocksVersion: 4) {
+    blocks(blocksVersion: 6) {
       __typename
       ... on ChipRowBlock { chips }
       ... on TextBlock { text variant }
       ... on ActionButtonBlock { label action { __typename } }
+      ... on RowBlock { children { __typename ... on ActionButtonBlock { label action { __typename } } } }
     }
   }
 }`;
@@ -431,8 +432,11 @@ describe('daycomplete', () => {
 
     // Detail tree before completion: the creator has CompleteAction.
     const dBefore = await gql(detailQ, { variables: { slug: SLUG, id: '201' } });
-    const actsBefore = (dBefore.data?.groupingDetailPage?.blocks || []).filter((b) => b.__typename === 'ActionButtonBlock').map((b) => b.action?.__typename);
-    eq('完成前车头动作集 = ProxyJoin/Edit/Complete/Disband', actsBefore.join(','), 'ProxyJoinAction,EditAction,CompleteAction,DisbandAction');
+    const flatBefore = [];
+    const walkBefore = (bs) => { for (const b of bs || []) { flatBefore.push(b); if (b.children) walkBefore(b.children); } };
+    walkBefore(dBefore.data?.groupingDetailPage?.blocks);
+    const actsBefore = flatBefore.filter((b) => b.__typename === 'ActionButtonBlock').map((b) => b.action?.__typename);
+    eq('完成前车头动作集 = Leave/ProxyJoin/Edit/Complete/Disband', actsBefore.join(','), 'LeaveAction,ProxyJoinAction,EditAction,CompleteAction,DisbandAction');
     eq('detailCompleteLabel (zh)', dBefore.data?.groupingDetailPage?.detailCompleteLabel, '完成车队');
 
     // Creator completes 201.
@@ -460,17 +464,23 @@ describe('daycomplete', () => {
     check('详情 chips 含已完成', chips.includes('已完成'), JSON.stringify(chips));
     const muted = (dAfter.data?.groupingDetailPage?.blocks || []).find((b) => b.__typename === 'TextBlock' && b.variant === 'muted');
     eq('详情提示 = completedHint', muted?.text, '该车队已完成 · 已从列表隐藏，不再发送发车提醒');
-    const actsAfter = (dAfter.data?.groupingDetailPage?.blocks || []).filter((b) => b.__typename === 'ActionButtonBlock');
+    const flatAfter = [];
+    const walkAfter = (bs) => { for (const b of bs || []) { flatAfter.push(b); if (b.children) walkAfter(b.children); } };
+    walkAfter(dAfter.data?.groupingDetailPage?.blocks);
+    const actsAfter = flatAfter.filter((b) => b.__typename === 'ActionButtonBlock');
     eq('完成后车头只剩恢复按钮', actsAfter.map((b) => b.action?.__typename).join(','), 'UncompleteAction');
     eq('恢复按钮文案', actsAfter[0]?.label, '恢复车队');
     const dMember = await gql(detailQ, { user: member, variables: { slug: SLUG, id: '201' } });
     eq('非车头看完成车详情: 无动作按钮', (dMember.data?.groupingDetailPage?.blocks || []).filter((b) => b.__typename === 'ActionButtonBlock').length, 0);
     eq('detailStatusCompletedLabel (zh)', dAfter.data?.groupingDetailPage?.detailStatusCompletedLabel, '已完成');
 
-    // v3 old client viewing a completed car: UncompleteAction (v4) is nulled — the button is unclickable but nothing crashes.
-    const dV3 = await gql(detailQ.replace('blocksVersion: 4', 'blocksVersion: 3'), { variables: { slug: SLUG, id: '201' } });
-    const actsV3 = (dV3.data?.groupingDetailPage?.blocks || []).filter((b) => b.__typename === 'ActionButtonBlock');
-    eq('v3 客户端: 恢复按钮 action 被置空 (版本替代)', actsV3.length === 1 && actsV3[0].action === null, true);
+    // v3 old client viewing a completed car: the manage RowBlock
+    // (v5 vocabulary) is substituted by FallbackBlock — no action
+    // buttons leak, nothing crashes (forced-latest floor is v5).
+    const dV3 = await gql(detailQ.replace('blocksVersion: 6', 'blocksVersion: 3'), { variables: { slug: SLUG, id: '201' } });
+    const blocksV3 = dV3.data?.groupingDetailPage?.blocks || [];
+    const actsV3 = blocksV3.filter((b) => b.__typename === 'ActionButtonBlock');
+    eq('v3 客户端: 管理行被 Fallback 替代, 无动作按钮', actsV3.length === 0 && blocksV3.some((b) => b.__typename === 'FallbackBlock'), true);
 
     // Repeat completion / restore gates.
     const c2 = await gql(completeMut, { variables: { id: '201' } });
