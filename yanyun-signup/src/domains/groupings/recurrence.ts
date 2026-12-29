@@ -371,8 +371,8 @@ export async function materializeRecurrenceRule(
       await replaceCustomFields(d1, 'event', createdEventId, defs);
     }
     // Auto-signup: seat the series' opted-in members into the new
-    // instance (opt-in order; capacity overflow and same-week
-    // duplicates are skipped, never double-booked — see
+    // instance (opt-in order; capacity overflow is skipped, a
+    // seat in another car that week does not block — see
     // auto-signup.ts). Runs before the audit row so the instance
     // is complete when it is announced.
     const auto = await autoSeatOptIns(d1, {

@@ -1,9 +1,8 @@
 /* ===================================================
  * Auto-signup skip notifications for weekly recurring
  * groupings: when materializing the next instance leaves an
- * opted-in member unseated (the car filled before their turn,
- * the last seat needs a healer, or they already hold a seat
- * in another car that week), the skip is announced instead of
+ * opted-in member unseated (the car filled before their turn
+ * or the last seat needs a healer), the skip is announced instead of
  * silent — the member asked to be seated every week, so not
  * being seated is exactly the outcome they need to hear
  * about while there is still time to grab a seat by hand.
@@ -39,7 +38,7 @@ import type { AutoSeatOutcome } from './auto-signup.ts';
  * no notice (they hold the seat); conflict/error are system
  * faults, already logged where they happened. */
 export const NOTIFIABLE_SKIP_OUTCOMES: ReadonlySet<AutoSeatOutcome> = new Set([
-  'full', 'needsHealer', 'weekDuplicate',
+  'full', 'needsHealer',
 ]);
 
 export interface AutoSignupSkip {
@@ -50,7 +49,6 @@ export interface AutoSignupSkip {
 const SKIP_REASON_LABEL: Partial<Record<AutoSeatOutcome, string>> = {
   full: '满员',
   needsHealer: '满员（末位需奶）',
-  weekDuplicate: '本周已报名其他车队',
 };
 
 /** One Discord message for one materialization: the skipped

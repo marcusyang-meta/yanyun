@@ -15,9 +15,8 @@
 //  4) Capacity: opt-ins seat in opt-in order until the car is
 //     full; overflow is not seated, there is no waitlist, and
 //     the opt-in is kept for later weeks.
-//  5) Week duplicate: a member already seated in another car in
-//     the new instance's week is skipped — never silently
-//     double-booked — and keeps the opt-in.
+//  5) Week duplicate: a seat in another car that week does not
+//     block auto-seating (marcus ruling 2026-12-28).
 //  6) Already seated in the target car: skipped, no duplicate.
 //  7) A stopped series materializes nothing and seats nobody.
 //
@@ -312,7 +311,7 @@ describe('auto-seating rules', () => {
     expect((await optInRows(ruleId)).length).toBe(3);
   });
 
-  it('week duplicate: already booked that week is skipped, never double-booked', async () => {
+  it('week duplicate: other car that week does not block auto-seating', async () => {
     const start = T0 + 24 * WEEK;
     const { ruleId } = await seriesCar({ title: '同周车', startsAtUtc: start });
     await groupings.upsertAutoSignupOptIn(db, {
@@ -329,9 +328,9 @@ describe('auto-seating rules', () => {
     });
 
     const m = await groupings.materializeRecurrenceForEvent(db, { recurrence_id: ruleId }, start + 3600);
-    expect(m.autoSeatedCount).toBe(0);
-    expect(m.autoSkippedCount).toBe(1);
-    expect((await seatsOf(m.createdEventId!)).length).toBe(0);
+    expect(m.autoSeatedCount).toBe(1);
+    expect(m.autoSkippedCount).toBe(0);
+    expect((await seatsOf(m.createdEventId!)).length).toBe(1);
     expect((await optInRows(ruleId)).length).toBe(1);
   });
 

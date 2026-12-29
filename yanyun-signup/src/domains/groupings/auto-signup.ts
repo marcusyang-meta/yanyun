@@ -13,10 +13,11 @@
  * Auto-seating rules, applied in opt-in order (created_at, then
  * id — first opted in, first seated):
  *  - Already seated in the new instance: skipped, no duplicate.
- *  - Already seated in another car in the new instance's week
- *    (the Monday 05:00 Beijing week frame): skipped for this
- *    instance — auto-signup never silently double-books, and the
- *    opt-in is kept for later weeks.
+ *  - Seats in other cars that week are not checked (marcus
+ *    ruling 2026-12-28): the opt-in is an explicit standing
+ *    order, so auto-seating lands even when the member already
+ *    holds a seat elsewhere that week. The manual same-week
+ *    confirmation is unchanged.
  *  - Capacity: seats go through the same atomic capacity guard as
  *    a manual signup, including the full-car healer rollback.
  *    Overflow members are not seated (there is no waitlist) and
@@ -33,7 +34,6 @@ import {
   findSeatByEventAndDiscord,
   insertSignupWithCapacityGuard,
 } from './signups.ts';
-import { findWeekDuplicateCar } from './week-duplicate.ts';
 
 const { groupingRecurrenceAutoSignups } = schema;
 
@@ -150,7 +150,7 @@ export async function deleteAutoSignupOptIn(
 /* ---------------- auto-seating service ---------------- */
 
 export type AutoSeatOutcome =
-  | 'seated' | 'alreadySeated' | 'weekDuplicate' | 'full' | 'needsHealer' | 'conflict' | 'error';
+  | 'seated' | 'alreadySeated' | 'full' | 'needsHealer' | 'conflict' | 'error';
 
 export interface AutoSeatResult {
   seatedCount: number;
@@ -183,10 +183,6 @@ export async function autoSeatOptIns(
     try {
       const seated = await findSeatByEventAndDiscord(d1, input.eventId, optIn.discord_id);
       if (seated) { record('alreadySeated'); continue; }
-      const dup = await findWeekDuplicateCar(
-        d1, optIn.discord_id, input.eventId, input.startsAtUtc,
-      );
-      if (dup) { record('weekDuplicate'); continue; }
       const r = await insertSignupWithCapacityGuard(d1, {
         event_id: input.eventId,
         nickname: optIn.nickname,

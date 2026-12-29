@@ -1137,9 +1137,9 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "下週也自動報名"
     },
     "autoSignupHint": {
-      "zh-CN": "下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员、或那周已报名其他车队时会跳过并通知你，不会重复报名。离开本车不会自动关闭。",
-      "en": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, or you already hold a seat in another squad that week, the auto-seat is skipped and you are notified — never double-booked. Leaving this squad does not switch it off.",
-      "zh-TW": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員、或那週已報名其他車隊時會跳過並通知你，不會重複報名。離開本車不會自動關閉。"
+      "zh-CN": "下一期生成时自动为你留座（沿用本次报名的名字与流派）；满员时会跳过并通知你。离开本车不会自动关闭。",
+      "en": "A seat is reserved for you when the next instance is generated (same name and school as this signup). If it is full, the auto-seat is skipped and you are notified. Leaving this squad does not switch it off.",
+      "zh-TW": "下一期生成時自動為你留座（沿用本次報名的名字與流派）；滿員時會跳過並通知你。離開本車不會自動關閉。"
     },
     "autoSignupToastEnabled": {
       "zh-CN": "已开启下周自动报名",

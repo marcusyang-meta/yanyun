@@ -342,7 +342,7 @@ describe('auto-signup skip notifications', () => {
     expect(pushes[0].body[0].data).toMatchObject({ groupingId: String(rows[1].id), kind: 'auto_signup_skip' });
   });
 
-  it('same-week duplicate skip notifies with its reason', async () => {
+  it('same-week other car does not block auto-seating (marcus ruling 2026-12-28)', async () => {
     const start = NOW - 3600;
     const { ruleId } = await seriesCar({ title: '同周通知车', startsAtUtc: start });
     await optIn(ruleId, memberE, '戊队员', '裂石·威', '输出', NOW);
@@ -361,12 +361,9 @@ describe('auto-signup skip notifications', () => {
 
     sent.length = 0;
     const m = await groupings.materializeRecurrenceForEvent(db, { recurrence_id: ruleId }, NOW);
-    expect(m.autoSeatedCount).toBe(0);
-    expect(m.autoSkipped).toEqual([{ discordId: memberE.discordId, outcome: 'weekDuplicate' }]);
-    const hooks = webhookSends();
-    expect(hooks.length).toBe(1);
-    expect(hooks[0].body.allowed_mentions.users).toEqual([memberE.discordId]);
-    expect(hooks[0].body.content).toContain('本周已报名其他车队');
+    expect(m.autoSeatedCount).toBe(1);
+    expect(m.autoSkipped).toEqual([]);
+    expect(webhookSends().length).toBe(0);
   });
 
   it('no notice when every opt-in is seated', async () => {
@@ -403,12 +400,12 @@ describe('auto-signup skip notifications', () => {
       skips: [
         { discordId: '111', outcome: 'full' },
         { discordId: '222', outcome: 'full' },
-        { discordId: '333', outcome: 'weekDuplicate' },
+        { discordId: '333', outcome: 'needsHealer' },
       ],
     });
     expect(userIds).toEqual(['111', '222', '333']);
     expect(content).toContain('满员：<@111> <@222>');
-    expect(content).toContain('本周已报名其他车队：<@333>');
+    expect(content).toContain('满员（末位需奶）：<@333>');
     // The member-authored title cannot ping anyone: every @ in
     // it is zero-width-space neutralized.
     expect(content).not.toContain('@everyone');
