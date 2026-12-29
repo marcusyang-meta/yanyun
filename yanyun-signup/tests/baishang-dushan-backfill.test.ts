@@ -15,13 +15,18 @@
 //     new in-game category name (the dex page only renders known
 //     categories, so this is what keeps the new tier visible; the
 //     current/past split follows the derived version code).
-//   - Guide text is the frozen researched draft with the unsourced
-//     talent sections omitted entirely — no talent rows for any of
-//     the four bosses, each intro notes the pending client check,
-//     and the boss talent field stays empty. Structured counts are
-//     the baseline for the inserted text: 离思赋 10 mechanics /
-//     0 talents / 9 shouts, 萧翰 9/0/8, 笃墨蝎 6/0/4, 御猫大王
-//     5/0/3 (the 说明 section counts as one mechanics entry).
+//   - Guide text is the frozen researched draft plus the talent
+//     sections topped up from Bilibili talent-panel frames /
+//     narration (2026-12-28): six talent rows per boss, the
+//     panel-verbatim ones carrying the (视频确认) marker the
+//     parser turns into verified=true （离思赋 4/6 verified,
+//     萧翰 6/6, 笃墨蝎 3/6, 御猫大王 6/6; the rest state the
+//     exact condition was not panel-verified and give only the
+//     how-to), and the boss talent field stays empty. Structured
+//     counts are the baseline for the inserted text: 离思赋 10
+//     mechanics / 6 talents / 9 shouts, 萧翰 9/6/8, 笃墨蝎
+//     6/6/4, 御猫大王 5/6/3 (the 说明 section counts as one
+//     mechanics entry).
 //   - The mutation re-evaluates the gate (non-admins are denied and
 //     write nothing), audits with the acting admin's user ID, and a
 //     real run materializes the structured columns in the same
@@ -99,10 +104,18 @@ async function gql(query: string, variables: Record<string, unknown> = {}, user:
 const runMutation = (dryRun: boolean, user: unknown = adminUser) => gql(MUT, { dryRun }, user);
 
 const EXPECTED_COUNTS: Record<string, [number, number, number]> = {
-  '离思赋': [10, 0, 9],
-  '萧翰': [9, 0, 8],
-  '笃墨蝎': [6, 0, 4],
-  '御猫大王': [5, 0, 3],
+  '离思赋': [10, 6, 9],
+  '萧翰': [9, 6, 8],
+  '笃墨蝎': [6, 6, 4],
+  '御猫大王': [5, 6, 3],
+};
+// Panel-verbatim (视频确认) rows per boss; the remainder state
+// the exact condition was not panel-verified.
+const EXPECTED_VERIFIED: Record<string, number> = {
+  '离思赋': 4,
+  '萧翰': 6,
+  '笃墨蝎': 3,
+  '御猫大王': 6,
 };
 
 describe('baishang/dushan dex backfill', () => {
@@ -193,13 +206,24 @@ describe('baishang/dushan dex backfill', () => {
       expect(boss.sort_order).toBe(expected.sortOrder);
       expect(boss.source).toBe(expected.source);
       // The three-line talent field stays empty until the client
-      // confirms it for this season; no talent rows are invented.
+      // confirms it for this season; the six talent rows come from
+      // the Bilibili panel frames cited in the guide intro.
       expect(boss.talent).toBe('');
       expect(boss.note).not.toBe('');
       expect(boss.guide).not.toContain('未查到原文');
-      expect(boss.guide).not.toContain('【天赋】');
-      expect(boss.guide).toContain('天赋条目未查到带编号的攻略口径');
-      expect(parseGuideStructured(boss.guide).talents).toEqual([]);
+      expect(boss.guide).not.toContain('天赋条目未查到带编号的攻略口径');
+      expect(boss.guide).toContain('【天赋·逐条说明】');
+      const talents = parseGuideStructured(boss.guide).talents;
+      expect(talents.map((t) => t.code))
+        .toEqual(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3']);
+      expect(talents.filter((t) => t.verified).length)
+        .toBe(EXPECTED_VERIFIED[expected.name]);
+      for (const t of talents) {
+        // The marker is stripped from the rendered text, and
+        // unverified rows say so instead of inventing a condition.
+        expect(t.description).not.toContain('视频确认');
+        if (!t.verified) expect(t.description).toContain('未逐字核对');
+      }
       // Structured columns materialized by the chained migration.
       const row = await getBossById(db, boss.id);
       const counts = EXPECTED_COUNTS[expected.name];
