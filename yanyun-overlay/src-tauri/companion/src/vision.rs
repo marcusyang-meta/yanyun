@@ -221,6 +221,16 @@ pub fn boss_name_roi(w: u32, h: u32) -> Option<Rect> {
     let ch=(h * 45 / 1000).clamp(24, 130).min(h);
     Some(Rect{x:(w-cw)/2,y:0,w:cw,h:ch})
 }
+/// Tighter title strip for small or compressed HUD labels. The fallback is
+/// evaluated only with an independently verified HP bar; the primary exact
+/// title path remains unchanged for pre-pull detection.
+pub fn boss_title_roi(w:u32,h:u32)->Option<Rect>{
+    if w<480||h<270{return None;}
+    let cw=(w*12/100).clamp(100,560).min(w);
+    let y=h*12/1000;
+    let bottom=(h*45/1000).max(y+12).min(h);
+    Some(Rect{x:(w-cw)/2,y,w:cw,h:bottom-y})
+}
 /// Separate centre-screen mechanic cue band: no bottom chat or side panels.
 /// The second crop is used only if the first has no exact match.
 pub fn mechanic_rois(w: u32, h: u32) -> Vec<Rect> {
@@ -272,6 +282,13 @@ fn near(a: u32, b: u32, n: u32) -> bool {
 /// Unknown on ambiguous tracks, non-horizontal geometry, obscured/empty bars, or clipped bounds.
 /// BGRA input can be a padded mapped D3D staging surface.
 pub fn detect_boss_bar(pixels: &[u8], stride: usize, roi: Rect, fw: u32, fh: u32) -> Option<Bar> {
+    detect_boss_bar_inner(pixels,stride,roi,fw,fh,false)
+}
+// A translucent track may vary with the scenery. Only accept a more tolerant
+// pass when the complete, partial-fill bar is in a much tighter centered
+// geometry. Never replace a valid strict measurement, infer width from the
+// blue posture fill, or use a relaxed full/ambiguous bar.
+fn detect_boss_bar_inner(pixels: &[u8], stride: usize, roi: Rect, fw: u32, fh: u32, translucent: bool) -> Option<Bar> {
     if fw < 480
         || fh < 270
         || roi.w == 0
@@ -348,7 +365,7 @@ pub fn detect_boss_bar(pixels: &[u8], stride: usize, roi: Rect, fw: u32, fh: u32
                 end = prev;
                 for x in prev + 1..roi.w {
                     let (r, g, b) = get(y, x);
-                    let color_close = (r - tr).abs() + (g - tg).abs() + (b - tb).abs() <= 35;
+                    let color_close = (r - tr).abs() + (g - tg).abs() + (b - tb).abs() <= if translucent { 80 } else { 35 };
                     if is_track(r, g, b) && color_close {
                         if x - prev > gap {
                             break;
@@ -388,6 +405,15 @@ pub fn detect_boss_bar(pixels: &[u8], stride: usize, roi: Rect, fw: u32, fh: u32
             };
             if !fit(right) {
                 continue;
+            }
+            if translucent {
+                let full = right - lo + 1;
+                let mid = (roi.x + lo + roi.x + right) / 2;
+                if !track_ok || right-hi < (full/20).max(5)
+                    || full*100 < fw*33 || full*100 > fw*39
+                    || mid*100 < fw*48 || mid*100 > fw*52 {
+                    continue;
+                }
             }
             rows.push(Row {
                 y,
@@ -611,7 +637,8 @@ impl Tracker {
         w: u32,
         h: u32,
     ) -> Option<Bar> {
-        let cold = detect_boss_bar(pixels, stride, roi, w, h);
+        let cold = detect_boss_bar(pixels, stride, roi, w, h)
+            .or_else(|| detect_boss_bar_inner(pixels,stride,roi,w,h,true));
         if let Some(a) = self.anchor(w, h) {
             if cold.is_none_or(|b| same_geometry(a, b.rect, w, h)) {
                 self.width_conflict = false;
@@ -807,9 +834,22 @@ pub fn ambiguous_boss_name(top_text: &str) -> bool {boss_label(top_text,false)==
 /// different identity. A short OCR miss can retain display for one sample,
 /// but never carries a calibrated encounter through a foreground pause.
 #[derive(Debug, Default)]
-pub struct StableLabel {candidate: LabelReading,current: Option<&'static str>,count:u8}
+pub struct StableLabel {candidate: LabelReading,current: Option<&'static str>,count:u8,pending_miss:bool}
 impl StableLabel {
+    /// A stable independently verified bar can tolerate one OCR-only miss
+    /// during acquisition. Never tolerate contradictory identities, a second
+    /// miss, changed bar context, or a gap/focus reset.
+    pub fn update_with_bar(&mut self,r:LabelReading,bar_confirmed:bool)->Option<&'static str>{
+        if !bar_confirmed && self.pending_miss {self.reset();}
+        if bar_confirmed && self.current.is_none() && self.count==1 &&
+            self.candidate.name().is_some() && r==LabelReading::Absent && !self.pending_miss {
+            self.pending_miss=true;
+            return None;
+        }
+        self.update(r)
+    }
     pub fn update(&mut self, r: LabelReading) -> Option<&'static str> {
+        self.pending_miss=false;
         if matches!(r,LabelReading::Ambiguous) || matches!((self.current,r),(Some(a),LabelReading::Known(b)) if a!=b) {
             self.current=None;
         }
@@ -904,6 +944,32 @@ mod tests {
                 );
             }
         }
+    }
+    #[test]
+    fn translucent_fallback_keeps_strict_priority_and_rejects_wide_dark_run() {
+        let (w,h)=(1360,764);
+        let (roi, mut pixels)=sample(w,h,50,[105,105,105,255],[50,50,53,255]);
+        let stride=roi.w as usize*4;
+        let strict=detect_boss_bar(&pixels,stride,roi,w,h).unwrap();
+        let l=strict.rect.x-roi.x;let y=strict.rect.y-roi.y;
+        // Vary the remainder color enough to split the old single-color run.
+        for yy in y..y+strict.rect.h {
+            for x in l+strict.rect.w*65/100..l+strict.rect.w {
+                let o=(yy*roi.w+x)as usize*4;
+                pixels[o..o+4].copy_from_slice(&[72,68,75,255]);
+            }
+        }
+        assert!(detect_boss_bar(&pixels,stride,roi,w,h).is_none());
+        let b=detect_boss_bar_inner(&pixels,stride,roi,w,h,true).unwrap();
+        assert!(b.fill_tenths.abs_diff(500)<=15);
+        // Extend the neutral run far past the normal centered 35%-37% bar.
+        for yy in y..y+strict.rect.h {
+            for x in l+strict.rect.w..l+w*44/100 {
+                let o=(yy*roi.w+x)as usize*4;
+                pixels[o..o+4].copy_from_slice(&[72,68,75,255]);
+            }
+        }
+        assert!(detect_boss_bar_inner(&pixels,stride,roi,w,h,true).is_none());
     }
     #[test]
     fn dark_background_and_padded_stride() {
@@ -1082,6 +1148,27 @@ mod tests {
 mod mechanic_crop_tests {
     use super::*;
     #[test]
+    fn combat_name_acquisition_allows_one_ocr_gap_only_with_verified_bar(){
+        let mut s=StableLabel::default();
+        assert_eq!(s.update_with_bar(LabelReading::Known("Wayfarer"),true),None);
+        assert_eq!(s.update_with_bar(LabelReading::Absent,true),None);
+        assert_eq!(s.update_with_bar(LabelReading::Known("Wayfarer"),true),Some("Wayfarer"));
+        s.reset();
+        s.update_with_bar(LabelReading::Known("Wayfarer"),true);
+        s.update_with_bar(LabelReading::Absent,true);
+        assert_eq!(s.update_with_bar(LabelReading::Known("Peng"),true),None);
+        assert_eq!(s.update_with_bar(LabelReading::Known("Peng"),true),Some("Peng"));
+        s.reset();
+        s.update_with_bar(LabelReading::Known("Wayfarer"),true);
+        s.update_with_bar(LabelReading::Absent,true);
+        assert_eq!(s.update_with_bar(LabelReading::Known("Wayfarer"),false),None);
+        s.reset();
+        s.update_with_bar(LabelReading::Known("Wayfarer"),true);
+        s.update_with_bar(LabelReading::Absent,true);
+        s.update_with_bar(LabelReading::Absent,true);
+        assert_eq!(s.update_with_bar(LabelReading::Known("Wayfarer"),true),None);
+    }
+    #[test]
     fn centre_warning_rois_bounded_for_720p_and_4k() {
         for (w,h) in [(1280,720),(3840,2160)] {
             let r=mechanic_rois(w,h);
@@ -1091,6 +1178,9 @@ mod mechanic_crop_tests {
                 assert!(x.y+x.h<=h*5/8);
             }
             assert!(r[0].y<=h/3&&r[0].y+r[0].h>=h/3);
+            let title=boss_title_roi(w,h).unwrap();
+            assert!(title.x<=w*45/100&&title.x+title.w>=w*55/100);
+            assert!(title.y<=h*2/100&&title.y+title.h>=h*4/100);
         }
     }
 }

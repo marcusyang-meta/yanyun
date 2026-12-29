@@ -77,6 +77,29 @@ const RULES: &[Rule] = &[
         "注意范围伤害与乘伞",
         "Umbrellas. Area damage"
     ),
+    // Three titles observed in the community video guide and in-game
+    // callout reference. Immediate advisories only; no imported timing.
+    Rule {
+        boss: "Wayfarer",
+        cue: "Master",
+        action: "乘伞避开范围伤害",
+        voice: "Ride the umbrella and dodge",
+        learns: false,
+    },
+    Rule {
+        boss: "Wayfarer",
+        cue: "Wayward Cloud: Shatter",
+        action: "乘伞避开红区，避免伞被毁",
+        voice: "Protect the umbrellas",
+        learns: false,
+    },
+    Rule {
+        boss: "Wayfarer",
+        cue: "Glide over Snow",
+        action: "坦克靠风墙边缘，队友背对中心承受击退",
+        voice: "Position for knockback",
+        learns: false,
+    },
     rule!(
         "Wayfarer",
         "Artifice Halberd",
@@ -685,6 +708,9 @@ pub fn recognize_cue(boss: &str, text: &str) -> Option<&'static str> {
             ("Wayfarer","暴雨梨花")=>Some("Hailbloom"),
             ("Wayfarer","暴雨梨花破")=>Some("Hailbloom: Shatter"),
             ("Wayfarer","流云无定"|"流雲無定")=>Some("Wayward Cloud"),
+            ("Wayfarer","流云"|"流雲")=>Some("Master"),
+            ("Wayfarer","流云无定破"|"流雲無定破")=>Some("Wayward Cloud: Shatter"),
+            ("Wayfarer","孤鸿掠雪"|"孤鴻掠雪")=>Some("Glide over Snow"),
             ("Wayfarer","千机化戟"|"千機化戟")=>Some("Artifice Halberd"),
             ("Wayfarer","环刃断伞"|"環刃斷傘")=>Some("Umbrella Breaker"),
             ("Wayfarer","龙脊碎岳"|"龍脊碎岳"|"龍脊碎嶽")=>Some("Dragonspine Sunderer"),
@@ -1376,6 +1402,10 @@ mod localized_cue_tests {
         assert_eq!(recognize_cue("Peng","千机化伞"),None);
         assert_eq!(recognize_cue("Wayfarer","快躲千机化伞"),None);
         assert_eq!(recognize_cue("Wayfarer","千机化伞\n龙脊碎岳"),None);
-        assert_eq!(recognize_cue("Wayfarer","流云"),None);
+        assert_eq!(recognize_cue("Wayfarer","流云"),Some("Master"));
+        assert_eq!(recognize_cue("Wayfarer","流雲無定·破"),Some("Wayward Cloud: Shatter"));
+        assert_eq!(recognize_cue("Wayfarer","孤鸿掠雪"),Some("Glide over Snow"));
+        assert_eq!(recognize_cue("Peng","孤鸿掠雪"),None);
+        assert_eq!(recognize_cue("Wayfarer","注意孤鸿掠雪"),None);
     }
 }

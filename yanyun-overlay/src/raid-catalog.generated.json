@@ -718,6 +718,27 @@
       "learns": true
     },
     {
+      "boss": "Wayfarer",
+      "cue": "Master",
+      "action": "乘伞避开范围伤害",
+      "voice": "Ride the umbrella and dodge",
+      "learns": false
+    },
+    {
+      "boss": "Wayfarer",
+      "cue": "Wayward Cloud: Shatter",
+      "action": "乘伞避开红区，避免伞被毁",
+      "voice": "Protect the umbrellas",
+      "learns": false
+    },
+    {
+      "boss": "Wayfarer",
+      "cue": "Glide over Snow",
+      "action": "坦克靠风墙边缘，队友背对中心承受击退",
+      "voice": "Position for knockback",
+      "learns": false
+    },
+    {
       "boss": "*",
       "cue": "Bloodbath",
       "action": "注意团队血量",

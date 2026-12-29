@@ -17,7 +17,7 @@ test('every native boss has one offline guide, role advice and cited source',()=
  }
 });
 test('native rule catalog includes shared challenge cues, phase anchors and actual window only',()=>{
- assert.equal(catalog.rules.length,101);assert.equal(catalog.rules.filter(r=>r.boss==='*').length,4);
+ assert.equal(catalog.rules.length,104);assert.equal(catalog.rules.filter(r=>r.boss==='*').length,4);
  assert.equal(catalog.rules.find(r=>r.cue==='Bloodbath').learns,false);
  assert.equal(catalog.phases.Wayfarer['Dragonspine Sunderer'],'盾阶段 · 第一轮挡枪');
  assert.deepEqual(catalog.windows.Wayfarer['Artifice Umbrella'],{label:'碰伞窗口',ms:20000});

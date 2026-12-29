@@ -556,10 +556,13 @@ fn ocr_lines(engine: &OcrEngine, pixels: &[u8], width: u32, height: u32) -> Resu
 /// Small 2x nearest-neighbor image for thin high-resolution Chinese HUD text.
 /// Allocation is bounded by boss_name_roi; nothing is saved to disk.
 fn enlarge_label(pixels:&[u8],w:u32,h:u32)->Vec<u8> {
-    let mut out=Vec::with_capacity(w as usize*h as usize*16);
+    enlarge_label_by(pixels,w,h,2)
+}
+fn enlarge_label_by(pixels:&[u8],w:u32,h:u32,scale:u32)->Vec<u8>{
+    let mut out=Vec::with_capacity(w as usize*h as usize*4*scale as usize*scale as usize);
     for y in 0..h as usize {
         let row=&pixels[y*w as usize*4..(y+1)*w as usize*4];
-        for _ in 0..2 { for p in row.chunks_exact(4) { out.extend_from_slice(p);out.extend_from_slice(p); } }
+        for _ in 0..scale { for p in row.chunks_exact(4) {for _ in 0..scale {out.extend_from_slice(p);}} }
     }
     out
 }
@@ -689,6 +692,37 @@ impl GraphicsCaptureApiHandler for Capture {
                 }
             }
         }
+        // The broad title crop contains decorative icons and the bar. In
+        // compressed footage this can obscure a tiny central title. Only
+        // retry the tighter strip when a separate bar measurement confirms
+        // its context, and never override an ambiguous or already known name.
+        if label_reading==vision::LabelReading::Absent && confirmed.is_some() {
+            if self.cancelled.load(Ordering::Acquire) || STOP.load(Ordering::Acquire) ||
+                unsafe { GetForegroundWindow() as usize } != self.hwnd {return Ok(());}
+            if let Some(r)=vision::boss_title_roi(width,height) {
+                let crop=frame.buffer_crop(r.x,r.y,r.x+r.w,r.y+r.h)?;
+                let mut packed=Vec::new();
+                let pixels=crop.as_nopadding_buffer(&mut packed);
+                let scale=if r.h<48 {4} else {2};
+                let scaled=enlarge_label_by(pixels,r.w,r.h,scale);
+                let primary=match self.game_language {
+                    Some(true)=>self.chinese_engine.as_ref().unwrap_or(&self.engine),
+                    _=>self.english_engine.as_ref().unwrap_or(&self.engine),
+                };
+                if let Ok(lines)=ocr_lines(primary,&scaled,r.w*scale,r.h*scale){
+                    label_reading=vision::boss_label(&lines,false);
+                    if label_reading.name().is_some(){self.game_language=Some(vision::has_han(&lines));}
+                }
+                if label_reading==vision::LabelReading::Absent&&self.game_language.is_none(){
+                    if let Some(cn)=self.chinese_engine.as_ref(){
+                        if let Ok(lines)=ocr_lines(cn,&scaled,r.w*scale,r.h*scale){
+                            label_reading=vision::boss_label(&lines,true);
+                            if label_reading.name().is_some(){self.game_language=Some(vision::has_han(&lines));}
+                        }
+                    }
+                }
+            }
+        }
         let mut joined = String::new();
         let mut top = String::new();
         let mut timer_text = String::new();
@@ -770,7 +804,7 @@ impl GraphicsCaptureApiHandler for Capture {
                 label_reading=broad;
             }
         }
-        let visible_label=self.visible_boss.update(label_reading);
+        let visible_label=self.visible_boss.update_with_bar(label_reading,confirmed.is_some());
         let dungeon_label=vision::visible_encounter(&name_text).combine(vision::visible_encounter(&joined));
         let visible_dungeon=self.visible_dungeon.update(dungeon_label);
         // Boss names and mechanic titles occupy different UI regions. The
