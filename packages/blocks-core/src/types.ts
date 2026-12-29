@@ -64,8 +64,11 @@ export interface ActionHandlers {
 
 // Block vocabulary version this core knows. Hosts declare it to the
 // server as blocksVersion; bump together with the backend registry
-// (BLOCK_VOCAB_MAX) when a vocabulary ships.
-export const BLOCKS_VOCAB_VERSION = 6;
+// (BLOCK_VOCAB_MAX) when a vocabulary ships. v7 adds no types: it
+// gates the compact chrome tiers (ActionButton chip/chipSelected/
+// compact styles, Row scroll/between layout tiers) so older clients
+// keep the v6 composition byte-identically.
+export const BLOCKS_VOCAB_VERSION = 7;
 
 // Confirm presentation injection point: all copy comes from the Action object (server i18n);
 // each platform implements this function with its own dialog mechanism (RN: Alert; DOM: own modal, etc.).

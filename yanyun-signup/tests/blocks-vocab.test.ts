@@ -105,7 +105,7 @@ describe('substituteForVersion', () => {
     expect(out6[0]._children.map((b: { __typename: string }) => b.__typename))
       .toEqual(['TextInputBlock', 'WheelPickerBlock']);
     expect(out6[1]._action.__typename).toBe('LocalStateAction');
-    expect(BLOCK_VOCAB_MAX).toBe(6);
+    expect(BLOCK_VOCAB_MAX).toBe(7);
   });
 
   it('treats unregistered types as above every version', () => {
