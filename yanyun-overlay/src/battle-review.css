@@ -1,0 +1,12 @@
+.battle-review{display:grid;gap:12px;min-width:0;padding:12px;border:1px solid rgba(102,204,156,.28);border-radius:12px;background:rgba(102,204,156,.045)}
+.battle-review h3,.battle-review h4{margin:4px 0}
+.battle-review p{margin:0}
+.battle-review .review-chip{padding:5px 8px;border:1px solid rgba(102,204,156,.35);border-radius:10px;font-size:12px}
+.battle-review .review-select{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.battle-review .review-select select{flex:1;min-width:145px;max-width:100%}
+.battle-review .review-list{min-width:0}
+.battle-review .review-list ul{list-style:none;margin:0;padding:0;max-height:235px;overflow:auto}
+.battle-review .review-list li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.16);font-size:13px;overflow-wrap:anywhere}
+.battle-review .review-list li time{font-variant-numeric:tabular-nums;opacity:.8}
+.battle-review .review-list small{display:block;opacity:.78}
+.battle-review .timeline-chart{overflow:hidden}

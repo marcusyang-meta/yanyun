@@ -1,7 +1,7 @@
 //! Local encounter estimates from complete recorded pulls. Never treat a community
 //! video timestamp, a single HP sample, or an unconfirmed mode as a fixed game rule.
 use crate::timeline::{EventKind, Metric, Reading, Session};
-use crate::Scene;
+use crate::{vision::EncounterContext, Scene};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -19,6 +19,7 @@ pub enum Basis {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Trigger {
+    pub context: EncounterContext,
     pub boss: String,
     pub phase: String,
     pub cue: String,
@@ -28,6 +29,14 @@ pub struct Trigger {
 #[derive(Debug, Clone, Default)]
 pub struct Profiles {
     pub triggers: Vec<Trigger>,
+}
+/// Only a separately observed, complete context may select a profile; the
+/// boss-to-module mapping only validates the encounter name and cannot fill
+/// in the actual size or difficulty.
+pub fn context_matches_boss(context: &EncounterContext, boss: &str) -> bool {
+    matches!(context.players, 5 | 10)
+        && crate::vision::DIFFICULTIES.contains(&context.difficulty.as_str())
+        && crate::assistant::group_pack(boss).and_then(|p| p.split_once(" · ").map(|(_, name)| name)) == Some(context.encounter.as_str())
 }
 /// Recognized stage anchors, not a guessed order or a numeric HP threshold.
 /// Each label is scoped to the observed mechanic; future stages only arise
@@ -90,6 +99,8 @@ struct Point {
 struct Pull {
     pull_id: u64,
     boss: Option<String>,
+    context: Option<EncounterContext>,
+    saw_mechanic: bool,
     start: Option<u64>,
     phase: String,
     phase_at: u64,
@@ -111,8 +122,11 @@ impl Pull {
         }
     }
     fn point(&mut self, t: u64, boss: &str, cue: &str, hp: Option<Reading>) {
-        // Exclude shared challenge mechanics whose exact difficulty isn't confirmed.
-        if !crate::assistant::is_boss_specific(boss, cue) {
+        self.saw_mechanic = true;
+        // Do not attribute any pre-confirmation event retroactively.
+        // Shared challenge mechanics remain excluded regardless of context.
+        if self.context.as_ref().is_none_or(|c| !context_matches_boss(c, boss))
+            || !crate::assistant::is_boss_specific(boss, cue) {
             return;
         }
         if let Some(hp) =
@@ -133,11 +147,12 @@ impl Pull {
             self.phase_at = t;
         }
     }
-    fn finish(self, out: &mut Vec<(String, Point)>) {
+    fn finish(self, out: &mut Vec<(EncounterContext, String, Point)>) {
         if !self.valid || !self.high || !self.low {
             return;
         }
         let Some(boss) = self.boss else { return };
+        let Some(context) = self.context.filter(|c| context_matches_boss(c, &boss)) else { return; };
         // A single cue in a single phase is needed for cross-run inference.
         // Multiple casts within a phase remain the current-pull repeat timer.
         let mut counts = BTreeMap::new();
@@ -150,11 +165,11 @@ impl Pull {
             self.points
                 .into_iter()
                 .filter(|p| counts.get(&(p.phase.clone(), p.cue.clone())) == Some(&1))
-                .map(|p| (boss.clone(), p)),
+                .map(|p| (context.clone(), boss.clone(), p)),
         );
     }
 }
-fn session_points(session: &Session) -> Vec<(String, Point)> {
+fn session_points(session: &Session) -> Vec<(EncounterContext, String, Point)> {
     if session.summary.dropped_events != 0 {
         return vec![];
     }
@@ -227,6 +242,18 @@ fn session_points(session: &Session) -> Vec<(String, Point)> {
                     EventKind::BossNameUnavailable => {
                         p.last_hp = None;
                     }
+                    EventKind::EncounterContextObserved { context, source } => {
+                        if source != "visible"
+                            || p.saw_mechanic
+                            || t.saturating_sub(p.pull_id) > 5000
+                            || p.context.as_ref().is_some_and(|old| old != context)
+                        {
+                            p.valid = false;
+                        } else {
+                            p.context = Some(context.clone());
+                        }
+                    }
+                    EventKind::EncounterContextInvalidated { .. } => p.valid = false,
                     EventKind::MetricObserved { reading, .. }
                         if matches!(
                             reading.metric,
@@ -295,14 +322,15 @@ fn session_points(session: &Session) -> Vec<(String, Point)> {
 }
 #[derive(Default)]
 pub struct Evidence {
-    points: BTreeMap<(String, String, String, Metric), BTreeMap<(String, u64), Point>>,
+    points: BTreeMap<(EncounterContext, String, String, String, Metric), BTreeMap<(String, u64), Point>>,
 }
 impl Evidence {
     pub fn ingest(&mut self, s: &Session) {
-        for (boss, point) in session_points(s) {
+        for (context, boss, point) in session_points(s) {
             let entry = self
                 .points
                 .entry((
+                    context,
                     boss,
                     point.phase.clone(),
                     point.cue.clone(),
@@ -321,7 +349,7 @@ impl Evidence {
         let mut result = Profiles::default();
         let mut unique = BTreeSet::new();
         // Exact HP is preferred when both kinds had reliable, distinct sessions.
-        for ((boss, phase, cue, metric), distinct) in &self.points {
+        for ((context, boss, phase, cue, metric), distinct) in &self.points {
             let pts: Vec<_> = distinct.values().collect();
             if pts.len() < 3 {
                 continue;
@@ -341,8 +369,9 @@ impl Evidence {
             } else {
                 continue;
             };
-            if unique.insert((boss.clone(), phase.clone(), cue.clone())) {
+            if unique.insert((context.clone(), boss.clone(), phase.clone(), cue.clone())) {
                 result.triggers.push(Trigger {
+                    context: context.clone(),
                     boss: boss.clone(),
                     phase: phase.clone(),
                     cue: cue.clone(),
@@ -394,6 +423,8 @@ pub struct Advisory {
 }
 #[derive(Default)]
 pub struct Active {
+    context: Option<EncounterContext>,
+    context_conflicted: bool,
     phase: String,
     label: Option<String>,
     anchor: Option<u64>,
@@ -406,6 +437,28 @@ pub struct Active {
     current_hp: Option<Reading>,
 }
 impl Active {
+    /// A context may become confirmed within one continuous pull. Once it
+    /// conflicts or is invalidated, a fresh observed pull is required.
+    pub fn set_context(&mut self, value: Option<&EncounterContext>) -> bool {
+        if self.context.as_ref() == value {return false;}
+        if self.context.is_some() { self.context_conflicted = true; }
+        self.context = if self.context_conflicted { None } else { value.cloned() };
+        self.pending.clear();
+        self.last_hp = None;
+        true
+    }
+    pub fn context(&self) -> Option<&EncounterContext> { self.context.as_ref() }
+    /// Return the original model target, not a reconstructed target from rounded UI seconds.
+    pub fn prediction_target(
+        &self, boss: &str, cue: &str, source: &str, profiles: &Profiles,
+    ) -> Option<(Option<u64>, Option<Reading>, usize)> {
+        let p = profiles.triggers.iter().find(|p| self.context.as_ref() == Some(&p.context) && p.boss == boss && p.phase == self.phase
+            && p.cue == cue && matches!((p.basis, source), (Basis::Time(_), "time") | (Basis::Health(_, _), "health")))?;
+        match p.basis {
+            Basis::Time(period) => Some((Some(self.anchor?.saturating_add(period)), None, p.evidence)),
+            Basis::Health(metric, value) => Some((None, Some(Reading { metric, value }), p.evidence)),
+        }
+    }
     pub fn label(&self) -> Option<String> {
         self.label.clone()
     }
@@ -472,7 +525,7 @@ impl Active {
         for p in profiles
             .triggers
             .iter()
-            .filter(|p| p.boss == boss && p.phase == self.phase)
+            .filter(|p| self.context.as_ref() == Some(&p.context) && p.boss == boss && p.phase == self.phase)
         {
             if self.anchor.is_none() || self.fired.contains(&p.cue) || self.seen.contains(&p.cue) {
                 continue;
@@ -529,7 +582,7 @@ impl Active {
         for p in profiles
             .triggers
             .iter()
-            .filter(|p| p.boss == boss && p.phase == self.phase)
+            .filter(|p| self.context.as_ref() == Some(&p.context) && p.boss == boss && p.phase == self.phase)
         {
             let Basis::Time(period) = p.basis else {
                 continue;
@@ -576,7 +629,7 @@ impl Active {
         for p in profiles
             .triggers
             .iter()
-            .filter(|p| p.boss == boss && p.phase == self.phase && !self.seen.contains(&p.cue))
+            .filter(|p| self.context.as_ref() == Some(&p.context) && p.boss == boss && p.phase == self.phase && !self.seen.contains(&p.cue))
         {
             match p.basis {
                 Basis::Time(period) if t < anchor + period => out.push(Advisory {
@@ -613,6 +666,14 @@ impl Active {
 mod tests {
     use super::*;
     use crate::timeline::{Event, EventKind, Reason, Summary};
+    fn ctx(players: u8, difficulty: &str) -> EncounterContext {
+        EncounterContext { encounter: "Horizon's Chart".into(), players, difficulty: difficulty.into() }
+    }
+    fn active_context() -> Active {
+        let mut a=Active::default();
+        a.set_context(Some(&ctx(10,"Hard")));
+        a
+    }
     fn hp(value: u64) -> Reading {
         Reading {
             metric: Metric::BossBarFillTenths,
@@ -647,6 +708,10 @@ mod tests {
             EventKind::BossIdentified {
                 boss: "Wayfarer".into(),
             },
+        );
+        push(
+            1000,
+            EventKind::EncounterContextObserved { context:ctx(10,"Hard"), source:"visible".into() },
         );
         push(
             at,
@@ -696,7 +761,7 @@ mod tests {
             },
         );
         Session {
-            schema_version: 2,
+            schema_version: 3,
             summary: Summary {
                 id: id.into(),
                 started_at_ms: 0,
@@ -774,6 +839,7 @@ mod tests {
     fn health_profile() -> Profiles {
         Profiles {
             triggers: vec![Trigger {
+                context:ctx(10,"Hard"),
                 boss: "Wayfarer".into(),
                 phase: PULL.into(),
                 cue: "Dragon Rise".into(),
@@ -785,7 +851,7 @@ mod tests {
     #[test]
     fn hp_approach_requires_stable_fresh_crossing_and_is_one_shot() {
         let p = health_profile();
-        let mut a = Active::default();
+        let mut a = active_context();
         assert_eq!(
             a.on_sample(0, "Wayfarer", &[hp(995)], true, None, true, &p),
             None
@@ -822,7 +888,7 @@ mod tests {
     #[test]
     fn gap_wrong_boss_mid_pull_and_observed_event_suppress_health_guess() {
         let p = health_profile();
-        let mut a = Active::default();
+        let mut a = active_context();
         a.on_sample(0, "Wayfarer", &[hp(990)], true, None, true, &p);
         a.on_sample(1000, "Wayfarer", &[hp(750)], true, None, true, &p);
         a.on_sample(2000, "Wayfarer", &[hp(725)], true, None, true, &p);
@@ -834,14 +900,14 @@ mod tests {
             a.on_sample(4000, "Wayfarer", &[hp(721)], true, None, true, &p),
             None
         );
-        let mut late = Active::default();
+        let mut late = active_context();
         late.on_sample(0, "Wayfarer", &[hp(760)], true, None, true, &p);
         late.on_sample(1000, "Wayfarer", &[hp(725)], true, None, true, &p);
         assert_eq!(
             late.on_sample(2000, "Wayfarer", &[hp(721)], true, None, true, &p),
             None
         );
-        let mut b = Active::default();
+        let mut b = active_context();
         b.on_sample(0, "Wayfarer", &[hp(990)], true, None, true, &p);
         b.on_sample(1000, "Wayfarer", &[hp(750)], true, None, true, &p);
         b.on_sample(2000, "Wayfarer", &[hp(725)], true, None, true, &p);
@@ -866,6 +932,7 @@ mod tests {
     fn observed_stage_anchor_resets_time_and_static_window_is_visual_only() {
         let p = Profiles {
             triggers: vec![Trigger {
+                context:ctx(10,"Hard"),
                 boss: "Wayfarer".into(),
                 phase: "Dragonspine Sunderer".into(),
                 cue: "Dragonspine Sunderer: Shatter".into(),
@@ -873,7 +940,7 @@ mod tests {
                 evidence: 3,
             }],
         };
-        let mut a = Active::default();
+        let mut a = active_context();
         a.on_sample(
             0,
             "Wayfarer",
@@ -981,4 +1048,46 @@ mod tests {
             Basis::Health(Metric::BossBarFillTenths, 700)
         );
     }
+    #[test]
+    fn mixed_size_and_difficulty_never_pool_or_match() {
+        let a=run("a",18000,705,true,false);
+        let mut b=run("b",35000,700,true,false);
+        let mut c=run("c",47000,695,true,false);
+        for ev in &mut b.events {
+            if let EventKind::EncounterContextObserved {context,..}=&mut ev.data {
+                *context=ctx(5,"Hard");
+            }
+        }
+        for ev in &mut c.events {
+            if let EventKind::EncounterContextObserved {context,..}=&mut ev.data {
+                *context=ctx(10,"Normal");
+            }
+        }
+        assert!(learn(&[a.clone(),b,c]).triggers.is_empty());
+        let known=learn(&[a,run("e",35000,700,true,false),run("f",47000,695,true,false)]);
+        assert_eq!(known.triggers.len(),1);
+        for mismatch in [None,Some(ctx(5,"Hard")),Some(ctx(10,"Normal"))] {
+            let mut active=Active::default();
+            active.set_context(mismatch.as_ref());
+            for (t,h) in [(0,990),(1000,760),(2000,728),(3000,720)] {
+                assert_eq!(active.on_sample(t,"Wayfarer",&[hp(h)],true,None,true,&known),None);
+                assert!(active.advisories(t,"Wayfarer",&known).is_empty());
+            }
+        }
+    }
+    #[test]
+    fn unknown_old_or_conflicting_context_never_trains() {
+        let mut runs=vec![run("a",18000,705,true,false),run("b",35000,700,true,false),run("c",47000,695,true,false)];
+        for s in &mut runs {
+            s.schema_version=2;
+            s.events.retain(|e|!matches!(e.data,EventKind::EncounterContextObserved{..}));
+        }
+        assert!(learn(&runs).triggers.is_empty());
+        let mut bad=run("x",47000,695,true,false);
+        let t=bad.events.last().unwrap().elapsed_ms;
+        bad.events.insert(bad.events.len()-1,Event{seq:0,elapsed_ms:t-1,at_ms:t-1,
+            data:EventKind::EncounterContextInvalidated{reason:"conflicting_mode".into(),source:"visible".into()}});
+        assert!(learn(&[run("a",18000,705,true,false),run("b",35000,700,true,false),bad]).triggers.is_empty());
+    }
+
 }

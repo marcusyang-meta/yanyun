@@ -2,11 +2,12 @@ import React,{useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
 import {fetch as nativeFetch} from '@tauri-apps/plugin-http';
-import {parseShareCode,signupUrl,loadSharedGrouping,manualGrouping,localStart,groupingCountdown,canRecruit,buildRecruit,buildJoin,GROUP_STATUSES} from './group-assistant-core.mjs';
+import {parseShareCode,signupUrl,loadSharedGrouping,manualGrouping,localStart,groupingCountdown,canRecruit,expiredRecruitment,buildRecruit,buildJoin,GROUP_STATUSES} from './group-assistant-core.mjs';
 import './group-assistant.css';
+import {AccountGroups} from './group-account.jsx';
 
-export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup}={}) {
- const [mode,setMode]=useState('share'),[link,setLink]=useState(''),[share,setShare]=useState(null);
+export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup, account}={}) {
+ const [mode,setMode]=useState(native?'account':'share'),[link,setLink]=useState(''),[share,setShare]=useState(null);
  const [manual,setManual]=useState({title:'双十车',startsAt:'',occupied:''});
  const [requirements,setRequirements]=useState(''),[leader,setLeader]=useState(''),[role,setRole]=useState(''),[character,setCharacter]=useState('');
  const [message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[fetchedAt,setFetchedAt]=useState(0),[now,setNow]=useState(Date.now());
@@ -14,10 +15,10 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),15000);return()=>{clearInterval(timer);generation.current++;requestRef.current?.abort()}},[]);
  const sourceCode=parseShareCode(link);
  const group=mode==='share'&&share?.code===sourceCode?share:mode==='manual'?manualGrouping(manual):null;
- const ready=canRecruit(group);
- const recruit=buildRecruit(group,{requirements,leader});
- const recruitShare=buildRecruit(group,{requirements,leader,link:true});
- const join=buildJoin(group,{role,character});
+ const ready=canRecruit(group,now);
+ const recruit=buildRecruit(group,{requirements,leader,now});
+ const recruitShare=buildRecruit(group,{requirements,leader,link:true,now});
+ const join=buildJoin(group,{role,character,now});
  function invalidate(){generation.current++;requestRef.current?.abort();requestRef.current=null;inFlight.current=false;setBusy(false);setShare(null);setFetchedAt(0);setError('');setMessage('')}
  function editLink(value){invalidate();setLink(value)}
  function switchMode(value){invalidate();setMode(value)}
@@ -53,8 +54,9 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
  }
  return <section className="group-assistant" aria-label="双十组队助手">
   <div className="listhead"><div><div className="eyebrow">GROUP · 双十</div><h2>双十组队助手</h2></div><button className="subtle" onClick={open}>打开报名 ↗</button></div>
-  <p className="note">导入分享链接，查看公开报名人数并生成喊话。只读取报名摘要，不发送游戏消息、不点击进组，成员姓名、UID 与流派不读取。</p>
-  <div className="ga-actions ga-mode"><button aria-pressed={mode==='share'} onClick={()=>switchMode('share')}>报名链接</button><button aria-pressed={mode==='manual'} onClick={()=>switchMode('manual')}>离线手填</button></div>
+  <p className="note">同步自己的百业报名，或查看公开报名摘要。只读数据，不发送游戏消息、不点击进组。</p>
+  <div className="ga-actions ga-mode"><button aria-pressed={mode==='account'} onClick={()=>switchMode('account')}>我的百业</button><button aria-pressed={mode==='share'} onClick={()=>switchMode('share')}>报名链接</button><button aria-pressed={mode==='manual'} onClick={()=>switchMode('manual')}>离线手填</button></div>
+  {mode==='account'?<AccountGroups native={native} account={account} copyText={copyText}/>:<>
   {mode==='share'?<div className="ga-row">
    <label>车队分享链接／分享码<input aria-label="车队分享链接" value={link} placeholder="https://yanyun.app/c/…" onChange={e=>editLink(e.target.value)} maxLength={512}/></label>
    <button className="primary" disabled={!sourceCode||busy} onClick={refresh}>{busy?'正在同步…':'读取报名'}</button>
@@ -70,7 +72,7 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
    <p><strong>已报 {group.occupied}/10</strong> · {group.occupied===10?'满人':'剩余 '+(10-group.occupied)+' 位'}</p>
    {group.source==='share'&&<p className="note">{groupingCountdown(group.startsAt,now)}{fetchedAt&&' · 同步时间 '+new Date(fetchedAt).toLocaleTimeString('zh-CN')}</p>}
    {group.seats&&<div className="ga-grid" aria-label="公开座位占用">{group.seats.map((taken,i)=><span key={i} className={'ga-seat'+(taken?' occupied':'')}>{i+1} {taken?'已报':'空位'}</span>)}</div>}
-   <p className="note">{group.source==='manual'?'手填数据，非实时报名结果。':'公开名单只包含座位是否已报，不代表游戏实际已进组。'} {!ready&&'当前不生成招募和入队喊话。'}</p>
+   <p className="note">{group.source==='manual'?'手填数据，非实时报名结果。':'公开名单只包含座位是否已报，不代表游戏实际已进组。'} {!ready&&(expiredRecruitment(group,now)?'计划时间超过30分钟，请先核对并更新车队时间。':'当前不生成招募和入队喊话。')}</p>
   </div>:<p className="note">{mode==='share'?'等待读取车队。若链接无效、鉴权失败或网络异常，可切换离线手填。':'填写有效人数后即可生成喊话。'}</p>}
   {ready&&<>
    <div className="ga-row"><label>招募需求（可选）<input aria-label="招募需求" placeholder="来奶 / 来输出 / 速通" value={requirements} onChange={e=>setRequirements(e.target.value)} maxLength={80}/></label><label>车头角色（可选）<input aria-label="车头角色" value={leader} onChange={e=>setLeader(e.target.value)} maxLength={24}/></label></div>
@@ -79,6 +81,7 @@ export function GroupAssistantPanel({native=false, fetcher, copyText, openSignup
    <div className="ga-row"><label>我的角色名（可选）<input aria-label="我的角色名" value={character} onChange={e=>setCharacter(e.target.value)} maxLength={24}/></label><label>流派／职责（可选）<input aria-label="流派职责" placeholder="例如 破竹·风 / 奶" value={role} onChange={e=>setRole(e.target.value)} maxLength={24}/></label></div>
    <label>申请入队喊话<textarea aria-label="申请入队喊话" readOnly value={join}/></label>
    <div className="ga-actions"><button onClick={()=>copy(join)}>一键复制入队申请</button></div>
+  </>}
   </>}
   {message&&<p aria-live="polite">{message}</p>}
   {error&&<p className="ga-error" role="alert">{error}</p>}

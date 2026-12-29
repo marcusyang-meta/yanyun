@@ -44,6 +44,7 @@ struct Live {
     evidence: crate::raid_triggers::Evidence,
     last_scene: Scene,
     last_detected_id: u64,
+    last_prediction_id: u64,
     start: Instant,
     dir: Option<PathBuf>,
     last_saved: Instant,
@@ -72,37 +73,66 @@ fn sync_view(v: timeline::View, assistant: assistant::View) {
         }
     })
 }
+fn record_estimated_warning(l: &mut Live, t: u64, view: &assistant::View) -> bool {
+    if let (Some(w), Some(speech), Some(boss)) =
+        (view.warning.as_ref(), view.speech.as_ref(), view.boss.as_deref())
+    {
+        if w.estimated && speech.id > l.last_prediction_id {
+            l.last_prediction_id = speech.id;
+            let target = l.assistant.prediction_target(&w.cue, w.source);
+            l.recorder.record_prediction(now_ms(), t, speech.id, boss, &w.cue, w.source, target);
+            return true;
+        }
+    }
+    false
+}
 fn observe(
     raw: Scene,
     readings: &[timeline::Reading],
     context: vision::Context,
     instant_cue: Option<&str>,
+    encounter: vision::EncounterReading,
 ) -> Scene {
     let mut g = live().lock().unwrap();
     let Some(l) = g.as_mut() else {
         return Scene::Unknown;
     };
     let t = elapsed(l);
+    let prior_boss = l.assistant.view(t).boss;
     let raw_boss = context.boss.clone();
     l.recorder.observe_hud(now_ms(), t, raw, readings, context);
+    l.recorder.observe_encounter(now_ms(), t, raw, encounter);
     let v = l.recorder.view();
     let scene = v.scene.unwrap_or(Scene::Unknown);
     if l.last_scene == Scene::Combat && scene != Scene::Combat {
         l.evidence.ingest(&l.recorder.session);
         l.assistant.set_profiles(l.evidence.profiles());
+        if let Some(boss) = prior_boss.as_deref() {
+            l.recorder.record_calibration(now_ms(), t, boss, l.assistant.learned_trigger_count(boss));
+        }
     }
     l.last_scene = scene;
-    l.assistant.sample_readings(
+    l.assistant.sample_context_readings(
         t,
         scene == Scene::Combat,
         v.context.boss.as_deref(),
         raw_boss.as_deref(),
         instant_cue,
         readings,
+        l.recorder.encounter_context(),
     );
     l.assistant.tick(t);
     let assistant = l.assistant.view(t);
     let mut recorded = false;
+    if prior_boss.is_some() && assistant.boss != prior_boss {
+        l.recorder.interrupt_predictions(now_ms(), t);
+        recorded = true;
+    }
+    if let Some(boss) = assistant.boss.as_deref() {
+        l.recorder.record_calibration(now_ms(),t,boss,assistant.learned_triggers);
+        recorded = true;
+    }
+    recorded |= record_estimated_warning(l,t,&assistant);
     if let (Some(w), Some(speech), Some(boss)) = (
         assistant.warning.as_ref(),
         assistant.speech.as_ref(),
@@ -236,7 +266,9 @@ fn modify(f: impl FnOnce(&mut Status)) {
     }
 }
 pub fn status() -> Status {
-    state().lock().map(|s| s.clone()).unwrap_or_default()
+    let mut s=state().lock().map(|s| s.clone()).unwrap_or_default();
+    s.group_reminder=crate::group_reminder::view();
+    s
 }
 pub fn set_voice_enabled(enabled: bool) {
     VOICE_ENABLED.store(enabled, Ordering::Release);
@@ -296,14 +328,26 @@ pub fn preview_voice() -> Result<(), String> {
     }
 }
 fn refresh_assistant() {
-    let view = {
+    let (view, timeline) = {
         let mut g = live().lock().unwrap();
         let Some(l) = g.as_mut() else { return };
         let t = elapsed(l);
+        let prior_boss = l.assistant.view(t).boss;
         l.assistant.tick(t);
-        l.assistant.view(t)
+        let view = l.assistant.view(t);
+        let mut recorded = false;
+        if prior_boss.is_some() && view.boss != prior_boss {
+            l.recorder.interrupt_predictions(now_ms(),t);
+            recorded = true;
+        }
+        recorded |= record_estimated_warning(l,t,&view);
+        (view, recorded.then(|| l.recorder.view()))
     };
-    modify(|s| s.assistant = view);
+    if let Some(v) = timeline {
+        sync_view(v, view);
+    } else {
+        modify(|s| s.assistant = view);
+    }
 }
 
 fn now_ms() -> u64 {
@@ -397,6 +441,7 @@ fn start_inner(fixture: bool, dir: Option<PathBuf>) -> Result<(), String> {
         evidence,
         last_scene: Scene::Unknown,
         last_detected_id: 0,
+        last_prediction_id: 0,
         start: Instant::now(),
         dir,
         last_saved: Instant::now() - Duration::from_secs(6),
@@ -678,7 +723,16 @@ impl GraphicsCaptureApiHandler for Capture {
                 // Preserve the confirmed phase but don't synthesize health.
             }
         }
-        self.scene = observe(raw, &readings, context, instant_cue);
+        let encounter = if raw == Scene::Combat {
+            if vision::ambiguous_boss_name(&top) {
+                vision::EncounterReading::Ambiguous
+            } else {
+                vision::encounter_context(&top, &timer_text)
+            }
+        } else {
+            vision::EncounterReading::Unknown
+        };
+        self.scene = observe(raw, &readings, context, instant_cue, encounter);
         #[cfg(test)]
         if replay_picture_active {
             if let Some(state) = replay_paint().lock().unwrap().as_mut() {
@@ -1105,6 +1159,18 @@ unsafe extern "system" fn hud_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     );
                 }
             }
+            if let Some(group)=s.group_reminder.as_ref() {
+                let scale=dpi as i32;
+                let row=RECT{left:rect.left,top:rect.bottom-(28*scale/96),right:rect.right,bottom:rect.bottom-2};
+                let bg=CreateSolidBrush(if group.soon{0x285C9A}else{0x3D3330});
+                FillRect(dc,&row,bg);DeleteObject(bg);
+                let text=if group.due {format!("双十计划已到 · {}",group.title)}
+                    else{format!("双十计划 · {} 分钟 · {}",group.minutes_until,group.title)};
+                let mut label=wide(&text);
+                let mut tr=RECT{left:row.left+4,top:row.top+2,..row};
+                SetTextColor(dc,0xFFFFFF);
+                DrawTextW(dc,label.as_mut_ptr(),-1,&mut tr,DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX|DT_END_ELLIPSIS);
+            }
             SelectObject(dc, prev);
             DeleteObject(font);
             EndPaint(hwnd, &ps);
@@ -1145,14 +1211,20 @@ fn create_hud() -> Option<HWND> {
         }
     }
 }
-fn pump() {
+fn pump() -> u8 {
+    let mut actions=0;
     unsafe {
         let mut m: MSG = std::mem::zeroed();
         while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 {
-            TranslateMessage(&m);
-            DispatchMessageW(&m);
+            if m.message==WM_HOTKEY && m.hwnd.is_null() {
+                actions ^= crate::hotkeys::action(m.wParam);
+            } else {
+                TranslateMessage(&m);
+                DispatchMessageW(&m);
+            }
         }
     }
+    actions
 }
 fn place_hud(hwnd: HWND, target: Window, assistant_height: i32) {
     unsafe {
@@ -1207,13 +1279,32 @@ fn supervise(fixture: bool) {
     let mut attempted: Option<Window> = None;
     let mut last_label = String::new();
     let mut last_rect: Option<(i32, i32, i32, i32, i32)> = None;
+    let mut hotkeys=crate::hotkeys::NativeHotkeys::default();
+    let mut controls=crate::hotkeys::ControlState{hud_visible:true,voice_enabled:VOICE_ENABLED.load(Ordering::Acquire)};
+    let mut reported_hotkeys=0;
     while !STOP.load(Ordering::Acquire) {
-        pump();
+        let actions=pump();
         if record_tick() {
             phase("stale");
         }
         flush(false);
         let current = target(fixture);
+        // Only the verified foreground game window owns these shortcuts. No
+        // global keyboard hooks, injection, or simulated game key presses.
+        controls.voice_enabled=VOICE_ENABLED.load(Ordering::Acquire);
+        let before=controls;
+        controls.apply(actions,hotkeys.registered(),current.is_some()&&!fixture);
+        let registered=hotkeys.sync(current.is_some()&&!fixture);
+        if before.voice_enabled!=controls.voice_enabled{set_voice_enabled(controls.voice_enabled);}
+        if before.hud_visible!=controls.hud_visible{
+            last_rect=None;
+            if !controls.hud_visible{unsafe{ShowWindow(hud,SW_HIDE)};}
+            modify(|s|s.hud_visible=controls.hud_visible);
+        }
+        if registered!=reported_hotkeys{
+            reported_hotkeys=registered;
+            modify(|s|{s.hud_hotkey_available=registered&crate::hotkeys::HUD_BIT!=0;s.voice_hotkey_available=registered&crate::hotkeys::VOICE_BIT!=0;});
+        }
         if retiring.as_ref().is_some_and(|(j, _)| j.is_finished()) {
             let (j, _) = retiring.take().unwrap();
             let _ = j.join();
@@ -1259,7 +1350,7 @@ fn supervise(fixture: bool) {
             }
             refresh_assistant();
             let s = status();
-            let assistant_height = if s.assistant.active {
+            let assistant_height = (if s.assistant.active {
                 146 + if s.assistant.warning.is_some() { 32 } else { 0 }
                     + (s.assistant.timers.len() as i32) * 26
                     + if s.assistant.next_phase_hint.is_some() {
@@ -1269,7 +1360,7 @@ fn supervise(fixture: bool) {
                     }
             } else {
                 88
-            };
+            }) + if s.group_reminder.is_some(){30}else{0};
             let mut rect: RECT = unsafe { std::mem::zeroed() };
             unsafe { GetWindowRect(w.as_raw_hwnd(), &mut rect) };
             let bounds = (
@@ -1279,7 +1370,7 @@ fn supervise(fixture: bool) {
                 rect.bottom,
                 assistant_height,
             );
-            if last_rect != Some(bounds) {
+            if controls.hud_visible && last_rect != Some(bounds) {
                 place_hud(hud, w, assistant_height);
                 last_rect = Some(bounds);
             }
@@ -1338,7 +1429,7 @@ fn supervise(fixture: bool) {
                 s.readings,
                 s.boss_name,
                 s.mechanic_prompt,
-                (&s.assistant.warning, &s.assistant.phase),
+                (&s.assistant.warning, &s.assistant.phase, &s.group_reminder),
                 s.assistant.timers,
                 s.assistant.observed_seconds
             );
@@ -1351,8 +1442,9 @@ fn supervise(fixture: bool) {
         }
         thread::sleep(Duration::from_millis(200));
     }
+    hotkeys.sync(false);
     voice.cancel();
-    modify(|s| s.voice_available = false);
+    modify(|s| {s.voice_available = false;s.hud_hotkey_available=false;s.voice_hotkey_available=false;});
     if let Some((_, c, cancelled)) = session.take() {
         retiring = Some((retire(c, cancelled), Instant::now()));
     }

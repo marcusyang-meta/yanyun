@@ -90,12 +90,19 @@ export function groupingCountdown(startsAt, now=Date.now()) {
   const hours=Math.floor(minutes/60), rest=minutes%60;
   return '距离计划开车 '+hours+' 小时'+(rest?' '+rest+' 分钟':'');
 }
-export function canRecruit(group) {
-  return Boolean(group?.status==='open' && Number.isInteger(group.occupied) &&
-    group.occupied>=0 && group.occupied<TEN_SEATS);
+// A stale open record is not evidence the group is still recruiting.
+// Allow ordinary delays for a current car, but after 30 minutes require
+// the organizer to update the schedule; offline manual entries stay explicit.
+export function expiredRecruitment(group,now=Date.now()) {
+  return group?.source!=='manual' && /^\d{10}$/.test(String(group?.startsAt??'')) &&
+    now-Number(group.startsAt)*1000>30*60000;
 }
-export function buildRecruit(group,{requirements='', leader='', link=false, timeZone}={}) {
-  if (!canRecruit(group)) return '';
+export function canRecruit(group,now=Date.now()) {
+  return Boolean(group?.status==='open' && Number.isInteger(group.occupied) &&
+    group.occupied>=0 && group.occupied<TEN_SEATS && !expiredRecruitment(group,now));
+}
+export function buildRecruit(group,{requirements='', leader='', link=false, timeZone, now=Date.now()}={}) {
+  if (!canRecruit(group,now)) return '';
   const detail=cleanText(requirements,80), contact=cleanText(leader,24);
   const parts=['【双十】'+cleanText(group.title,40),localStart(group.startsAt,'zh-CN',timeZone),
     '已报 '+group.occupied+'/10，缺 '+(TEN_SEATS-group.occupied)+' 人'];
@@ -106,8 +113,8 @@ export function buildRecruit(group,{requirements='', leader='', link=false, time
   if (link && group.source==='share') parts.push(signupUrl(group.code));
   return parts.join('｜');
 }
-export function buildJoin(group,{role='', character='', timeZone}={}) {
-  if (!canRecruit(group)) return '';
+export function buildJoin(group,{role='', character='', timeZone, now=Date.now()}={}) {
+  if (!canRecruit(group,now)) return '';
   const roleText=cleanText(role,24), name=cleanText(character,24);
   const parts=['你好，想报名'+cleanText(group.title,40)+'双十车',localStart(group.startsAt,'zh-CN',timeZone)];
   if (name) parts.push('角色 '+name);

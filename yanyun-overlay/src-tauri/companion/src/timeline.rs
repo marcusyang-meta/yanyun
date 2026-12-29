@@ -36,6 +36,15 @@ pub enum Reason {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum EventKind {
     SessionStarted,
+    PredictionAuditStarted,
+    EncounterContextObserved {
+        context: vision::EncounterContext,
+        source: String,
+    },
+    EncounterContextInvalidated {
+        reason: String,
+        source: String,
+    },
     CaptureResumed,
     CapturePaused {
         reason: Reason,
@@ -70,8 +79,47 @@ pub enum EventKind {
         reading: Option<Reading>,
     },
     PromptUnavailable,
+    PredictionIssued {
+        prediction_id: u64,
+        boss: String,
+        prompt: String,
+        source: String,
+        expected_elapsed_ms: Option<u64>,
+        reading: Option<Reading>,
+        evidence: Option<usize>,
+    },
+    PredictionResolved {
+        prediction_id: u64,
+        boss: String,
+        prompt: String,
+        source: String,
+        outcome: PredictionOutcome,
+    },
+    PhaseObserved {
+        boss: String,
+        prompt: String,
+        phase: String,
+        source: String,
+    },
+    CalibrationSnapshot {
+        boss: String,
+        learned_triggers: usize,
+        source: String,
+    },
     SessionStopped,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PredictionOutcome { Observed, ExpiredUnconfirmed, Interrupted }
+
+struct PendingPrediction {
+    id: u64,
+    boss: String,
+    prompt: String,
+    source: String,
+    due: Option<u64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Event {
     pub seq: u64,
@@ -197,12 +245,19 @@ pub struct Recorder {
     seq: u64,
     boss: LabelFilter,
     prompt: LabelFilter,
+    pending_predictions: Vec<PendingPrediction>,
+    phase_marker: Option<String>,
+    calibration: Option<(String, usize)>,
+    encounter: Option<vision::EncounterContext>,
+    encounter_candidate: Option<vision::EncounterContext>,
+    encounter_count: u8,
+    encounter_conflict: bool,
 }
 impl Recorder {
     pub fn new(id: String, at_ms: u64) -> Self {
         let mut r = Self {
             session: Session {
-                schema_version: 2,
+                schema_version: 3,
                 summary: Summary {
                     id,
                     started_at_ms: at_ms,
@@ -227,8 +282,16 @@ impl Recorder {
             seq: 0,
             boss: LabelFilter::default(),
             prompt: LabelFilter::default(),
+            pending_predictions: vec![],
+            phase_marker: None,
+            calibration: None,
+            encounter: None,
+            encounter_candidate: None,
+            encounter_count: 0,
+            encounter_conflict: false,
         };
         r.push(at_ms, 0, EventKind::SessionStarted);
+        r.push(at_ms, 0, EventKind::PredictionAuditStarted);
         r
     }
     fn push(&mut self, at: u64, t: u64, data: EventKind) {
@@ -252,7 +315,121 @@ impl Recorder {
         self.session.summary.elapsed_ms = t;
         t
     }
+    fn resolve_predictions(&mut self, at: u64, t: u64, observed: Option<(&str, &str)>, close: bool, clean: bool) {
+        let pending = std::mem::take(&mut self.pending_predictions);
+        for p in pending {
+            let matched = observed.is_some_and(|(boss, prompt)| p.boss == boss && p.prompt == prompt);
+            if matched || close {
+                let outcome = if matched { PredictionOutcome::Observed }
+                    else if clean && p.due.is_some_and(|due| t >= due) { PredictionOutcome::ExpiredUnconfirmed }
+                    else { PredictionOutcome::Interrupted };
+                self.push(at, t, EventKind::PredictionResolved {
+                    prediction_id: p.id, boss: p.boss, prompt: p.prompt, source: p.source, outcome,
+                });
+            } else { self.pending_predictions.push(p); }
+        }
+    }
+    pub fn interrupt_predictions(&mut self, at: u64, t: u64) {
+        self.resolve_predictions(at, t, None, true, false);
+        self.phase_marker = None;
+        self.calibration = None;
+    }
+    fn invalidate_encounter(&mut self, at: u64, t: u64, reason: &str) {
+        if self.encounter_conflict { return; }
+        self.encounter_conflict = true;
+        self.encounter = None;
+        self.encounter_candidate = None;
+        self.encounter_count = 0;
+        self.calibration = None;
+        // Repeated cues in this pull are independent of cross-pull model context.
+        let pending = std::mem::take(&mut self.pending_predictions);
+        for p in pending {
+            if p.source == "repeat" { self.pending_predictions.push(p); }
+            else { self.push(at,t,EventKind::PredictionResolved {
+                prediction_id:p.id,boss:p.boss,prompt:p.prompt,source:p.source,outcome:PredictionOutcome::Interrupted,
+            }); }
+        }
+        self.push(at,t,EventKind::EncounterContextInvalidated { reason:reason.into(), source:"visible".into() });
+    }
+    pub fn encounter_context(&self) -> Option<&vision::EncounterContext> {
+        self.encounter.as_ref()
+    }
+    /// Two consecutive exact observations; an explicit conflict poisons this
+    /// scene instead of permitting a new label to silently change history scope.
+    pub fn observe_encounter(&mut self, at:u64,t:u64,raw:Scene,reading:vision::EncounterReading) {
+        if !self.active || self.scene != Scene::Combat || self.session.summary.ended_at_ms.is_some()
+            || self.encounter_conflict { return; }
+        if raw != Scene::Combat {
+            self.encounter_count = 0;
+            return;
+        }
+        if let Some(c)=self.encounter.as_ref() {
+            if self.boss.current.as_deref().is_some_and(|boss| !crate::raid_triggers::context_matches_boss(c,crate::assistant::canonical_boss(boss))) {
+                self.invalidate_encounter(at,t,"boss_context_mismatch");
+                return;
+            }
+        }
+        match reading {
+            vision::EncounterReading::Ambiguous => self.invalidate_encounter(at,t,"ambiguous_visible_labels"),
+            vision::EncounterReading::Unknown => {
+                self.encounter_count=0;
+            },
+            vision::EncounterReading::Confirmed(c) => {
+                if self.encounter.as_ref().is_some_and(|old|old!=&c)
+                    || self.encounter_candidate.as_ref().is_some_and(|old|old!=&c)
+                    || self.boss.current.as_deref().is_some_and(|boss| !crate::raid_triggers::context_matches_boss(&c,crate::assistant::canonical_boss(boss))) {
+                    self.invalidate_encounter(at,t,"conflicting_visible_context");
+                    return;
+                }
+                if self.encounter.is_some() { return; }
+                if self.encounter_candidate.as_ref()==Some(&c) {
+                    self.encounter_count=self.encounter_count.saturating_add(1);
+                } else {
+                    self.encounter_candidate=Some(c.clone());
+                    self.encounter_count=1;
+                }
+                if self.encounter_count>=2 {
+                    self.encounter=Some(c.clone());
+                    self.calibration=None;
+                    self.push(at,t,EventKind::EncounterContextObserved{context:c,source:"visible".into()});
+                }
+            },
+        }
+    }
+    pub fn record_prediction(&mut self, at: u64, t: u64, prediction_id: u64, boss: &str,
+        prompt: &str, source: &str, target: Option<(Option<u64>, Option<Reading>, usize)>) {
+        if !self.active || self.scene != Scene::Combat || self.session.summary.ended_at_ms.is_some()
+            || crate::assistant::group_pack(boss).is_none()
+            || !matches!(source, "health" | "time" | "repeat") { return; }
+        // Never bind a reissued forecast to an earlier ambiguous warning.
+        if self.pending_predictions.iter().any(|p| p.boss == boss && p.prompt == prompt) {
+            // Close only the superseded warning(s), not other independent timers.
+            let pending = std::mem::take(&mut self.pending_predictions);
+            for p in pending {
+                if p.boss == boss && p.prompt == prompt {
+                    self.push(at,t,EventKind::PredictionResolved { prediction_id:p.id, boss:p.boss,prompt:p.prompt,source:p.source,outcome:PredictionOutcome::Interrupted });
+                } else { self.pending_predictions.push(p); }
+            }
+        }
+        let (due, reading, evidence) = target.map_or((None, None, None), |(d,r,n)| (d,r,Some(n)));
+        self.push(at,t,EventKind::PredictionIssued { prediction_id,boss:boss.into(),prompt:prompt.into(),
+            source:source.into(),expected_elapsed_ms:due,reading,evidence });
+        self.pending_predictions.push(PendingPrediction { id:prediction_id,boss:boss.into(),prompt:prompt.into(),source:source.into(),due });
+    }
+    pub fn record_calibration(&mut self, at:u64,t:u64,boss:&str,n:usize) {
+        if self.session.summary.ended_at_ms.is_some() || crate::assistant::group_pack(boss).is_none() { return; }
+        if self.calibration.as_ref().is_some_and(|(b,c)| b == boss && *c == n) { return; }
+        self.calibration = Some((boss.into(),n));
+        self.push(at,t,EventKind::CalibrationSnapshot{boss:boss.into(),learned_triggers:n,source:"local_history".into()});
+    }
     fn leave(&mut self, at: u64, t: u64, reason: Reason) {
+        self.resolve_predictions(at,t,None,true,reason == Reason::ChangedScene);
+        self.phase_marker = None;
+        self.calibration = None;
+        self.encounter = None;
+        self.encounter_candidate = None;
+        self.encounter_count = 0;
+        self.encounter_conflict = false;
         if self.scene != Scene::Unknown {
             let span = self
                 .scene_last
@@ -408,6 +585,7 @@ impl Recorder {
         let t = self.session.summary.elapsed_ms;
         if self.scene == Scene::Combat && raw == Scene::Combat {
             if let Some(value) = self.boss.update(context.boss) {
+                self.interrupt_predictions(at,t);
                 self.push(
                     at,
                     t,
@@ -428,6 +606,7 @@ impl Recorder {
                 );
             }
         } else if raw != Scene::Combat {
+            self.interrupt_predictions(at,t);
             if self.boss.current.is_some() {
                 self.push(at, t, EventKind::BossNameUnavailable)
             }
@@ -449,6 +628,14 @@ impl Recorder {
         if self.scene == Scene::Combat && self.active && self.session.summary.ended_at_ms.is_none()
         {
             let t = self.elapsed(t);
+            self.resolve_predictions(at,t,Some((boss,prompt)),false,false);
+            if let Some(label) = crate::raid_triggers::phase_marker(boss,prompt) {
+                if self.phase_marker.as_deref() != Some(prompt) {
+                    self.resolve_predictions(at,t,None,true,true);
+                    self.phase_marker = Some(prompt.into());
+                    self.push(at,t,EventKind::PhaseObserved { boss:boss.into(), prompt:prompt.into(), phase:label.into(),source:"visible".into() });
+                }
+            }
             self.push(
                 at,
                 t,
@@ -526,7 +713,7 @@ pub fn load(dir: &Path, id: &str) -> Result<Session, String> {
     }
     let r: Session = serde_json::from_slice(&fs::read(&p).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
-    if r.summary.id != id || r.schema_version != 2 {
+    if r.summary.id != id || !matches!(r.schema_version, 2 | 3) {
         return Err("Timeline identity or schema mismatch".into());
     }
     Ok(r)
@@ -557,7 +744,7 @@ pub fn list(dir: &Path) -> Result<Vec<Summary>, String> {
 }
 pub fn csv(session: &Session) -> String {
     let mut out = String::from(
-        "sequence,utc_ms,elapsed_ms,event,scene,metric,value,previous,observed_ms,reason,boss,prompt\r\n",
+        "sequence,utc_ms,elapsed_ms,event,scene,metric,value,previous,observed_ms,reason,boss,prompt,source,prediction_id,expected_elapsed_ms,evidence,outcome,phase,learned_triggers,encounter,players,difficulty\r\n",
     );
     for e in &session.events {
         let mut row = vec![
@@ -603,6 +790,14 @@ pub fn csv(session: &Session) -> String {
             let v = read(k);
             row.push(format!("\"{}\"", v.replace('"', "\"\"")));
         }
+        for k in ["source", "prediction_id", "expected_elapsed_ms", "evidence", "outcome", "phase", "learned_triggers"] {
+            let value = v[k].as_str().map(str::to_string).or_else(|| v[k].as_u64().map(|n|n.to_string())).unwrap_or_default();
+            row.push(format!("\"{}\"",value.replace('"',"\"\"")));
+        }
+        for k in ["encounter", "players", "difficulty"] {
+            let value = v["context"][k].as_str().map(str::to_string).or_else(||v["context"][k].as_u64().map(|n|n.to_string())).unwrap_or_default();
+            row.push(format!("\"{}\"",value.replace('"',"\"\"")));
+        }
         out.push_str(&row.join(","));
         out.push_str("\r\n")
     }
@@ -612,6 +807,65 @@ pub fn csv(session: &Session) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn encounter_latches_twice_and_conflict_only_interrupts_historical_predictions() {
+        use vision::{EncounterContext, EncounterReading};
+        let mut r=Recorder::new("200-1".into(),200);
+        let mode=EncounterContext{encounter:"Horizon's Chart".into(),players:10,difficulty:"Hard".into()};
+        let hard=EncounterReading::Confirmed(mode.clone());
+        for t in [0,750] { r.observe(200+t,t,Scene::Combat,&[]); }
+        r.observe_encounter(1000,800,Scene::Combat,hard.clone());
+        assert!(r.encounter_context().is_none());
+        r.observe_encounter(1100,900,Scene::Combat,EncounterReading::Unknown);
+        r.observe_encounter(1200,1000,Scene::Combat,hard.clone());
+        assert!(r.encounter_context().is_none());
+        r.observe_encounter(1300,1100,Scene::Combat,hard.clone());
+        assert_eq!(r.encounter_context(),Some(&mode));
+        r.record_prediction(1400,1200,1,"Wayfarer","Dragon Rise","time",Some((Some(5000),None,3)));
+        r.record_prediction(1500,1300,2,"Wayfarer","Hailbloom","repeat",Some((Some(5000),None,3)));
+        let normal=EncounterReading::Confirmed(EncounterContext{difficulty:"Normal".into(),..mode.clone()});
+        r.observe_encounter(1600,1400,Scene::Combat,normal);
+        assert!(r.encounter_context().is_none());
+        assert_eq!(r.pending_predictions.iter().map(|p|p.id).collect::<Vec<_>>(),vec![2]);
+        for t in [1500,1600,1700] { r.observe_encounter(200+t,t,Scene::Combat,hard.clone()); }
+        assert!(r.encounter_context().is_none());
+        r.pause(2200,2000,Reason::FocusLost);
+        for t in [2500,3000] { r.observe(200+t,t,Scene::Combat,&[]); }
+        r.observe_encounter(3300,3100,Scene::Combat,hard.clone());
+        r.observe_encounter(3400,3200,Scene::Combat,hard);
+        assert_eq!(r.encounter_context(),Some(&mode));
+        assert_eq!(r.session.events.iter().filter(|e|matches!(e.data,EventKind::EncounterContextInvalidated{..})).count(),1);
+    }
+    #[test]
+    fn prediction_audit_records_visible_matches_expiration_and_interruption_separately() {
+        let mut r = Recorder::new("100-1".into(), 100);
+        for t in [0, 750] { r.observe(100+t,t,Scene::Combat,&[]); }
+        assert_eq!(r.view().scene,Some(Scene::Combat));
+        assert_eq!(r.session.schema_version,3);
+        r.record_calibration(900,800,"Wayfarer",2);
+        r.record_calibration(900,800,"Wayfarer",2);
+        let hp = Reading { metric:Metric::BossHpTenths,value:600 };
+        r.record_prediction(1100,1000,1,"Wayfarer","Artifice Halberd","time",Some((Some(2400),None,3)));
+        r.record_prediction(1200,1100,2,"Wayfarer","Hailbloom","repeat",Some((Some(2000),None,3)));
+        r.record_prediction(1300,1200,3,"Wayfarer","Dragon Rise","health",Some((None,Some(hp),3)));
+        r.record_mechanic(2500,2400,"Wayfarer","Artifice Halberd",Some(hp));
+        r.record_prediction(2600,2500,4,"Wayfarer","Hailbloom","time",Some((Some(4000),None,2)));
+        r.pause(5000,4900,Reason::FocusLost);
+        let mut outcomes = vec![];
+        for e in &r.session.events {
+            if let EventKind::PredictionResolved{prediction_id,outcome,..}=e.data { outcomes.push((prediction_id,outcome)); }
+        }
+        assert_eq!(outcomes,vec![(1,PredictionOutcome::Observed),(2,PredictionOutcome::ExpiredUnconfirmed),
+            (3,PredictionOutcome::Interrupted),(4,PredictionOutcome::Interrupted)]);
+        assert_eq!(r.session.events.iter().filter(|e| matches!(e.data,EventKind::MechanicDetected{..})).count(),1);
+        assert_eq!(r.session.events.iter().filter(|e| matches!(e.data,EventKind::PhaseObserved{..})).count(),1);
+        assert_eq!(r.session.events.iter().filter(|e| matches!(e.data,EventKind::CalibrationSnapshot{..})).count(),1);
+        let serialized = serde_json::to_string(&r.session).unwrap();
+        let decoded: Session = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(decoded.events,r.session.events);
+        assert!(csv(&decoded).contains("expired_unconfirmed"));
+        assert!(csv(&decoded).contains("expected_elapsed_ms"));
+    }
     #[test]
     fn strict_parse() {
         // Windows OCR rendered the fixture’s colon as a bullet and dot; normalize the separator only, never the digits.

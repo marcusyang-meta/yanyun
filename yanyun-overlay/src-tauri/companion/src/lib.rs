@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
 pub mod assistant;
+pub mod hotkeys;
+pub mod group_reminder;
+pub mod group_oauth;
+pub use group_reminder::set_group_reminder;
 pub mod raid_triggers;
 #[cfg(test)]
 mod replay_fixture;
@@ -127,6 +131,10 @@ pub struct Status {
     pub voice_enabled: bool,
     pub voice_pack: String,
     pub voice_available: bool,
+    pub hud_visible: bool,
+    pub hud_hotkey_available: bool,
+    pub voice_hotkey_available: bool,
+    pub group_reminder: Option<group_reminder::View>,
 }
 impl Default for Status {
     fn default() -> Self {
@@ -152,6 +160,10 @@ impl Default for Status {
             voice_enabled: true,
             voice_pack: "energetic".into(),
             voice_available: false,
+            hud_visible: true,
+            hud_hotkey_available:false,
+            voice_hotkey_available:false,
+            group_reminder:None,
         }
     }
 }

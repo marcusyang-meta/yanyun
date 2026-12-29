@@ -2,6 +2,94 @@
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
+/// Whitelisted labels from the visible top HUD only; never inferred from boss identity.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct EncounterContext {
+    pub encounter: String,
+    pub players: u8,
+    pub difficulty: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EncounterReading {
+    Unknown,
+    Confirmed(EncounterContext),
+    Ambiguous,
+}
+pub const ENCOUNTERS: &[&str] = &[
+    "Rouge & Rite", "Compass & Chime", "Pincer Paws", "Horizon's Chart",
+    "Liminal Ascension", "Gilded Wolf", "Dream Jinming Pool", "Ye Wanshan",
+];
+pub const DIFFICULTIES: &[&str] = &[
+    "Normal", "Hard", "Legend", "Hero", "Legendary", "Nightmare", "Expert", "Challenge",
+    "Speedrun", "Supreme",
+];
+/// Recognize exact labels, not a substring inside an arbitrary sentence. Composite
+/// banners are accepted when all three fields are present; bare numeric values
+/// in the timer crop cannot supply a party size.
+pub fn encounter_context(top: &str, timer: &str) -> EncounterReading {
+    use std::collections::BTreeSet;
+    static SIZE: OnceLock<Regex> = OnceLock::new();
+    static BANNER_SIZE: OnceLock<Regex> = OnceLock::new();
+    let size = SIZE.get_or_init(|| Regex::new(r"(?i)^(?:(?:raid size|party size)\s*[:：]\s*(5|10)(?:\s*(?:-\s*)?(?:players?|人))?|mode\s*[:：]\s*(5|10)\s*-\s*players?)$").unwrap());
+    let banner_size = BANNER_SIZE.get_or_init(|| Regex::new(r"(?i)^(5|10)\s*(?:-\s*)?(?:players?|人)$").unwrap());
+    let exact_name = |candidate: &str| ENCOUNTERS.iter().copied().find(|name|name.eq_ignore_ascii_case(candidate));
+    let exact_diff = |candidate: &str| DIFFICULTIES.iter().copied().find(|d|d.eq_ignore_ascii_case(candidate));
+    let mut names = BTreeSet::new();
+    let mut sizes = BTreeSet::new();
+    let mut diffs = BTreeSet::new();
+    let mut invalid = false;
+    for line in top.lines().take(40).chain(timer.lines().take(40)) {
+        let parts: Vec<String> = line.split(['·','•','|','｜']).map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        // Exact three-field banner is the only place where an unlabeled count
+        // or difficulty can be trusted. Standalone "Players: 10" may be occupancy.
+        if parts.len()==3 {
+            let n:Vec<_>=parts.iter().filter_map(|s|exact_name(s)).collect();
+            let z:Vec<_>=parts.iter().filter_map(|s|banner_size.captures(s).and_then(|c|c[1].parse::<u8>().ok())).collect();
+            let d:Vec<_>=parts.iter().filter_map(|s|exact_diff(s)).collect();
+            if n.len()==1 && z.len()==1 && d.len()==1 {
+                names.insert(n[0]);sizes.insert(z[0]);diffs.insert(d[0]);
+                continue;
+            }
+        }
+        for part in parts {
+            let part=part.trim();
+            let Some((key,value))=part.split_once([':', '：']) else { continue; };
+            let key=key.trim().to_ascii_lowercase();
+            let value=value.trim();
+            if key=="encounter" || key=="dungeon" {
+                if let Some(name)=exact_name(value){names.insert(name);}else{invalid=true;}
+            } else if matches!(key.as_str(),"raid size"|"party size"|"mode") {
+                if let Some(n)=size.captures(part).and_then(|c|c.get(1).or_else(||c.get(2))).and_then(|m|m.as_str().parse::<u8>().ok()) {
+                    sizes.insert(n);
+                } else if key!="mode" || value.to_ascii_lowercase().contains("player") || value.contains('人') { invalid=true; }
+            } else if key=="difficulty" {
+                if let Some(d)=exact_diff(value){diffs.insert(d);}else{invalid=true;}
+            }
+        }
+    }
+    if invalid || names.len()>1 || sizes.len()>1 || diffs.len()>1 {
+        return EncounterReading::Ambiguous;
+    }
+    let (Some(name),Some(players),Some(diff)) = (names.first(),sizes.first(),diffs.first()) else { return EncounterReading::Unknown; };
+    EncounterReading::Confirmed(EncounterContext{encounter:(*name).into(),players:*players,difficulty:(*diff).into()})
+}
+#[cfg(test)]
+mod encounter_tests {
+    use super::*;
+    #[test]
+    fn encounter_parser_requires_exact_fields_and_refuses_conflicts() {
+        let expected=EncounterContext{encounter:"Horizon's Chart".into(),players:10,difficulty:"Hard".into()};
+        assert_eq!(encounter_context("Horizon's Chart · 10 Players · Hard","05:10"),EncounterReading::Confirmed(expected.clone()));
+        assert_eq!(encounter_context("Encounter: Horizon's Chart\nRaid Size: 10","Difficulty: Hard"),EncounterReading::Confirmed(expected));
+        assert!(matches!(encounter_context("Encounter: Horizon's Chart\nMode: 10-player","Difficulty: Hard"),EncounterReading::Confirmed(_)));
+        for top in ["Wayfarer","Horizon's Chart\n10\nHard","Ye Wanshan\nPlayers: 5\nDifficulty: Hard","Encounter: Horizon's Chart\nPlayers: 10\nDifficulty: Hard","Encounter: Horizon's Chart\n10 Players\nDifficulty: Hard","Attack at Horizon's Chart!"] {
+            assert_eq!(encounter_context(top,"00:10"),EncounterReading::Unknown);
+        }
+        assert_eq!(encounter_context("Horizon's Chart · 10 Players · Hard","Difficulty: Normal"),EncounterReading::Ambiguous);
+        assert_eq!(encounter_context("Horizon's Chart · 10 Players · Hard","Raid Size: 5"),EncounterReading::Ambiguous);
+        assert_eq!(encounter_context("Encounter: unknown\nPlayers: 10\nDifficulty: Hard",""),EncounterReading::Ambiguous);
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rect {
     pub x: u32,
@@ -515,7 +603,7 @@ const PROMPTS: &[&str] = &[
     "幻象驴",
     "幻象驢",
 ];
-fn unique_label(lines: &str, labels: &[&'static str]) -> Option<&'static str> {
+fn label_status(lines: &str, labels: &[&'static str]) -> (Option<&'static str>, bool) {
     let mut found = None;
     for line in lines.lines().take(60) {
         let c = compact(line);
@@ -530,16 +618,22 @@ fn unique_label(lines: &str, labels: &[&'static str]) -> Option<&'static str> {
                     && c.chars().count() <= key.chars().count() + 20)
             {
                 if found.is_some_and(|old| old != label) {
-                    return None;
+                    return (None, true);
                 }
                 found = Some(label);
             }
         }
     }
-    found
+    (found, false)
+}
+fn unique_label(lines: &str, labels: &[&'static str]) -> Option<&'static str> {
+    label_status(lines, labels).0
 }
 pub fn boss_name(top_text: &str) -> Option<&'static str> {
     unique_label(top_text, BOSSES)
+}
+pub fn ambiguous_boss_name(top_text: &str) -> bool {
+    label_status(top_text, BOSSES).1
 }
 pub fn prompt(top_center: &str) -> Option<&'static str> {
     unique_label(top_center, PROMPTS)

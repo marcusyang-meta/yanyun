@@ -710,6 +710,7 @@ pub struct View {
     pub phase: Option<String>,
     pub next_phase_hint: Option<String>,
     pub learned_triggers: usize,
+    pub encounter_context: Option<crate::vision::EncounterContext>,
     pub observed_seconds: u64,
     pub warning: Option<Warning>,
     pub timers: Vec<Timer>,
@@ -808,6 +809,19 @@ impl Engine {
         cue: Option<&str>,
         readings: &[crate::timeline::Reading],
     ) {
+        // Legacy entry point intentionally never opts into cross-pull history.
+        self.sample_context_readings(t, combat, confirmed_boss, raw_boss, cue, readings, None);
+    }
+    pub fn sample_context_readings(
+        &mut self,
+        t: u64,
+        combat: bool,
+        confirmed_boss: Option<&str>,
+        raw_boss: Option<&str>,
+        cue: Option<&str>,
+        readings: &[crate::timeline::Reading],
+        context: Option<&crate::vision::EncounterContext>,
+    ) {
         if !combat {
             self.clear();
             return;
@@ -855,6 +869,15 @@ impl Engine {
         if raw_boss.is_some_and(|b| canonical_boss(b) != boss) {
             self.clear();
             return;
+        }
+        let matched_context = context.filter(|c| crate::raid_triggers::context_matches_boss(c,&boss));
+        if self.prediction.set_context(matched_context) {
+            // Do not carry stale historical warning/speech across a context loss.
+            // A same-pull repeat timer or visible cue is independent of the history gate.
+            if self.warning.as_ref().is_some_and(|w| w.estimated && matches!(w.source,"time"|"health")) {
+                self.warning = None;
+                self.speech = None;
+            }
         }
         let mut observed = None;
         if let Some(r) = cue.and_then(|cue| get_rule(&boss, cue)) {
@@ -986,6 +1009,16 @@ impl Engine {
             }
         }
     }
+    pub fn prediction_target(&self, cue: &str, source: &str) -> Option<(Option<u64>, Option<crate::timeline::Reading>, usize)> {
+        if source == "repeat" {
+            return self.history.get(cue)?.due.map(|(due, _)| (Some(due), None, 3));
+        }
+        self.prediction.prediction_target(self.boss.as_deref()?, cue, source, &self.profiles)
+    }
+    pub fn learned_trigger_count(&self, boss: &str) -> usize {
+        self.profiles.triggers.iter().filter(|p| p.boss == boss
+            && self.prediction.context() == Some(&p.context)).count()
+    }
     pub fn view(&self, t: u64) -> View {
         let mut timers: Vec<_> = self
             .history
@@ -1054,13 +1087,8 @@ impl Engine {
                 .as_deref()
                 .and_then(|b| self.prediction.next_phase_hint(b))
                 .map(str::to_string),
-            learned_triggers: self.boss.as_deref().map_or(0, |b| {
-                self.profiles
-                    .triggers
-                    .iter()
-                    .filter(|p| p.boss == b)
-                    .count()
-            }),
+            learned_triggers: self.boss.as_deref().map_or(0, |b| self.learned_trigger_count(b)),
+            encounter_context: self.prediction.context().cloned(),
             observed_seconds: self.started.map_or(0, |s| t.saturating_sub(s) / 1000),
             warning: self.warning.clone(),
             timers,
@@ -1160,6 +1188,7 @@ mod tests {
         }
         let v = e.view(56000);
         assert!(v.warning.unwrap().estimated);
+        assert_eq!(e.prediction_target("Dragon Rise","repeat"),Some((Some(61000),None,3)));
         let id = e.sequence;
         e.tick(56200);
         assert_eq!(e.sequence, id);
@@ -1214,8 +1243,10 @@ mod tests {
     fn learned_health_prediction_integrates_with_voice_and_focus_reset() {
         use crate::raid_triggers::{Basis, Profiles, Trigger, PULL};
         use crate::timeline::{Metric, Reading};
+        let context=crate::vision::EncounterContext{encounter:"Horizon's Chart".into(),players:10,difficulty:"Hard".into()};
         let mut e = Engine::with_profiles(Profiles {
             triggers: vec![Trigger {
+                context:context.clone(),
                 boss: "Wayfarer".into(),
                 phase: PULL.into(),
                 cue: "Dragon Rise".into(),
@@ -1224,7 +1255,7 @@ mod tests {
             }],
         });
         for (t, hp) in [(0, 990), (1000, 760), (2000, 728), (3000, 720)] {
-            e.sample_readings(
+            e.sample_context_readings(
                 t,
                 true,
                 Some("Wayfarer"),
@@ -1234,6 +1265,7 @@ mod tests {
                     metric: Metric::BossBarFillTenths,
                     value: hp,
                 }],
+                Some(&context),
             );
             e.tick(t);
         }
@@ -1241,10 +1273,13 @@ mod tests {
         assert_eq!(v.warning.as_ref().unwrap().source, "health");
         assert!(v.warning.unwrap().estimated);
         assert_eq!(v.speech.unwrap().clip, crate::voices::Clip::Estimated);
+        assert_eq!(e.prediction_target("Dragon Rise","health"),Some((None,Some(Reading {
+            metric:Metric::BossBarFillTenths,value:700,
+        }),3)));
         e.sample(3500, false, None, None, None);
         assert!(!e.view(3500).active);
         // Profile retained, but re-entering in mid-fight doesn't rearm it.
-        e.sample_readings(
+        e.sample_context_readings(
             4000,
             true,
             Some("Wayfarer"),
@@ -1254,8 +1289,41 @@ mod tests {
                 metric: Metric::BossBarFillTenths,
                 value: 710,
             }],
+            Some(&context),
         );
         assert!(e.view(4000).warning.is_none());
         assert_eq!(e.view(4000).learned_triggers, 1);
     }
+    #[test]
+    fn unknown_or_conflicting_context_preserves_visible_and_repeat_but_blocks_history() {
+        use crate::raid_triggers::{Basis, Profiles, Trigger, PULL};
+        use crate::timeline::{Metric,Reading};
+        let ctx=crate::vision::EncounterContext{encounter:"Horizon's Chart".into(),players:10,difficulty:"Hard".into()};
+        let make=|| Engine::with_profiles(Profiles {triggers:vec![Trigger {
+            context:ctx.clone(), boss:"Wayfarer".into(),phase:PULL.into(),cue:"Dragon Rise".into(),
+            basis:Basis::Health(Metric::BossBarFillTenths,700),evidence:3
+        }]});
+        let mut absent=make();
+        for (t,hp) in [(0,990),(1000,760),(2000,728),(3000,720)] {
+            absent.sample_readings(t,true,Some("Wayfarer"),Some("Wayfarer"),None,
+                &[Reading{metric:Metric::BossBarFillTenths,value:hp}]);
+        }
+        assert_eq!(absent.view(3000).learned_triggers,0);
+        assert!(absent.view(3000).warning.is_none());
+        let mut e=make();
+        for (t,hp) in [(0,990),(1000,760),(2000,728),(3000,720)] {
+            e.sample_context_readings(t,true,Some("Wayfarer"),Some("Wayfarer"),None,
+                &[Reading{metric:Metric::BossBarFillTenths,value:hp}],Some(&ctx));
+        }
+        assert_eq!(e.view(3000).warning.as_ref().unwrap().source,"health");
+        let other=crate::vision::EncounterContext{difficulty:"Normal".into(),..ctx.clone()};
+        e.sample_context_readings(3500,true,Some("Wayfarer"),Some("Wayfarer"),Some("Hailbloom"),&[],Some(&other));
+        assert_eq!(e.view(3500).warning.as_ref().unwrap().source,"visible");
+        assert!(e.view(3500).encounter_context.is_none());
+        assert_eq!(e.view(3500).learned_triggers,0);
+        assert!(e.prediction_target("Dragon Rise","health").is_none());
+        e.sample_context_readings(4000,true,Some("Wayfarer"),Some("Wayfarer"),None,&[],Some(&ctx));
+        assert!(e.view(4000).encounter_context.is_none());
+    }
+
 }

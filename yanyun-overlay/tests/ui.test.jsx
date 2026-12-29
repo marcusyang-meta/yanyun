@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import {describe,it,expect,vi,beforeEach} from 'vitest';
-import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
 import {App} from '../src/main.jsx';
 const KEY='yanyun-codes-v1';
 const writeText=vi.fn(async()=>{});
@@ -94,4 +94,57 @@ it('renders health estimates separately from stage and time predictions',()=>{
  expect(eventLabel({kind:'mechanic_detected',boss:'Wayfarer',prompt:'Dragon Rise',reading:{metric:'boss_bar_fill_tenths',value:745}})).toContain('≈74.5%');
  ui.rerender(<RaidAssistantPanel native={true} status={status} fresh={false}/>);
  expect(screen.queryByText('HP 74.5% → 70.0%')).toBeNull();
+});
+
+it('automatically reviews a closed live combat from the full local log, then selects history and copies a structured review',async()=>{
+ const rv=(seq,elapsed_ms,kind,extra={})=>({seq,elapsed_ms,kind,...extra});
+ const currentEvents=[
+  rv(1,0,'session_started'),rv(2,0,'prediction_audit_started'),rv(3,100,'scene_entered',{scene:'combat'}),
+  rv(4,200,'boss_identified',{boss:'Wayfarer'}),rv(5,200,'encounter_context_observed',{source:'visible',context:{encounter:"Horizon's Chart",players:10,difficulty:'Hard'}}),rv(6,200,'calibration_snapshot',{boss:'Wayfarer',learned_triggers:2}),
+  rv(7,450,'metric_observed',{reading:{metric:'boss_hp_tenths',value:850}}),
+  rv(8,600,'prediction_issued',{boss:'Wayfarer',prompt:'Artifice Halberd',prediction_id:8,source:'time',expected_elapsed_ms:1800,evidence:3}),
+  rv(9,1400,'prediction_resolved',{boss:'Wayfarer',prompt:'Artifice Halberd',prediction_id:8,source:'time',outcome:'observed'}),
+  rv(10,1400,'phase_observed',{boss:'Wayfarer',prompt:'Artifice Halberd',phase:'风暴乘伞'}),
+  rv(11,1400,'mechanic_detected',{boss:'Wayfarer',prompt:'Artifice Halberd'}),
+  rv(12,2300,'scene_left',{scene:'combat',observed_ms:1900,reason:'changed_scene'}),
+  rv(13,2300,'calibration_snapshot',{boss:'Wayfarer',learned_triggers:3}),
+ ];
+ const current={schema_version:3,summary:{id:'1000-1',started_at_ms:1000,elapsed_ms:2300,event_count:13,dropped_events:0},events:currentEvents};
+ const past={schema_version:2,summary:{id:'202-1',started_at_ms:202,ended_at_ms:902,elapsed_ms:700,event_count:5},events:[
+  rv(1,0,'session_started'),rv(2,40,'scene_entered',{scene:'combat'}),rv(3,90,'boss_identified',{boss:'Bell Toller'}),
+  rv(4,450,'mechanic_detected',{boss:'Bell Toller',prompt:'Resonant Toll Mechanic'}),rv(5,700,'scene_left',{scene:'combat',observed_ms:600,reason:'changed_scene'}),
+ ]};
+ const call=vi.fn(async(cmd,args)=>{
+  if(cmd==='companion_history')return [current.summary,past.summary];
+  if(cmd==='companion_session')return args.id===current.summary.id?current:past;
+  if(cmd==='plugin:clipboard-manager|write_text')return;
+  throw new Error('unexpected command '+cmd);
+ });
+ vi.stubGlobal('__TAURI_INTERNALS__',{invoke:call});
+ try{
+  render(<TimelinePanel native status={{enabled:true,session:current.summary,recent_events:currentEvents.slice(-2)}}/>);
+  const review=within(screen.getByRole('region',{name:'副本复盘'}));
+  await waitFor(()=>expect(review.getByRole('img',{name:'本次片段 Boss 血量图'})).toBeTruthy());
+  expect(review.getByText(/有画面佐证/)).toBeTruthy();
+  expect(review.getByText(/结束后本机有 3 条同上下文候选/)).toBeTruthy();
+  expect(call).toHaveBeenCalledWith('companion_session',{id:'1000-1'},undefined);
+  fireEvent.click(review.getByRole('button',{name:'复制复盘 JSON'}));
+  await waitFor(()=>expect(review.getByText('已复制复盘 JSON。')).toBeTruthy());
+  const json=JSON.parse(call.mock.calls.find(([cmd,args])=>cmd.includes('clipboard')&&args.text.startsWith('{'))[1].text);
+  expect(json.pulls[0].predictions[0]).toMatchObject({outcome:'observed',timing_error_ms:-400,warning_lead_ms:800});
+  fireEvent.click(review.getByRole('button',{name:'复制复盘 CSV'}));
+  await waitFor(()=>expect(review.getByText('已复制复盘 CSV。')).toBeTruthy());
+  expect(call.mock.calls.find(([cmd,args])=>cmd.includes('clipboard')&&args.text.includes('"session_id","pull"'))).toBeTruthy();
+  fireEvent.change(screen.getByRole('combobox',{name:'选择记录会话'}),{target:{value:past.summary.id}});
+  await waitFor(()=>expect(within(screen.getByRole('region',{name:'副本复盘'})).getByText(/没有完整的预警审计/)).toBeTruthy());
+  expect(within(screen.getByRole('region',{name:'副本复盘'})).getByText(/#1 · Bell Toller/)).toBeTruthy();
+ }finally{cleanup();vi.unstubAllGlobals();}
+});
+
+it('labels unknown instance context and confirmed context distinctly',()=>{
+ const status={enabled:true,assistant:{active:true,boss:'Wayfarer',observed_seconds:12,timers:[]}};
+ const ui=render(<RaidAssistantPanel native={false} status={status} fresh={true}/>);
+ expect(screen.getByText(/实际副本人数 \/ 难度未确认：不使用跨场历史预警/)).toBeTruthy();
+ ui.rerender(<RaidAssistantPanel native={false} fresh={true} status={{...status,assistant:{...status.assistant,encounter_context:{encounter:"Horizon's Chart",players:10,difficulty:"Supreme"}}}}/>);
+ expect(screen.getByText(/本场可见确认：Horizon's Chart · 10 人 · Supreme/)).toBeTruthy();
 });

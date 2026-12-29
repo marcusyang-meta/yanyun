@@ -5,7 +5,7 @@ import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {GroupAssistantPanel} from '../src/group-assistant.jsx';
 import {App} from '../src/main.jsx';
 afterEach(()=>{cleanup();localStorage.clear()});
-const fixture={data:{sharedGrouping:{exists:true,guildName:'模拟百业',title:'模拟晚间车',type:'ACTIVITY',startsAt:'1798848000',status:'open',occupiedCount:7,maxSlots:10,seats:Array.from({length:10},(_,index)=>({index,occupied:index<7}))}}};
+const fixture={data:{sharedGrouping:{exists:true,guildName:'模拟百业',title:'模拟晚间车',type:'ACTIVITY',startsAt:String(Math.floor(Date.now()/1000)+600),status:'open',occupiedCount:7,maxSlots:10,seats:Array.from({length:10},(_,index)=>({index,occupied:index<7}))}}};
 it('Companion exposes the group tab and can return to existing tools',()=>{
  render(<App/>);
  fireEvent.click(screen.getByRole('button',{name:'双十组队'}));
@@ -50,4 +50,24 @@ it('network error leaves no fabricated roster; can use manual fallback and copy 
  expect(copyText.mock.calls[0][0]).toContain('流派/职责 奶');
  fireEvent.change(screen.getByRole('spinbutton',{name:'已报人数'}),{target:{value:'10'}});
  expect(screen.queryByRole('button',{name:'一键复制喊话'})).toBeNull();
+});
+it('existing account flow shows owned guild roster, role gaps, copies generated shout and retains account across modes',async()=>{
+ const snapshot={status:'signedOut',groups:[],guilds:[]};let state=snapshot;const listeners=new Set();
+ const group={source:'account',id:'123',slug:'guild-one',guildName:'已登录百业',title:'我的双十',startsAt:String(Math.floor(Date.now()/1000)+600),status:'open',occupied:6,seats:Array.from({length:10},(_,i)=>i<6),mine:true,healers:0,dps:6,unknown:0,roleHint:'还需至少1奶，其余3位输出优先'};
+ const emit=next=>{state=next;listeners.forEach(f=>f(state))};
+ const account={getSnapshot:()=>state,subscribe:f=>{listeners.add(f);f(state);return()=>listeners.delete(f)},login:vi.fn(()=>emit({status:'ready',guilds:[{slug:'guild-one',name:group.guildName}],slug:'guild-one',groups:[group],fetchedAt:Date.now()})),logout:vi.fn(()=>emit(snapshot)),sync:vi.fn(),setVoice:vi.fn()};
+ const copyText=vi.fn(async()=>{});
+ render(<GroupAssistantPanel account={account} copyText={copyText}/>);
+ fireEvent.click(screen.getByRole('button',{name:'我的百业'}));
+ fireEvent.click(screen.getByRole('button',{name:'登录并同步我的百业 ↗'}));
+ expect(screen.getByText('我的双十 · 已报名')).toBeTruthy();
+ expect(screen.getByText(/还需至少1奶/, {selector:'p'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'一键复制百业喊话'}));
+ await waitFor(()=>expect(copyText).toHaveBeenCalledTimes(1));
+ expect(copyText.mock.calls[0][0]).toContain('已报 6/10，缺 4 人');
+ fireEvent.click(screen.getByRole('button',{name:'离线手填'}));
+ fireEvent.click(screen.getByRole('button',{name:'我的百业'}));
+ expect(screen.getByText('我的双十 · 已报名')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'退出登录'}));
+ expect(screen.queryByText('我的双十 · 已报名')).toBeNull();
 });
