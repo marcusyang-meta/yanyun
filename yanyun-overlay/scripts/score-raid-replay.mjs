@@ -71,7 +71,24 @@ export function scoreReplay(manifestBytes,report,truth){
   if(!correct(stateAt(tr,deadline))||tr.some(x=>x.at_ms>=deadline&&x.at_ms<g.end_ms&&!correct(x.state)))guide_failures.push(g.id);
  }
  // Guides outside annotated windows or for the wrong boss are also failures.
- const wrong_guides=tr.filter(x=>x.at_ms<=end&&x.state.guide_rows>0&&!guides.some(g=>x.at_ms>=g.start_ms&&x.at_ms<=g.end_ms&&x.state.boss===g.boss)).map(x=>({at_ms:x.at_ms,boss:x.state.boss}));
+ // A transition's state persists until the next transition, including
+ // the last state through the end of the recording. Check uncovered
+ // positive-duration ranges, not just the timestamps of transitions.
+ const wrong_guides=[];
+ const orderedGuides=[...guides].sort((a,b)=>a.start_ms-b.start_ms);
+ for(let i=0;i<tr.length;i++){
+  const {at_ms,state}=tr[i];
+  const until=Math.min(end,tr[i+1]?.at_ms??end);
+  if(!(state.guide_rows>0)||until<=at_ms)continue;
+  let cursor=at_ms;
+  for(const g of orderedGuides){
+   if(g.boss!==state.boss||g.end_ms<=cursor||g.start_ms>=until)continue;
+   if(g.start_ms>cursor)wrong_guides.push({at_ms:cursor,end_ms:g.start_ms,boss:state.boss});
+   cursor=Math.min(until,Math.max(cursor,g.end_ms));
+   if(cursor>=until)break;
+  }
+  if(cursor<until)wrong_guides.push({at_ms:cursor,end_ms:until,boss:state.boss});
+ }
  return {pass:missed.length===0&&false_alerts.length===0&&guide_failures.length===0&&wrong_guides.length===0,
   expected_mechanics:expected.length,hits,missed,false_alerts,guide_failures,wrong_guides,
   recall: hits.length/expected.length,max_latency_ms:maxDelay,

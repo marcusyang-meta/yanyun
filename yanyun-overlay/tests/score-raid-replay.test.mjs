@@ -27,3 +27,28 @@ test('cannot declare 100% when no event annotations or when replay is synthetic,
  assert.throws(()=>scoreReplay(m,r,{...t,manifest_sha256:'x'}),/来源不一致/);
  const sparse=Buffer.from(JSON.stringify({mode:'timed',width:1280,height:720,frames:[{offset_ms:0,display_ms:5000}]}));assert.throws(()=>scoreReplay(sparse,{...r,scheduled_frames:1,submitted_frame_indices:[0],painted_frame_indices:[0]},{...t,manifest_sha256:createHash('sha256').update(sparse).digest('hex')}),/过度抽帧/);
 });
+
+test('rejects the final carried guide beyond its annotated interval',()=>{
+ const {m,r,t}=sample();
+ r.hud_trace.pop();
+ const out=scoreReplay(m,r,t);
+ assert.equal(out.pass,false);
+ assert.equal(out.recall,1);
+ assert.deepEqual(out.wrong_guides,[{at_ms:4800,end_ms:5000,boss:'Wayfarer'}]);
+});
+test('detects a guide held across a gap between same-boss windows',()=>{
+ const {m,r,t}=sample();t.guides=[
+  {...t.guides[0],id:'a-guide',end_ms:2000},
+  {...t.guides[0],id:'b-guide',start_ms:2500},
+ ];
+ const out=scoreReplay(m,r,t);
+ assert.equal(out.pass,false);
+ assert.deepEqual(out.wrong_guides,[{at_ms:2000,end_ms:2500,boss:'Wayfarer'}]);
+});
+test('allows a continuous guide across touching or overlapping same-boss windows',()=>{
+ const {m,r,t}=sample();
+ t.guides=[{...t.guides[0],id:'a-guide',end_ms:2500},{...t.guides[0],id:'b-guide',start_ms:2400}];
+ assert.equal(scoreReplay(m,r,t).pass,true);
+ t.guides[1].start_ms=2500;
+ assert.equal(scoreReplay(m,r,t).pass,true);
+});
