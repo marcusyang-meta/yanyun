@@ -42,6 +42,7 @@ export function RaidAssistantPanel({native,status,fresh,onToggleVoice,onSelectVo
  <p>{raid?`已观察 ${raid.observed_seconds||0} 秒${raid.phase?' · 阶段：'+raid.phase:''}`:visible?'已识别画面目标，等待战斗证据；不会提前启动计时。':last?'最近识别目标（已暂停；不是当前战斗状态）。':'开启后切回游戏，自动识别可见 Boss 名称和已配置的机制。'}</p>
  {actualDungeon&&<p className="note">画面可见副本：{dungeonTitle(actualDungeon)}（人数与难度需另行确认）</p>}
  {!actualDungeon&&matchedDungeon&&<p className="note">对应攻略：{dungeonTitle(matchedDungeon)} · 根据 Boss 匹配，实际副本未确认。</p>}
+ {fresh&&status.game_ocr_language&&<p className="note">游戏文字识别：{status.game_ocr_language==='zh'?'中文':'英文'}（根据游戏画面自动判断）</p>}
  {fresh&&status.chinese_ocr_available===false&&<p className="note">当前 Windows 未提供可用中文 OCR；中文名称可能无法识别。</p>}
  {raid?.group_pack&&!matchedDungeon?<p className="note">匹配团本模块：{raid.group_pack}（并非已识别当前副本或难度）</p>:raid?.boss&&!raid.group_pack?<p className="note">该 Boss 暂未配置 5 / 10 人模块，不猜测机制。</p>:null}
  {raid?.encounter_context?<p className="note">本场可见确认：{raid.encounter_context.encounter} · {raid.encounter_context.players} 人 · {raid.encounter_context.difficulty}。只使用完全相同上下文的历史。</p>:raid?<p className="note">实际副本人数 / 难度未确认：不使用跨场历史预警，本场可见机制及重复间隔估算照常。</p>:null}

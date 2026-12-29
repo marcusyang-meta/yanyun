@@ -371,6 +371,7 @@ fn reset_scene(s: &mut Status) {
     s.boss_name = None;
     s.visible_boss = None;
     s.visible_dungeon = None;
+    s.game_ocr_language = None;
     s.matched_dungeon = None;
     s.mechanic_prompt = None;
     s.assistant = assistant::View::default();
@@ -536,6 +537,7 @@ struct Capture {
     english_engine: Option<OcrEngine>,
     visible_boss: vision::StableLabel,
     visible_dungeon: vision::StableLabel,
+    game_language: Option<bool>, // true = Chinese, false = Latin/English, None = unconfirmed
     scene: Scene,
 }
 type CaptureError = Box<dyn std::error::Error + Send + Sync>;
@@ -586,6 +588,7 @@ impl GraphicsCaptureApiHandler for Capture {
             english_engine,
             visible_boss: vision::StableLabel::default(),
             visible_dungeon: vision::StableLabel::default(),
+            game_language: None,
             scene: Scene::Unknown,
         })
     }
@@ -649,7 +652,6 @@ impl GraphicsCaptureApiHandler for Capture {
         // the window, *before* the bar. Read this narrow area on every sample,
         // regardless of combat geometry and profile language.
         let mut label_reading=vision::LabelReading::Absent;
-        let mut chinese_name=false;
         let mut name_text=String::new();
         if let Some(r)=vision::boss_name_roi(width,height) {
             let crop=frame.buffer_crop(r.x,r.y,r.x+r.w,r.y+r.h)?;
@@ -663,7 +665,7 @@ impl GraphicsCaptureApiHandler for Capture {
             if let Some(engine)=self.chinese_engine.as_ref() {
                 if let Ok(lines)=ocr_lines(engine,&scaled,sw,sh) {
                     label_reading=vision::boss_label(&lines,true);
-                    if label_reading.name().is_some() {chinese_name=true;}
+                    if label_reading.name().is_some() {self.game_language=Some(vision::has_han(&lines));}
                     name_text=lines;
                 }
             }
@@ -673,12 +675,14 @@ impl GraphicsCaptureApiHandler for Capture {
                 let engine=self.english_engine.as_ref().unwrap_or(&self.engine);
                 if let Ok(lines)=ocr_lines(engine,&scaled,sw,sh) {
                     label_reading=vision::boss_label(&lines,true);
+                    if label_reading.name().is_some() {self.game_language=Some(vision::has_han(&lines));}
                     name_text.push_str(&lines);
                 }
                 if label_reading==vision::LabelReading::Absent {
                     // The profile language may be different from the English engine.
                     if let Ok(lines)=ocr_lines(&self.engine,pixels,r.w,r.h) {
                         label_reading=vision::boss_label(&lines,true);
+                        if label_reading.name().is_some() {self.game_language=Some(vision::has_han(&lines));}
                         name_text.push_str(&lines);
                     }
                 }
@@ -710,8 +714,27 @@ impl GraphicsCaptureApiHandler for Capture {
             let crop = frame.buffer_crop(x, y, r, b)?;
             let mut packed = Vec::new();
             let pixels = crop.as_nopadding_buffer(&mut packed);
-            let engine=if chinese_name {self.chinese_engine.as_ref().unwrap_or(&self.engine)} else {&self.engine};
-            let lines=ocr_lines(engine,pixels,r-x,b-y)?;
+            let preferred=match self.game_language {
+                Some(true)=>self.chinese_engine.as_ref().unwrap_or(&self.engine),
+                Some(false)|None=>self.english_engine.as_ref().unwrap_or(&self.engine),
+            };
+            let mut lines=ocr_lines(preferred,pixels,r-x,b-y)?;
+            if self.game_language.is_none() && index!=3 {
+                // Until game's language is known, try both on bounded top HUD
+                // regions. Only a known exact dungeon or boss, not chat/player
+                // text, can select the recognizer.
+                if let Some(cn)=self.chinese_engine.as_ref() {
+                    if let Ok(other)=ocr_lines(cn,pixels,r-x,b-y) {
+                        let label=vision::visible_encounter(&other).name().is_some()
+                            || (index==1&&confirmed.is_some()&&vision::boss_label(&other,true).name().is_some());
+                        if label&&vision::has_han(&other) {self.game_language=Some(true);lines=other;}
+                        else {lines.push_str(&other);}
+                    }
+                }
+                if self.game_language.is_none()&&vision::visible_encounter(&lines).name().is_some()&&!vision::has_han(&lines) {
+                    self.game_language=Some(false);
+                }
+            }
             if index == 1 {
                 top = lines.clone()
             }
@@ -838,6 +861,7 @@ impl GraphicsCaptureApiHandler for Capture {
             s.visible_dungeon=visible_dungeon.map(str::to_string);
             if let Some(dungeon)=visible_dungeon { s.last_visible_dungeon=Some(dungeon.to_string()); }
             s.matched_dungeon=visible_label.and_then(vision::boss_module).map(str::to_string);
+            s.game_ocr_language=self.game_language.map(|zh|if zh {"zh"} else {"en"}).map(str::to_string);
             s.error = None;
             s.samples = s.samples.saturating_add(1);
             s.last_sample_ms = Some(now_ms());
