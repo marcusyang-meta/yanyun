@@ -1052,6 +1052,16 @@ export const BossPageQuery = graphql`
       bossNoTalentsText
       bossTalentTitleTemplate
       bossTalentPendingSuffix
+      bossCoreLabel
+      bossColSeeLabel
+      bossColDoLabel
+      bossColDangerLabel
+      bossNoteLabel
+      bossDangerCriticalLabel
+      bossDangerHighLabel
+      bossDangerKeyLabel
+      bossDangerNormalLabel
+      bossSourceNoteLabel
       boss {
         name
         dungeon {
@@ -1059,10 +1069,17 @@ export const BossPageQuery = graphql`
           level
           category
         }
-        mechanics {
-          phase
-          title
-          description
+        mechanicTable {
+          coreLine
+          sourceNote
+          rows {
+            phase
+            title
+            seeText
+            doText
+            noteText
+            dangerLevel
+          }
         }
         talents {
           code
