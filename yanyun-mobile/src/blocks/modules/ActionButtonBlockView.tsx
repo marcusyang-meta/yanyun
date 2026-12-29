@@ -23,6 +23,9 @@ export default function ActionButtonBlockView(props: {
     chipSelected: [bs.btnChipSelected, bs.btnChipSelectedText],
     compact: [bs.btnCompact, bs.btnCompactText],
     compactDanger: [bs.btnCompactDanger, bs.btnCompactDangerText],
+    text: [bs.btnText, bs.btnTextText],
+    menu: [bs.btnMenu, bs.btnMenuText],
+    menuDanger: [bs.btnMenuDanger, bs.btnMenuDangerText],
   } as const;
   const [btnStyle, txtStyle] = styles[data.style as keyof typeof styles] ?? styles.ghost;
   const label = (

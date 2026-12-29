@@ -10,8 +10,8 @@
 // v7 adds no block/action types: it gates compact chrome tiers
 // (button styles chip/chipSelected/compact, row scroll/between
 // layout) composed only for v7+ clients; v6 and below keep the
-// previous composition, so no registry entries change.
-export const BLOCK_VOCAB_MAX = 7;
+// previous composition. v8 adds MenuBlock.
+export const BLOCK_VOCAB_MAX = 8;
 export const BLOCK_TYPE_SINCE: Record<string, number> = {
   FallbackBlock: 0,
   SectionBlock: 1, SectionHeaderBlock: 1, TextBlock: 1, GroupingCardBlock: 1,
@@ -23,6 +23,8 @@ export const BLOCK_TYPE_SINCE: Record<string, number> = {
   // v6: form elements (mobile rewrite Phase 1).
   FormBlock: 6, TextInputBlock: 6, SegmentedBlock: 6, SelectBlock: 6,
   ToggleBlock: 6, WheelPickerBlock: 6,
+  // v8: overflow menu container (secondary actions collapse).
+  MenuBlock: 8,
 };
 export const ACTION_TYPE_SINCE: Record<string, number> = {
   NavigateAction: 1, JoinAction: 1, LeaveAction: 1, DisbandAction: 1,

@@ -195,7 +195,7 @@ describe('blocks telemetry', () => {
     const snap = blocksTelemetrySnapshot();
     expect(snap.fallbackHits).toBe(2);
     expect(snap.unknownHits).toBe(1);
-    expect(snap.blocksVersion).toBe(7);
+    expect(snap.blocksVersion).toBe(8);
     resetBlocksTelemetry();
   });
 });

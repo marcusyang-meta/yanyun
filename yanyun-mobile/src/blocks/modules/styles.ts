@@ -144,27 +144,44 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   // chrome buttons for entry/week/manage/share rows.
   btnChip: {
     backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderControl,
-    borderRadius: 999, alignSelf: 'flex-start', height: 32,
-    paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 999, alignSelf: 'flex-start', height: 29,
+    paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center',
   },
-  btnChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  btnChipText: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '600', textAlign: 'center' },
   btnChipSelected: {
     backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.accent,
-    borderRadius: 999, alignSelf: 'flex-start', height: 32,
-    paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 999, alignSelf: 'flex-start', height: 29,
+    paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center',
   },
-  btnChipSelectedText: { color: theme.accentText, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  btnChipSelectedText: { color: theme.accentText, fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
   btnCompact: {
     backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderControl,
-    borderRadius: 999, alignSelf: 'flex-start', height: 34,
-    paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 10, alignSelf: 'flex-start', height: 34,
+    paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center',
   },
   btnCompactText: { color: theme.text, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   btnCompactDanger: {
     backgroundColor: theme.card, borderWidth: 1, borderColor: theme.danger,
-    borderRadius: 999, alignSelf: 'flex-start', height: 34,
-    paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 10, alignSelf: 'flex-start', height: 34,
+    paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center',
   },
+  // v8 tiers: borderless text button (week nav / manage entry) and
+  // full-width menu rows inside the overflow sheet.
+  btnText: {
+    alignSelf: 'flex-start', height: 34, paddingHorizontal: 8,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  btnTextText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  btnMenu: {
+    alignSelf: 'stretch', minHeight: 48, paddingHorizontal: 6,
+    justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: theme.border,
+  },
+  btnMenuText: { color: theme.text, fontSize: 15, fontWeight: '500' },
+  btnMenuDanger: {
+    alignSelf: 'stretch', minHeight: 48, paddingHorizontal: 6,
+    justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: theme.border,
+  },
+  btnMenuDangerText: { color: theme.danger, fontSize: 15, fontWeight: '500' },
   btnCompactDangerText: { color: theme.danger, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   // Vocabulary v5 generic leaves in the same modern card language.
   genericCard: {

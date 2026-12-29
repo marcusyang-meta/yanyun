@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<83863886629ae282e9f70a8e32740f2a>>
+ * @generated SignedSource<<160c034a78e4da2a1251b8dbc55b88fc>>
  * @lightSyntaxTransform
  */
 
@@ -466,6 +466,20 @@ return {
             }
           ],
           "type": "FormBlock",
+          "abstractKey": null
+        },
+        {
+          "kind": "InlineFragment",
+          "selections": [
+            {
+              "args": null,
+              "documentName": "fragments_BlockNode2Match",
+              "fragmentName": "fragments_MenuNode2",
+              "fragmentPropName": "MenuNode2",
+              "kind": "ModuleImport"
+            }
+          ],
+          "type": "MenuBlock",
           "abstractKey": null
         }
       ],
