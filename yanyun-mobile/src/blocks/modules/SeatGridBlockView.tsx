@@ -1,7 +1,9 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { useFragment } from 'react-relay';
+import { avatarToneIndex, modernAvatarTones } from '@yanyun/theme';
 import { SeatGridBlockFragment } from '../fragments';
+import { useAppearance } from '../../appearance';
 import type { ActionHandlers, fragments_SeatGridBlock$data, fragments_SeatGridBlock$key } from '@yanyun/blocks-core';
 import ActionPressable from './ActionPressable';
 import { useBlockStyles } from './styles';
@@ -9,55 +11,49 @@ import { useBlockStyles } from './styles';
 type SeatEntryData = fragments_SeatGridBlock$data['seats'][number];
 
 interface SeatCopy {
-  emptyJoinLabel?: string | null;
-  emptyLabel?: string | null;
   leaderLabel?: string | null;
 }
 
-function SeatCell({ seat, handlers, copy }: {
-  seat: SeatEntryData; handlers: ActionHandlers; copy: SeatCopy;
+// One flat roster row, mirroring the web list: tone avatar, name
+// (+ leader tag), sect/role line, hairline divider. The viewer's
+// own seat is the one the server gave a LeaveAction; it alone
+// carries the accent wash, and tapping it still leaves.
+function SeatRow({ seat, handlers, copy, last }: {
+  seat: SeatEntryData; handlers: ActionHandlers; copy: SeatCopy; last: boolean;
 }) {
   const bs = useBlockStyles();
-  // Mirrors Web SeatGrid cell anatomy: taken seat = nickname (15, gold) +
-  // sect/role line (12, plain), no index or role chip; empty seat = dashed
-  // cell with centered single-line copy (seatEmptyJoinLabel if joinable,
-  // else seatEmptyLabel; both supplied by the detail page shell).
-  const pt = handlers.pageText;
-  const cellStyle = [
-    bs.seatCell,
-    seat.occupied ? bs.seatTaken : seat.action ? bs.seatFreeJoin : bs.seatFree,
-  ];
-  const body = seat.occupied ? (
+  const { mode } = useAppearance();
+  const mine = seat.action?.__typename === 'LeaveAction';
+  const nickname = seat.nickname ?? '';
+  const tone = modernAvatarTones[mode][avatarToneIndex(nickname)];
+  const sub = [seat.weapon, seat.role].filter(Boolean).join(' \u00b7 ');
+  const body = (
     <>
-      <View style={bs.seatNameRow}>
-        <Text style={bs.seatName} numberOfLines={1}>{seat.nickname}</Text>
-        {seat.isLeader && (copy.leaderLabel ?? pt?.seatLeaderLabel) ? (
-          <View style={bs.seatLeaderTag}>
-            <Text style={bs.seatLeaderText}>{copy.leaderLabel ?? pt?.seatLeaderLabel}</Text>
-          </View>
-        ) : null}
+      <View style={[bs.seatAvatar, { backgroundColor: tone.bg }]}>
+        <Text style={[bs.seatAvatarText, { color: tone.fg }]}>{nickname.slice(0, 1)}</Text>
       </View>
-      {(seat.weapon || seat.role) ? (
-        <Text style={bs.seatSub} numberOfLines={1}>
-          {seat.weapon ?? ''}{seat.role ? `${seat.weapon ? ' · ' : ''}${seat.role}` : ''}
-        </Text>
-      ) : null}
+      <View style={bs.seatMain}>
+        <View style={bs.seatNameRow}>
+          <Text style={bs.seatName} numberOfLines={1}>{nickname}</Text>
+          {seat.isLeader && copy.leaderLabel ? (
+            <View style={bs.seatLeaderTag}>
+              <Text style={bs.seatLeaderText}>{copy.leaderLabel}</Text>
+            </View>
+          ) : null}
+        </View>
+        {sub ? <Text style={bs.seatSub} numberOfLines={1}>{sub}</Text> : null}
+      </View>
     </>
-  ) : (
-    <Text style={bs.seatEmptyText}>
-      {seat.action
-        ? (copy.emptyJoinLabel ?? pt?.seatEmptyJoinLabel ?? '')
-        : (copy.emptyLabel ?? pt?.seatEmptyLabel ?? '')}
-    </Text>
   );
+  const rowStyle = [bs.seatRow, mine && bs.seatRowMine, last && !mine && bs.seatRowLast];
   if (seat.action) {
     return (
-      <ActionPressable actionRef={seat.action} handlers={handlers} style={cellStyle}>
+      <ActionPressable actionRef={seat.action} handlers={handlers} style={rowStyle}>
         {body}
       </ActionPressable>
     );
   }
-  return <View style={cellStyle}>{body}</View>;
+  return <View style={rowStyle}>{body}</View>;
 }
 
 export default function SeatGridBlockView(props: {
@@ -67,40 +63,30 @@ export default function SeatGridBlockView(props: {
   const bs = useBlockStyles();
   const data = useFragment(SeatGridBlockFragment, props.SeatGridBlock);
   const seats = data.seats ?? [];
-  // Occupied seats keep the two-column grid; empty seats collapse
-  // into one invite row (web sync 2026-12-27) instead of N dashed
-  // cells. The invite carries the first empty seat's join action;
-  // with no join action (closed/completed/read-only) no invite
-  // renders at all.
+  // Occupied seats are flat rows; empty seats collapse into one
+  // invite row (web sync) instead of N dashed cells. The invite
+  // carries the first empty seat's join action; with no join
+  // action (closed/completed/read-only) no invite renders at all.
   const occupied = seats.filter((seat) => seat.occupied);
   const empty = seats.filter((seat) => !seat.occupied);
   const inviteSeat = empty.find((seat) => seat.action);
-  const rows: SeatEntryData[][] = [];
-  for (let i = 0; i < occupied.length; i += 2) rows.push(occupied.slice(i, i + 2));
   const tpl = data.emptyInviteTemplate ?? props.handlers.pageText?.seatEmptyInviteTemplate;
   const inviteText = tpl ? tpl.split('{n}').join(String(empty.length)) : '';
+  const leaderLabel = data.leaderLabel ?? props.handlers.pageText?.seatLeaderLabel;
   return (
     <View style={bs.grid}>
-      {rows.map((row, ri) => (
-        <View key={ri} style={bs.seatRowWrap}>
-          {row.map((seat) => (
-            <SeatCell
-              key={seat.index}
-              seat={seat}
-              handlers={props.handlers}
-              copy={{
-                emptyJoinLabel: data.emptyJoinLabel,
-                emptyLabel: data.emptyLabel,
-                leaderLabel: data.leaderLabel,
-              }}
-            />
-          ))}
-          {row.length === 1 && <View style={bs.seatCellSpacer} />}
-        </View>
+      {occupied.map((seat, i) => (
+        <SeatRow
+          key={seat.index}
+          seat={seat}
+          handlers={props.handlers}
+          copy={{ leaderLabel }}
+          last={i === occupied.length - 1 && !(inviteSeat && inviteText)}
+        />
       ))}
       {inviteSeat && inviteText ? (
         <ActionPressable actionRef={inviteSeat.action!} handlers={props.handlers} style={bs.seatInvite}>
-          <Text style={bs.seatInviteText}>{inviteText}</Text>
+          <Text style={bs.seatInviteText} numberOfLines={1}>{inviteText}</Text>
         </ActionPressable>
       ) : null}
     </View>

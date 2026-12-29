@@ -196,6 +196,7 @@ export const SeatGridBlockFragment = graphql`
       healer
       isLeader
       action {
+        __typename
         ...fragments_BlockAction
       }
     }

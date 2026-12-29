@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d42c53be02f2524f0fbdba3b447e6803>>
+ * @generated SignedSource<<f47b9d3eda18980b3e321f5862575b7f>>
  * @lightSyntaxTransform
  */
 
@@ -16,6 +16,7 @@ export type fragments_SeatGridBlock$data = {
   readonly leaderLabel: string | null | undefined;
   readonly seats: ReadonlyArray<{
     readonly action: {
+      readonly __typename: string;
       readonly " $fragmentSpreads": FragmentRefs<"fragments_BlockAction">;
     } | null | undefined;
     readonly healer: boolean;
@@ -133,6 +134,13 @@ const node: ReaderFragment = {
           "plural": false,
           "selections": [
             {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "__typename",
+              "storageKey": null
+            },
+            {
               "args": null,
               "kind": "FragmentSpread",
               "name": "fragments_BlockAction"
@@ -148,6 +156,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "59c911bb4516c8da77ec5514b64df9be";
+(node as any).hash = "2979c834b362724abecf14de35a3e526";
 
 export default node;
