@@ -173,10 +173,10 @@ async function guildWriteAccess(ctx: Context, slug: string) {
 
 export const boardsResolvers = {
   Query: {
-    platformAnnouncements: (_: any, __: any, ctx: Context) => platformAnnouncementFeed(ctx),
+    platformAnnouncements: (_: unknown, __: unknown, ctx: Context) => platformAnnouncementFeed(ctx),
   },
   Mutation: {
-    postGuildMessage: async (_: any, { slug, body }: any, ctx: Context) => {
+    postGuildMessage: async (_: unknown, { slug, body }: { slug: string; body: string }, ctx: Context) => {
       const text = String(body || '').trim();
       if (!text || text.length > MESSAGE_MAX_BODY) {
         return new GuildMessagePayloadShell(ctx, { ok: false, errorCode: 'memberOnly' });
@@ -196,7 +196,7 @@ export const boardsResolvers = {
       return new GuildMessagePayloadShell(ctx, { ok: true, message });
     },
 
-    deleteGuildMessage: async (_: any, { slug, id }: any, ctx: Context) => {
+    deleteGuildMessage: async (_: unknown, { slug, id }: { slug: string; id: string }, ctx: Context) => {
       const { errorCode, access } = await guildWriteAccess(ctx, String(slug || ''));
       if (errorCode || !access) return new GuildMessagePayloadShell(ctx, { ok: false, errorCode });
       const row = await getGuildMessage(ctx.env.DB, access.tenant.id, Number(id)).catch(() => null);
@@ -214,7 +214,7 @@ export const boardsResolvers = {
       return new GuildMessagePayloadShell(ctx, { ok: true });
     },
 
-    postPlatformAnnouncement: async (_: any, { title, body, level }: any, ctx: Context) => {
+    postPlatformAnnouncement: async (_: unknown, { title, body, level }: { title: string; body: string; level?: string }, ctx: Context) => {
       if (!ctx.user) return new PlatformAnnouncementPayloadShell(ctx, { ok: false, errorCode: 'loginRequired' });
       const admin = await isPlatformAdmin(ctx.env, String(ctx.user.userId)).catch(() => false);
       if (!admin) return new PlatformAnnouncementPayloadShell(ctx, { ok: false, errorCode: 'platformAdminRequired' });
@@ -231,7 +231,7 @@ export const boardsResolvers = {
       return new PlatformAnnouncementPayloadShell(ctx, { ok: true, announcement });
     },
 
-    deletePlatformAnnouncement: async (_: any, { id }: any, ctx: Context) => {
+    deletePlatformAnnouncement: async (_: unknown, { id }: { id: string }, ctx: Context) => {
       if (!ctx.user) return new PlatformAnnouncementPayloadShell(ctx, { ok: false, errorCode: 'loginRequired' });
       const admin = await isPlatformAdmin(ctx.env, String(ctx.user.userId)).catch(() => false);
       if (!admin) return new PlatformAnnouncementPayloadShell(ctx, { ok: false, errorCode: 'platformAdminRequired' });
@@ -239,7 +239,7 @@ export const boardsResolvers = {
       return new PlatformAnnouncementPayloadShell(ctx, { ok: true });
     },
 
-    combatAiReview: async (_: any, { slug, encounterId }: any, ctx: Context) => {
+    combatAiReview: async (_: unknown, { slug, encounterId }: { slug: string; encounterId: string }, ctx: Context) => {
       const { errorCode, access } = await guildWriteAccess(ctx, String(slug || ''));
       if (errorCode || !access) return new CombatAiReviewPayloadShell(ctx, { ok: false, errorCode });
       if (!rateLimitGql(`mut:combat-review:${ctx.user!.userId}`, 10)) {
