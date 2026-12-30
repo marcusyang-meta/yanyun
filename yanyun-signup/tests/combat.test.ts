@@ -540,4 +540,33 @@ describe('combat reports', () => {
     const sumR = snap.players.reduce((a: number, p: any) => a + p.rDamage, 0);
     check('G: 自增益守恒 |ΣrDamage − 2000| < 1', Math.abs(sumR - 2000) < 1, `sumR=${sumR}`);
   });
+
+  it('H: player deaths are counted, boss death is not', async () => {
+    const { db, state } = makeDb();
+    const ev = state.events.find((e: any) => e.id === 12);
+    const doc = {
+      formatVersion: 1,
+      encounter: { bossName: '测试桩', startedAtMs: 1700000000000, durationMs: 10000, result: 'kill' },
+      actors: [
+        { id: 'a1', name: '玩家甲', kind: 'player' },
+        { id: 'a2', name: '玩家乙', kind: 'player' },
+        { id: 'boss', name: '测试桩', kind: 'boss' },
+      ],
+      events: [
+        { t: 1000, type: 'hit', source: 'a1', target: 'boss', skillId: 's1', skillName: '测试技能', amount: 1000, crit: 'none' },
+        { t: 2000, type: 'death', source: 'a1', target: 'a1' },
+        { t: 3000, type: 'death', source: 'a1', target: 'a1' },
+        { t: 4000, type: 'death', source: 'a2', target: 'a2' },
+        { t: 9000, type: 'death', source: 'boss', target: 'boss' },
+      ],
+    };
+    const res = await importCombatReport(db as any, ev, UID.B1, doc, JSON.stringify(doc));
+    eq('H: 含死亡事件导入成功', res.ok, true);
+    if (!res.ok) return;
+    const snap = JSON.parse(res.row.snapshot_json);
+    eq('H: 全队死亡总数只算玩家', snap.deaths, 3);
+    const byId = new Map(snap.players.map((p: any) => [p.actorId, p]));
+    eq('H: 甲死亡 2 次', byId.get('a1').deaths, 2);
+    eq('H: 乙死亡 1 次', byId.get('a2').deaths, 1);
+  });
 });

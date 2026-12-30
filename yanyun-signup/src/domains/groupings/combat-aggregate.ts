@@ -111,6 +111,10 @@ export interface CombatPlayerRow {
   rDamage: number;
   rDps: number;
   rShare: number;
+  /** Player death events for this actor (source = the dead player,
+   *  the overlay's row-8 shape). Absent on snapshots stored before
+   *  deaths were counted — readers must treat that as unknown. */
+  deaths?: number;
 }
 
 export interface CombatSkillRow {
@@ -166,6 +170,9 @@ export interface CombatSnapshot {
   result: CombatResult;
   teamTotal: number;
   teamDps: number;
+  /** Total player deaths in the encounter. Absent on snapshots
+   *  stored before deaths were counted (unknown, not zero). */
+  deaths?: number;
   players: CombatPlayerRow[];
   skillTables: CombatSkillTable[];
   buffRows: CombatBuffRow[];
@@ -442,6 +449,7 @@ export function aggregateCombat(
   const hitsBySkill = new Map<string, CombatEventInput[]>();
   const skillNameById = new Map<string, string>();
   const playerTotal = new Map<string, number>();
+  const deathsByActor = new Map<string, number>();
   const activityBins = new Map<string, Set<number>>();
   const castPoints: CombatCastPoint[] = [];
   const dpsBySecond = new Map<number, number>();
@@ -474,6 +482,12 @@ export function aggregateCombat(
       dpsBySecond.set(sec, (dpsBySecond.get(sec) ?? 0) + (ev.amount ?? 0));
     } else if (ev.type === 'buffApply') {
       markActive(ev.source, ev.t);
+    } else if (ev.type === 'death') {
+      // Death events name the dead actor as source (and target);
+      // only player deaths count — a boss death is the kill.
+      if (actorById.get(ev.source)?.kind === 'player') {
+        deathsByActor.set(ev.source, (deathsByActor.get(ev.source) ?? 0) + 1);
+      }
     }
   }
 
@@ -591,6 +605,7 @@ export function aggregateCombat(
       rDamage,
       rDps: rDamage / durationS,
       rShare: teamTotal > 0 ? (100 * rDamage) / teamTotal : 0,
+      deaths: deathsByActor.get(actor.id) ?? 0,
     });
   }
   players.sort((a, b) => b.rDps - a.rDps);
@@ -609,6 +624,7 @@ export function aggregateCombat(
     result: file.encounter.result,
     teamTotal,
     teamDps: teamTotal / durationS,
+    deaths: [...deathsByActor.values()].reduce((sum, n) => sum + n, 0),
     players,
     skillTables,
     buffRows,

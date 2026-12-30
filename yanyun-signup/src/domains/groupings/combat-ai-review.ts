@@ -16,7 +16,21 @@ export interface CombatAiReview {
   paragraphs: string[];
 }
 
+/** Player deaths from the snapshot, or null when it predates
+ *  death counting. Never a fabricated zero: an old snapshot says
+ *  "unknown" (and 'deaths' rides `missing`), a counted one says
+ *  the real number, zero included. */
+export function snapshotDeaths(snap: CombatSnapshot): number | null {
+  if (typeof snap.deaths === 'number') return snap.deaths;
+  const players = snap.players || [];
+  if (players.length && players.every((p) => typeof p.deaths === 'number')) {
+    return players.reduce((sum, p) => sum + (p.deaths || 0), 0);
+  }
+  return null;
+}
+
 export function combatReviewPackage(snap: CombatSnapshot): CombatReviewPackage {
+  const deaths = snapshotDeaths(snap);
   return {
     language: 'zh-CN',
     bossName: snap.bossName,
@@ -28,9 +42,12 @@ export function combatReviewPackage(snap: CombatSnapshot): CombatReviewPackage {
       .map((p) => ({
         name: p.name, dps: Math.round(p.dps),
         rDps: Math.round(p.rDps || 0), activityPct: Math.round(p.activityPct || 0),
+        deaths: typeof p.deaths === 'number' ? p.deaths : null,
       })),
-    deaths: 0,
-    missing: ['deaths', 'gearSnapshot', 'positions'],
+    deaths,
+    missing: deaths === null
+      ? ['deaths', 'gearSnapshot', 'positions']
+      : ['gearSnapshot', 'positions'],
   };
 }
 
@@ -45,6 +62,13 @@ export function deterministicCombatReview(snap: CombatSnapshot): string[] {
   const lowActivity = players.filter((p) => p.activityPct > 0 && p.activityPct < 70);
   if (lowActivity.length) {
     lines.push(`活跃度偏低：${lowActivity.map((p) => `${p.name} ${Math.round(p.activityPct)}%`).join('、')}，先查走位与技能空转。`);
+  }
+  const deaths = snapshotDeaths(snap);
+  if (deaths !== null) {
+    const dead = players.filter((p) => (p.deaths || 0) > 0);
+    lines.push(deaths === 0
+      ? '全程无死亡，容错处理干净。'
+      : `死亡 ${deaths} 次${dead.length ? `：${dead.map((p) => `${p.name} ${p.deaths} 次`).join('、')}` : ''}。先复盘致死时间点的机制处理。`);
   }
   const seconds = Math.round(snap.durationMs / 100) / 10;
   lines.push(snap.result === 'kill'
