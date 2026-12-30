@@ -41,8 +41,9 @@ import {
   orphanGroupingTemplatesByCreator,
 } from '../groupings/index.ts';
 import {
-  listGearItemRows, listGearBuildRows,
+  listGearItemRows, listGearBuildRows, listGraduationPlanRows,
   deleteAllGearItemsByUser, deleteAllGearBuildsByUser, deleteAllBuildShareLinksByUser,
+  deleteAllGraduationPlansByUser,
   listHeirloomStateByUser, deleteHeirloomStateByUser,
 } from '../gear/index.ts';
 import {
@@ -110,6 +111,7 @@ export interface ExportCounts {
   seats: number;
   gearItems: number;
   gearBuilds: number;
+  graduationPlans: number;
 }
 
 export async function buildAccountExport(
@@ -121,7 +123,7 @@ export async function buildAccountExport(
   // still keyed by the Discord ID on the account row; everything else
   // is keyed by the internal user ID.
   const discordId = row.discord_id;
-  const [oauth, roster, nicks, cars, seats, gearItems, gearBuilds, heirloom, pushPlatforms] =
+  const [oauth, roster, nicks, cars, seats, gearItems, gearBuilds, graduationPlans, heirloom, pushPlatforms] =
     await Promise.all([
       getOAuthExportMeta(db, userId),
       listGuildMembersByUser(db, discordId),
@@ -130,6 +132,7 @@ export async function buildAccountExport(
       listSignupsByDiscordId(db, discordId),
       listGearItemRows(db, userId),
       listGearBuildRows(db, userId),
+      listGraduationPlanRows(db, userId),
       listHeirloomStateByUser(db, userId),
       listPushTokenPlatformsByUser(db, userId),
     ]);
@@ -181,6 +184,11 @@ export async function buildAccountExport(
       id: b.id, name: b.name, targetIdx: b.target_idx,
       payload: parseJsonOrRaw(b.payload), createdAt: isoOf(b.created_at),
     })),
+    graduationPlans: graduationPlans.map((p) => ({
+      id: p.id, name: p.name, sectSlug: p.sect_slug,
+      payload: parseJsonOrRaw(p.payload),
+      createdAt: isoOf(p.created_at), updatedAt: isoOf(p.updated_at),
+    })),
     heirloom: {
       pushes: heirloom.pushes.map((p) => ({
         tenant: p.tenant, buildSig: p.build_sig, itemHash: p.item_hash, createdAt: isoOf(p.created_at),
@@ -197,6 +205,7 @@ export async function buildAccountExport(
     seats: seats.length,
     gearItems: gearItems.length,
     gearBuilds: gearBuilds.length,
+    graduationPlans: graduationPlans.length,
   };
   return { json: JSON.stringify(doc, null, 2), counts };
 }
@@ -269,6 +278,7 @@ export interface DeletionCounts {
   oauthRows: number;
   gearItems: number;
   gearBuilds: number;
+  graduationPlans: number;
   buildShareLinks: number;
   pushTokens: number;
   nickRows: number;
@@ -300,6 +310,7 @@ export async function executeAccountDeletion(
   // 2. Personal assets (hard delete).
   const gearItems = await deleteAllGearItemsByUser(db, userId);
   const gearBuilds = await deleteAllGearBuildsByUser(db, userId);
+  const graduationPlans = await deleteAllGraduationPlansByUser(db, userId);
   const buildShareLinks = await deleteAllBuildShareLinksByUser(db, userId);
   const pushTokens = await deleteAllPushTokensByUser(db, userId);
   const nickRows = await deleteNicksByUser(db, discordId);
@@ -313,7 +324,7 @@ export async function executeAccountDeletion(
   // 4. The account row itself.
   const userRows = await deleteUserRow(db, userId);
   const counts: DeletionCounts = {
-    oauthRows, gearItems, gearBuilds, buildShareLinks, pushTokens, nickRows, rosterRows,
+    oauthRows, gearItems, gearBuilds, graduationPlans, buildShareLinks, pushTokens, nickRows, rosterRows,
     heirloomPushes: heirloom.pushes, heirloomSetState: heirloom.setState,
     seatsAnonymized, carsOrphaned, templatesOrphaned, backfillAnonymized,
     userRows,

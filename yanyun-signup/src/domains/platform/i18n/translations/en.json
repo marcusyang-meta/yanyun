@@ -19510,6 +19510,18 @@
         }
       ],
       "types": []
+    },
+    "Cpp6cfuBrrZVFzo3msHfwg==": {
+      "description": "Error message for a full graduation plan list, used when the account has reached its saved-plan capacity, where {limit} is the maximum number of plans.",
+      "id": "platform/errors_graduationPlanLimit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Your graduation plans are full (limit {limit}); delete unused plans before saving more",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -123,7 +123,7 @@ export async function resolveAgentViewer(env: AgentEnv, token: string): Promise<
 
 const QUERY_ROOTS = new Set([
   'viewer', 'groupingDetailPage', 'dexPage', 'bossPage', 'hubPage', 'legalPage',
-  'platformAnnouncements',
+  'platformAnnouncements', 'myGraduationPlans',
 ]);
 
 /* Viewer subfields a grant never reaches, denied by field name
@@ -148,6 +148,11 @@ const MUTATION_ATOMS: Record<string, string> = {
   postGuildMessage: 'signup',
   deleteGuildMessage: 'signup',
   combatAiReview: 'read',
+  // Graduation plan sync: personal-data writes under the same
+  // member-write atom the Companion grant already carries
+  // (read + signup), so existing grants need no re-login.
+  saveGraduationPlan: 'signup',
+  deleteGraduationPlan: 'signup',
 };
 
 export interface AgentGateVerdict {

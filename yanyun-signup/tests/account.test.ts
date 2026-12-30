@@ -125,7 +125,7 @@ eq('stale-auth export rejected', r, { ok: false, errorCode: 'accountReauthRequir
 await usersRepo.setFreshAuthAt(db, UID1, T0);
 r = await acct.exportMyData(db, UID1, 'zh-CN', T0);
 check('fresh export ok', r.ok === true, JSON.stringify(r).slice(0, 200));
-eq('export counts', r.counts, { guilds: 1, serverNicks: 1, carsLed: 1, seats: 2, gearItems: 2, gearBuilds: 1 });
+eq('export counts', r.counts, { guilds: 1, serverNicks: 1, carsLed: 1, seats: 2, gearItems: 2, gearBuilds: 1, graduationPlans: 0 });
 const doc = JSON.parse(r.json);
 eq('export format tag', doc.format, 'user-export v1');
 eq('export account identity', [doc.account.discordId, doc.account.username], [U1, NAME1]);
@@ -295,7 +295,7 @@ check('re-registered account exists with no pending state',
   JSON.stringify(reborn));
 const rebuilt = await acct.buildAccountExport(db, rebornId, 'zh-CN', now);
 eq('re-registered export is a clean slate', rebuilt?.counts,
-  { guilds: 0, serverNicks: 0, carsLed: 0, seats: 0, gearItems: 0, gearBuilds: 0 });
+  { guilds: 0, serverNicks: 0, carsLed: 0, seats: 0, gearItems: 0, gearBuilds: 0, graduationPlans: 0 });
   });
 
   afterAll(async () => { await mf.dispose(); });

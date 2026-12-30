@@ -35,6 +35,11 @@ import {
   shareGearBuild as shareGearBuildSvc, revokeBuildShare,
 } from './index.ts';
 import {
+  listGraduationPlans, saveGraduationPlan, deleteGraduationPlan,
+  GRADUATION_PLAN_LIMIT,
+  type GraduationPlan, type GraduationPlanInput,
+} from './gradplans.ts';
+import {
   GP_SLOTS, GP_GEAR_SLOTS, GP_AFFIX, GP_BUILDS, GP_SLOTS_BIG, GP_SLOTS_SMALL,
   GP_BASE_FIELDS, GP_BASE_PRESET, GP_BASE_FIELD_LABELS, GP_XINFA, GP_TALENT_ROWS,
   GP_BUILD_DINGYIN, GP_DINGYIN_LEFT, GP_DINGYIN_LEFT_SLOTS, GP_DINGYIN_RIGHT_MAX, GP_BOW_JUE_VALUES,
@@ -64,6 +69,22 @@ import {
 /* Parameterized server error copy (errText carries no params). */
 function errTextP(ctx: Context, code: string, params: Record<string, number>) {
   return translateError(code, (ctx && ctx.locale) || 'zh-CN', params);
+}
+
+interface GraduationPlanPayloadShape {
+  ok: boolean;
+  plan: GraduationPlan | null;
+  error: string | null;
+  errorCode: string | null;
+}
+interface GraduationResultShape {
+  total: number;
+  countScore: number;
+  valueScore: number;
+  rateScore: number;
+  sectName: string;
+  hasTargetRecipe: boolean;
+  items: Array<{ slot: string; score: number }>;
 }
 
 export const TIAOLV_MAX = { mainAttr: 88.4, outerAtk: 139.6, accuracy: 0.144, crit: 0.162, critDamage: 0.081, sectAttr: 79.2 };
@@ -640,6 +661,11 @@ export const gearResolvers = {
       if (!ctx.user) return [];
       return listGearBuilds(ctx.env.DB, ctx.user.userId);
     },
+    // Graduation plans: account-synced Companion snapshots, own only.
+    myGraduationPlans: async (_: unknown, __: unknown, ctx: Context) => {
+      if (!ctx.user) return [];
+      return listGraduationPlans(ctx.env.DB, ctx.user.userId);
+    },
 
     tiaolvPage: (_: any, __: any, ctx: Context) => new TiaolvPageShell(ctx, {}),
   },
@@ -881,6 +907,31 @@ export const gearResolvers = {
       return { ok: true, error: null, errorCode: null };
     },
 
+    // ---- Graduation plan sync (owner-only; cap per account) ----
+    saveGraduationPlan: async (_: unknown, { input }: { input: GraduationPlanInput }, ctx: Context) => {
+      if (!ctx.user) return { ok: false, plan: null, error: errText(ctx, 'loginRequired'), errorCode: 'loginRequired' };
+      if (!rateLimit('mut:gradplan:' + getClientIp(ctx.request), 30)) {
+        return { ok: false, plan: null, error: errText(ctx, 'rateLimited'), errorCode: 'rateLimited' };
+      }
+      const r = await saveGraduationPlan(ctx.env.DB, ctx.user.userId, input || {});
+      if (!r.ok) {
+        return {
+          ok: false, plan: null, errorCode: r.errorCode,
+          error: r.errorCode === 'graduationPlanLimit'
+            ? errTextP(ctx, 'graduationPlanLimit', { limit: GRADUATION_PLAN_LIMIT })
+            : errText(ctx, r.errorCode),
+        };
+      }
+      return { ok: true, plan: r.plan, error: null, errorCode: null };
+    },
+
+    deleteGraduationPlan: async (_: unknown, { id }: { id: string }, ctx: Context) => {
+      if (!ctx.user) return { ok: false, error: errText(ctx, 'loginRequired'), errorCode: 'loginRequired' };
+      const done = await deleteGraduationPlan(ctx.env.DB, ctx.user.userId, Number(id));
+      if (!done) return { ok: false, error: errText(ctx, 'gearNotFound'), errorCode: 'gearNotFound' };
+      return { ok: true, error: null, errorCode: null };
+    },
+
     // ---- Build share links (owner-only; another user's build is "not found") ----
     shareGearBuild: async (_: any, { id }: any, ctx: Context) => {
       if (!ctx.user) return { ok: false, shareUrl: null, error: errText(ctx, 'loginRequired'), errorCode: 'loginRequired' };
@@ -951,7 +1002,7 @@ export const gearResolvers = {
       // Chinese name instead of the slug; both resolve here.
       const schools = await listSchoolsNameSlug(db).catch(() => []);
       const schoolRow = (schools || []).find(
-        (sc: any) => sc.slug === input.sectSlug || sc.name === input.sectSlug,
+        (sc: { slug: string; name: string }) => sc.slug === input.sectSlug || sc.name === input.sectSlug,
       );
       if (!schoolRow) throw new Error(errText(ctx, 'unknownSect'));
       const schoolName = schoolRow.name;
@@ -1113,7 +1164,9 @@ export const gearResolvers = {
     GearTarget: { cls: (p: any) => p.cls, label: (p: any) => p.label, n: (p: any) => p.n, flex: (p: any) => p.flex },
     GearXinfaRow: { name: (p: any) => p.name, xiao: (p: any) => p.xiao, da: (p: any) => p.da, acc: (p: any) => p.acc, crit: (p: any) => p.crit, int: (p: any) => p.int, dcrit: (p: any) => p.dcrit, dint: (p: any) => p.dint, dmg: (p: any) => p.dmg, pierce: (p: any) => p.pierce, critDmg: (p: any) => p.critDmg, intDmg: (p: any) => p.intDmg, shuSys: (p: any) => p.shuSys, shuXiao: (p: any) => p.shuXiao, shuDa: (p: any) => p.shuDa, sysPierceSys: (p: any) => p.sysPierceSys, sysPierceVal: (p: any) => p.sysPierceVal, shuBonusSys: (p: any) => p.shuBonusSys, shuBonusVal: (p: any) => p.shuBonusVal },
     GraduationItemResult: { slot: (p: any) => p.slot, score: (p: any) => p.score },
-    GraduationResult: { total: (p: any) => p.total, countScore: (p: any) => p.countScore, valueScore: (p: any) => p.valueScore, rateScore: (p: any) => p.rateScore, sectName: (p: any) => p.sectName, hasTargetRecipe: (p: any) => p.hasTargetRecipe, items: (p: any) => p.items },
+    GraduationResult: { total: (p: GraduationResultShape) => p.total, countScore: (p: GraduationResultShape) => p.countScore, valueScore: (p: GraduationResultShape) => p.valueScore, rateScore: (p: GraduationResultShape) => p.rateScore, sectName: (p: GraduationResultShape) => p.sectName, hasTargetRecipe: (p: GraduationResultShape) => p.hasTargetRecipe, items: (p: GraduationResultShape) => p.items },
+    GraduationPlan: { id: (p: GraduationPlan) => p.id, name: (p: GraduationPlan) => p.name, sectSlug: (p: GraduationPlan) => p.sectSlug, text: (p: GraduationPlan) => p.text, precision: (p: GraduationPlan) => p.precision, crit: (p: GraduationPlan) => p.crit, affinity: (p: GraduationPlan) => p.affinity, resultTotal: (p: GraduationPlan) => p.resultTotal, resultSource: (p: GraduationPlan) => p.resultSource, createdAt: (p: GraduationPlan) => p.createdAt, updatedAt: (p: GraduationPlan) => p.updatedAt },
+    GraduationPlanPayload: { ok: (p: GraduationPlanPayloadShape) => p.ok, plan: (p: GraduationPlanPayloadShape) => p.plan, error: (p: GraduationPlanPayloadShape) => p.error, errorCode: (p: GraduationPlanPayloadShape) => p.errorCode },
     SectWeight: { sectSlug: (p: any) => p.sectSlug, critWeight: (p: any) => p.critWeight, critDamageWeight: (p: any) => p.critDamageWeight },
     TiaolvMaxValues: { mainAttr: (p: any) => p.mainAttr, outerAtk: (p: any) => p.outerAtk, accuracy: (p: any) => p.accuracy, crit: (p: any) => p.crit, critDamage: (p: any) => p.critDamage, sectAttr: (p: any) => p.sectAttr },
     TiaolvVocabOption: { id: (p: any) => p.id, label: (p: any) => p.label, isDefault: (p: any) => p.isDefault },

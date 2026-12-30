@@ -5065,6 +5065,42 @@ type GearSavedBuild {
 extend type Query {
   myGearItems: [GearItem!]!
   myGearBuilds: [GearSavedBuild!]!
+  # 毕业测算方案 (按账号同步; 匿名为空, 只回自己的)
+  myGraduationPlans: [GraduationPlan!]!
+}
+
+# 毕业测算方案: Companion 保存的测算快照 (粘贴词条文本 + 三率 + 上次结果)。
+# sectSlug 原样保存: 本站尚不认识的流派也按其 slug 往返, 不改标为其他流派。
+type GraduationPlan {
+  id: ID!
+  name: String!
+  sectSlug: String!
+  text: String!
+  precision: Float
+  crit: Float
+  affinity: Float
+  resultTotal: Float
+  resultSource: String  # server | local-estimate
+  createdAt: Float!
+  updatedAt: Float!
+}
+
+input GraduationPlanInput {
+  name: String
+  sectSlug: String!
+  text: String
+  precision: Float
+  crit: Float
+  affinity: Float
+  resultTotal: Float
+  resultSource: String
+}
+
+type GraduationPlanPayload {
+  ok: Boolean!
+  plan: GraduationPlan
+  error: String
+  errorCode: String
 }
 
 # ============ 公开方案分享页 (/b/:code, 匿名只读) ============
@@ -5178,6 +5214,9 @@ extend type Mutation {
   # 方案公开分享: 生成 (或复用已有) 分享链 / 取消分享 (旧链立即失效)
   shareGearBuild(id: ID!): GearBuildSharePayload!
   revokeGearBuildShare(id: ID!): GearOkPayload!
+  # 毕业测算方案同步: 保存/删除自己的方案 (每账号上限 30)
+  saveGraduationPlan(input: GraduationPlanInput!): GraduationPlanPayload!
+  deleteGraduationPlan(id: ID!): GearOkPayload!
 }
 
 # ============ Premium ops engine (P8/P11/P14, T2) ============

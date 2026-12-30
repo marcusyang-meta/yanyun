@@ -4474,6 +4474,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "未知流派，无法测算",
       "en": "Unknown sect; cannot calculate"
     },
+    "graduationPlanLimit": {
+      "zh-CN": "毕业测算方案已满（上限 {limit} 个），删掉不用的方案后再保存",
+      "en": "Your graduation plans are full (limit {limit}); delete unused plans before saving more"
+    },
     "gearEmptyBuild": {
       "zh-CN": "搭配为空",
       "en": "Loadout is empty",

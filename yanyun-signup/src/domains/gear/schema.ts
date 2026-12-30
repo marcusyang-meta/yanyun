@@ -40,6 +40,22 @@ export const userGearBuilds = sqliteTable('user_gear_builds', {
   index('idx_user_gear_builds_owner').on(t.userId),
 ]);
 
+/* ---------------- graduation plans [migration 0051] -----------------
+ * Account-synced 毕业测算方案 (Companion): one row per saved plan,
+ * payload JSON carries the pasted affix text, three rates and the
+ * last result snapshot. Owner-scoped like the gear library. */
+export const userGraduationPlans = sqliteTable('user_graduation_plans', {
+  id: integer('id').primaryKey(),
+  userId: integer('user_id').notNull(),
+  name: text('name').notNull().default(''),
+  sectSlug: text('sect_slug').notNull().default(''),
+  payload: text('payload').notNull().default('{}'),
+  createdAt: integer('created_at').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+}, (t) => [
+  index('idx_user_graduation_plans_owner').on(t.userId),
+]);
+
 /* ---------------- build share links [migration 0003] ----------------
  * Public share aliases of the form /b/<code> for saved builds. One
  * active link per build (unique index on build_id); the code is the
