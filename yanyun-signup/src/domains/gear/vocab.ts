@@ -65,6 +65,7 @@ export const TL_SECT_WUXUE: Array<{ sectSlug: string; wuxue: string }> = [
   { sectSlug: 'mingjin-ting', wuxue: '鸣金霆' },
   { sectSlug: 'lieshi-wei', wuxue: '裂石威' },
   { sectSlug: 'lieshi-jun', wuxue: '裂石钧' },
+  { sectSlug: 'lieshi-xiao', wuxue: '裂石霄' },
   { sectSlug: 'qiansi-yu', wuxue: '牵丝玉' },
   { sectSlug: 'qiansi-yi', wuxue: '牵丝翊' },
   { sectSlug: 'pozhu-zun', wuxue: '破竹樽' },

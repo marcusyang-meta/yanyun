@@ -17,7 +17,7 @@ import { getGuildAvatarMeta, avatarPath } from '../guilds/index.ts';
 import { getSettingValue, setSettingValue, listSettingsByKey } from '../guilds/index.ts';
 import { getUsernameRow } from '../identity/index.ts';
 import { listGuildMembers, getGuildMember } from '../identity/index.ts';
-import { getBossById, listBossesByDungeon, listSchoolsFull, listSchoolsNameSlug, getSchoolNameBySlug, listSchoolBis, getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues } from '../dex/index.ts';
+import { getBossById, listBossesByDungeon, listSchoolsFull, listSchoolsNameSlug, listSchoolBis, getSchoolBisJsonBySchool, listSchoolRotations, listSlotAffixByBuild, listAffixMax, listAffixMaxValues } from '../dex/index.ts';
 import { getDungeonByName, getDungeonNameSizeById, listDungeonsDex, getLatestDungeonVersion } from '../dex/index.ts';
 import {
   getTenantRow, getTenantSlug, listTenantSlugs, listTenantsDirectory, insertTenant,
@@ -68,6 +68,7 @@ function errTextP(ctx: Context, code: string, params: Record<string, number>) {
 
 export const TIAOLV_MAX = { mainAttr: 88.4, outerAtk: 139.6, accuracy: 0.144, crit: 0.162, critDamage: 0.081, sectAttr: 79.2 };
 // Sect weights (the user's own rule): Bellstrike affinity x3, crit builds crit x3, 裂石·威 no bonus, 牵丝·霖 healing-oriented.
+// 裂石·霄 has no entry yet: its crit/affinity weighting is unverified, and an invented weight would silently skew tiaolv scores.
 export const SECT_WEIGHTS = [
   { sectSlug: 'mingjin-hong', critWeight: 1, critDamageWeight: 3 },
   { sectSlug: 'mingjin-ying', critWeight: 1, critDamageWeight: 3 },
@@ -943,10 +944,17 @@ export const gearResolvers = {
       const maxMap: Record<string, any> = {};
       for (const r of maxRows) maxMap[r.affix_key] = r.max_value;
 
-      // slug -> Chinese name
-      let schoolName = input.sectSlug;
-      const schoolRow = await getSchoolNameBySlug(db, input.sectSlug).catch(() => null);
-      if (schoolRow) schoolName = schoolRow.name;
+      // slug -> Chinese name. An unknown sect is an error, never a
+      // silent fallback: scoring against an empty target recipe
+      // would inflate the count score and mislabel the result as
+      // the requested sect's. Legacy clients may pass the canonical
+      // Chinese name instead of the slug; both resolve here.
+      const schools = await listSchoolsNameSlug(db).catch(() => []);
+      const schoolRow = (schools || []).find(
+        (sc: any) => sc.slug === input.sectSlug || sc.name === input.sectSlug,
+      );
+      if (!schoolRow) throw new Error(errText(ctx, 'unknownSect'));
+      const schoolName = schoolRow.name;
 
       // The legacy editor supplies one max elemental attack key for the selected school.
       const isMingjin = /^(?:鸣金(?:[·-]?[虹影霆])?|mingjin-(?:hong|ying|ting))$/.test(schoolName);
@@ -1047,6 +1055,13 @@ export const gearResolvers = {
         countScore: Math.round(A * 100),
         valueScore: Math.round(B * 100),
         rateScore: Math.round(C * 100),
+        // Honesty fields: which sect was actually scored, and
+        // whether a target recipe backed the count score. A sect
+        // without a recipe yet (e.g. a newly added one) scores
+        // count with no penalty — clients must label that instead
+        // of presenting it as a recipe-backed number.
+        sectName: schoolName,
+        hasTargetRecipe: Object.keys(targetCats).length > 0,
         items
       };
     },
@@ -1098,7 +1113,7 @@ export const gearResolvers = {
     GearTarget: { cls: (p: any) => p.cls, label: (p: any) => p.label, n: (p: any) => p.n, flex: (p: any) => p.flex },
     GearXinfaRow: { name: (p: any) => p.name, xiao: (p: any) => p.xiao, da: (p: any) => p.da, acc: (p: any) => p.acc, crit: (p: any) => p.crit, int: (p: any) => p.int, dcrit: (p: any) => p.dcrit, dint: (p: any) => p.dint, dmg: (p: any) => p.dmg, pierce: (p: any) => p.pierce, critDmg: (p: any) => p.critDmg, intDmg: (p: any) => p.intDmg, shuSys: (p: any) => p.shuSys, shuXiao: (p: any) => p.shuXiao, shuDa: (p: any) => p.shuDa, sysPierceSys: (p: any) => p.sysPierceSys, sysPierceVal: (p: any) => p.sysPierceVal, shuBonusSys: (p: any) => p.shuBonusSys, shuBonusVal: (p: any) => p.shuBonusVal },
     GraduationItemResult: { slot: (p: any) => p.slot, score: (p: any) => p.score },
-    GraduationResult: { total: (p: any) => p.total, countScore: (p: any) => p.countScore, valueScore: (p: any) => p.valueScore, rateScore: (p: any) => p.rateScore, items: (p: any) => p.items },
+    GraduationResult: { total: (p: any) => p.total, countScore: (p: any) => p.countScore, valueScore: (p: any) => p.valueScore, rateScore: (p: any) => p.rateScore, sectName: (p: any) => p.sectName, hasTargetRecipe: (p: any) => p.hasTargetRecipe, items: (p: any) => p.items },
     SectWeight: { sectSlug: (p: any) => p.sectSlug, critWeight: (p: any) => p.critWeight, critDamageWeight: (p: any) => p.critDamageWeight },
     TiaolvMaxValues: { mainAttr: (p: any) => p.mainAttr, outerAtk: (p: any) => p.outerAtk, accuracy: (p: any) => p.accuracy, crit: (p: any) => p.crit, critDamage: (p: any) => p.critDamage, sectAttr: (p: any) => p.sectAttr },
     TiaolvVocabOption: { id: (p: any) => p.id, label: (p: any) => p.label, isDefault: (p: any) => p.isDefault },

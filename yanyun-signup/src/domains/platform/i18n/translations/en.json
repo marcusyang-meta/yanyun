@@ -19498,6 +19498,18 @@
         }
       ],
       "types": []
+    },
+    "cMBAhIA7zwI2qtINXurVxQ==": {
+      "description": "Error message for an unknown sect slug in the graduation calculator, used when the requested sect does not exist and no fallback sect may be substituted.",
+      "id": "platform/errors_unknownSect",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unknown sect; cannot calculate",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

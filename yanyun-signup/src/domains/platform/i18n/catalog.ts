@@ -4470,6 +4470,10 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Équipement introuvable ou pas à vous",
       "zh-TW": "裝備不存在或不屬於你"
     },
+    "unknownSect": {
+      "zh-CN": "未知流派，无法测算",
+      "en": "Unknown sect; cannot calculate"
+    },
     "gearEmptyBuild": {
       "zh-CN": "搭配为空",
       "en": "Loadout is empty",
