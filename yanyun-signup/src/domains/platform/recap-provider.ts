@@ -170,8 +170,10 @@ export interface CombatReviewPackage {
   result: string;
   durationMs: number;
   teamDps: number;
-  players: Array<{ name: string; dps: number; rDps: number; activityPct: number }>;
-  deaths: number;
+  players: Array<{ name: string; dps: number; rDps: number; activityPct: number; deaths: number | null }>;
+  /** Player deaths, or null when the stored snapshot predates
+   *  death counting (then 'deaths' also rides `missing`). */
+  deaths: number | null;
   missing: string[];
 }
 

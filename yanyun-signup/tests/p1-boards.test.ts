@@ -9,7 +9,7 @@ import { insertTenant } from '../src/domains/guilds/tenants.ts';
 import { upsertUserOnLogin } from '../src/domains/identity/users.ts';
 import { insertEncounter } from '../src/domains/groupings/combat-reports.ts';
 import { aggregateDamageBoard } from '../src/domains/groupings/damage-board.ts';
-import { deterministicCombatReview } from '../src/domains/groupings/combat-ai-review.ts';
+import { combatReviewPackage, deterministicCombatReview, snapshotDeaths } from '../src/domains/groupings/combat-ai-review.ts';
 import { insertPlatformAnnouncement } from '../src/domains/platform/announcements-feed.ts';
 import { describe, it, expect, afterAll } from 'vitest';
 
@@ -161,5 +161,32 @@ describe('P1 home boards', () => {
     expect(r.data.combatAiReview.review.source).toBe('deterministic-fallback');
     expect(r.data.combatAiReview.review.paragraphs.join('')).toContain('甲');
     expect(deterministicCombatReview(snapshot as any).length).toBeGreaterThan(0);
+  });
+
+  it('review package carries real deaths, legacy snapshots stay unknown', () => {
+    const counted = {
+      ...snapshot, deaths: 3,
+      players: [
+        { ...snapshot.players[0], deaths: 2 },
+        { ...snapshot.players[1], deaths: 1 },
+      ],
+    };
+    const pkg = combatReviewPackage(counted as any);
+    expect(pkg.deaths).toBe(3);
+    expect(pkg.missing).not.toContain('deaths');
+    expect(pkg.players.map((p) => p.deaths)).toEqual([2, 1]);
+    expect(deterministicCombatReview(counted as any).join('')).toContain('死亡 3 次');
+
+    const clean = { ...counted, deaths: 0, players: counted.players.map((p) => ({ ...p, deaths: 0 })) };
+    expect(combatReviewPackage(clean as any).deaths).toBe(0);
+    expect(deterministicCombatReview(clean as any).join('')).toContain('无死亡');
+
+    // Legacy snapshot (stored before death counting): unknown,
+    // never a fabricated zero, and no death claim in the fallback.
+    expect(snapshotDeaths(snapshot as any)).toBeNull();
+    const legacy = combatReviewPackage(snapshot as any);
+    expect(legacy.deaths).toBeNull();
+    expect(legacy.missing).toContain('deaths');
+    expect(deterministicCombatReview(snapshot as any).join('')).not.toContain('死亡');
   });
 });
