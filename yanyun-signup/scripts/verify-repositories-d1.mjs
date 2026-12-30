@@ -552,9 +552,10 @@ if (want('reference')) {
 
   await db.prepare('INSERT INTO schools (name, slug, short, family, color, attr, talent_desc) VALUES (?, ?, ?, ?, ?, ?, ?)').bind('鸣金·虹', 'mingjin-hong', '虹', '鸣金', '#c9a35c', '外功', 'td').run();
   await db.prepare('INSERT INTO schools (name, slug) VALUES (?, ?)').bind('牵丝·霖', 'qiansi-lin').run();
-  eq('listSchoolsFull ordered', (await ref.listSchoolsFull(db)).map((r) => r.name), ['牵丝·霖', '鸣金·虹', '鸣金·霆']);
-  eq('listSchoolsNameSlug', (await ref.listSchoolsNameSlug(db)).map((r) => r.slug), ['qiansi-lin', 'mingjin-hong', 'mingjin-ting']);
+  eq('listSchoolsFull ordered', (await ref.listSchoolsFull(db)).map((r) => r.name), ['牵丝·霖', '裂石·霄', '鸣金·虹', '鸣金·霆']);
+  eq('listSchoolsNameSlug', (await ref.listSchoolsNameSlug(db)).map((r) => r.slug), ['qiansi-lin', 'lieshi-xiao', 'mingjin-hong', 'mingjin-ting']);
   eq('migration registers Bellstrike - Bolt', (await ref.getSchoolNameBySlug(db, 'mingjin-ting'))?.name, '鸣金·霆');
+  eq('migration registers Stonesplit - Sky', (await ref.getSchoolNameBySlug(db, 'lieshi-xiao'))?.name, '裂石·霄');
   eq('getSchoolNameBySlug', (await ref.getSchoolNameBySlug(db, 'qiansi-lin'))?.name, '牵丝·霖');
   eq('getSchoolNameBySlug missing -> null', await ref.getSchoolNameBySlug(db, 'nope'), null);
 

@@ -124,6 +124,7 @@ type Query {
   ogBuildCard(code: String!): OgBuildCard
   myGearItems: [GearItem!]!
   myGearBuilds: [GearSavedBuild!]!
+  myGraduationPlans: [GraduationPlan!]!
   sharedBuild(code: String!): SharedBuildPage!
   platformAnnouncements: PlatformAnnouncementFeed!
 }
@@ -2172,6 +2173,8 @@ type Mutation {
   deleteGearBuild(id: ID!): GearOkPayload!
   shareGearBuild(id: ID!): GearBuildSharePayload!
   revokeGearBuildShare(id: ID!): GearOkPayload!
+  saveGraduationPlan(input: GraduationPlanInput!): GraduationPlanPayload!
+  deleteGraduationPlan(id: ID!): GearOkPayload!
   saveRotationAdvice(input: SaveRotationAdviceInput!): SchedulingAdvicePayload!
   platformAdminSetPaygate(enabled: Boolean!): PlatformAdminBillingPayload!
   platformAdminGrantPremium(slug: String!, days: Int!, tier: String): PlatformAdminBillingPayload!
@@ -2227,6 +2230,8 @@ type GraduationResult {
   countScore: Float!
   valueScore: Float!
   rateScore: Float!
+  sectName: String!
+  hasTargetRecipe: Boolean!
   items: [GraduationItemResult!]!
 }
 
@@ -4066,6 +4071,38 @@ type GearSavedBuild {
   snapXiaowai: Float!
   createdAt: Int!
   shareUrl: String
+}
+
+type GraduationPlan {
+  id: ID!
+  name: String!
+  sectSlug: String!
+  text: String!
+  precision: Float
+  crit: Float
+  affinity: Float
+  resultTotal: Float
+  resultSource: String
+  createdAt: Float!
+  updatedAt: Float!
+}
+
+input GraduationPlanInput {
+  name: String
+  sectSlug: String!
+  text: String
+  precision: Float
+  crit: Float
+  affinity: Float
+  resultTotal: Float
+  resultSource: String
+}
+
+type GraduationPlanPayload {
+  ok: Boolean!
+  plan: GraduationPlan
+  error: String
+  errorCode: String
 }
 
 type SharedBuildItem {
