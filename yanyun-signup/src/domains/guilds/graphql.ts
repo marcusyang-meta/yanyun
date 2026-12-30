@@ -57,6 +57,7 @@ import {
 } from '../platform/graphql-base.ts';
 import { groupingListPage, groupingDetailPageForGuild, touchGuildRoster } from '../groupings/index.ts';
 import { guildAdminTypes, guildAdminMutations, guildAdminPayloadResolvers } from './admin-graphql.ts';
+import { boardsResolvers, GuildMessageBoardShell, GuildDamageBoardShell } from './boards-graphql.ts';
 import { opsTypes, opsMutations, targetedNudgePreviewResult, myContributionResult } from './ops-graphql.ts';
 import { homeRecruitTypes, recruitTypes, recruitMutations } from './recruit-graphql.ts';
 import { networkTypes, networkMutations } from './network-graphql.ts';
@@ -151,6 +152,14 @@ export class GuildShell extends ShellBase {
   }
   genGearSelfStatus(){
     return this.memo('gearSelfStatus', () => gearSelfForMember(this.ctx, this.genSlug()));
+  }
+  // P1 home boards: member surfaces on the Guild type itself, so
+  // non-members never see the fields exist.
+  genMessageBoard(){
+    return new GuildMessageBoardShell(this.ctx, { tenant: this.guildId, slug: this.genSlug() });
+  }
+  genDamageBoard(){
+    return new GuildDamageBoardShell(this.ctx, { tenant: this.guildId, slug: this.genSlug() });
   }
   // This guild's member roster (proxy-signup picker): attached only
   // to the Guild type. Members with signup history in this guild
@@ -316,6 +325,8 @@ export function guildContentResolvers() {
     grouping: (p: GuildShell, { id }: { id: string }) => p.genGrouping({ id }),
     raceSeasonBoard: (p: any) => p.genRaceSeasonBoard(),
     gearSelfStatus: (p: any) => p.genGearSelfStatus(),
+    messageBoard: (p: any) => p.genMessageBoard(),
+    damageBoard: (p: any) => p.genDamageBoard(),
     viewerNick: (p: any) => p.genViewerNick(),
     pageBackLabel: (p: any) => p.genPageBackLabel(),
     pageFooterDisclaimerText: (p: any) => p.genPageFooterDisclaimerText(),
@@ -403,6 +414,7 @@ export class GuildPageShell extends ShellBase {
 export const guildsResolvers = {
   Query: {
     hubPage: (_: any, __: any, ctx: Context) => new HubPageShell(ctx, {}),
+    ...boardsResolvers.Query,
 
     // Legal pages (terms/privacy): public pages, reachable anonymously (login-page footer entry).
     guildPage: async (_: any, { slug }: any, ctx: Context) => {
@@ -500,6 +512,7 @@ export const guildsResolvers = {
     ...guildOfficerMutations,
     ...guildInsightsMutations,
     ...guildGovernanceMutations,
+    ...boardsResolvers.Mutation,
 
     // Write gate (requireWrite): logged in + bound + member; an unbound guild's writes are fully locked.
   },
@@ -552,5 +565,6 @@ export const guildsResolvers = {
   ...guildInsightsTypes,
   ...guildInsightsPayloadResolvers,
   ...guildGovernanceTypes,
+  ...boardsResolvers.types,
   },
 };

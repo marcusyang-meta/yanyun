@@ -130,3 +130,19 @@ export const feedback = sqliteTable('feedback', {
   index('idx_feedback_user_created').on(t.userId, t.createdAt),
   index('idx_feedback_status').on(t.status),
 ]);
+
+/* ---------------- platform announcements [migration 0049] ----------
+ * P1 announcement hot-update feed: platform notices clients poll;
+ * the feed version derives from the newest row. Platform-admin
+ * authored only; distinct from the retired guild announcements. */
+export const platformAnnouncements = sqliteTable('platform_announcements', {
+  id: integer('id').primaryKey(),
+  title: text('title').notNull().default(''),
+  body: text('body').notNull().default(''),
+  level: text('level').notNull().default('info'),
+  authorUserId: integer('author_user_id').notNull().default(0),
+  createdAt: integer('created_at').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+}, (t) => [
+  index('idx_platform_announcements_updated').on(t.updatedAt),
+]);

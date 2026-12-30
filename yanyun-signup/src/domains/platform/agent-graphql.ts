@@ -123,6 +123,7 @@ export async function resolveAgentViewer(env: AgentEnv, token: string): Promise<
 
 const QUERY_ROOTS = new Set([
   'viewer', 'groupingDetailPage', 'dexPage', 'bossPage', 'hubPage', 'legalPage',
+  'platformAnnouncements',
 ]);
 
 /* Viewer subfields a grant never reaches, denied by field name
@@ -142,6 +143,11 @@ const MUTATION_ATOMS: Record<string, string> = {
   createGrouping: 'create',
   calcTiaolv: 'read',
   calcGraduation: 'read',
+  // P1 home boards (Companion): message posting is a member write
+  // (signup atom); the AI review is a read-side computation.
+  postGuildMessage: 'signup',
+  deleteGuildMessage: 'signup',
+  combatAiReview: 'read',
 };
 
 export interface AgentGateVerdict {

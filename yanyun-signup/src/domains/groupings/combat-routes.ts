@@ -27,6 +27,8 @@ import { tierLocked } from '../platform/index.ts';
 import { getEventRow } from './events.ts';
 import { getTenantRowById } from '../guilds/tenants.ts';
 import { importCombatReport, EVENTS_JSON_CAP_BYTES } from './combat-report-service.ts';
+import { agentBearerToken, resolveAgentViewer } from '../platform/agent-graphql.ts';
+import { parseScopes } from '../identity/agent-oauth.ts';
 
 export const combatReportRoutes = new Hono();
 
@@ -39,7 +41,19 @@ combatReportRoutes.post('/api/groupings/:groupingId/combat-reports', async (c: a
   if (!rateLimit(ip, 'combat-import', 30, 60_000)) {
     return err('rateLimited', 429);
   }
-  const { user } = await restCheckedUser(c);
+  const { user: sessionUser } = await restCheckedUser(c);
+  // P1 auto-upload: the Companion holds a unified-account OAuth
+  // grant, not a site session. An agent bearer with the signup
+  // atom authenticates the same import; every gate below (member
+  // view, premium tier, validation, metering) is unchanged.
+  let user: any = sessionUser;
+  if (!user) {
+    const token = agentBearerToken(c.req.header('authorization'));
+    if (token) {
+      const agent = await resolveAgentViewer(c.env, token).catch(() => null);
+      if (agent && parseScopes(agent.grant.scopes).has('signup')) user = agent.user;
+    }
+  }
   if (!user) return json({ ok: false, errorCode: 'reportForbidden' }, 401);
   const db = c.env.DB as D1Database;
   const groupingId = parseInt(c.req.param('groupingId'), 10) || 0;

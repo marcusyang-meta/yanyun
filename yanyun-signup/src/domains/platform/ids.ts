@@ -56,9 +56,11 @@ export const PUBLIC_ID_TYPE_CODES = {
   fillRequest: 52,
   fillInvite: 53,
   lottery: 60,
+  guildMessage: 63,
   timePoll: 61, // retired 2026-12-28 with the schedule tab; codes stay reserved
   timePollOption: 62,
   feedback: 70,
+  platformAnnouncement: 71,
   opsNudgeSend: 80,
   agentApiToken: 81,
   oauthClient: 82,

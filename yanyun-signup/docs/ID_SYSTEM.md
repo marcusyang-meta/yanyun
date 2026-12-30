@@ -69,7 +69,9 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 60 | lottery | `lotteries` |
 | 61 | time poll (retired 2026-12-28, code reserved) | `time_polls` |
 | 62 | time poll option | `time_poll_options` |
+| 63 | guild message | `guild_messages` |
 | 70 | feedback | `feedback` |
+| 71 | platform announcement | `platform_announcements` |
 | 80 | ops nudge send | `ops_nudge_sends` |
 | 81 | agent API token | `user_agent_tokens` |
 | 82 | OAuth client | `oauth_clients` |
@@ -77,7 +79,7 @@ id = typeCode * 1_000_000_000 + dayIndex * 100_000 + sequence
 | 90–99 | RESERVED extension segment | — |
 
 Free segments for future entities: 03–09 (platform roots), 19,
-21–29, 33–39, 49, 54–59, 63–69, 71–79, 84–89.
+21–29, 33–39, 49, 54–59, 64–69, 72–79, 84–89.
 
 Codes 15, 16, 32, 47 and 48 were assigned when this migration was
 rebased over the premium wave (migrations 0027/0029/0034/0035 landed

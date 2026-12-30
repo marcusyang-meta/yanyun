@@ -3174,6 +3174,9 @@ type Guild {
   # exist and no home tab is rendered for it).
   raceSeasonBoard: RaceSeasonBoardResult
   gearSelfStatus: GuildGearSelfResult
+  # P1 home boards: member-only by construction (declared on Guild).
+  messageBoard: GuildMessageBoard!
+  damageBoard: GuildDamageBoard!
   homeInsightsRaceTitle: String!
   homeInsightsRaceEmptyText: String!
   homeInsightsRaceTeamLabel: String!
@@ -5891,4 +5894,98 @@ extend type Mutation {
   platformAdminBackfillKunpengDex(dryRun: Boolean!): PlatformKunpengDexBackfillPayload!
   platformAdminBackfillBaishangDushanDex(dryRun: Boolean!): PlatformBaishangDushanDexBackfillPayload!
   platformAdminMigrateBossGuides: PlatformGuideMigrationPayload!
+}
+
+# ============ P1 home boards ============
+# Message board, damage board, platform announcement hot-update
+# feed, combat AI review. Data fields only; clients compose copy.
+
+type GuildMessageBoard {
+  messages: [GuildMessage!]!
+}
+
+type GuildMessage {
+  id: ID!
+  authorName: String!
+  body: String!
+  createdAt: Int!
+  # Present only for the author, a guild admin, or a platform
+  # admin — the action object IS the permission verdict.
+  deleteAction: GuildMessageDeleteAction
+}
+
+type GuildMessageDeleteAction {
+  messageId: ID!
+}
+
+type GuildMessagePayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  message: GuildMessage
+}
+
+type GuildDamageBoard {
+  entries: [DamageBoardEntry!]!
+}
+
+type DamageBoardEntry {
+  bossName: String!
+  bestTeamDps: Int!
+  bestPlayerName: String!
+  bestPlayerDps: Int!
+  encounterId: ID!
+  durationMs: Int!
+  result: String!
+  startedAtMs: Float!
+  encounterCount: Int!
+}
+
+type PlatformAnnouncementFeed {
+  # Version stamp: moves on every post/edit/delete. Clients poll
+  # and re-render only when it changes (hot update).
+  version: String!
+  items: [PlatformAnnouncement!]!
+}
+
+type PlatformAnnouncement {
+  id: ID!
+  title: String!
+  body: String!
+  level: String!
+  createdAt: Int!
+  updatedAt: Int!
+}
+
+type PlatformAnnouncementPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  announcement: PlatformAnnouncement
+}
+
+type CombatAiReview {
+  # server-ai | deterministic-fallback
+  source: String!
+  paragraphs: [String!]!
+  encounterId: ID!
+}
+
+type CombatAiReviewPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  review: CombatAiReview
+}
+
+extend type Query {
+  platformAnnouncements: PlatformAnnouncementFeed!
+}
+
+extend type Mutation {
+  postGuildMessage(slug: String!, body: String!): GuildMessagePayload!
+  deleteGuildMessage(slug: String!, id: ID!): GuildMessagePayload!
+  postPlatformAnnouncement(title: String!, body: String!, level: String): PlatformAnnouncementPayload!
+  deletePlatformAnnouncement(id: ID!): PlatformAnnouncementPayload!
+  combatAiReview(slug: String!, encounterId: ID!): CombatAiReviewPayload!
 }
