@@ -7,8 +7,47 @@ over Discord webhooks and mobile push.
 
 Production: <https://yanyun.app> · OG images: <https://og.yanyun.app>
 
+## Current features
+
+- **Squads**: one-click signup (default sect from signup history),
+  proxy signup as its own entry, weekly recurring cars with opt-in
+  auto-signup, same-week duplicate confirmation, closed cars hidden
+  from lists. Departure time is the most prominent element and is
+  shown in the viewer's local time with no timezone labels.
+- **Discord integration (no bot)**: OAuth login, per-guild channel
+  webhook reminders, display names resolved live from the member's
+  Discord server nickname. Seat changes are restricted server-side to
+  the car leader, the seat owner, and whoever proxy-signed them up
+  (plus the platform super-admin).
+- **Guild surfaces**: Astryx-based modern web UI (light warm-gray /
+  dark / system), mobile UI unified with web (same tokens, card and
+  detail structure), boss dex （图鉴） with mechanism cheat-sheets and
+  talents, gear library and graduation-rate calculator, recruiting,
+  allies, insights, message board, damage board, and AI review.
+- **Agent access**: OAuth 2.1 authorization server; the resource is
+  `POST /graphql` behind a scope gate (`read signup proxy create`).
+  The old MCP endpoint is gone (`/mcp` returns 410); agents use the
+  `yanyun` CLI in `packages/cli` (not published to npm) — see
+  `/llms.txt` for the access contract.
+- **Mobile version floor**: old clients are force-updated, not
+  shimmed. The server rewrites stale-document GraphQL validation
+  errors to a single `UPDATE_REQUIRED` error and enforces a minimum
+  blocks version.
+- **Premium**: tiered features are built but the paygate is OFF;
+  ungranted guilds see zero footprint while it stays off. Stripe
+  checkout/webhook are wired; portal and tier selection are not yet
+  built, so do not open the gate before those land.
+- **Overlay/companion** lives in the private
+  `marcusyang-meta/yanyun-overlay-runtime` repository (capture and
+  decode code must never land in this public repo); users download
+  portable builds from the public release-only
+  `marcusyang-meta/yanyun-releases` repository. Capture uses the
+  system pktmon (no Npcap install, no bundled tshark), release
+  versions are stamped automatically by CI, and builds are unsigned
+  pre-releases — see that repo's README for install details.
+
 This repository is a single pnpm-workspaces monorepo (one lockfile) holding
-four deployables and three shared packages. It was assembled on 2026-10-25
+four deployables and four shared packages. It was assembled on 2026-10-25
 from five previously separate trees.
 
 ```
@@ -18,19 +57,25 @@ yanyun/
 │                     Object (Hibernation WebSockets) for realtime updates
 │                     and departure reminders, plus the platform admin
 │                     surface (GraphQL + a settings dialog page).
-├─ yanyun-web/        Web: Vite + React + Relay. Build output is synced
-│                     into yanyun-signup/public and served by the backend.
+├─ yanyun-web/        Web: Vite + React + Relay + Astryx. Build output
+│                     is synced into yanyun-signup/public and served
+│                     by the backend.
 ├─ yanyun-mobile/     Mobile: Expo SDK 58 + React Native + Relay,
-│                     distributed with EAS Update (preview channel).
+│                     server-driven Bloks-lite screens, distributed
+│                     with EAS Update (preview channel).
 ├─ yanyun-og/         OG share-image Worker (satori/resvg rendering).
+├─ yanyun-overlay/    Research-only telemetry fixture. The shipping
+│                     overlay/companion lives in the private
+│                     yanyun-overlay-runtime repo, not here.
 └─ packages/
    ├─ blocks-core/    @yanyun/blocks-core — platform-neutral core of the
    │                  server-driven block UI (Block/Action types, tree
    │                  walker, action dispatch). No React Native / DOM
    │                  imports; hosts inject platform leaves.
    ├─ theme/          @yanyun/theme — design tokens, single source
-   │                  (src/tokens.json). Consumed by mobile; web does not
-   │                  consume the package yet.
+   │                  (modern theme shared by web and mobile).
+   ├─ cli/            `yanyun` CLI for agents (zero-dependency Node,
+   │                  not published to npm; install from the repo).
    └─ schema/         @yanyun/schema — canonical GraphQL SDL. All copies
                       in the apps are generated from this package, never
                       edited as the source.
