@@ -2172,6 +2172,9 @@ export abstract class ErrorsFbtUtils {
 	static gearNotFound(fbs: FbsRuntime) {
 		return fbs._("装备不存在或不属于你", null, { hk: "4qS0bn" });
 	}
+	static unknownSect(fbs: FbsRuntime) {
+		return fbs._("未知流派，无法测算", null, { hk: "zEZPc" });
+	}
 	static gearEmptyBuild(fbs: FbsRuntime) {
 		return fbs._("搭配为空", null, { hk: "15RdTy" });
 	}
@@ -5723,6 +5726,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_createRateLimited": ErrorsFbtUtils.createRateLimited,
 	"errors_guildNotFound": ErrorsFbtUtils.guildNotFound,
 	"errors_gearNotFound": ErrorsFbtUtils.gearNotFound,
+	"errors_unknownSect": ErrorsFbtUtils.unknownSect,
 	"errors_gearEmptyBuild": ErrorsFbtUtils.gearEmptyBuild,
 	"errors_gearCapacityReached": ErrorsFbtUtils.gearCapacityReached,
 	"errors_gearImportOverflow": ErrorsFbtUtils.gearImportOverflow,

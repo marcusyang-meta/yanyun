@@ -2654,6 +2654,8 @@ type GraduationResult {
   countScore: Float!      # 条数匹配度 0-100
   valueScore: Float!      # 数值达成度 0-100
   rateScore: Float!       # 三率达标度 0-100
+  sectName: String!       # 实际测算的流派规范名 (未知流派直接报错, 不回退到其他流派)
+  hasTargetRecipe: Boolean! # 是否有目标配方支撑条数分; false 时条数分是无惩罚估算, 客户端须标注
   items: [GraduationItemResult!]!
 }
 
