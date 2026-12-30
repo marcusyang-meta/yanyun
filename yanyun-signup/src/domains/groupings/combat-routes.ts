@@ -46,7 +46,7 @@ combatReportRoutes.post('/api/groupings/:groupingId/combat-reports', async (c: a
   // grant, not a site session. An agent bearer with the signup
   // atom authenticates the same import; every gate below (member
   // view, premium tier, validation, metering) is unchanged.
-  let user: any = sessionUser;
+  let user: typeof sessionUser | { userId: number; discordId: string; name: string; guilds: string[] } | null = sessionUser;
   if (!user) {
     const token = agentBearerToken(c.req.header('authorization'));
     if (token) {
