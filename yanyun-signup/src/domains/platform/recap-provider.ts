@@ -157,3 +157,49 @@ class WorkersAiRecapProvider implements RecapProvider {
 export function recapProviderFromEnv(env: Env): RecapProvider | null {
   return env.AI ? new WorkersAiRecapProvider(env.AI) : null;
 }
+
+/* ---------------- combat AI review (P1) ----------------
+ * Same provider seam and model as the activity recap, fed with
+ * one encounter's stored snapshot facts. The caller owns the
+ * deterministic fallback when this returns null (no AI binding)
+ * or throws (provider failure): the review surface never goes
+ * blank and never invents facts. */
+export interface CombatReviewPackage {
+  language: string;
+  bossName: string;
+  result: string;
+  durationMs: number;
+  teamDps: number;
+  players: Array<{ name: string; dps: number; rDps: number; activityPct: number }>;
+  deaths: number;
+  missing: string[];
+}
+
+const COMBAT_REVIEW_PROMPT = [
+  'You write a short post-fight review for a gaming guild raid team, from the structured encounter package provided.',
+  'Write in the language named by the package\'s "language" field.',
+  'Return ONLY a JSON object of the form {"paragraphs": ["...", "..."]} with 2 to 4 paragraphs.',
+  'Use ONLY facts present in the package. The "missing" array names data the platform does not have:',
+  'never mention, estimate or invent anything about those sections.',
+  'Cover who carried, where damage was lost, and one concrete next-pull adjustment. Tone: direct, concrete, brief.',
+  '/no_think',
+].join(' ');
+
+/** Generate combat-review paragraphs, or null when the AI binding
+ *  is absent. Throws on provider failure; caller falls back. */
+export async function generateCombatReview(
+  env: Env, pkg: CombatReviewPackage,
+): Promise<string[] | null> {
+  if (!env.AI) return null;
+  const out: unknown = await env.AI.run(RECAP_MODEL, {
+    messages: [
+      { role: 'system', content: COMBAT_REVIEW_PROMPT },
+      { role: 'user', content: JSON.stringify(pkg) },
+    ],
+    temperature: 0.7,
+    max_tokens: 1024,
+  });
+  const content = extractContent(out);
+  if (!content) throw new Error('combat review provider returned empty content');
+  return parseParagraphs(content);
+}

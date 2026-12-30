@@ -555,3 +555,17 @@ export const contributionEntries = sqliteTable('contribution_entries', {
   index('idx_contribution_entries_tenant_user').on(t.tenant, t.userId, t.id),
   index('idx_contribution_entries_tenant').on(t.tenant, t.id),
 ]);
+
+/* ---------------- guild messages [migration 0049] ------------------
+ * P1 message board: one row per message, tenant-scoped. Author is
+ * the platform user id + display-name snapshot; no Discord ids. */
+export const guildMessages = sqliteTable('guild_messages', {
+  id: integer('id').primaryKey(),
+  tenant: integer('tenant').notNull().default(0),
+  authorUserId: integer('author_user_id').notNull().default(0),
+  authorName: text('author_name').notNull().default(''),
+  body: text('body').notNull().default(''),
+  createdAt: integer('created_at').notNull().default(0),
+}, (t) => [
+  index('idx_guild_messages_tenant').on(t.tenant, t.createdAt),
+]);
