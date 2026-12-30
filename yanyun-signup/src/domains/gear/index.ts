@@ -8,6 +8,7 @@ export * from './heirloom.ts';
 export * from './tiaolv.ts';
 export * from './vocab.ts';
 export * from './gradlink.ts';
+export * from './gradplans.ts';
 export * from './gearplanner.ts';
 export * from './heirloompush.ts';
 export * from './gearstore.ts';

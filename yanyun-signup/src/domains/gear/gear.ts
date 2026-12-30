@@ -14,7 +14,7 @@ import { createDb, schema } from '../../db/client.ts';
 import { mintPublicId, reservePublicIdRange } from '../platform/id-mint.ts';
 import { METRIC_GEAR_OCR_BATCHES, usageDayKey } from '../platform/limits.ts';
 
-const { userGearItems, userGearBuilds, buildShareLinks, usageCounters } = schema;
+const { userGearItems, userGearBuilds, userGraduationPlans, buildShareLinks, usageCounters } = schema;
 const col = (name: string) => sql.identifier(name);
 
 interface RunMeta {
@@ -233,4 +233,49 @@ export async function listBuildShareLinkRowsByPairs(
     sql`SELECT ${col('code')}, ${col('build_id')}, ${col('user_id')}, ${col('created_at')} FROM ${buildShareLinks} WHERE ${col('user_id')} IN (${userList}) AND ${col('build_id')} IN (${buildList})`,
   );
   return rows || [];
+}
+
+/* ---------- Graduation plans ---------- */
+
+export interface GraduationPlanRow {
+  id: number;
+  name: string;
+  sect_slug: string;
+  payload: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export async function listGraduationPlanRows(d1: D1Database, userId: number): Promise<GraduationPlanRow[]> {
+  const db = createDb(d1);
+  const rows = await db.all<GraduationPlanRow>(sql`SELECT ${col('id')}, ${col('name')}, ${col('sect_slug')}, ${col('payload')}, ${col('created_at')}, ${col('updated_at')} FROM ${userGraduationPlans} WHERE ${col('user_id')} = ${userId} ORDER BY ${col('updated_at')} DESC, ${col('id')} DESC`);
+  return rows || [];
+}
+
+export async function countGraduationPlanRows(d1: D1Database, userId: number): Promise<number> {
+  const db = createDb(d1);
+  const row = await db.get<{ n: number }>(sql`SELECT COUNT(*) AS ${col('n')} FROM ${userGraduationPlans} WHERE ${col('user_id')} = ${userId}`);
+  return row ? Number(row.n) || 0 : 0;
+}
+
+export async function insertGraduationPlanRow(
+  d1: D1Database,
+  row: { userId: number; name: string; sectSlug: string; payload: string; createdAt: number; updatedAt: number },
+): Promise<RunMeta & { id: number }> {
+  const db = createDb(d1);
+  const id = await mintPublicId(d1, 'graduationPlan');
+  const r = await db.run(sql`INSERT INTO ${userGraduationPlans} (${col('id')}, ${col('user_id')}, ${col('name')}, ${col('sect_slug')}, ${col('payload')}, ${col('created_at')}, ${col('updated_at')}) VALUES (${id}, ${row.userId}, ${row.name}, ${row.sectSlug}, ${row.payload}, ${row.createdAt}, ${row.updatedAt})`);
+  return { ...metaOf(r), id };
+}
+
+export async function deleteGraduationPlanRow(d1: D1Database, userId: number, id: number): Promise<RunMeta> {
+  const db = createDb(d1);
+  const r = await db.run(sql`DELETE FROM ${userGraduationPlans} WHERE ${col('id')} = ${id} AND ${col('user_id')} = ${userId}`);
+  return metaOf(r);
+}
+
+export async function deleteAllGraduationPlansByUser(d1: D1Database, userId: number): Promise<number> {
+  const db = createDb(d1);
+  const r = await db.run(sql`DELETE FROM ${userGraduationPlans} WHERE ${col('user_id')} = ${userId}`);
+  return metaOf(r).changes;
 }

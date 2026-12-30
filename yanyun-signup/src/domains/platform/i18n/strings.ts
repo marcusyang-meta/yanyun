@@ -2175,6 +2175,9 @@ export abstract class ErrorsFbtUtils {
 	static unknownSect(fbs: FbsRuntime) {
 		return fbs._("未知流派，无法测算", null, { hk: "zEZPc" });
 	}
+	static graduationPlanLimit(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("毕业测算方案已满（上限 {limit} 个），删掉不用的方案后再保存", [fbs._param("limit", pv(p, "limit"))], { hk: "1uUU9J" });
+	}
 	static gearEmptyBuild(fbs: FbsRuntime) {
 		return fbs._("搭配为空", null, { hk: "15RdTy" });
 	}
@@ -5727,6 +5730,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"errors_guildNotFound": ErrorsFbtUtils.guildNotFound,
 	"errors_gearNotFound": ErrorsFbtUtils.gearNotFound,
 	"errors_unknownSect": ErrorsFbtUtils.unknownSect,
+	"errors_graduationPlanLimit": ErrorsFbtUtils.graduationPlanLimit,
 	"errors_gearEmptyBuild": ErrorsFbtUtils.gearEmptyBuild,
 	"errors_gearCapacityReached": ErrorsFbtUtils.gearCapacityReached,
 	"errors_gearImportOverflow": ErrorsFbtUtils.gearImportOverflow,

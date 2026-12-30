@@ -520,8 +520,8 @@ eq('tlTuneRows = historical TUNE_ROWS (22 rows, in order)', (tp.tlTuneRows || []
   [17, '最小破竹'], [18, '最大破竹'], [19, '最小无相'], [20, '最大无相'],
   [21, '武学增伤'], [22, '奇术增伤'], [23, '首领增伤'], [24, '全武增伤'],
 ]);
-eq('tlSectWuxue (11 sects, no qiansi-lin)', (tp.tlSectWuxue || []).map((t) => [t.sectSlug, t.wuxue]), [
-  ['mingjin-hong', '鸣金虹'], ['mingjin-ying', '鸣金影'], ['mingjin-ting', '鸣金霆'], ['lieshi-wei', '裂石威'], ['lieshi-jun', '裂石钧'],
+eq('tlSectWuxue (12 sects, no qiansi-lin)', (tp.tlSectWuxue || []).map((t) => [t.sectSlug, t.wuxue]), [
+  ['mingjin-hong', '鸣金虹'], ['mingjin-ying', '鸣金影'], ['mingjin-ting', '鸣金霆'], ['lieshi-wei', '裂石威'], ['lieshi-jun', '裂石钧'], ['lieshi-xiao', '裂石霄'],
   ['qiansi-yu', '牵丝玉'], ['qiansi-yi', '牵丝翊'], ['pozhu-zun', '破竹樽'], ['pozhu-yuan', '破竹鸢'],
   ['pozhu-chen', '破竹尘'], ['pozhu-feng', '破竹风'],
 ]);

@@ -50,6 +50,7 @@ export type PlatformStringKey =
   | 'errors_guildNotFound'
   | 'errors_gearNotFound'
   | 'errors_unknownSect'
+  | 'errors_graduationPlanLimit'
   | 'errors_gearEmptyBuild'
   | 'errors_gearCapacityReached'
   | 'errors_gearImportOverflow'
@@ -356,6 +357,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'errors_guildNotFound',
   'errors_gearNotFound',
   'errors_unknownSect',
+  'errors_graduationPlanLimit',
   'errors_gearEmptyBuild',
   'errors_gearCapacityReached',
   'errors_gearImportOverflow',
