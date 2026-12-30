@@ -34,6 +34,54 @@ fn companion_status() -> yanyun_companion::Status {
     yanyun_companion::status()
 }
 #[tauri::command]
+async fn packet_start(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::packet::start(dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn packet_stop() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(yanyun_companion::packet::stop)
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn packet_status(
+    app: tauri::AppHandle,
+) -> Result<yanyun_companion::packet::PacketStatus, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::packet::status(&dir))
+        .await
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
+fn packet_open_storage(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("companion")
+        .join("packet");
+    if !dir.is_dir() {
+        return Err("本地记录目录尚未创建；请先开启一次数据包监控。".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let root = std::env::var_os("SystemRoot").ok_or("Missing Windows system directory")?;
+        std::process::Command::new(std::path::PathBuf::from(root).join("explorer.exe"))
+            .arg(&dir)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = dir;
+        Err("Windows only".into())
+    }
+}
+#[tauri::command]
 fn companion_set_voice_enabled(enabled: bool) {
     yanyun_companion::set_voice_enabled(enabled);
 }
@@ -279,6 +327,10 @@ fn main() {
             companion_start,
             companion_stop,
             companion_status,
+            packet_start,
+            packet_stop,
+            packet_status,
+            packet_open_storage,
             companion_set_voice_enabled,
             companion_set_voice_pack,
             companion_preview_voice,
@@ -303,6 +355,7 @@ fn main() {
         .run(|_, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 let _ = yanyun_companion::stop();
+                let _ = yanyun_companion::packet::stop();
             }
         });
 }

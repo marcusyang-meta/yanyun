@@ -1,3 +1,7 @@
+# 0.6.2 source review
+
+18 packet-monitor unit tests independently passed on the local checkout. See [the review handover](PACKET_MONITOR.md) for the remaining validation gates.
+
 # 0.2.0 测试记录（2026-12-27）
 - Node: 17 项通过（原 11 项 + 6 项自动流程：状态分类、混合窗口/边界校验、队列去重及顺序、未知/旧提示停止、停止后的已确认结果、原生报错时停止）。
 - Vitest/jsdom: 3 项原有 UI 交互通过（导入、复制、手动确认、持久化、浮窗切换、失败处理）。

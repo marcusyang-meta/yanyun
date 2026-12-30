@@ -2,6 +2,7 @@ import {Action,Surface} from './astryx-primitives.jsx';
 import React,{useEffect,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {TimelinePanel,valueOf} from './timeline.jsx';
+import {PacketMonitorPanel} from './packet-monitor.jsx';
 import {guides,packAliases} from './raid-guide-content.mjs';
 import {getCurrentWindow} from '@tauri-apps/api/window';
 const bossTitle=b=>guides[b]?.zh||b;
@@ -26,8 +27,9 @@ export function CompanionPanel({native,onCodes,onGuide,disabled=false}){
  <RaidAssistantPanel native={native} status={status} fresh={fresh} onToggleVoice={toggleVoice} onSelectVoice={selectVoice} onPreviewVoice={previewVoice} onGuide={onGuide}/>
  <div className="companion-metrics"><div><span>当前场景</span><b>{fresh?status.label:'尚未识别'}</b></div><div><span>识别样本</span><b>{status.samples||0}</b></div><div><span>最近处理时间</span><b>{fresh&&status.processing_ms!=null?status.processing_ms+' ms':'—'}</b></div></div>
  <div className="companion-tools"><section><div className="eyebrow">战斗 · 可见状态</div><h3>战斗观察</h3><p>{fresh&&status.scene==='combat'?`${bossTitle(status.boss_name||status.visible_boss)||'Boss 名称未确认'} · 已观察 ${status.observed_seconds} 秒`:'检测到稳定 Boss 血条或明确战斗标签时显示状态。'}</p>{fresh&&status.readings?.length>0&&<div className="comp-visible">{status.readings.map(r=><span key={r.metric}>{{boss_hp_tenths:'Boss HP',boss_bar_fill_tenths:'Boss 血条估算',visible_damage_total:'总伤害',battle_clock_seconds:'战斗计时',visible_timer_seconds:'画面计时'}[r.metric]||'可见指标'} <b>{valueOf(r)}</b></span>)}</div>}{fresh&&status.mechanic_prompt&&<p className="note">可见机制提示：{status.mechanic_prompt}</p>}<small>血条比例是像素估算，不等于精确 HP；缺失时不显示猜测。</small></section><section><div className="eyebrow">配装 · 探索 · 百业</div><h3>燕云工具箱</h3><p>根据当前场景提示相关工具；完整配装和百业功能沿用网站。</p><Action disabled={!native} className="subtle" onClick={openTools}>打开 yanyun.app ↗</Action></section><section><div className="eyebrow">兑换 · 已有模块</div><h3>兑换码助手</h3><p>保留原有候选码和领取记录，不影响 Companion。</p><Action className="subtle" onClick={onCodes}>打开兑换码</Action></section></div>
+ <PacketMonitorPanel native={native} disabled={disabled}/>
  <TimelinePanel native={native} status={status}/>
- <p className="note">仅捕获处于前台、符合已知游戏标题和进程名的窗口。截图与 OCR 文本不保存、不上传。使用原生血条几何识别，OCR 辅助已知 Boss 名称、提示和计时，尚未实测全部国际服界面；若采集被系统或游戏禁止，会停止，不绕过限制。建议无边框全屏。</p>
+ <p className="note">仅捕获处于前台、符合已知游戏标题和进程名的窗口。截图与 OCR 文本不保存、不上传。使用原生血条几何识别，OCR 辅助已知 Boss 名称、提示和计时，尚未实测全部国际服界面；若采集被系统或游戏禁止，会停止，不绕过限制。数据包监控是独立的只读入站通道，用于更完整的战斗统计与 Buff/动作监控，不计入画面识别结果。建议无边框全屏。</p>
  </div>
 }
 
