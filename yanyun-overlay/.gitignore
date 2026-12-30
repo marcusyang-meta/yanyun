@@ -5,3 +5,8 @@ src-tauri/gen/
 
 dist-win/
 /src-tauri/companion/target/
+
+# Local, separately licensed LQ packet runtime (not redistributed here)
+/packet-runtime/
+/runtime/packet/
+/.npm-cache/

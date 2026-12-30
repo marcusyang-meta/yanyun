@@ -4,6 +4,7 @@ pub mod hotkeys;
 pub mod group_reminder;
 pub mod group_oauth;
 pub mod group_credentials;
+pub mod packet;
 pub use group_reminder::set_group_reminder;
 pub mod raid_triggers;
 mod quick_guide;
