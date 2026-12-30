@@ -125,6 +125,7 @@ type Query {
   myGearItems: [GearItem!]!
   myGearBuilds: [GearSavedBuild!]!
   sharedBuild(code: String!): SharedBuildPage!
+  platformAnnouncements: PlatformAnnouncementFeed!
 }
 
 type HubPage {
@@ -2195,6 +2196,11 @@ type Mutation {
   platformAdminBackfillKunpengDex(dryRun: Boolean!): PlatformKunpengDexBackfillPayload!
   platformAdminBackfillBaishangDushanDex(dryRun: Boolean!): PlatformBaishangDushanDexBackfillPayload!
   platformAdminMigrateBossGuides: PlatformGuideMigrationPayload!
+  postGuildMessage(slug: String!, body: String!): GuildMessagePayload!
+  deleteGuildMessage(slug: String!, id: ID!): GuildMessagePayload!
+  postPlatformAnnouncement(title: String!, body: String!, level: String): PlatformAnnouncementPayload!
+  deletePlatformAnnouncement(id: ID!): PlatformAnnouncementPayload!
+  combatAiReview(slug: String!, encounterId: ID!): CombatAiReviewPayload!
 }
 
 input GraduationInput {
@@ -2577,6 +2583,8 @@ type Guild {
   memberRoster: [GuildRosterMember!]!
   raceSeasonBoard: RaceSeasonBoardResult
   gearSelfStatus: GuildGearSelfResult
+  messageBoard: GuildMessageBoard!
+  damageBoard: GuildDamageBoard!
   homeInsightsRaceTitle: String!
   homeInsightsRaceEmptyText: String!
   homeInsightsRaceTeamLabel: String!
@@ -4787,4 +4795,77 @@ type PlatformDexBackfillBossEntry {
   mechanics: Int!
   talents: Int!
   shouts: Int!
+}
+
+type GuildMessageBoard {
+  messages: [GuildMessage!]!
+}
+
+type GuildMessage {
+  id: ID!
+  authorName: String!
+  body: String!
+  createdAt: Int!
+  deleteAction: GuildMessageDeleteAction
+}
+
+type GuildMessageDeleteAction {
+  messageId: ID!
+}
+
+type GuildMessagePayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  message: GuildMessage
+}
+
+type GuildDamageBoard {
+  entries: [DamageBoardEntry!]!
+}
+
+type DamageBoardEntry {
+  bossName: String!
+  bestTeamDps: Int!
+  bestPlayerName: String!
+  bestPlayerDps: Int!
+  encounterId: ID!
+  durationMs: Int!
+  result: String!
+  startedAtMs: Float!
+  encounterCount: Int!
+}
+
+type PlatformAnnouncementFeed {
+  version: String!
+  items: [PlatformAnnouncement!]!
+}
+
+type PlatformAnnouncement {
+  id: ID!
+  title: String!
+  body: String!
+  level: String!
+  createdAt: Int!
+  updatedAt: Int!
+}
+
+type PlatformAnnouncementPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  announcement: PlatformAnnouncement
+}
+
+type CombatAiReview {
+  source: String!
+  paragraphs: [String!]!
+  encounterId: ID!
+}
+
+type CombatAiReviewPayload {
+  ok: Boolean!
+  error: String
+  errorCode: String
+  review: CombatAiReview
 }
