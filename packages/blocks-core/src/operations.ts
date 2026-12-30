@@ -37,6 +37,8 @@ import ToggleBlockOp from './__generated__/fragments_ToggleBlock$normalization.g
 import WheelPickerBlockOp from './__generated__/fragments_WheelPickerBlock$normalization.graphql';
 import FormNode1Op from './__generated__/fragments_FormNode1$normalization.graphql';
 import FormNode2Op from './__generated__/fragments_FormNode2$normalization.graphql';
+import MenuNode1Op from './__generated__/fragments_MenuNode1$normalization.graphql';
+import MenuNode2Op from './__generated__/fragments_MenuNode2$normalization.graphql';
 
 const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_TextBlock$normalization.graphql': TextBlockOp,
@@ -69,6 +71,8 @@ const SPLIT_OPERATIONS: Record<string, NormalizationSplitOperation> = {
   'fragments_WheelPickerBlock$normalization.graphql': WheelPickerBlockOp,
   'fragments_FormNode1$normalization.graphql': FormNode1Op,
   'fragments_FormNode2$normalization.graphql': FormNode2Op,
+  'fragments_MenuNode1$normalization.graphql': MenuNode1Op,
+  'fragments_MenuNode2$normalization.graphql': MenuNode2Op,
 };
 
 function lookupSplitOperation(ref: unknown): NormalizationSplitOperation | null {

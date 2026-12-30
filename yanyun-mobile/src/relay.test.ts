@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOperationDescriptor, fetchQuery, getRequest } from 'relay-runtime';
 import { relayEnvironment } from './relay';
-import { GroupingListBlocksQuery, ListPageTextQuery } from './documents';
+import { GroupingDetailBlocksQuery, GroupingListBlocksQuery, ListPageTextQuery } from './documents';
 import type { documentsGroupingListBlocksQuery } from './__generated__/documentsGroupingListBlocksQuery.graphql';
 
 // Regression test for the 2026-10-28 production crash: re-entering a
@@ -228,5 +228,75 @@ describe('relayEnvironment store wiring', () => {
       { slug: 'rigtest', tab: 'ACTIVITY', weekOffset: 0, blocksVersion: 4 },
     );
     expect(relayEnvironment.check(operation).status).toBe('available');
+  });
+
+  // Regression test for the 2026-12-29 detail crash ("Cannot read
+  // property 'map' of undefined"): vocabulary v8 added MenuBlock arms
+  // to the match fragments, but their split operations were never
+  // registered in blocks-core's operationLoader, so normalization
+  // silently dropped the menu's label/children and MenuNode2View
+  // mapped over undefined. The payload is the v8 detail action row
+  // (Row -> share button + Menu -> menu buttons) as served.
+  it('normalizes a v8 menu block nested in the action row', async () => {
+    const menuButton = (label: string) => ({
+      __typename: 'ActionButtonBlock',
+      __isBlock: 'ActionButtonBlock',
+      label,
+      style: 'menu',
+      action: {
+        __typename: 'OpenDialogAction',
+        __isAction: 'OpenDialogAction',
+        dialogId: 'grouping-clone',
+        title: label,
+      },
+      __module_operation_fragments_BlockLeafMatch:
+        'fragments_ActionButtonBlock$normalization.graphql',
+      __module_component_fragments_BlockLeafMatch: 'ActionButtonBlock',
+    });
+    const payload = {
+      data: {
+        viewer: {
+          guild: {
+            grouping: {
+              chromeBlocks: [],
+              blocks: [
+                {
+                  __typename: 'RowBlock',
+                  __isBlock: 'RowBlock',
+                  align: 'center',
+                  gap: 'sm',
+                  __module_operation_fragments_BlockNode1Match:
+                    'fragments_RowNode1$normalization.graphql',
+                  __module_component_fragments_BlockNode1Match: 'RowNode1',
+                  children: [
+                    {
+                      __typename: 'MenuBlock',
+                      __isBlock: 'MenuBlock',
+                      label: 'MoreActions',
+                      __module_operation_fragments_BlockNode2Match:
+                        'fragments_MenuNode2$normalization.graphql',
+                      __module_component_fragments_BlockNode2Match: 'MenuNode2',
+                      children: [menuButton('Clone'), menuButton('Merge')],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => payload })));
+    await fetchQuery(
+      relayEnvironment, GroupingDetailBlocksQuery,
+      { slug: 'rigtest', id: '1', blocksVersion: 8 },
+      { fetchPolicy: 'network-only' },
+    ).toPromise();
+    const records = Object.values(
+      (relayEnvironment.getStore().getSource() as any).toJSON(),
+    ) as Array<Record<string, any>>;
+    const menu = records.find((r) => r.__typename === 'MenuBlock');
+    expect(menu?.label).toBe('MoreActions');
+    expect(menu?.children?.__refs).toHaveLength(2);
   });
 });
