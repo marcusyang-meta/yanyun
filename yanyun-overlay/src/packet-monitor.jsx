@@ -6,6 +6,7 @@ import {
   formatNumber,
   formatSeconds,
 } from './packet-monitor.mjs';
+import { CombatReportPanel } from './combat-report.jsx';
 
 function buffLabel(buff) {
   const parts = [buff.name || '未知效果'];
@@ -478,6 +479,7 @@ export function PacketMonitorPanel({ native, disabled = false }) {
             </div>
           </div>
         )}
+        <CombatReportPanel native={native} disabled={disabled} />
         <small className="packet-footnote">
           仅读取本地运行时发布的已解码结果，不显示或上传原始密文与抓包文件。
           技能 / Buff 名称来自本地 yyls 名称表；伤害按技能 ID、计算点归属与已验证效果名解析，未匹配时显示兜底名称；悬停可看完整角色哈希与编号。

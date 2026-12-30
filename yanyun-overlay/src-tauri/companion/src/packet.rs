@@ -1160,6 +1160,59 @@ pub fn stop() -> Result<(), String> {
     Ok(())
 }
 
+/// Read the newest local session's decoded battles for report generation.
+/// Downstream only: battle.json plus decoded event ledgers, never raw capture.
+pub fn combat_report(app_data: &Path) -> Result<Value, String> {
+    let storage = app_data.join("companion").join("packet");
+    let mut captures: Vec<(SystemTime, PathBuf)> = Vec::new();
+    for root_name in ["sessions", "archive"] {
+        let root = storage.join(root_name);
+        let Ok(entries) = fs::read_dir(&root) else { continue };
+        for entry in entries.flatten() {
+            for capture in [entry.path().join("capture"), entry.path().join("decoded")] {
+                if capture.join("battles").is_dir() {
+                    let modified = fs::metadata(capture.join("battles"))
+                        .and_then(|meta| meta.modified())
+                        .unwrap_or(SystemTime::UNIX_EPOCH);
+                    captures.push((modified, capture));
+                }
+            }
+        }
+    }
+    captures.sort_by_key(|(modified, _)| *modified);
+    let Some((_, capture)) = captures.pop() else {
+        return Err("还没有可生成报告的战斗记录；先开启数据包监控打一场。".into());
+    };
+    let mut battle_dirs: Vec<PathBuf> = fs::read_dir(capture.join("battles"))
+        .map_err(|error| format!("读取战斗记录失败：{error}"))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.join("battle.json").is_file())
+        .collect();
+    battle_dirs.sort();
+    battle_dirs.truncate(40);
+    let mut battles = Vec::new();
+    for dir in battle_dirs {
+        let Some(battle) = read_json(&dir.join("battle.json")) else { continue };
+        let events = dir.join("events");
+        let mut streams = serde_json::Map::new();
+        for (key, file) in [
+            ("damage", "damage-events.jsonl"),
+            ("buff", "buff-events.jsonl"),
+            ("action", "action-events.jsonl"),
+            ("encounter", "encounter-events.jsonl"),
+        ] {
+            let rows = read_ledger_rows(&ledger_path(&events, file));
+            streams.insert(key.into(), Value::Array(rows.as_ref().clone()));
+        }
+        battles.push(serde_json::json!({"battle": battle, "streams": streams}));
+    }
+    if battles.is_empty() {
+        return Err("战斗记录为空，无法生成报告。".into());
+    }
+    Ok(serde_json::json!({"battles": battles, "capture_dir": capture.to_string_lossy()}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

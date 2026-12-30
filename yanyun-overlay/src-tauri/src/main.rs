@@ -56,6 +56,15 @@ async fn packet_status(
         .map_err(|e| e.to_string())
 }
 #[tauri::command]
+async fn packet_combat_report(
+    app: tauri::AppHandle,
+) -> Result<serde_json::Value, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || yanyun_companion::packet::combat_report(&dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
 fn packet_open_storage(app: tauri::AppHandle) -> Result<(), String> {
     let dir = app
         .path()
@@ -330,6 +339,7 @@ fn main() {
             packet_start,
             packet_stop,
             packet_status,
+            packet_combat_report,
             packet_open_storage,
             companion_set_voice_enabled,
             companion_set_voice_pack,
