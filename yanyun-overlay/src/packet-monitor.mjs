@@ -937,9 +937,9 @@ export function buildPacketView(status, nowMs = Date.now()) {
   ) {
     warnings.push('数据超过 8 秒未更新，已隐藏旧统计，避免把历史数据当作当前战斗。');
   } else if (running && !health && phase !== 'starting') {
-    warnings.push(message || detail || '正在初始化抓包与 RC4 对齐，此时请勿开战。');
+    warnings.push(message || detail || '正在初始化抓包与本地解码对齐，此时请勿开战。');
   } else if (running && health && (phase === 'starting' || phase === 'recovering')) {
-    warnings.push(message || detail || '正在初始化抓包与 RC4 对齐，此时请勿开战。');
+    warnings.push(message || detail || '正在初始化抓包与本地解码对齐，此时请勿开战。');
   }
   const rejectedEvents = numericValue(health?.rejectedEvents ?? latest?.coverage?.rejectedEventCount) || 0;
   if (captureGate && rejectedEvents > 0) {

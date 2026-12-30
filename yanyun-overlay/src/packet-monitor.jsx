@@ -142,7 +142,7 @@ export function PacketMonitorPanel({ native, disabled = false }) {
       <Surface className="packet-card">
         <div className="packet-head">
           <div>
-            <div className="eyebrow">PACKET MONITOR · 只读入站 RC4</div>
+            <div className="eyebrow">PACKET MONITOR · 只读入站数据</div>
             <h3>数据包监控</h3>
           </div>
           <span className={'comp-status ' + (view.phase === 'observing' ? 'live' : '')}>

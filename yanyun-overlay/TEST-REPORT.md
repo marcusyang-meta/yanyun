@@ -1,6 +1,6 @@
 # 0.6.2 source review
 
-18 packet-monitor unit tests independently passed on the local checkout. See [the review handover](PACKET_MONITOR.md) for the remaining validation gates.
+Local validation summary: Node 78, Vitest/jsdom 32, and Rust 72 passed (3 desktop-only tests ignored); 18 packet-monitor unit tests passed independently. See [the source review notes](PACKET_MONITOR.md) for the remaining validation gates. Real capture replay evidence stays in local private materials and is not included in this repository.
 
 # 0.2.0 测试记录（2026-12-27）
 - Node: 17 项通过（原 11 项 + 6 项自动流程：状态分类、混合窗口/边界校验、队列去重及顺序、未知/旧提示停止、停止后的已确认结果、原生报错时停止）。
