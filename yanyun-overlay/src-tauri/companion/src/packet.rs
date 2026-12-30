@@ -1,10 +1,10 @@
 //! Local, read-only packet-monitor bridge.
 //!
-//! The protocol implementation lives in the separately distributed LQ packet
-//! runtime. This module only starts/stops that local runtime with a pinned
-//! game-process binding and reads the sanitized snapshots and bounded event
-//! tails it publishes. It never reads game memory or Npcap capture files
-//! directly and never reports unaligned/undecoded traffic as monitoring data.
+//! Protocol decoding lives in a separately supplied local capture runtime.
+//! This module only starts/stops that local runtime with a pinned game-process
+//! binding and reads the sanitized snapshots and bounded event tails it
+//! publishes. It never reads game memory or raw capture files directly and
+//! never reports unaligned/undecoded traffic as monitoring data.
 
 use flate2::read::ZlibDecoder;
 use serde::{Deserialize, Serialize};
@@ -127,7 +127,7 @@ fn resolve_runtime(app_data: &Path) -> (Option<PathBuf>, Vec<PathBuf>) {
 }
 
 fn runtime_hint() -> String {
-    "未找到 packet 运行时。请将 reference_runtime/packet 放到 EXE 同目录的 packet-runtime，或设置 YANYUN_PACKET_RUNTIME 指向运行时根目录，然后重新开启监控。".into()
+    "未找到 packet 运行时。请将自备的本地采集运行时放到 EXE 同目录的 packet-runtime，或设置 YANYUN_PACKET_RUNTIME 指向运行时根目录，然后重新开启监控。".into()
 }
 
 fn npcap_available() -> bool {
