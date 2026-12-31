@@ -85,6 +85,26 @@ export class PersonalHomeCarShell extends ShellBase {
     if (leader) parts.push(this.t('personalHome_leaderTemplate', { name: leader }));
     return parts.join(' · ');
   }
+  genSeriesStateText(){
+    if (!this.data.reserved) return null;
+    if (this.ev.viewer_auto_signup) return this.t('personalHome_reservedAutoState');
+    if (this.ev.viewer_series_leader) return this.t('personalHome_reservedLeaderState');
+    return null;
+  }
+  // Cancel-reserved semantics: auto-signup members cancel the
+  // reservation (opt-out); the series leader stops the series.
+  // Presence is the verdict; kind tells the client which
+  // existing mutation to run.
+  genCancelReservedKind(){
+    if (!this.data.reserved) return null;
+    if (this.ev.viewer_auto_signup) return 'auto';
+    if (this.ev.viewer_series_leader) return 'stop';
+    return null;
+  }
+  genCancelReservedLabel(){
+    return this.genCancelReservedKind()
+      ? this.t('personalHome_reservedCancelLabel') : null;
+  }
   genSeatsText(){
     const occupied = Number(this.ev.signup_count || 0);
     const max = Number(this.ev.max_slots || 0);
@@ -320,6 +340,9 @@ export const personalHomeTypes = {
     grouping: (p: PersonalHomeCarShell) => p.genGrouping(),
     metaText: (p: PersonalHomeCarShell) => p.genMetaText(),
     seatsText: (p: PersonalHomeCarShell) => p.genSeatsText(),
+    seriesStateText: (p: PersonalHomeCarShell) => p.genSeriesStateText(),
+    cancelReservedKind: (p: PersonalHomeCarShell) => p.genCancelReservedKind(),
+    cancelReservedLabel: (p: PersonalHomeCarShell) => p.genCancelReservedLabel(),
   },
   PersonalHomeLog: {
     encounterId: (p: PersonalHomeLogShell) => p.genEncounterId(),

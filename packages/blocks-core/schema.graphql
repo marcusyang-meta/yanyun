@@ -3094,6 +3094,9 @@ type PersonalHomeCar {
   grouping: Grouping!
   metaText: String!
   seatsText: String!
+  seriesStateText: String
+  cancelReservedKind: String
+  cancelReservedLabel: String
 }
 
 type PersonalHomeLog {

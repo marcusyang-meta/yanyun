@@ -137,6 +137,8 @@ function makeDb() {
           signup_count: signups.filter((s) => s.event_id === e.id).length,
           viewer_seated: signups.some((s) => s.event_id === e.id && s.discord_id === discordId) ? 1 : 0,
           viewer_reserved: e.recurrence_id === 1801 || e.recurrence_id === 1802 ? 1 : 0,
+          viewer_auto_signup: e.recurrence_id === 1802 ? 1 : 0,
+          viewer_series_leader: e.recurrence_id === 1801 ? 1 : 0,
         }));
       return all(rows);
     }
@@ -238,7 +240,7 @@ const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel
   title findTitle logsTitle
   findCars { guildSlug metaText seatsText grouping { id title joinAction { seatIndex } } }
   myCars { guildSlug seatsText grouping { id title leaveAction { nickname } } }
-  reservedCars { guildSlug metaText grouping { id title joinAction { seatIndex } } }
+  reservedCars { guildSlug metaText seriesStateText cancelReservedKind cancelReservedLabel grouping { id title joinAction { seatIndex } } }
   pastLogs { encounterId groupingId guildSlug bossName carTitle resultText sourceText metaText }
   page { joinLabel }
 } } }`;
@@ -272,6 +274,9 @@ describe('personal home', () => {
       ['我带的车', '我已报名的固定车']);
     eq('reserved meta names the series relationship',
       (home?.reservedCars?.[0]?.metaText || '').startsWith('预约 / 固定车队'), true);
+    eq('reserved series state and cancel semantics',
+      (home?.reservedCars || []).map((c: any) => [c.seriesStateText, c.cancelReservedKind, c.cancelReservedLabel]),
+      [['我带队的固定车', 'stop', '取消预订'], ['已开启自动报名', 'auto', '取消预订']]);
     eq('reserved car still joinable in place',
       home?.reservedCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     eq('seated car leave action composed',

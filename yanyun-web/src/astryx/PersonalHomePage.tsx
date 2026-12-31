@@ -241,7 +241,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                         <VStack gap={1}>
                           <Text weight="semibold" maxLines={1}>{car.grouping.title}</Text>
                           <Text color="secondary" maxLines={1}>
-                            {[car.metaText, car.seatsText].filter(Boolean).join(' · ')}
+                            {[car.seriesStateText, car.seatsText].filter(Boolean).join(' · ')}
                           </Text>
                         </VStack>
                       )}
@@ -251,6 +251,29 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                             {[car.grouping.startDateText, car.grouping.startClockText]
                               .filter(Boolean).join(' ')}
                           </Text>
+                          {car.cancelReservedLabel ? (
+                            <Button
+                              label={car.cancelReservedLabel}
+                              variant="secondary"
+                              size="sm"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void runMutation(
+                                  car.cancelReservedKind === 'stop'
+                                    ? 'GroupingDetailStopRecurrenceMutation'
+                                    : 'GroupingDetailAutoSignupMutation',
+                                  car.cancelReservedKind === 'stop'
+                                    ? { input: { groupingId: car.grouping.id } }
+                                    : { input: { groupingId: car.grouping.id, enabled: false } },
+                                  car.cancelReservedKind === 'stop'
+                                    ? 'stopGroupingRecurrence' : 'setGroupingAutoSignup',
+                                ).then((res) => {
+                                  if (res.ok) refetch();
+                                  else show('error', res.error || unknown);
+                                });
+                              }}
+                            />
+                          ) : null}
                           <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
                         </HStack>
                       )}

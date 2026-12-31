@@ -178,6 +178,9 @@ export const PersonalHomeQuery = graphql`
           guildAvatarUrl
           metaText
           seatsText
+          seriesStateText
+          cancelReservedKind
+          cancelReservedLabel
           grouping {
             id
             title

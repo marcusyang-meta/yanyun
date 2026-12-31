@@ -3851,6 +3851,9 @@ type PersonalHomeCar {
   grouping: Grouping!
   metaText: String!  # 百业名 · 副本 · 车头, 服务端拼装
   seatsText: String!  # 还差 N 人 / 已报名 n/m, 服务端拼装
+  seriesStateText: String
+  cancelReservedKind: String
+  cancelReservedLabel: String
 }
 
 # 个人主页过去的战斗记录行: 链接目标为所属百业的车队报告页

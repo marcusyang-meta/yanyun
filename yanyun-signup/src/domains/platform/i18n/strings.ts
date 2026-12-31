@@ -5081,6 +5081,15 @@ export abstract class PersonalHomeFbtUtils {
 	static reservedSubtitle(fbs: FbsRuntime) {
 		return fbs._("你带队或开了自动报名的每周固定车，下一期在这里。", null, { hk: "8x6AS" });
 	}
+	static reservedCancelLabel(fbs: FbsRuntime) {
+		return fbs._("取消预订", null, { hk: "3fuo8" });
+	}
+	static reservedAutoState(fbs: FbsRuntime) {
+		return fbs._("已开启自动报名", null, { hk: "1PC86s" });
+	}
+	static reservedLeaderState(fbs: FbsRuntime) {
+		return fbs._("我带队的固定车", null, { hk: "3ZSE5w" });
+	}
 	static reservedEmpty(fbs: FbsRuntime) {
 		return fbs._("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", null, { hk: "49h6QJ" });
 	}
@@ -6769,6 +6778,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_myCarsEmpty": PersonalHomeFbtUtils.myCarsEmpty,
 	"personalHome_reservedTitle": PersonalHomeFbtUtils.reservedTitle,
 	"personalHome_reservedSubtitle": PersonalHomeFbtUtils.reservedSubtitle,
+	"personalHome_reservedCancelLabel": PersonalHomeFbtUtils.reservedCancelLabel,
+	"personalHome_reservedAutoState": PersonalHomeFbtUtils.reservedAutoState,
+	"personalHome_reservedLeaderState": PersonalHomeFbtUtils.reservedLeaderState,
 	"personalHome_reservedEmpty": PersonalHomeFbtUtils.reservedEmpty,
 	"personalHome_logsTitle": PersonalHomeFbtUtils.logsTitle,
 	"personalHome_logsSubtitle": PersonalHomeFbtUtils.logsSubtitle,

@@ -218,6 +218,9 @@ export abstract class PersonalHomeFbtUtils {
   static myCarsEmpty(fbs: FbsAPI) { return fbs("还没有报名的车。", "Empty-state text for the personal home page, used when the member has no upcoming signed-up squad."); }
   static reservedTitle(fbs: FbsAPI) { return fbs("预约 / 固定车队", "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for."); }
   static reservedSubtitle(fbs: FbsAPI) { return fbs("你带队或开了自动报名的每周固定车，下一期在这里。", "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for."); }
+  static reservedCancelLabel(fbs: FbsAPI) { return fbs("取消预订", "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader."); }
+  static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
+  static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }
   static reservedEmpty(fbs: FbsAPI) { return fbs("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", "Empty-state text for the personal home page, used when the member has no reserved or recurring squad yet and should enable weekly recurrence or auto-signup."); }
   static logsTitle(fbs: FbsAPI) { return fbs("过去的战斗记录", "Section title for the personal home page, used above past combat logs the member uploaded or took part in."); }
   static logsSubtitle(fbs: FbsAPI) { return fbs("companion 上传的，或你参加过的记录。", "Section subtitle for the personal home page, used under the past-logs heading to explain the list holds logs uploaded from the companion or from squads the member took part in."); }

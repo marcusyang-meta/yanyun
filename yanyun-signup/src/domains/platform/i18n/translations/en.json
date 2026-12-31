@@ -19870,6 +19870,42 @@
         }
       ],
       "types": []
+    },
+    "/MdcDaGRjBCcHAAfK6I/Dw==": {
+      "description": "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader.",
+      "id": "identity/personalHome_reservedCancelLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cancel reservation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "H1LVc/47zvm5RNHRxna4hQ==": {
+      "description": "State text for the reserved series card, used when the member opted into auto-signup for the weekly series.",
+      "id": "identity/personalHome_reservedAutoState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Auto-signup on",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "j383nCP37H94vrGA1JVT1w==": {
+      "description": "State text for the reserved series card, used when the member leads the weekly series.",
+      "id": "identity/personalHome_reservedLeaderState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly series I lead",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -9202,6 +9202,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "你带队或开了自动报名的每周固定车，下一期在这里。",
       "en": "The next instance of weekly fixed squads you lead or auto-sign-up for."
     },
+    "reservedCancelLabel": {
+      "zh-CN": "取消预订",
+      "en": "Cancel reservation"
+    },
+    "reservedAutoState": {
+      "zh-CN": "已开启自动报名",
+      "en": "Auto-signup on"
+    },
+    "reservedLeaderState": {
+      "zh-CN": "我带队的固定车",
+      "en": "Weekly series I lead"
+    },
     "reservedEmpty": {
       "zh-CN": "还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。",
       "en": "No reserved or fixed squad yet. Enable weekly recurrence when creating a squad, or auto-signup when joining, and it will appear here."

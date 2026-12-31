@@ -513,6 +513,8 @@ export interface PersonalHomeEventRow extends EventRow {
   signup_count: number;
   viewer_seated: number;
   viewer_reserved: number;
+  viewer_auto_signup: number;
+  viewer_series_leader: number;
 }
 export async function listPersonalHomeEvents(
   d1: D1Database,
@@ -535,7 +537,18 @@ export async function listPersonalHomeEvents(
                   WHERE a.recurrence_id = r.id AND a.user_id = ${q.userId}
                 )
               )
-          ) AS viewer_reserved
+          ) AS viewer_reserved,
+          EXISTS (
+            SELECT 1 FROM ${groupingRecurrences} r
+            JOIN ${groupingRecurrenceAutoSignups} a
+              ON a.recurrence_id = r.id AND a.user_id = ${q.userId}
+            WHERE r.id = e.recurrence_id AND r.status = 'active'
+          ) AS viewer_auto_signup,
+          EXISTS (
+            SELECT 1 FROM ${groupingRecurrences} r
+            WHERE r.id = e.recurrence_id AND r.status = 'active'
+              AND r.creator_user_id = ${q.userId}
+          ) AS viewer_series_leader
         FROM ${events} e
         WHERE e.tenant IN (${tenantList})
           AND e.status = 'open'
