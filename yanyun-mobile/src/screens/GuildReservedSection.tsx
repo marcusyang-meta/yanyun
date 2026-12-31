@@ -5,9 +5,9 @@
 // guild car list already carries the next instance with
 // join/leave, so no duplicate instance cards here; a row opens
 // the car, where the auto-signup toggle lives.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View,
+  Alert, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,9 +15,11 @@ import { type Palette } from '../theme';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { useSession } from '../session';
 import {
-  fetchPersonalHome, setGroupingAutoSignup, stopGroupingRecurrence,
-  type PersonalHomeData,
+  setGroupingAutoSignup, stopGroupingRecurrence,
+  type PersonalHomeCar,
 } from '../api';
+import { useHomeData } from '../useHomeData';
+import { copy } from '../copy';
 import { useStyles } from '../appearance';
 
 export default function GuildReservedSection({ slug }: { slug: string }) {
@@ -25,18 +27,24 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const [home, setHome] = useState<PersonalHomeData | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const { home, load, failed, pending } = useHomeData({});
+  const changeSeries = async (car: PersonalHomeCar) => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
     try {
-      setHome(await fetchPersonalHome());
-      setFailed(false);
+      const result = car.cancelReservedKind === 'stop'
+        ? await stopGroupingRecurrence(car.grouping.id)
+        : await setGroupingAutoSignup(car.grouping.id, false);
+      if (!result.ok) Alert.alert(car.cancelReservedLabel ?? '', result.error || text.commonUnknownErrorText || '');
+      await load();
     } catch {
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+      Alert.alert('', copy('Check seat status'));
+      await load();
+    } finally { lock.current = false; setBusy(false); }
+  };
 
   const guild = guilds.find((g) => g.slug === slug);
   const cars = (home?.reservedCars ?? []).filter((c) => c.guildSlug === slug);
@@ -51,10 +59,11 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
     >
       {!home ? (
         failed
-          ? <Text style={s.emptyText}>{text.commonUnknownErrorText ?? ''}</Text>
+          ? <Text accessibilityRole="button" onPress={() => void load()} style={s.emptyText}>{copy('Retry')}</Text>
           : <ActivityIndicator style={s.loading} />
       ) : (
         <View style={s.section}>
+          {failed && <Text accessibilityRole="button" style={s.cancelText} onPress={() => void load()}>{copy('Retry')}</Text>}
           <Text style={s.sectionTitle}>{home.reservedTitle}</Text>
           <Text style={s.sectionSub}>{home.reservedSubtitle}</Text>
           {cars.length > 0 ? (
@@ -90,13 +99,15 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
                       <Text style={s.cardMeta}>{car.seatsText}</Text>
                       {car.cancelReservedLabel ? (
                         <Pressable
+                          disabled={busy || pending || failed}
+                          accessibilityRole="button"
                           hitSlop={8}
                           onPress={(e) => {
                             e.stopPropagation();
-                            void (car.cancelReservedKind === 'stop'
-                              ? stopGroupingRecurrence(g.id)
-                              : setGroupingAutoSignup(g.id, false)
-                            ).then(() => load()).catch(() => {});
+                            Alert.alert(car.cancelReservedLabel ?? '', [g.title, car.cancelReservedHint].join('\n'), [
+                              { text: home.page.confirmCancelLabel, style: 'cancel' },
+                              { text: car.cancelReservedLabel ?? '', style: 'destructive', onPress: () => { void changeSeries(car); } },
+                            ]);
                           }}
                         >
                           <Text style={s.cancelText}>{car.cancelReservedLabel}</Text>

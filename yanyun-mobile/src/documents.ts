@@ -133,6 +133,8 @@ export const PersonalHomeQuery = graphql`
         page {
           joinLabel
           leaveLabel
+          confirmCancelLabel
+          confirmOkLabel
         }
         findCars {
           guildSlug
@@ -179,6 +181,7 @@ export const PersonalHomeQuery = graphql`
           metaText
           seatsText
           seriesStateText
+          cancelReservedHint
           cancelReservedKind
           cancelReservedLabel
           grouping {

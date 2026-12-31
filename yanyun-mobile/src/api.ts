@@ -63,7 +63,7 @@ import {
   GuildAlliesJoinMutation,
 } from './documents';
 import type { documentsViewerQuery } from './__generated__/documentsViewerQuery.graphql';
-import type { documentsPersonalHomeQuery } from './__generated__/documentsPersonalHomeQuery.graphql';
+import type { documentsPersonalHomeQuery, documentsPersonalHomeQuery$variables } from './__generated__/documentsPersonalHomeQuery.graphql';
 import type { documentsGuildAlliesEndMutation } from './__generated__/documentsGuildAlliesEndMutation.graphql';
 import type { documentsGuildAlliesInviteMutation } from './__generated__/documentsGuildAlliesInviteMutation.graphql';
 import type { documentsGuildAlliesRespondMutation } from './__generated__/documentsGuildAlliesRespondMutation.graphql';
@@ -289,6 +289,7 @@ export type PersonalHomeCar = {
   metaText: string;
   seatsText: string;
   seriesStateText?: string | null;
+  cancelReservedHint?: string | null;
   cancelReservedKind?: string | null;
   cancelReservedLabel?: string | null;
   grouping: {
@@ -336,18 +337,21 @@ export type PersonalHomeData = {
   viewCarLabel: string;
   gearLabel: string;
   dexLabel: string;
-  page: { joinLabel: string; leaveLabel: string };
+  page: NonNullable<documentsPersonalHomeQuery['response']['viewer']['personalHome']>['page'];
   findCars: readonly PersonalHomeCar[];
   myCars: readonly PersonalHomeCar[];
   reservedCars: readonly PersonalHomeCar[];
   pastLogs: readonly PersonalHomeLog[];
 };
 
-export async function fetchPersonalHome(): Promise<PersonalHomeData | null> {
+export type HomeOptions = documentsPersonalHomeQuery$variables;
+export async function fetchPersonalHome(options: HomeOptions = {}): Promise<PersonalHomeData> {
   const data = await fetchQuery<documentsPersonalHomeQuery>(
-    relayEnvironment, PersonalHomeQuery, {}, { fetchPolicy: 'network-only' },
+    relayEnvironment, PersonalHomeQuery, options, { fetchPolicy: 'network-only' },
   ).toPromise();
-  return (data?.viewer?.personalHome as unknown as PersonalHomeData | undefined) ?? null;
+  const home = data?.viewer?.personalHome;
+  if (!home) throw new Error('Home unavailable');
+  return home;
 }
 
 function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, variables: T['variables']): Promise<T['response']> {
