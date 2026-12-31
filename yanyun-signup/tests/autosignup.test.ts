@@ -415,5 +415,11 @@ describe('home car pagination', () => {
     const find = await listPersonalHomeEvents(db,{...query,lane:'find'});
     const more = await listPersonalHomeEvents(db,{...query,lane:'find',filters:{after:time+':'+find[11].id}});
     expect(new Set([...find,...more].map(e=>e.id)).size).toBe(24);
+    const { homeConflicts } = await import('../src/domains/groupings/events.ts');
+    expect(await homeConflicts(db, [GID], memberD.discordId, [time+1])).toHaveLength(1);
+    expect(await homeConflicts(db, [GID+1000], memberD.discordId, [time+1])).toEqual([]);
+    for (const filters of [{ minFree: 11 }, { fromUtc: time+1 }, { untilUtc: time }, { dungeon: 'missing' }]) {
+      expect(await listPersonalHomeEvents(db, { ...query, lane: 'find', filters })).toEqual([]);
+    }
   });
 });

@@ -19966,6 +19966,198 @@
         }
       ],
       "types": []
+    },
+    "AqLi2Dfd0dvxnrNCCTyrRw==": {
+      "description": "Personal squad dashboard: Same departure time.",
+      "id": "identity/personalHome_conflict",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Same departure time",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FXMwvf77dtWh6xZRWYW3hg==": {
+      "description": "Personal squad dashboard: All dates.",
+      "id": "identity/personalHome_allDays",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All dates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "idJrrikE2XhLk5lpsJ1ihw==": {
+      "description": "Personal squad dashboard: Today.",
+      "id": "identity/personalHome_today",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Today",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "xF9klunB0lSPZkXBpMs7Dw==": {
+      "description": "Personal squad dashboard: Tomorrow.",
+      "id": "identity/personalHome_tomorrow",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tomorrow",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wCWWY5mu80WB46di5ihtOw==": {
+      "description": "Personal squad dashboard: This week.",
+      "id": "identity/personalHome_thisWeek",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "This week",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PI+Cg3jZXark+L6uMldSdw==": {
+      "description": "Personal squad dashboard: All guilds.",
+      "id": "identity/personalHome_allGuilds",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All guilds",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CbPyfVXTK22pK6HZ7p3O/Q==": {
+      "description": "Personal squad dashboard: 2+ seats.",
+      "id": "identity/personalHome_twoSeats",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "2+ seats",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "065kQKg3rl8hYSB3vu00hw==": {
+      "description": "Personal squad dashboard: Search dungeons.",
+      "id": "identity/personalHome_dungeonSearch",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Search dungeons",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "hPCK+0zjeyJc/6e6s2IkUQ==": {
+      "description": "Personal squad dashboard: Reset filters.",
+      "id": "identity/personalHome_clearFilters",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reset filters",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vRH4DYrRKfxDjalkeWLxOw==": {
+      "description": "Personal squad dashboard: Refresh failed · Last synced.",
+      "id": "identity/personalHome_stale",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Refresh failed · Last synced",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KypjDYcV15lydKqfybHNig==": {
+      "description": "Personal squad dashboard: Leave this run and release your seat.",
+      "id": "identity/personalHome_leaveSeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Leave this run and release your seat",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KxldJKEvNvZv8+KTIenmCQ==": {
+      "description": "Personal squad dashboard: Keep original booking.",
+      "id": "identity/personalHome_keepSeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Keep original booking",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "N8B5qgBjqvBxDw2u1Ljdyg==": {
+      "description": "Personal squad dashboard: Join this squad too.",
+      "id": "identity/personalHome_joinAgain",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Join this squad too",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6qFOJF0uh6M9jQPQE4tq4Q==": {
+      "description": "Personal squad dashboard: Result unknown. Refresh to check your seat..",
+      "id": "identity/personalHome_verifySeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Result unknown. Refresh to check your seat.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wM+D1GyLB9SR9QZJVlxK9w==": {
+      "description": "Personal squad dashboard: Retry.",
+      "id": "identity/personalHome_retryHome",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Retry",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "c56mO4KW4LoUiPMWXkxFKw==": {
+      "description": "Personal squad dashboard: Explore guilds to join.",
+      "id": "identity/personalHome_joinGuild",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Explore guilds to join",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

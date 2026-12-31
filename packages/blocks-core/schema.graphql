@@ -3080,7 +3080,7 @@ type PersonalHome {
   viewReportLabel: String!
   gearLabel: String!
   dexLabel: String!
-  findCars(after: String): [PersonalHomeCar!]!
+  findCars(after: String, guildSlug: String, fromUtc: Int, untilUtc: Int, dungeon: String, minFree: Int): [PersonalHomeCar!]!
   myCars(after: String): [PersonalHomeCar!]!
   reservedCars(after: String, guildSlug: String): [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
@@ -3088,6 +3088,9 @@ type PersonalHome {
 }
 
 type PersonalHomeCar {
+  dungeonText: String
+  autoEnrolled: Boolean!
+  conflictTitle: String
   nextCursor: String
   cancelReservedHint: String
   guildSlug: String!
@@ -3117,6 +3120,22 @@ type PersonalHomeLog {
 }
 
 type PersonalHomePageCopy {
+  conflict: String!
+  allDays: String!
+  today: String!
+  tomorrow: String!
+  thisWeek: String!
+  allGuilds: String!
+  twoSeats: String!
+  dungeonSearch: String!
+  clearFilters: String!
+  stale: String!
+  leaveSeat: String!
+  keepSeat: String!
+  joinAgain: String!
+  verifySeat: String!
+  retryHome: String!
+  joinGuild: String!
   previousPage: String!
   nextPage: String!
   findNow: String!

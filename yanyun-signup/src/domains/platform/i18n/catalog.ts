@@ -9222,6 +9222,70 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "去组队大厅找车",
       "en": "Find a squad"
     },
+    "conflict": {
+      "zh-CN": "发车时间冲突",
+      "en": "Same departure time"
+    },
+    "allDays": {
+      "zh-CN": "全部日期",
+      "en": "All dates"
+    },
+    "today": {
+      "zh-CN": "今天",
+      "en": "Today"
+    },
+    "tomorrow": {
+      "zh-CN": "明天",
+      "en": "Tomorrow"
+    },
+    "thisWeek": {
+      "zh-CN": "本周",
+      "en": "This week"
+    },
+    "allGuilds": {
+      "zh-CN": "全部百业",
+      "en": "All guilds"
+    },
+    "twoSeats": {
+      "zh-CN": "至少两席",
+      "en": "2+ seats"
+    },
+    "dungeonSearch": {
+      "zh-CN": "按副本名称搜索",
+      "en": "Search dungeons"
+    },
+    "clearFilters": {
+      "zh-CN": "重置筛选",
+      "en": "Reset filters"
+    },
+    "stale": {
+      "zh-CN": "刷新失败 · 上次同步",
+      "en": "Refresh failed · Last synced"
+    },
+    "leaveSeat": {
+      "zh-CN": "退出本次，座位将释放",
+      "en": "Leave this run and release your seat"
+    },
+    "keepSeat": {
+      "zh-CN": "保留原报名",
+      "en": "Keep original booking"
+    },
+    "joinAgain": {
+      "zh-CN": "仍要报名这辆",
+      "en": "Join this squad too"
+    },
+    "verifySeat": {
+      "zh-CN": "暂未确认结果，请刷新查看座位",
+      "en": "Result unknown. Refresh to check your seat."
+    },
+    "retryHome": {
+      "zh-CN": "重新加载",
+      "en": "Retry"
+    },
+    "joinGuild": {
+      "zh-CN": "查看招募，加入百业",
+      "en": "Explore guilds to join"
+    },
     "reservedCancelLabel": {
       "zh-CN": "取消预订",
       "en": "Cancel reservation"

@@ -126,9 +126,9 @@ function makeDb() {
     // seat facts (the repository SQL shape).
     if (/FROM events e/i.test(sql) && /signup_count/i.test(sql)) {
       const discordId = String(b[0]);
-      const find = /max_slots > signup_count/i.test(sql);
-      const tenantIds = b.slice(5, -2).map(Number);
-      const fromUtc = Number(b[b.length - 2]);
+      const find = /max_slots - signup_count/i.test(sql);
+      const tenantIds = b.slice(5, find ? -3 : -2).map(Number);
+      const fromUtc = Number(b[b.length - (find ? 3 : 2)]);
       const rows = events
         .filter((e) => tenantIds.includes(e.tenant) && e.status === 'open'
           && (e.starts_at_utc == null || e.starts_at_utc >= fromUtc))

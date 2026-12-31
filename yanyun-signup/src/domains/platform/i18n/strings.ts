@@ -5096,6 +5096,54 @@ export abstract class PersonalHomeFbtUtils {
 	static findNow(fbs: FbsRuntime) {
 		return fbs._("去组队大厅找车", null, { hk: "20aopD" });
 	}
+	static conflict(fbs: FbsRuntime) {
+		return fbs._("发车时间冲突", null, { hk: "2m2HVx" });
+	}
+	static allDays(fbs: FbsRuntime) {
+		return fbs._("全部日期", null, { hk: "lx8Pw" });
+	}
+	static today(fbs: FbsRuntime) {
+		return fbs._("今天", null, { hk: "34hjQ8" });
+	}
+	static tomorrow(fbs: FbsRuntime) {
+		return fbs._("明天", null, { hk: "4rYBaB" });
+	}
+	static thisWeek(fbs: FbsRuntime) {
+		return fbs._("本周", null, { hk: "42qjrg" });
+	}
+	static allGuilds(fbs: FbsRuntime) {
+		return fbs._("全部百业", null, { hk: "2dW0IM" });
+	}
+	static twoSeats(fbs: FbsRuntime) {
+		return fbs._("至少两席", null, { hk: "B77P8" });
+	}
+	static dungeonSearch(fbs: FbsRuntime) {
+		return fbs._("按副本名称搜索", null, { hk: "2q3Tc7" });
+	}
+	static clearFilters(fbs: FbsRuntime) {
+		return fbs._("重置筛选", null, { hk: "BzcfT" });
+	}
+	static stale(fbs: FbsRuntime) {
+		return fbs._("刷新失败 · 上次同步", null, { hk: "4wvsA4" });
+	}
+	static leaveSeat(fbs: FbsRuntime) {
+		return fbs._("退出本次，座位将释放", null, { hk: "1Hi8TE" });
+	}
+	static keepSeat(fbs: FbsRuntime) {
+		return fbs._("保留原报名", null, { hk: "xQYJ3" });
+	}
+	static joinAgain(fbs: FbsRuntime) {
+		return fbs._("仍要报名这辆", null, { hk: "2g2rC1" });
+	}
+	static verifySeat(fbs: FbsRuntime) {
+		return fbs._("暂未确认结果，请刷新查看座位", null, { hk: "2AU3X1" });
+	}
+	static retryHome(fbs: FbsRuntime) {
+		return fbs._("重新加载", null, { hk: "EomZX" });
+	}
+	static joinGuild(fbs: FbsRuntime) {
+		return fbs._("查看招募，加入百业", null, { hk: "3PPjGC" });
+	}
 	static reservedCancelLabel(fbs: FbsRuntime) {
 		return fbs._("取消预订", null, { hk: "3fuo8" });
 	}
@@ -6798,6 +6846,22 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_previousPage": PersonalHomeFbtUtils.previousPage,
 	"personalHome_nextPage": PersonalHomeFbtUtils.nextPage,
 	"personalHome_findNow": PersonalHomeFbtUtils.findNow,
+	"personalHome_conflict": PersonalHomeFbtUtils.conflict,
+	"personalHome_allDays": PersonalHomeFbtUtils.allDays,
+	"personalHome_today": PersonalHomeFbtUtils.today,
+	"personalHome_tomorrow": PersonalHomeFbtUtils.tomorrow,
+	"personalHome_thisWeek": PersonalHomeFbtUtils.thisWeek,
+	"personalHome_allGuilds": PersonalHomeFbtUtils.allGuilds,
+	"personalHome_twoSeats": PersonalHomeFbtUtils.twoSeats,
+	"personalHome_dungeonSearch": PersonalHomeFbtUtils.dungeonSearch,
+	"personalHome_clearFilters": PersonalHomeFbtUtils.clearFilters,
+	"personalHome_stale": PersonalHomeFbtUtils.stale,
+	"personalHome_leaveSeat": PersonalHomeFbtUtils.leaveSeat,
+	"personalHome_keepSeat": PersonalHomeFbtUtils.keepSeat,
+	"personalHome_joinAgain": PersonalHomeFbtUtils.joinAgain,
+	"personalHome_verifySeat": PersonalHomeFbtUtils.verifySeat,
+	"personalHome_retryHome": PersonalHomeFbtUtils.retryHome,
+	"personalHome_joinGuild": PersonalHomeFbtUtils.joinGuild,
 	"personalHome_reservedCancelLabel": PersonalHomeFbtUtils.reservedCancelLabel,
 	"personalHome_reservedAutoState": PersonalHomeFbtUtils.reservedAutoState,
 	"personalHome_reservedLeaderState": PersonalHomeFbtUtils.reservedLeaderState,

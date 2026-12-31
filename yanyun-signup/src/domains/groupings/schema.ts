@@ -160,6 +160,7 @@ export const signups = sqliteTable('signups', {
 }, (t) => [
   uniqueIndex('signups_event_uid_unique').on(t.eventId, t.uid),
   index('idx_signups_event').on(t.eventId),
+  index('idx_signups_member_event').on(t.discordId, t.eventId),
 ]);
 
 /* ---------------- grouping_templates [ddl chain baseline] ----------
