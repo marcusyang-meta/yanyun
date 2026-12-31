@@ -221,9 +221,50 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       {showSection('find')
         ? carSection(home.findEmptyText, findCars, 'find')
         : null}
-      {showSection('reserved')
-        ? carSection(home.reservedEmptyText, reservedCars, 'reserved')
-        : null}
+      {showSection('reserved') ? (
+        reservedGuildSlug ? (
+          // Series view, not duplicate instance cards (marcus
+          // 2026-12-31): the guild car list already carries the
+          // next instance with join/leave; here one row per
+          // series names the relationship and next departure,
+          // opening the car (auto-signup toggle lives there).
+          <VStack gap={3} id="guild-reserved" className="personal-section">
+            <Text color="secondary">{home.reservedSubtitle}</Text>
+            {reservedCars.length > 0 ? (
+              <Card padding={0} elevation="low">
+                <List>
+                  {reservedCars.map((car) => (
+                    <ListItem
+                      key={`${car.guildSlug}-${car.grouping.id}`}
+                      align="center"
+                      label={(
+                        <VStack gap={1}>
+                          <Text weight="semibold" maxLines={1}>{car.grouping.title}</Text>
+                          <Text color="secondary" maxLines={1}>
+                            {[car.metaText, car.seatsText].filter(Boolean).join(' · ')}
+                          </Text>
+                        </VStack>
+                      )}
+                      endContent={(
+                        <HStack gap={2} vAlign="center">
+                          <Text color="secondary">
+                            {[car.grouping.startDateText, car.grouping.startClockText]
+                              .filter(Boolean).join(' ')}
+                          </Text>
+                          <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
+                        </HStack>
+                      )}
+                      onClick={() => navigate(`/${car.guildSlug}/car/${car.grouping.id}`)}
+                    />
+                  ))}
+                </List>
+              </Card>
+            ) : (
+              <Text color="secondary">{home.reservedEmptyText}</Text>
+            )}
+          </VStack>
+        ) : carSection(home.reservedEmptyText, reservedCars, 'reserved')
+      ) : null}
       {tab === 'gear' ? (
         <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
