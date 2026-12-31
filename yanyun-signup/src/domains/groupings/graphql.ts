@@ -774,13 +774,20 @@ export class GroupingListPageShell extends ShellBase {
           action: new NavigateRouteActionShell(this.ctx, { route: 'guildAdmin', slug }),
         }));
       }
+      // Concrete date range between chevrons, never relative
+      // week copy (marcus audit 2026-12-31).
+      const [weekStart, weekEnd] = weekWindowUtc(wo);
       const weekRow = [
         new ActionButtonBlockShell(this.ctx, {
-          label: this.t('groupingList_prevWeek'), style: menu ? 'text' : compact ? 'compact' : 'ghost',
+          label: '‹', style: menu ? 'text' : compact ? 'compact' : 'ghost',
           action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo - 1) }),
         }),
+        new TextBlockShell(this.ctx, {
+          variant: 'muted',
+          text: `${fmtStartsAt(weekStart, this.locale, this.ctx.tz)} – ${fmtStartsAt(weekEnd - 60, this.locale, this.ctx.tz)}`,
+        }),
         new ActionButtonBlockShell(this.ctx, {
-          label: this.t('groupingList_nextWeek'), style: menu ? 'text' : compact ? 'compact' : 'ghost',
+          label: '›', style: menu ? 'text' : compact ? 'compact' : 'ghost',
           action: new LocalStateActionShell(this.ctx, { key: 'weekOffset', value: String(wo + 1) }),
         }),
       ];
