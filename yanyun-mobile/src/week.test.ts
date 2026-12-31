@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getWeekRange, weekRangeLabel } from './week';
+
 // All cases are stated in the viewer's zone; pin it before src/week.ts is
 // evaluated (its Intl formatters snapshot the default zone at construction).
 vi.hoisted(() => {
   process.env.TZ = 'America/Los_Angeles';
 });
-
-import { getWeekRange, weekRangeLabel } from './week';
 
 // Mirror of the server's weekWindowUtc
 // (yanyun-signup/src/domains/platform/blocks.ts) — the authority the

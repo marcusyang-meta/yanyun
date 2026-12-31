@@ -374,7 +374,7 @@ function SlotEditorSheet({ slotIdx, build, state, score, onChange, onClose, gear
   score: number;
   onChange: (s: SlotState) => void;
   onClose: () => void;
-  gearItems: ReadonlyArray<GradGearItemLike>;
+  gearItems: readonly GradGearItemLike[];
   slotId: string;
   t: documentsGradCalcTextQuery['response']['gradPage'];
 }) {

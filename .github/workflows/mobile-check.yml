@@ -47,3 +47,6 @@ jobs:
       - name: Typecheck
         working-directory: yanyun-mobile
         run: pnpm exec tsc --noEmit
+      - name: Mobile source lint
+        working-directory: yanyun-mobile
+        run: pnpm exec eslint src --ignore-pattern '**/__generated__/**' --max-warnings 0
