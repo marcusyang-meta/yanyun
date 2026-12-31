@@ -82,7 +82,7 @@ export default function PersonalHomeScreen() {
       ? params.tab
       : 'my',
   );
-  const show = (key: string) => tab === key;
+  const needsHome = tab === 'my' || tab === 'find' || tab === 'logs';
 
   const guildOf = (slug: string) => guilds.find((g) => g.slug === slug);
   const openCar = (slug: string, groupingId: string, joinSeat?: number) => {
@@ -265,15 +265,12 @@ export default function PersonalHomeScreen() {
       >
         <View style={s.body}>
           <ModeSwitcher mode="personal" />
-          {failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
+          {needsHome && failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
             <Text style={s.warning}>{synced && page ? page.stale + ' ' + synced.toLocaleTimeString() : copy('Unable to load')} · {page?.retryHome ?? copy('Retry')}</Text>
           </Pressable>}
-          {!home || !page ? (
-            failed ? null : <ActivityIndicator style={s.loading} />
-          ) : (
-            <TabContent tabKey={tab} index={['my','find','logs','dex','profile'].indexOf(tab)}>
-              {pending && <ActivityIndicator />}
-              {show('my') && <>
+          <TabContent tabKey={tab} index={['my','find','logs','dex','profile'].indexOf(tab)}>
+              {needsHome && pending && <ActivityIndicator />}
+              {tab === 'my' && home && page && <>
                 {receipt && <Pressable accessibilityRole="button" style={s.receipt}
                   onPress={() => { setReceipt(undefined); openCar(receipt.slug, receipt.id); }}>
                   <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receiptText} · {home.viewCarLabel} ›</Text>
@@ -293,7 +290,7 @@ export default function PersonalHomeScreen() {
                   {pager('leading',home.leadingCars)}
                 </>}
               </>}
-              {show('find') && <>
+              {tab === 'find' && home && page && <>
                 <View style={s.filters}>
                   {(['allDays','today','tomorrow','thisWeek'] as const).map(value =>
                     filter(page[value], day === value, () => setDay(value)))}
@@ -316,7 +313,7 @@ export default function PersonalHomeScreen() {
               {tab === 'dex' ? <DexView /> : null}
               {tab === 'profile' ? <ProfileScreen embedded /> : null}
 
-              {tab === 'logs' ? (
+              {tab === 'logs' && home ? (
               <View style={s.section}>
                 <Text style={s.sectionTitle}>{home.logsTitle}</Text>
                 <Text style={s.sectionSub}>{home.logsSubtitle}</Text>
@@ -356,9 +353,9 @@ export default function PersonalHomeScreen() {
                   <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? ''}</Text>
                   <Text style={s.emptyBody}>{text.pickerEmptyBody ?? ''}</Text>
                   {tab === 'my' && <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab('find')}>
-                    <Text style={s.actionTextSecondary}>{page.joinGuild}</Text>
+                    <Text style={s.actionTextSecondary}>{page?.joinGuild ?? copy('Explore guilds to join')}</Text>
                   </Pressable>}
-                  <Pressable style={s.createBtn} onPress={() => router.push('/create')}>
+                  <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => router.push('/create')}>
                     <AccentFill />
                     <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? ''}</Text>
                   </Pressable>
@@ -367,8 +364,7 @@ export default function PersonalHomeScreen() {
               ) : null}
               {tab === 'find' ? <HomeRecruitSection section={homeRecruit} /> : null}
               </>) : null}
-            </TabContent>
-          )}
+          </TabContent>
         </View>
       </ScrollView>
       <GuildTabBar
@@ -399,7 +395,6 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   warning: { color: theme.danger, fontSize: 14 },
   receiptText: { color: theme.accentText },
   receipt: { marginTop: 16, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
-  loading: { marginTop: 48 },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
   sectionSub: { color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
