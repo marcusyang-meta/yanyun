@@ -9151,10 +9151,12 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "personalHome": {
     "modePersonalLabel": {
-      "zh-CN": "个人"
+      "zh-CN": "个人",
+      "en": "Personal"
     },
     "modeGuildLabel": {
-      "zh-CN": "百业"
+      "zh-CN": "百业",
+      "en": "Guild"
     },
     "navLabel": {
       "zh-CN": "主页",
