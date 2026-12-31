@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { AccentFill } from '../components/ui';
@@ -50,7 +50,7 @@ export default function LoginScreen() {
                 : <Text style={s.btnText}>{text.loginButtonLabel ?? '使用 Discord 登录'}</Text>}
             </Pressable>
             {!!error && <Text style={s.error}>{error}</Text>}
-            <Text style={s.foot}>{text.loginPrivacyText ?? '我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策'}</Text>
+            <Text accessibilityRole="link" onPress={() => { void Linking.openURL('https://yanyun.app/privacy').catch(() => setError('https://yanyun.app/privacy')); }} style={[s.foot, { textDecorationLine: 'underline' }]}>{text.loginPrivacyText ?? '我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策'}</Text>
             {!!text.footerDisclaimerText && <Text style={s.disclaimer}>{text.footerDisclaimerText}</Text>}
           </View>
         </View>

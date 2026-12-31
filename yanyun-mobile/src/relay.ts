@@ -22,29 +22,33 @@ const fetchFn: FetchFunction = async (operation, variables) => {
   // this client has observed/written (read-your-writes on replicas).
   const bookmarkSeq = d1BookmarkStore.beginRequest();
   const bookmark = d1BookmarkStore.current();
-  const res = await fetch(`${API_URL}/graphql`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-locale': effectiveLocaleTag(),
-      // Declared blocks vocabulary version: the server force-updates
-      // clients below its supported floor (UPDATE_REQUIRED) instead
-      // of breaking them on schema removals.
-      'x-blocks-version': String(BLOCKS_VERSION),
-      ...(tz ? { 'x-tz': tz } : {}),
-      ...(bookmark ? { [D1_BOOKMARK_HEADER]: bookmark } : {}),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ query: operation.text, variables }),
-  });
-  d1BookmarkStore.accept(bookmarkSeq, res.headers?.get(D1_BOOKMARK_HEADER));
-  const payload = (await res.json()) as GraphQLResponse;
-  // A stale-document / below-floor verdict arrives as an
-  // UPDATE_REQUIRED GraphQL error; surface it as a typed error so
-  // AsyncBoundary renders the update screen, not the raw message.
-  const updateRequired = updateRequiredErrorFromPayload(payload);
-  if (updateRequired) throw updateRequired;
-  return payload;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const res = await fetch(`${API_URL}/graphql`, {
+      method: 'POST', signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-locale': effectiveLocaleTag(),
+        // Declared blocks vocabulary version: the server force-updates
+        // clients below its supported floor (UPDATE_REQUIRED) instead
+        // of breaking them on schema removals.
+        'x-blocks-version': String(BLOCKS_VERSION),
+        ...(tz ? { 'x-tz': tz } : {}),
+        ...(bookmark ? { [D1_BOOKMARK_HEADER]: bookmark } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ query: operation.text, variables }),
+    });
+    d1BookmarkStore.accept(bookmarkSeq, res.headers?.get(D1_BOOKMARK_HEADER));
+    const payload = (await res.json()) as GraphQLResponse;
+    // A stale-document / below-floor verdict arrives as an
+    // UPDATE_REQUIRED GraphQL error; surface it as a typed error so
+    // AsyncBoundary renders the update screen, not the raw message.
+    const updateRequired = updateRequiredErrorFromPayload(payload);
+    if (updateRequired) throw updateRequired;
+    return payload;
+  } finally { clearTimeout(timer); }
 };
 
 /**

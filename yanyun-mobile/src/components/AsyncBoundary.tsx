@@ -1,3 +1,4 @@
+import { copy } from '../copy';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
@@ -46,7 +47,7 @@ export class AsyncBoundary extends React.Component<
   }
 }
 
-function UpdateRequiredView({ message }: { message: string }) {
+export function UpdateRequiredView({ message }: { message: string }) {
   const styles = useStyles(createStyles);
   const { text } = useSession();
   const [checking, setChecking] = React.useState(false);
@@ -65,12 +66,12 @@ function UpdateRequiredView({ message }: { message: string }) {
   return (
     <View style={styles.box}>
       <Text style={styles.text}>{message}</Text>
-      {unavailable && !!text.commonUpdateRequiredUnavailableHint && (
-        <Text style={styles.hint}>{text.commonUpdateRequiredUnavailableHint}</Text>
+      {unavailable && (
+        <Text style={styles.hint}>{text.commonUpdateRequiredUnavailableHint || copy('Install the latest version and try again.')}</Text>
       )}
       <Pressable style={styles.btn} onPress={onUpdate} disabled={checking}>
         <Text style={styles.btnText}>
-          {checking ? '…' : (text.commonUpdateRequiredActionLabel || '…')}
+          {checking ? '…' : (text.commonUpdateRequiredActionLabel || copy('Check for updates'))}
         </Text>
       </Pressable>
     </View>

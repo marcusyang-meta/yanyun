@@ -5,8 +5,9 @@ import { logout as authLogout } from './auth';
 import { ensurePushRegistration, unregisterCurrentPushToken } from './push';
 import { emitLocaleChanged, initLocaleMirror, onLocaleChanged, readPrefMirror, writePrefMirror } from './locale';
 import { resolveThemeVariant, type ThemeVariant } from './theme';
-
+import { isUpdateRequiredError } from './updateRequired';
 type SessionState = {
+  failure: 'offline' | 'update' | null;
   ready: boolean;
   user: DiscordUser | null;
   guilds: GuildItem[];
@@ -23,7 +24,7 @@ type SessionState = {
 };
 
 const Ctx = createContext<SessionState>({
-  ready: false, user: null, guilds: [], homeRecruit: null, text: {},
+  failure: null, ready: false, user: null, guilds: [], homeRecruit: null, text: {},
   themePref: 'classic', setThemePref: () => {},
   refresh: async () => {}, signOut: async () => {},
 });
@@ -31,6 +32,8 @@ const Ctx = createContext<SessionState>({
 export function useSession() { return useContext(Ctx); }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [failure, setFailure] = useState<SessionState['failure']>(null);
+  const generation = React.useRef(0);
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<DiscordUser | null>(null);
   const [guilds, setGuilds] = useState<GuildItem[]>([]);
@@ -40,27 +43,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const setThemePref = useCallback((v: ThemeVariant) => setThemePrefState(v), []);
 
   const refresh = useCallback(async () => {
-    const token = await getToken();
-    if (!token) {
-      setUser(null); setGuilds([]); setHomeRecruit(null);
-      // Site copy is fetched even when signed out: the login page's title/card
-      // copy shares Web's source (viewer copy fields), and the anonymous
-      // viewer supplies the same fields -- the login page never invents copy.
-      try {
-        const v = await fetchViewer();
-        setText(v.text);
-        // Anonymous viewers resolve to classic on the server already.
-        setThemePrefState(resolveThemeVariant(v.themePref));
-      } catch { /* Fall back to built-in copy when unavailable */ }
-      return;
-    }
+    const request = ++generation.current;
     try {
+      const token = await getToken();
       const v = await fetchViewer();
+      if (generation.current !== request) return;
+      setFailure(null);
       setText(v.text);
-      if (!v.user) {
-        // The server rejects this token (session voided when the grant is revoked/incomplete) -> clear it locally in sync
-        await setToken(null);
+      if (!token || !v.user) {
+        if (token) await setToken(null);
+        if (generation.current !== request) return;
         setUser(null); setGuilds([]); setHomeRecruit(null);
+        setThemePrefState('classic');
         return;
       }
       setUser(v.user); setGuilds(v.guilds); setHomeRecruit(v.homeRecruit);
@@ -76,15 +70,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         writePrefMirror(v.localePref);
         emitLocaleChanged();
       }
-    } catch {
-      // A network failure never signs the user out: keep state and reconcile on the next refresh
+    } catch (err) {
+      if (generation.current === request) setFailure(isUpdateRequiredError(err) ? 'update' : 'offline');
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await initLocaleMirror();
+      await initLocaleMirror().catch(() => {});
       if (!cancelled) await refresh();
       if (!cancelled) setReady(true);
     })();
@@ -96,6 +90,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     // Unregister the push token first (the mutation needs the current session), then clear the local session
+    generation.current++;
+    setFailure(null);
     await unregisterCurrentPushToken();
     await authLogout();
     setUser(null); setGuilds([]); setHomeRecruit(null);
@@ -104,8 +100,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut }),
-    [ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut],
+    () => ({ failure, ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut }),
+    [failure, ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
