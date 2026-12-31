@@ -358,8 +358,23 @@ describe('Astryx shell', () => {
 
   it('offers public squad actions only to signed-in members', async () => {
     const text = await renderAt('/?tab=lobby', USER);
+    expect(text.slice(text.lastIndexOf('NavFindLabel'))).not.toMatch(/HomeNavLabel|我参与的公开车|My public squads|刷新|Refresh/);
     expect(text).toMatch(/公开发车|Publish a squad/);
     expect(text).toMatch(/报名|Join/);
+  });
+
+  it('updates public availability on a lobby notification without navigating', async () => {
+    const socket = new EventTarget();
+    vi.stubGlobal('WebSocket', class { constructor() { return socket; } });
+    await renderAt('/?tab=lobby', USER);
+    const requests = () => lastFetch!.mock.calls.filter(([, init]) =>
+      (init as { body: string }).body.includes('LobbyQuery')).length;
+    const initial = requests();
+    for (const type of ['grouping-changed', 'lobby-changed']) {
+      await act(async () => { socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type }) })); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+      expect(requests()).toBe(initial + Number(type === 'lobby-changed'));
+    }
   });
 
   it('lets guests browse public squads and keeps the login return path', async () => {
