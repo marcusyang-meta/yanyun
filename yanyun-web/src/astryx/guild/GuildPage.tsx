@@ -25,6 +25,7 @@ import { CarDetail } from './CarDetail';
 import { CarList } from './CarList';
 import { AlliesSection, InsightsSection, insightsNodeOf } from './Sections';
 import { guildBase, type Rec } from './common';
+import { PersonalHomePage } from '../PersonalHomePage';
 
 
 export function GuildPage({ viewer, slug, carId }: {
@@ -86,7 +87,12 @@ export function GuildPage({ viewer, slug, carId }: {
 
   const insights = insightsNodeOf(guild);
   const tabs = ALL_SECTIONS
-    .map((key) => ({ key, label: sectionLabel(guild, key) }))
+    .map((key) => ({
+      key,
+      label: sectionLabel(
+        { ...guild, homeTabReservedLabel: viewer.personalNavReservedLabel }, key,
+      ),
+    }))
     .filter((t): t is { key: SectionKey; label: string } => !!t.label);
   const activeSection = tabs.some((t) => t.key === section) ? section : 'team';
   const activeLabel = tabs.find((t) => t.key === activeSection)?.label
@@ -155,6 +161,8 @@ export function GuildPage({ viewer, slug, carId }: {
             defaultNickname={defaultNickname}
             unknownErrorText={viewer.commonUnknownErrorText}
           />
+        ) : activeSection === 'reserved' ? (
+          <PersonalHomePage key={slug} viewer={viewer} reservedGuildSlug={slug} />
         ) : activeSection === 'allies' ? (
           <AlliesSection key={slug} slug={slug} unknownErrorText={viewer.commonUnknownErrorText} />
         ) : insights ? (

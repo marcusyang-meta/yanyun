@@ -17,6 +17,7 @@ import { FormNode1View } from '../blocks/modules/FormBlockView';
 import { prefillForm } from '../blocks/formContext';
 import { registerDialogPage } from '../infra/dialog';
 import GuildInsightsSection from './GuildInsightsSection';
+import GuildReservedSection from './GuildReservedSection';
 import GuildAlliesSection from './GuildAlliesSection';
 import { useSession } from '../session';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
@@ -60,7 +61,7 @@ type Props = {
   gameVersion?: string; avatarUrl?: string; initialSection?: string;
 };
 
-type SectionKey = 'team' | 'allies' | 'insights';
+type SectionKey = 'team' | 'reserved' | 'allies' | 'insights';
 
 export default function GroupingListScreen({
   slug, name, nick, gameVersion, avatarUrl, initialSection,
@@ -70,7 +71,7 @@ export default function GroupingListScreen({
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
   const [section, setSection] = useState<SectionKey>(
-    initialSection === 'allies' || initialSection === 'insights'
+    initialSection === 'reserved' || initialSection === 'allies' || initialSection === 'insights'
       ? initialSection
       : 'team',
   );
@@ -130,6 +131,9 @@ export default function GroupingListScreen({
     guildItem?.homeTabTeamLabel
       ? [
         ['team', guildItem.homeTabTeamLabel],
+        ...(text.personalNavReservedLabel
+          ? [['reserved', text.personalNavReservedLabel] as [SectionKey, string]]
+          : []),
         ...(guildItem.homeTabAlliesLabel
           ? [['allies', guildItem.homeTabAlliesLabel] as [SectionKey, string]]
           : []),
@@ -178,6 +182,10 @@ export default function GroupingListScreen({
       )}
 
 
+
+      {section === 'reserved' && (
+        <GuildReservedSection slug={slug} />
+      )}
 
       {section === 'allies' && (
         <AsyncBoundary key={`allies:${epoch}`} onRetry={retry}>

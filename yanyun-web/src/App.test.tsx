@@ -413,7 +413,7 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('personal');
     for (const label of [
-      'NavMyCarsLabel', 'NavFindLabel', 'NavReservedLabel', 'NavLogsLabel',
+      'NavMyCarsLabel', 'NavFindLabel', 'NavLogsLabel',
       'NavGearLabel', 'NavDexLabel',
     ]) {
       expect(sidebar).toContain(label);
@@ -482,7 +482,7 @@ describe('Astryx shell', () => {
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('guild');
-    for (const label of ['TeamTab', 'AdminLabel']) {
+    for (const label of ['TeamTab', 'NavReservedLabel', 'AdminLabel']) {
       expect(sidebar).toContain(label);
     }
     // Guides are personal-only, never guild sections.
@@ -520,7 +520,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team']);
+    expect(values).toEqual(['team', 'reserved']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
@@ -530,7 +530,7 @@ describe('Astryx shell', () => {
     await renderAt('/', USER, [ALPHA, BETA]);
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['my-cars', 'find', 'reserved', 'logs', 'profile']);
+    expect(values).toEqual(['my-cars', 'find', 'logs', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('PersonalModeLabel');
   });

@@ -414,7 +414,12 @@ function Shell() {
       : '';
   const navSections = navGuild
     ? ALL_SECTIONS
-      .map((key) => ({ key, label: sectionLabel(navGuild, key) }))
+      .map((key) => ({
+        key,
+        label: sectionLabel(
+          { ...navGuild, homeTabReservedLabel: viewer.personalNavReservedLabel }, key,
+        ),
+      }))
       .filter((t): t is { key: SectionKey; label: string } => !!t.label)
     : [];
   const goSection = (key: SectionKey) => {
@@ -435,7 +440,6 @@ function Shell() {
   const personalNav = [
     { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
     { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
-    { key: 'reserved', label: viewer.personalNavReservedLabel, icon: UsersIcon, go: () => goPersonal('reserved') },
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
     { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => goPersonal('gear') },
     { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
@@ -637,7 +641,7 @@ function Shell() {
                   >
                     {mode === 'personal'
                       ? personalNav
-                        .filter((item) => ['my-cars', 'find', 'reserved', 'logs'].includes(item.key))
+                        .filter((item) => ['my-cars', 'find', 'logs'].includes(item.key))
                         .map((item) => (
                           <Tab
                             key={item.key}
@@ -730,6 +734,7 @@ function activePersonalKey(path: string, search: string): string {
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
 const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   team: UserGroupIcon,
+  reserved: UsersIcon,
   allies: LinkIcon,
   insights: ChartBarIcon,
 };

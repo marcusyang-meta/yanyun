@@ -10,20 +10,24 @@
 
 // Guides （攻略/流派攻略） are personal-only (marcus 2026-12-31):
 // platform game data, not guild content. Guild sections are the
-// guild's own: cars, allies, insights.
-export const PRIMARY_SECTIONS = ['team', 'allies', 'insights'] as const;
+// guild's own: cars, reserved series, allies, insights.
+export const PRIMARY_SECTIONS = ['team', 'reserved', 'allies', 'insights'] as const;
 export const SECONDARY_SECTIONS = [] as const;
 export const ALL_SECTIONS = [...PRIMARY_SECTIONS, ...SECONDARY_SECTIONS] as const;
 export type SectionKey = typeof ALL_SECTIONS[number];
 
 export interface GuildNavLabels {
   homeTabTeamLabel?: string | null;
+  // Reserved （预约/固定） is guild content (marcus 2026-12-31);
+  // its label rides the viewer shell copy, injected by callers.
+  homeTabReservedLabel?: string | null;
   homeTabAlliesLabel?: string | null;
   homeTabInsightsLabel?: string | null;
 }
 
 const LABEL_FIELD: Record<SectionKey, keyof GuildNavLabels> = {
   team: 'homeTabTeamLabel',
+  reserved: 'homeTabReservedLabel',
   allies: 'homeTabAlliesLabel',
   insights: 'homeTabInsightsLabel',
 };
