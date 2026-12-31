@@ -29,3 +29,4 @@ export * from './graphql.ts';
 export * from "./scheduling.ts";
 export * from './recap-graphql.ts';
 export * from './combat-graphql.ts';
+export { forgetLobbyUser, exportLobbyUser } from './lobby.ts';

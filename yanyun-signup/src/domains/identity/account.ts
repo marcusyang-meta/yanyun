@@ -36,7 +36,7 @@ import {
 import type { AccountRow } from './users.ts';
 import { listGuildMembersByUser, deleteGuildMembersByUser } from './guildMembers.ts';
 import {
-  listEventsByCreator, orphanEventsByCreator,
+  listEventsByCreator, orphanEventsByCreator, forgetLobbyUser, exportLobbyUser,
   listSignupsByDiscordId, anonymizeSignupsByDiscordId,
   orphanGroupingTemplatesByCreator,
 } from '../groupings/index.ts';
@@ -177,6 +177,7 @@ export async function buildAccountExport(
       eventStartsAt: s.event_starts_at, nickname: s.nickname, uid: s.uid,
       role: s.role, weapon: s.weapon, note: s.note, createdAt: s.created_at,
     })),
+    lobby: await exportLobbyUser(db, userId),
     gearItems: gearItems.map((g) => ({
       id: g.id, slot: g.slot, name: g.name, payload: parseJsonOrRaw(g.payload),
     })),
@@ -312,6 +313,7 @@ export async function executeAccountDeletion(
   const gearBuilds = await deleteAllGearBuildsByUser(db, userId);
   const graduationPlans = await deleteAllGraduationPlansByUser(db, userId);
   const buildShareLinks = await deleteAllBuildShareLinksByUser(db, userId);
+  await forgetLobbyUser(db, userId);
   const pushTokens = await deleteAllPushTokensByUser(db, userId);
   const nickRows = await deleteNicksByUser(db, discordId);
   const rosterRows = await deleteGuildMembersByUser(db, discordId);
