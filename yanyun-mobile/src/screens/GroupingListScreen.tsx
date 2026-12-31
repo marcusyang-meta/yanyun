@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import { type Palette } from '../theme';
-import { PageBackdrop, GuildHeader, SiteChrome } from '../components/ui';
+import { PageBackdrop, GuildHeader } from '../components/ui';
+import { ModeSwitcher } from '../components/ModeSwitcher';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildGuildTabEntries } from '../guildTabEntries';
 import { BLOCKS_VERSION } from '../config';
@@ -56,16 +57,26 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 // the same imperative path; mounted queries re-render from store
 // updates without flashing the Suspense fallback.
 type TabKey = 'ALL' | 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
-type Props = { slug: string; name: string; nick: string; gameVersion?: string; avatarUrl?: string };
+type Props = {
+  slug: string; name: string; nick: string;
+  gameVersion?: string; avatarUrl?: string; initialSection?: string;
+};
 
 type SectionKey = 'team' | 'dex' | 'sect' | 'allies' | 'insights';
 
-export default function GroupingListScreen({ slug, name, nick, gameVersion, avatarUrl }: Props) {
+export default function GroupingListScreen({
+  slug, name, nick, gameVersion, avatarUrl, initialSection,
+}: Props) {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const [section, setSection] = useState<SectionKey>('team');
+  const [section, setSection] = useState<SectionKey>(
+    initialSection === 'dex' || initialSection === 'sect'
+      || initialSection === 'allies' || initialSection === 'insights'
+      ? initialSection
+      : 'team',
+  );
   const [tab, setTab] = useState<TabKey>('ALL');
   const [weekOffset, setWeekOffset] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -153,7 +164,9 @@ export default function GroupingListScreen({ slug, name, nick, gameVersion, avat
     <View style={s.root}>
       <PageBackdrop />
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
-        <SiteChrome solid backLabel={guildItem?.pageBackLabel} />
+        {/* Guild mode corner: switch back to personal or another
+            guild; names me by this guild's server nick. */}
+        <ModeSwitcher mode="guild" guildSlug={slug} />
         <Suspense fallback={<GuildHeader name={name} version={gameVersion} avatarUrl={avatarUrl} />}>
           <GuildHeaderLive slug={slug} name={name} fallbackVersion={gameVersion} avatarUrl={avatarUrl} />
         </Suspense>

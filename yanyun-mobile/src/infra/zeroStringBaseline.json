@@ -19,7 +19,6 @@
   "src/screens/DexView.tsx": 26,
   "src/screens/GroupingDetailScreen.tsx": 29,
   "src/screens/GroupingListScreen.tsx": 36,
-  "src/screens/GuildsScreen.tsx": 72,
   "src/screens/HomeRecruitSection.tsx": 1,
   "src/screens/LoginScreen.tsx": 115,
   "src/theme.ts": 39

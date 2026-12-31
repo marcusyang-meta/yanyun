@@ -1,17 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Avatar placement contract (marcus rulings 2026-11-17): NO page in
-// the app renders the user's photo avatar in its chrome — the top
-// bar's user slot (UserBar, reached directly or through SiteChrome)
-// renders only the signed-out login entry, and the guild home's
-// bottom capsule profile entry renders the shared person line icon
-// like every other entry, making that icon the app's one personal
-// entry. There is no per-page variant: the avatar branch is gone,
-// not gated. These are source contracts (the repo's established
-// stand-in for component render assertions under the Node test
-// harness): they pin the exact wiring that produces the rendered
-// output.
+// Avatar placement contract (marcus rulings 2026-11-17, mode
+// switch 2026-12-31): the top bar's user slot (UserBar, reached
+// through SiteChrome) still renders only the signed-out login
+// entry, and the guild home's bottom capsule profile entry still
+// renders the shared person line icon. The one avatar in chrome
+// is the top-left mode switcher naming the current mode
+// (personal: my avatar + global name; guild: guild mark + my
+// server nick) — a mode control, not a profile entry. These are
+// source contracts (the repo's established stand-in for component
+// render assertions under the Node test harness).
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 function jsxTag(source: string, name: string): string {
@@ -72,21 +71,22 @@ describe('top bar: no avatar on any page, no variant', () => {
       './components/GuildTabBar.tsx',
       './screens/GroupingListScreen.tsx',
       './screens/GroupingDetailScreen.tsx',
-      './screens/GuildsScreen.tsx',
+      './screens/PersonalHomeScreen.tsx',
+      './components/ModeSwitcher.tsx',
     ]) {
       expect(read(rel), rel).not.toContain('hideAvatar');
     }
   });
 
   it('no SiteChrome usage passes an identity prop into the bar', () => {
-    const home = read('./screens/GroupingListScreen.tsx');
     const detail = read('./screens/GroupingDetailScreen.tsx');
-    expect(jsxTag(home, 'SiteChrome')).not.toContain('displayName');
     expect(jsxTag(detail, 'SiteChrome')).not.toContain('displayName');
   });
 
-  it('the guild picker uses the same bare UserBar slot', () => {
-    const picker = read('./screens/GuildsScreen.tsx');
-    expect(picker).toContain('<UserBar />');
+  it('both mode homes carry the top-left mode switcher', () => {
+    const personal = read('./screens/PersonalHomeScreen.tsx');
+    const guild = read('./screens/GroupingListScreen.tsx');
+    expect(personal).toContain('<ModeSwitcher mode="personal" />');
+    expect(guild).toContain('<ModeSwitcher mode="guild" guildSlug={slug} />');
   });
 });

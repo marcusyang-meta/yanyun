@@ -27,6 +27,7 @@ import {
   UpdateMyLocaleMutation,
   UpdateMyThemeMutation,
   ViewerQuery,
+  PersonalHomeQuery,
   UpdateGuildProfileAdminMutation,
   SetGuildAvatarAdminMutation,
   DeleteGuildAvatarAdminMutation,
@@ -62,6 +63,7 @@ import {
   GuildAlliesJoinMutation,
 } from './documents';
 import type { documentsViewerQuery } from './__generated__/documentsViewerQuery.graphql';
+import type { documentsPersonalHomeQuery } from './__generated__/documentsPersonalHomeQuery.graphql';
 import type { documentsGuildAlliesEndMutation } from './__generated__/documentsGuildAlliesEndMutation.graphql';
 import type { documentsGuildAlliesInviteMutation } from './__generated__/documentsGuildAlliesInviteMutation.graphql';
 import type { documentsGuildAlliesRespondMutation } from './__generated__/documentsGuildAlliesRespondMutation.graphql';
@@ -149,6 +151,16 @@ export type SiteText = {
   pickerEmptyBody?: string | null;
   pickerCreateGuildLabel?: string | null;
   pickerCreateGuildMoreLabel?: string | null;
+  pickerJoinOtherGuildLabel?: string | null;
+  personalHomeNavLabel?: string | null;
+  personalModeLabel?: string | null;
+  guildModeLabel?: string | null;
+  personalNavMyCarsLabel?: string | null;
+  personalNavFindLabel?: string | null;
+  personalNavLogsLabel?: string | null;
+  personalNavGearLabel?: string | null;
+  personalNavDexLabel?: string | null;
+  personalNavGuildsLabel?: string | null;
   commonUnknownErrorText?: string | null;
   commonRenderErrorTemplate?: string | null;
   commonRenderErrorHint?: string | null;
@@ -256,6 +268,16 @@ export async function fetchViewer(): Promise<ViewerData> {
       pickerEmptyBody: viewer?.pickerEmptyBody,
       pickerCreateGuildLabel: viewer?.pickerCreateGuildLabel,
       pickerCreateGuildMoreLabel: viewer?.pickerCreateGuildMoreLabel,
+      pickerJoinOtherGuildLabel: viewer?.pickerJoinOtherGuildLabel,
+      personalHomeNavLabel: viewer?.personalHomeNavLabel,
+      personalModeLabel: viewer?.personalModeLabel,
+      guildModeLabel: viewer?.guildModeLabel,
+      personalNavMyCarsLabel: viewer?.personalNavMyCarsLabel,
+      personalNavFindLabel: viewer?.personalNavFindLabel,
+      personalNavLogsLabel: viewer?.personalNavLogsLabel,
+      personalNavGearLabel: viewer?.personalNavGearLabel,
+      personalNavDexLabel: viewer?.personalNavDexLabel,
+      personalNavGuildsLabel: viewer?.personalNavGuildsLabel,
       commonUnknownErrorText: viewer?.commonUnknownErrorText,
       commonRenderErrorTemplate: viewer?.commonRenderErrorTemplate,
       commonRenderErrorHint: viewer?.commonRenderErrorHint,
@@ -263,6 +285,69 @@ export async function fetchViewer(): Promise<ViewerData> {
       commonUpdateRequiredUnavailableHint: viewer?.commonUpdateRequiredUnavailableHint,
     },
   };
+}
+
+// Personal home composition (Viewer.personalHome), same shape the
+// web home renders; null signed out.
+export type PersonalHomeCar = {
+  guildSlug: string;
+  guildName: string;
+  guildAvatarUrl?: string | null;
+  metaText: string;
+  seatsText: string;
+  grouping: {
+    id: string;
+    title: string;
+    startClockText: string;
+    startWeekdayText: string;
+    startDateText: string;
+    occupiedCount: number;
+    maxSlots: number;
+    status: string;
+    joinAction?: { seatIndex: number; defaultWeapon?: string | null } | null;
+    leaveAction?: { uid: string; nickname: string } | null;
+  };
+};
+export type PersonalHomeLog = {
+  encounterId: string;
+  groupingId: string;
+  guildSlug: string;
+  guildName: string;
+  guildAvatarUrl?: string | null;
+  bossName: string;
+  metaText: string;
+  startedAtText: string;
+  durationText: string;
+  resultText: string;
+};
+export type PersonalHomeData = {
+  title: string;
+  subtitle: string;
+  findTitle: string;
+  findSubtitle: string;
+  findEmptyText: string;
+  myCarsTitle: string;
+  myCarsSubtitle: string;
+  myCarsEmptyText: string;
+  logsTitle: string;
+  logsSubtitle: string;
+  logsEmptyText: string;
+  guildsTitle: string;
+  guildsSubtitle: string;
+  viewCarLabel: string;
+  gearLabel: string;
+  dexLabel: string;
+  page: { joinLabel: string; leaveLabel: string };
+  findCars: readonly PersonalHomeCar[];
+  myCars: readonly PersonalHomeCar[];
+  pastLogs: readonly PersonalHomeLog[];
+};
+
+export async function fetchPersonalHome(): Promise<PersonalHomeData | null> {
+  const data = await fetchQuery<documentsPersonalHomeQuery>(
+    relayEnvironment, PersonalHomeQuery, {}, { fetchPolicy: 'network-only' },
+  ).toPromise();
+  return (data?.viewer?.personalHome as unknown as PersonalHomeData | undefined) ?? null;
 }
 
 function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, variables: T['variables']): Promise<T['response']> {

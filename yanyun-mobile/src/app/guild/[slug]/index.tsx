@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import GroupingListScreen from '../../../screens/GroupingListScreen';
 
 export default function GuildGroupings() {
-  const p = useLocalSearchParams<{ slug: string; name?: string; nick?: string; version?: string; avatar?: string }>();
+  const p = useLocalSearchParams<{ slug: string; name?: string; nick?: string; version?: string; avatar?: string; section?: string }>();
   return (
     <GroupingListScreen
       slug={p.slug}
@@ -11,6 +11,7 @@ export default function GuildGroupings() {
       nick={p.nick || ''}
       gameVersion={p.version || undefined}
       avatarUrl={p.avatar || undefined}
+      initialSection={p.section}
     />
   );
 }
