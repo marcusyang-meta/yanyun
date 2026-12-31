@@ -520,6 +520,10 @@ export type HomeLane = 'mine' | 'reserved' | 'find';
 export interface HomeFilters {
   after?: string | null;
   guildSlug?: string | null;
+  fromUtc?: number | null;
+  untilUtc?: number | null;
+  dungeon?: string | null;
+  minFree?: number | null;
 }
 
 export async function listPersonalHomeEvents(
@@ -538,7 +542,10 @@ export async function listPersonalHomeEvents(
   const conditions = {
     mine: sql`viewer_seated = 1`,
     reserved: sql`viewer_reserved = 1`,
-    find: sql`viewer_seated = 0 AND viewer_reserved = 0 AND max_slots > signup_count`,
+    find: sql`viewer_seated = 0 AND viewer_reserved = 0 AND max_slots - signup_count >= ${Math.max(1, filters.minFree ?? 1)}
+      ${filters.dungeon?.trim() ? sql`AND instr(lower(dungeon), lower(${filters.dungeon.trim().slice(0, 100)})) > 0` : sql``}
+      ${filters.fromUtc != null ? sql`AND starts_at_utc >= ${filters.fromUtc}` : sql``}
+      ${filters.untilUtc != null ? sql`AND starts_at_utc < ${filters.untilUtc}` : sql``}`,
   };
   const rows = await db.all<PersonalHomeEventRow>(
     sql`WITH candidates AS (SELECT e.*,
@@ -576,4 +583,15 @@ export async function listPersonalHomeEvents(
         LIMIT ${q.limit}`,
   );
   return rows || [];
+}
+
+/** Same-start conflicts across all accessible guilds, including seats outside the current page. */
+export async function homeConflicts(d1: D1Database, tenants: number[], discordId: string, starts: number[]) {
+  if (!starts.length || !tenants.length || !discordId) return [];
+  const ids = (values: number[]) => sql.join(values.map(v => sql`${v}`), sql`, `);
+  return createDb(d1).all<{ starts_at_utc: number; title: string }>(sql`
+    SELECT e.starts_at_utc, e.title FROM ${events} e JOIN ${signups} s ON s.event_id = e.id
+    WHERE s.discord_id = ${discordId} AND e.status = 'open'
+      AND e.tenant IN (${ids(tenants)}) AND e.starts_at_utc IN (${ids(starts)})
+    ORDER BY e.id`);
 }

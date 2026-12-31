@@ -162,6 +162,22 @@ export type IdentityStringKey =
   | 'personalHome_previousPage'
   | 'personalHome_nextPage'
   | 'personalHome_findNow'
+  | 'personalHome_conflict'
+  | 'personalHome_allDays'
+  | 'personalHome_today'
+  | 'personalHome_tomorrow'
+  | 'personalHome_thisWeek'
+  | 'personalHome_allGuilds'
+  | 'personalHome_twoSeats'
+  | 'personalHome_dungeonSearch'
+  | 'personalHome_clearFilters'
+  | 'personalHome_stale'
+  | 'personalHome_leaveSeat'
+  | 'personalHome_keepSeat'
+  | 'personalHome_joinAgain'
+  | 'personalHome_verifySeat'
+  | 'personalHome_retryHome'
+  | 'personalHome_joinGuild'
   | 'personalHome_reservedCancelLabel'
   | 'personalHome_reservedAutoState'
   | 'personalHome_reservedLeaderState'
@@ -344,6 +360,22 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'personalHome_previousPage',
   'personalHome_nextPage',
   'personalHome_findNow',
+  'personalHome_conflict',
+  'personalHome_allDays',
+  'personalHome_today',
+  'personalHome_tomorrow',
+  'personalHome_thisWeek',
+  'personalHome_allGuilds',
+  'personalHome_twoSeats',
+  'personalHome_dungeonSearch',
+  'personalHome_clearFilters',
+  'personalHome_stale',
+  'personalHome_leaveSeat',
+  'personalHome_keepSeat',
+  'personalHome_joinAgain',
+  'personalHome_verifySeat',
+  'personalHome_retryHome',
+  'personalHome_joinGuild',
   'personalHome_reservedCancelLabel',
   'personalHome_reservedAutoState',
   'personalHome_reservedLeaderState',

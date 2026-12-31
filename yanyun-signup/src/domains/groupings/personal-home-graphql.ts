@@ -18,7 +18,7 @@ import { ShellBase, ctxMemoOf, defineTextGens, getGuildAccess } from '../platfor
 import { fmtStartsAt, tierSurfaceState } from '../platform/index.ts';
 import { listTenantSlugs } from '../guilds/index.ts';
 import { resolveGuildAvatarUrl } from '../guilds/guildavatar.ts';
-import { listPersonalHomeEvents, listEventRowsByIds, type PersonalHomeEventRow } from './events.ts';
+import { homeConflicts, listPersonalHomeEvents, listEventRowsByIds, type PersonalHomeEventRow } from './events.ts';
 import { listPersonalHomeEncounters, type PersonalHomeEncounterRow } from './combat-reports.ts';
 import { lazyMaterializeSeriesForList, toGrouping } from './graphql.ts';
 
@@ -169,6 +169,22 @@ export class PersonalHomeLogShell extends ShellBase {
 export class PersonalHomePageCopyShell extends ShellBase {}
 
 const PAGE_COPY_SPEC: [string, string][] = [
+  ['conflict', 'personalHome_conflict'],
+  ['allDays', 'personalHome_allDays'],
+  ['today', 'personalHome_today'],
+  ['tomorrow', 'personalHome_tomorrow'],
+  ['thisWeek', 'personalHome_thisWeek'],
+  ['allGuilds', 'personalHome_allGuilds'],
+  ['twoSeats', 'personalHome_twoSeats'],
+  ['dungeonSearch', 'personalHome_dungeonSearch'],
+  ['clearFilters', 'personalHome_clearFilters'],
+  ['stale', 'personalHome_stale'],
+  ['leaveSeat', 'personalHome_leaveSeat'],
+  ['keepSeat', 'personalHome_keepSeat'],
+  ['joinAgain', 'personalHome_joinAgain'],
+  ['verifySeat', 'personalHome_verifySeat'],
+  ['retryHome', 'personalHome_retryHome'],
+  ['joinGuild', 'personalHome_joinGuild'],
   ['previousPage', 'personalHome_previousPage'],
   ['nextPage', 'personalHome_nextPage'],
   ['findNow', 'personalHome_findNow'],
@@ -235,9 +251,12 @@ export class PersonalHomeShell extends ShellBase {
       tenants: guilds.map(g => g.id), discordId: String(user.discordId), userId: Number(user.userId),
       fromUtc: Math.floor(Date.now() / 1000) - 7200, lane, filters, limit: PAGE_SIZE + 1,
     });
+    const conflicts = lane === 'find' ? await homeConflicts(this.db, this.guilds.map(g => g.id),
+      String(user.discordId), rows.map(r => Number(r.starts_at_utc)).filter(Boolean)) : [];
     const byTenant = new Map(guilds.map(g => [g.id, g]));
     return rows.slice(0, PAGE_SIZE).map((ev, index) => new PersonalHomeCarShell(this.ctx, {
       guild: byTenant.get(Number(ev.tenant)), ev, mine: !!ev.viewer_seated, reserved: lane === 'reserved',
+      conflictTitle: conflicts.find(c => c.starts_at_utc === ev.starts_at_utc)?.title,
       nextCursor: index === PAGE_SIZE - 1 && rows.length > PAGE_SIZE
         ? String(ev.starts_at_utc ?? 9999999999) + ':' + ev.id : null,
     }));
@@ -313,7 +332,10 @@ export const personalHomeTypes = {
     metaText: (p: PersonalHomeCarShell) => p.genMetaText(),
     seatsText: (p: PersonalHomeCarShell) => p.genSeatsText(),
     seriesStateText: (p: PersonalHomeCarShell) => p.genSeriesStateText(),
+    conflictTitle: (p: PersonalHomeCarShell) => p.data.conflictTitle ?? null,
     nextCursor: (p: PersonalHomeCarShell) => p.data.nextCursor,
+    dungeonText: (p: PersonalHomeCarShell) => p.ev.dungeon,
+    autoEnrolled: (p: PersonalHomeCarShell) => !!p.ev.viewer_auto_signup,
     cancelReservedHint: (p: PersonalHomeCarShell) => p.genCancelReservedHint(),
     cancelReservedKind: (p: PersonalHomeCarShell) => p.genCancelReservedKind(),
     cancelReservedLabel: (p: PersonalHomeCarShell) => p.genCancelReservedLabel(),

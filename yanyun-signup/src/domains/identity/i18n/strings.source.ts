@@ -223,6 +223,22 @@ export abstract class PersonalHomeFbtUtils {
   static previousPage(fbs: FbsAPI) { return fbs("上一页", "Personal squad dashboard: Previous."); }
   static nextPage(fbs: FbsAPI) { return fbs("下一页", "Personal squad dashboard: Next."); }
   static findNow(fbs: FbsAPI) { return fbs("去组队大厅找车", "Personal squad dashboard: Find a squad."); }
+  static conflict(fbs: FbsAPI) { return fbs("发车时间冲突", "Personal squad dashboard: Same departure time."); }
+  static allDays(fbs: FbsAPI) { return fbs("全部日期", "Personal squad dashboard: All dates."); }
+  static today(fbs: FbsAPI) { return fbs("今天", "Personal squad dashboard: Today."); }
+  static tomorrow(fbs: FbsAPI) { return fbs("明天", "Personal squad dashboard: Tomorrow."); }
+  static thisWeek(fbs: FbsAPI) { return fbs("本周", "Personal squad dashboard: This week."); }
+  static allGuilds(fbs: FbsAPI) { return fbs("全部百业", "Personal squad dashboard: All guilds."); }
+  static twoSeats(fbs: FbsAPI) { return fbs("至少两席", "Personal squad dashboard: 2+ seats."); }
+  static dungeonSearch(fbs: FbsAPI) { return fbs("按副本名称搜索", "Personal squad dashboard: Search dungeons."); }
+  static clearFilters(fbs: FbsAPI) { return fbs("重置筛选", "Personal squad dashboard: Reset filters."); }
+  static stale(fbs: FbsAPI) { return fbs("刷新失败 · 上次同步", "Personal squad dashboard: Refresh failed · Last synced."); }
+  static leaveSeat(fbs: FbsAPI) { return fbs("退出本次，座位将释放", "Personal squad dashboard: Leave this run and release your seat."); }
+  static keepSeat(fbs: FbsAPI) { return fbs("保留原报名", "Personal squad dashboard: Keep original booking."); }
+  static joinAgain(fbs: FbsAPI) { return fbs("仍要报名这辆", "Personal squad dashboard: Join this squad too."); }
+  static verifySeat(fbs: FbsAPI) { return fbs("暂未确认结果，请刷新查看座位", "Personal squad dashboard: Result unknown. Refresh to check your seat.."); }
+  static retryHome(fbs: FbsAPI) { return fbs("重新加载", "Personal squad dashboard: Retry."); }
+  static joinGuild(fbs: FbsAPI) { return fbs("查看招募，加入百业", "Personal squad dashboard: Explore guilds to join."); }
   static reservedCancelLabel(fbs: FbsAPI) { return fbs("取消预订", "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader."); }
   static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
   static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }
