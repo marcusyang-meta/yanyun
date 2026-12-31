@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { confirmAttendance, type PersonalHomeCar, type PersonalHomeData } from '../api';
+import type { PersonalHomeCar, PersonalHomeData } from '../api';
 import { useStyles } from '../appearance';
 import { ensurePushRegistration, usePushStatus } from '../push';
 import { departure } from '../homeSchedule';
@@ -26,8 +26,6 @@ export function BookingCard({ car, page, open, refresh, leave, disabled, feature
   const s = useStyles(styles);
   const router = useRouter();
   const [now, setNow] = useState(Date.now);
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
   const status = usePushStatus();
   const g = car.grouping;
   const seat = g.seats?.find(row => row.mine);
@@ -48,16 +46,6 @@ export function BookingCard({ car, page, open, refresh, leave, disabled, feature
     const timer = setTimeout(() => { void refresh(); }, Math.min(2147483647, delay + 100));
     return () => clearTimeout(timer);
   }, [featured, at, refresh]);
-  const toggle = async () => {
-    if (!seat?.uid || disabled || savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const result = await confirmAttendance(g.id, seat.uid, !seat.confirmed);
-      if (!result.ok) Alert.alert('', result.error || page.verifySeat);
-    } catch { Alert.alert('', page.verifySeat); }
-    finally { await refresh(); savingRef.current = false; setSaving(false); }
-  };
   return (
     <View style={[s.hero, !featured && s.compact]}>
       {featured && <View style={s.line}>
@@ -82,16 +70,10 @@ export function BookingCard({ car, page, open, refresh, leave, disabled, feature
           <Text style={s.link}>{page.calendar}</Text>
         </Pressable>
       </View>}
-      {seat?.confirmed && <Text style={s.eyebrow}>✓ {page.confirmed}</Text>}
+      {seat && <Text style={s.eyebrow}>✓ {page.confirmed}</Text>}
       <View style={s.line}>
-        {seat?.uid && <Pressable accessibilityRole="button"
-          accessibilityLabel={[seat.confirmed ? page.undoSeat : page.confirmSeat, g.title, g.startDateText, g.startClockText].filter(Boolean).join(' · ')}
-          accessibilityState={{ disabled: saving || disabled, busy: saving }}
-          disabled={saving || disabled} style={s.primary} onPress={toggle}>
-          <Text style={s.onPrimary}>{saving ? '…' : seat.confirmed ? page.undoSeat : page.confirmSeat}</Text>
-        </Pressable>}
         <Pressable accessibilityRole="button" onPress={open}><Text style={s.link}>{page.editSeat} ›</Text></Pressable>
-        {g.leaveAction && <Pressable accessibilityRole="button" disabled={saving || disabled} onPress={leave}>
+        {g.leaveAction && <Pressable accessibilityRole="button" disabled={disabled} onPress={leave}>
           <Text style={s.link}>{page.leaveLabel}</Text>
         </Pressable>}
       </View>
@@ -103,14 +85,12 @@ export function LeaderCard({ car, page, open }: Omit<Props, 'refresh'>) {
   const s = useStyles(styles);
   const g = car.grouping;
   const seated = g.seats?.filter(row => row.occupied) ?? [];
-  const pending = seated.filter(row => row.confirmed === false).map(row => row.nickname).filter(Boolean);
   const free = Math.max(0, g.maxSlots - g.occupiedCount);
   const needsHealer = !seated.some(row => row.healer);
-  const share = async (invite: boolean) => {
+  const share = async () => {
     const message = [
       [car.guildName, g.title, g.startDateText, g.startClockText].filter(Boolean).join(' · '),
-      invite ? [page.openSeats + ' ' + free, needsHealer && page.needHealer].filter(Boolean).join(' · ')
-        : [pending.join('、'), page.attendRequest].join(' · '),
+      [page.openSeats + ' ' + free, needsHealer && page.needHealer].filter(Boolean).join(' · '),
       'https://yanyun.app/' + encodeURIComponent(car.guildSlug) + '/car/' + encodeURIComponent(g.id),
     ].join('\n');
     try { await Share.share({ message }); } catch { Alert.alert('', message); }
@@ -121,11 +101,13 @@ export function LeaderCard({ car, page, open }: Omit<Props, 'refresh'>) {
         <Text style={s.eyebrow}>{[g.startDateText, g.startClockText, car.guildName].filter(Boolean).join(' · ')}</Text>
         <Text style={s.title}>{g.title} ›</Text>
         <Text style={s.body}>{g.occupiedCount}/{g.maxSlots} · {page.openSeats} {free}{needsHealer ? ' · ' + page.needHealer : ''}</Text>
-        {!!seated.length && <Text style={s.note}>{pending.length ? page.pending + ' · ' + pending.join('、') : page.noPending}</Text>}
       </Pressable>
       <View style={s.line}>
-        {free > 0 && <Pressable accessibilityRole="button" onPress={() => void share(true)}><Text style={s.link}>{page.recruit}</Text></Pressable>}
-        {pending.length > 0 && <Pressable accessibilityRole="button" onPress={() => void share(false)}><Text style={s.link}>{page.remind}</Text></Pressable>}
+        {free > 0 && <Pressable accessibilityRole="button"
+          accessibilityLabel={[page.recruit, car.guildName || car.guildSlug, g.title, g.startDateText, g.startClockText].filter(Boolean).join(' · ')}
+          onPress={() => void share()}>
+          <Text style={s.link}>{page.recruit}</Text>
+        </Pressable>}
       </View>
     </View>
   );
@@ -142,6 +124,4 @@ const styles = (theme: Palette) => StyleSheet.create({
   body: { color: theme.text, fontSize: 15, lineHeight: 23 },
   rule: { backgroundColor: theme.border, height: StyleSheet.hairlineWidth, marginVertical: 6 },
   link: { color: theme.accentText, fontWeight: '600', paddingVertical: 13, minHeight: 44 },
-  primary: { backgroundColor: theme.accent, paddingHorizontal: 18, paddingVertical: 13, borderRadius: 12, minHeight: 44 },
-  onPrimary: { color: theme.onAccent, fontWeight: '700' },
 });

@@ -626,12 +626,3 @@ export async function listSignupsByEventIds(d1: D1Database, eventIds: number[]):
   );
   return rows || [];
 }
-
-export async function setMyAttendance(d1: D1Database, eventId: number, uid: string, discordId: string, confirmed: boolean) {
-  if (!discordId || !uid) return false;
-  const result = await createDb(d1).run(sql`UPDATE ${signups}
-    SET confirmed_at = ${confirmed ? Math.floor(Date.now() / 1000) : null}
-    WHERE event_id = ${eventId} AND uid = ${uid} AND discord_id = ${discordId}
-      AND EXISTS (SELECT 1 FROM ${events} WHERE id = ${eventId} AND status = 'open')`);
-  return metaOf(result).changes === 1;
-}
