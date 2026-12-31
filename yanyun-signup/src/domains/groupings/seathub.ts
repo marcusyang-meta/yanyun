@@ -6,6 +6,24 @@ import { configureGateRuntime } from '../platform/index.ts';
 // Uses the WebSocket Hibernation API: idle connections sleep and
 // burn no duration.
 
+// A separate object in the existing namespace. Public clients only
+// receive invalidations, never seat counts, identifiers or names.
+function lobbyStub(hub: DurableObjectNamespace) {
+  return hub.get(hub.idFromName('public:lobby'));
+}
+
+export function openLobby(request: Request, env: Env) {
+  if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+    return new Response(null, { status: 426 });
+  }
+  if (!env.SEAT_HUB) return new Response(null, { status: 503 });
+  return lobbyStub(env.SEAT_HUB).fetch('https://internal/ws/lobby', { headers: { Upgrade: 'websocket' } });
+}
+
+export async function notifyLobby(env: Env) {
+  if (env.SEAT_HUB) await lobbyStub(env.SEAT_HUB).fetch('https://internal/lobby-changed', { method: 'POST' });
+}
+
 export class SeatHub {
   ctx: DurableObjectState;
   env: Env;
@@ -23,6 +41,13 @@ export class SeatHub {
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
       return new Response(null, { status: 101, webSocket: client });
+    }
+
+    if (url.pathname === '/lobby-changed' && request.method === 'POST') {
+      for (const ws of this.ctx.getWebSockets()) {
+        try { ws.send('{"type":"lobby-changed"}'); } catch { /* Already disconnected. */ }
+      }
+      return new Response(null, { status: 204 });
     }
 
     if (url.pathname.endsWith('/publish') && request.method === 'POST') {

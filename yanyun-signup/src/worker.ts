@@ -15,7 +15,7 @@ import { yoga } from './graphql.ts';
 import { getGuildAccess, negotiateLocale } from './domains/platform/graphql-base.ts';
 import { getSessionUserChecked, sessionCookieHeaders, handleDiscordLogin, handleDiscordCallback, handleLogout, validateLocalePref } from './domains/identity/auth.ts';
 import { runDueAccountDeletions, recordUserLastTzIfChanged } from './domains/identity/index.ts';
-import { capturedTzOrNull } from './domains/groupings/index.ts';
+import { capturedTzOrNull, openLobby } from './domains/groupings/index.ts';
 import { maybeRunCreatorBackfill } from './creatorbackfill.js';
 import { maybeRunCreatorManualFix } from './creatormanualfix.js';
 import { logError, runScheduledBackup, configureGateRuntime } from './domains/platform/index.ts';
@@ -335,6 +335,7 @@ async function handleFetch(request: Request, env: Env, ctx: ExecutionContext) {
     if (path === '/auth/logout') return handleLogout(request);
 
     // Live push subscription (WS): separate from Hono REST/GraphQL routing.
+    if (path === '/ws/lobby') return openLobby(request, env);
     if (path.startsWith('/ws/guild/')) {
       const slug = decodeURIComponent(path.slice('/ws/guild/'.length).split('/')[0] || '');
       return handleGuildLive(request, env, slug);

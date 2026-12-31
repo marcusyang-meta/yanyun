@@ -78,9 +78,9 @@ const memberC = await makeMember('700000000000000203', 'CUser', '丙队员');
 const memberD = await makeMember('700000000000000204', 'DUser', '丁队员');
 const memberE = await makeMember('700000000000000205', 'EUser', '戊队员');
 
-async function gql(user: any, query: string, variables: any = {}) {
+async function gql(user: any, query: string, variables: any = {}, hub?: unknown) {
   const ctx = {
-    env: { DB: db }, request: new Request('http://local/graphql'), user,
+    env: { DB: db, SEAT_HUB: hub }, request: new Request('http://local/graphql'), user,
     locale: 'zh-CN', browserLocale: 'zh-CN', tz: 'Asia/Shanghai',
     executionCtx: { waitUntil() {} },
   };
@@ -515,9 +515,22 @@ it('isolates public rides, reserves the host seat and protects the last place', 
 });
 
 it('lets unaffiliated players publish and join while keeping public reads anonymous', async () => {
+  const { SeatHub, openLobby } = await import('../src/domains/groupings/seathub.ts');
+  const messages: string[] = [];
+  const state = { getWebSockets: () => [{ send: (frame: string) => messages.push(frame) }] };
+  const object = new SeatHub(state as any, {} as any);
+  const hub = {
+    idFromName: (name: string) => name,
+    get: (id: string) => {
+      expect(id).toBe('public:lobby');
+      return { fetch: (url: string, init: RequestInit) => object.fetch(new Request(url, init)) };
+    },
+  };
+  const spoof = new Request('https://local/ws/lobby', { method: 'POST' });
+  expect((await openLobby(spoof, { SEAT_HUB: hub } as any)).status).toBe(426);
   const outsider = { ...memberE, guilds: [] };
   const change = async (user: typeof memberE | null, input: Record<string, unknown>) =>
-    (await gql(user, 'mutation($input:LobbyRequest!){updateLobby(input:$input){ok code errorCode conflict}}', { input })).data.updateLobby;
+    (await gql(user, 'mutation($input:LobbyRequest!){updateLobby(input:$input){ok code errorCode conflict}}', { input }, hub)).data.updateLobby;
   const list = '{ lobbyRides { code host joined hosting guestNames occupied } }';
   const input = { action: 'PUBLISH', nickname: 'Guide', title: 'Public', capacity: 3,
     departure: Math.floor(Date.now() / 1000) + 86400, confirmWeekDuplicate: true };
@@ -537,4 +550,5 @@ it('lets unaffiliated players publish and join while keeping public reads anonym
   expect((await change(memberD, { action: 'LEAVE', code })).ok).toBe(true);
   expect((await change(outsider, { action: 'CANCEL', code })).ok).toBe(true);
   expect((await gql(null, list)).data.lobbyRides).toEqual([]);
+  expect(messages).toEqual(Array(4).fill('{"type":"lobby-changed"}'));
 });

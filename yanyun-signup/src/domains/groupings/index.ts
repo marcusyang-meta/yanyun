@@ -20,7 +20,7 @@ export * from './combat-aggregate.ts';
 export * from './combat-report-service.ts';
 export * from './reminder.ts';
 export { GuildHub } from './guildhub.ts';
-export { SeatHub } from './seathub.ts';
+export { SeatHub, openLobby } from './seathub.ts';
  './reminder.ts';
 export * from './rest-shared.ts';
 export * from './graphql.ts';
