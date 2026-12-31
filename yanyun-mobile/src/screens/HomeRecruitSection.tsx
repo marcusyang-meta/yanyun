@@ -9,27 +9,11 @@ import {
   applyToGuildRemote,
   type HomeRecruitData,
   type HomeRecruitGuildItem,
-  type HomeRecruitNewcomerItem,
   type RecruitApplicationItem,
 } from '../api';
 
-// Platform-home recruit section (Viewer.homeRecruit via session):
-// the recruit line's only member surface since the standalone
-// recruit page dissolved into the home. The server composes the
-// section per viewer — the guild directory lists only guilds whose
-// recruitment switch is open; an application section exists on an
-// entry only for a logged-in non-member of that guild; newcomer
-// entries exist only for members (checklist), switch or not. This
-// component renders exactly what was composed and carries no
-// membership logic of its own.
-//
-// Presentation (ruling 2026-10-27): the home carries SUMMARY ROWS
-// only — guild avatar/name plus one status line (checklist progress
-// / application status / slogan). Tapping a row pushes the detail
-// page (/home-recruit/[slug]) where the full detail renders — the
-// apply form / my-application card, the checklist items — from the
-// same composed data (ApplicationBlock and NewcomerCard below,
-// shared with that page).
+// Platform-home recruit section: open directory only (newcomer
+// section deleted 2026-12-31). Summary rows push the detail page.
 function StatusChip({ label }: { label: string }) {
   const s = useStyles(createStyles);
   return <Text style={s.statusChip}>{label}</Text>;
@@ -110,56 +94,6 @@ export function ApplicationBlock({ section, slug, application }: {
   );
 }
 
-export function NewcomerCard({ section, entry }: { section: HomeRecruitData; entry: HomeRecruitNewcomerItem }) {
-  const theme = useTheme(); const s = useStyles(createStyles);
-  return (
-    <View style={s.card}>
-      <Text style={s.sectionTitle}>{entry.guildName}</Text>
-      {!!entry.checklist && (
-        <View>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
-            <Text style={s.subTitleNoMargin}>{section.checklistTitle}</Text>
-            <Text style={s.muted}>{entry.checklist.progressText}</Text>
-          </View>
-          {entry.checklist.items.map((item) => (
-            <View key={item.key} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-              <View style={[s.checkDot, item.done ? s.checkDotDone : null]}>
-                {!!item.done && <Text style={{ color: theme.accentText, fontSize: 12 }}>✓</Text>}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.memberName}>{item.label}</Text>
-                <Text style={s.muted}>{item.hint}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-function NewcomerSummary({ section, entry }: { section: HomeRecruitData; entry: HomeRecruitNewcomerItem }) {
-  const s = useStyles(createStyles);
-  const router = useRouter();
-  const line = entry.checklist
-    ? `${section.checklistTitle} · ${entry.checklist.progressText}`
-    : '';
-  return (
-    <Pressable
-      style={s.card}
-      onPress={() => router.push({ pathname: '/home-recruit/[slug]', params: { slug: entry.slug, kind: 'newcomer' } })}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={s.gname}>{entry.guildName}</Text>
-          {!!line && <Text style={s.slogan} numberOfLines={1}>{line}</Text>}
-        </View>
-        <Text style={s.chevron}>›</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
   const s = useStyles(createStyles);
   const router = useRouter();
@@ -191,7 +125,7 @@ function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
 export default function HomeRecruitSection({ section }: { section: HomeRecruitData | null }) {
   const s = useStyles(createStyles);
   if (!section) return null;
-  if (section.guilds.length === 0 && section.myNewcomer.length === 0) return null;
+  if (section.guilds.length === 0) return null;
   // Two independent sections, one per audience (ruling 2026-10-28,
   // same split as Web): "newcomers" (my checklist, for
   // members) above "recruiting" (the open directory + applications,
@@ -199,16 +133,6 @@ export default function HomeRecruitSection({ section }: { section: HomeRecruitDa
   // list is non-empty.
   return (
     <>
-      {section.myNewcomer.length > 0 && (
-        <View style={{ marginTop: 34 }}>
-          <View style={s.sectionHead}>
-            <Text style={s.sectionZh}>{section.newcomerTitle}</Text>
-          </View>
-          {section.myNewcomer.map((entry) => (
-            <NewcomerSummary key={entry.slug} section={section} entry={entry} />
-          ))}
-        </View>
-      )}
       {section.guilds.length > 0 && (
         <View style={{ marginTop: 34 }}>
           <View style={s.sectionHead}>

@@ -38,6 +38,7 @@ export const ViewerQuery = graphql`
       guildModeLabel
       personalNavMyCarsLabel
       personalNavFindLabel
+      personalNavReservedLabel
       personalNavLogsLabel
       personalNavGearLabel
       personalNavDexLabel
@@ -66,7 +67,6 @@ export const ViewerQuery = graphql`
       }
       homeRecruit {
         directoryTitle
-        newcomerTitle
         homeBody
         homeLoginHint
         applySectionTitle
@@ -97,14 +97,6 @@ export const ViewerQuery = graphql`
             }
           }
         }
-        myNewcomer {
-          slug
-          guildName
-          checklist {
-            progressText
-            items { key label hint done }
-          }
-        }
       }
     }
   }
@@ -127,6 +119,9 @@ export const PersonalHomeQuery = graphql`
         myCarsTitle
         myCarsSubtitle
         myCarsEmptyText
+        reservedTitle
+        reservedSubtitle
+        reservedEmptyText
         logsTitle
         logsSubtitle
         logsEmptyText
@@ -159,6 +154,25 @@ export const PersonalHomeQuery = graphql`
           }
         }
         myCars {
+          guildSlug
+          guildName
+          guildAvatarUrl
+          metaText
+          seatsText
+          grouping {
+            id
+            title
+            startClockText
+            startWeekdayText
+            startDateText
+            occupiedCount
+            maxSlots
+            status
+            joinAction { seatIndex defaultWeapon }
+            leaveAction { uid nickname }
+          }
+        }
+        reservedCars {
           guildSlug
           guildName
           guildAvatarUrl
