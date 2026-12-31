@@ -129,7 +129,7 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
       ).toPromise();
       const required = (d?.viewer?.guild?.grouping?.grouping?.customFields ?? []).some((f) => f.required);
       if (required) { openJoinDialog(a.seatIndex, 'self'); return; }
-      const r = await joinGrouping(
+      const r = await joinGrouping('detail',
         a.groupingId, nick || user?.name || '', a.defaultWeapon, a.seatIndex,
         undefined, [], confirmWeekDuplicate,
       );
@@ -844,8 +844,8 @@ function JoinModal({
         .filter((f) => (answers[f.id] ?? '').trim())
         .map((f) => ({ fieldId: f.id, value: answers[f.id].trim() }));
       const r = mode === 'proxy'
-        ? await joinGrouping(id, selected!.displayName, sect, seat, selected!.discordId, answerInputs)
-        : await joinGrouping(
+        ? await joinGrouping('proxy', id, selected!.displayName, sect, seat, selected!.discordId, answerInputs)
+        : await joinGrouping('form',
           id, defaultNickname, sect, seat, undefined, answerInputs, confirmWeekDuplicate,
           autoSignup ? autoSignupNext : undefined,
         );

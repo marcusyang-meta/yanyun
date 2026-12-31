@@ -1,3 +1,4 @@
+import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
 import type { documentsAttendanceMutation } from './__generated__/documentsAttendanceMutation.graphql';
 import { relayEnvironment } from './relay';
@@ -386,6 +387,7 @@ function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, varia
 export type SignupAnswerInput = { fieldId: string; value: string };
 
 export async function joinGrouping(
+  entry: SignupEntry,
   groupingId: string,
   nickname: string,
   weapon: string,
@@ -407,16 +409,18 @@ export async function joinGrouping(
   // server composed the autoSignup control.
   autoSignupNext?: boolean,
 ): Promise<SeatPayload> {
-  const r = await commit<documentsJoinGroupingMutation>(JoinGroupingMutation, {
-    input: {
-      groupingId, nickname, weapon, seatIndex,
-      ...(forDiscordId ? { forDiscordId } : {}),
-      ...(answers && answers.length ? { answers } : {}),
-      ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
-      ...(autoSignupNext !== undefined ? { autoSignupNext } : {}),
-    },
+  return signupTelemetry.measure(entry, async () => {
+    const r = await commit<documentsJoinGroupingMutation>(JoinGroupingMutation, {
+      input: {
+        groupingId, nickname, weapon, seatIndex,
+        ...(forDiscordId ? { forDiscordId } : {}),
+        ...(answers && answers.length ? { answers } : {}),
+        ...(confirmWeekDuplicate ? { confirmWeekDuplicate: true } : {}),
+        ...(autoSignupNext !== undefined ? { autoSignupNext } : {}),
+      },
+    });
+    return r.joinGrouping as SeatPayload;
   });
-  return r.joinGrouping as SeatPayload;
 }
 
 export async function leaveGrouping(groupingId: string, uid: string): Promise<SeatPayload> {

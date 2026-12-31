@@ -301,7 +301,7 @@ function ListBlocks({
     });
     if (!a.defaultWeapon) { form(); return; }
     try {
-      const r = await joinGrouping(
+      const r = await joinGrouping('guild',
         a.groupingId, nick, a.defaultWeapon, a.seatIndex, undefined, [], confirmWeekDuplicate,
       );
       if (!r.ok) {
