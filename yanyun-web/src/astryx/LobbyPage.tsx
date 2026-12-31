@@ -1,3 +1,4 @@
+import { LobbyAction } from './LobbyAction';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
@@ -23,6 +24,8 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const { data, loading, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>(
     'LobbyQuery', { mine, after: history.at(-1) },
   );
+  const [notice, setNotice] = useState('');
+  const done = (message: string) => { setNotice(message); setHistory([]); refetch(); };
   const rows = data?.lobbyRides ?? [];
   const next = rows.at(-1)?.next;
   const first = rows[0]?.departure;
@@ -44,7 +47,9 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
             onClick={() => navigate(mine ? '/?tab=lobby' : '/?tab=lobby&mine=1')} />
         ) : <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />}
       </HStack>
-      {loading ? <LoadingRows /> : error ? <ErrorBanner title={viewer.commonUnknownErrorText} /> : <>
+      {viewer.user && !mine && <LobbyAction done={done} />}
+      {notice && <div role="status">{notice}</div>}
+      {loading && !data ? <LoadingRows /> : error ? <ErrorBanner title={viewer.commonUnknownErrorText} /> : <>
         {!rows.length && <Text color="secondary">{zh ? '暂无即将发车的公开车队' : 'No upcoming public squads'}</Text>}
         {rows.map(ride => (
           <Card key={ride.code} padding={4} elevation="low">
@@ -56,6 +61,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
               <Text color="secondary">{zh ? '车头' : 'Host'} · {ride.host}</Text>
               {ride.hosting && <Text>{[zh ? '我带队' : 'Hosting', ...ride.guestNames].join(' · ')}</Text>}
               {ride.joined && <Text>{zh ? '已报名' : 'Joined'}</Text>}
+              {viewer.user && <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />}
             </VStack>
           </Card>
         ))}
