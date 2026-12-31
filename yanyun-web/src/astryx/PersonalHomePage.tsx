@@ -41,9 +41,15 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const navigate = useNavigate();
   const location = useLocation();
   const { notice, show } = useNotice();
-  const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {});
   const [series, setSeries] = useState<Rec | null>(null);
   const [seriesBusy, setSeriesBusy] = useState(false);
+  const [history, setHistory] = useState<Record<string, string[]>>({});
+  const section = reservedGuildSlug ? 'reserved' : new URLSearchParams(location.search).get('tab') === 'find' ? 'find' : 'mine';
+  const key = reservedGuildSlug ? 'guild:' + reservedGuildSlug : section;
+  const cursors = history[key] ?? [];
+  const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {
+    guild: reservedGuildSlug, [section]: cursors.at(-1),
+  });
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
   });
@@ -213,6 +219,8 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   };
   const header = headers[tab] ?? headers['my-cars'];
 
+  const shown = section === 'reserved' ? reservedCars : section === 'find' ? findCars : myCars;
+  const next = shown.at(-1)?.nextCursor;
   const body = (
     <>
       <NoticeBanner notice={notice} />
@@ -397,6 +405,16 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       </VStack>
       ) : null}
 
+      {['my-cars', 'find', 'reserved'].includes(tab) && (
+        <HStack gap={2}>
+          {cursors.length > 0 && <Button label={page.previousPage} isDisabled={loading}
+            onClick={() => setHistory({ ...history, [key]: cursors.slice(0,-1) })} />}
+          {next && <Button label={page.nextPage} isDisabled={loading}
+            onClick={() => setHistory({ ...history, [key]: [...cursors,next] })} />}
+          {tab === 'my-cars' && !myCars.length && !cursors.length && <Button label={page.findNow}
+            onClick={() => navigate('/?tab=find')} />}
+        </HStack>
+      )}
       {series && <ConfirmDialog isOpen title={series.cancelReservedLabel}
         message={series.grouping.title + ' · ' + series.cancelReservedHint}
         okLabel={series.cancelReservedLabel} cancelLabel={page.confirmCancelLabel}
@@ -410,6 +428,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
             stop ? 'stopGroupingRecurrence' : 'setGroupingAutoSignup',
           ).then(res => {
             if (!res.ok) show('error', res.error || unknown);
+            setHistory({ ...history, [key]: [] });
             refetch();
           }).catch(() => { show('error', unknown); refetch(); })
             .finally(() => { setSeriesBusy(false); setSeries(null); });
