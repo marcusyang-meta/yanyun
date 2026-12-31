@@ -26,7 +26,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import {
   ArrowRightOnRectangleIcon, BookOpenIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, DocumentTextIcon, HomeIcon, LinkIcon,
+  ComputerDesktopIcon, DocumentTextIcon, LinkIcon,
   MagnifyingGlassIcon, MoonIcon, SparklesIcon, SunIcon,
   UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
@@ -407,11 +407,8 @@ function Shell() {
     ?? null;
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
-  const onPersonalHome = !hostSlug && path === '/' && !!user;
   const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
     ? activePersonalKey(path, location.search)
-    : onPersonalHome
-    ? 'home'
     : inNavGuild && !path.endsWith('/admin')
       ? (isSectionKey(tabParam) ? tabParam : 'team')
       : '';
@@ -431,10 +428,11 @@ function Shell() {
   // guild's sections. Switching modes is the corner dropdown.
   const mode = user ? shellMode(path, hostSlug) : 'guild';
   const goPersonal = (key: string) => {
-    navigate(key === 'home' ? '/' : `/?tab=${key}`);
+    navigate(key === 'my-cars' ? '/' : `/?tab=${key}`);
   };
+  // No overview/home tab (marcus ruling 2026-12-31): it duplicated
+  // every section below it. Bare / defaults to my cars.
   const personalNav = [
-    { key: 'home', label: viewer.personalHomeNavLabel, icon: HomeIcon, go: () => goPersonal('') },
     { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
     { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
     { key: 'reserved', label: viewer.personalNavReservedLabel, icon: UsersIcon, go: () => goPersonal('reserved') },
@@ -637,7 +635,7 @@ function Shell() {
                   >
                     {mode === 'personal'
                       ? personalNav
-                        .filter((item) => ['home', 'my-cars', 'find', 'logs'].includes(item.key))
+                        .filter((item) => ['my-cars', 'find', 'reserved', 'logs'].includes(item.key))
                         .map((item) => (
                           <Tab
                             key={item.key}
@@ -716,13 +714,13 @@ function Shell() {
   );
 }
 
-// Personal-mode active destination: the ?tab= section, home at
-// bare / — same method as guild sections. Off home, unselected.
+// Personal-mode active destination: the ?tab= section, my cars
+// at bare / — same method as guild sections. Off home, unselected.
 const PERSONAL_TABS = ['my-cars', 'find', 'reserved', 'logs', 'gear', 'dex', 'guilds'];
 function activePersonalKey(path: string, search: string): string {
   if (path !== '/') return '';
   const tab = new URLSearchParams(search).get('tab');
-  return tab && PERSONAL_TABS.includes(tab) ? tab : 'home';
+  return tab && PERSONAL_TABS.includes(tab) ? tab : 'my-cars';
 }
 
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
