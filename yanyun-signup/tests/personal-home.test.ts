@@ -229,7 +229,7 @@ async function gql(query: string, user: any = null) {
   return res.json();
 }
 
-const HOME_Q = `{ viewer { personalHomeNavLabel personalHome {
+const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel personalNavFindLabel personalNavLogsLabel guilds { slug viewerNick } personalHome {
   title findTitle logsTitle
   findCars { guildSlug metaText seatsText grouping { id title joinAction { seatIndex } } }
   myCars { guildSlug seatsText grouping { id title leaveAction { nickname } } }
@@ -242,6 +242,8 @@ describe('personal home', () => {
     const r: any = await gql(HOME_Q);
     eq('anonymous personalHome null', r.data?.viewer?.personalHome, null);
     eq('nav label still served', r.data?.viewer?.personalHomeNavLabel, '主页');
+    eq('mode labels served', [r.data?.viewer?.personalModeLabel, r.data?.viewer?.guildModeLabel], ['个人', '百业']);
+    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavLogsLabel], ['找车队', '过去的战斗记录']);
   });
 
   it('member composition: find / my / logs across member guilds only', async () => {

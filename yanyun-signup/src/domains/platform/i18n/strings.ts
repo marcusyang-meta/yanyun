@@ -5042,6 +5042,12 @@ export abstract class AgentFbtUtils {
 	}
 }
 export abstract class PersonalHomeFbtUtils {
+	static modePersonalLabel(fbs: FbsRuntime) {
+		return fbs._("个人", null, { hk: "hvRHW" });
+	}
+	static modeGuildLabel(fbs: FbsRuntime) {
+		return fbs._("百业", null, { hk: "NeBas" });
+	}
 	static navLabel(fbs: FbsRuntime) {
 		return fbs._("主页", null, { hk: "14vFu2" });
 	}
@@ -6741,6 +6747,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"agent_neverUsedText": AgentFbtUtils.neverUsedText,
 	"agent_revokeLabel": AgentFbtUtils.revokeLabel,
 	"agent_revokeDoneText": AgentFbtUtils.revokeDoneText,
+	"personalHome_modePersonalLabel": PersonalHomeFbtUtils.modePersonalLabel,
+	"personalHome_modeGuildLabel": PersonalHomeFbtUtils.modeGuildLabel,
 	"personalHome_navLabel": PersonalHomeFbtUtils.navLabel,
 	"personalHome_titleTemplate": PersonalHomeFbtUtils.titleTemplate,
 	"personalHome_subtitle": PersonalHomeFbtUtils.subtitle,

@@ -205,6 +205,8 @@ export abstract class AgentFbtUtils {
 }
 
 export abstract class PersonalHomeFbtUtils {
+  static modePersonalLabel(fbs: FbsAPI) { return fbs("个人", "Mode label for the shell top-left switcher, used to name the personal mode (own home, cars and logs) against guild mode."); }
+  static modeGuildLabel(fbs: FbsAPI) { return fbs("百业", "Mode label for the shell top-left switcher, used to name guild mode (one guild's pages) against personal mode."); }
   static navLabel(fbs: FbsAPI) { return fbs("主页", "Navigation label for the personal home, used in the shell sidebar and mobile tab bar to return to the member's own home page."); }
   static titleTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("name", pv(p, "name")), " 的主页"], "Title text for the personal home page, used as the page heading, where {name} is the signed-in member's display name."); }
   static subtitle(fbs: FbsAPI) { return fbs("找车队、看过去的战斗记录；百业在下面。", "Subtitle text for the personal home page, used under the heading to state that finding squads and past combat logs come first and guilds follow."); }

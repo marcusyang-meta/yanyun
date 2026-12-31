@@ -3234,6 +3234,14 @@ type Viewer {
   homeRecruit: HomeRecruitSection!  # 平台主页招新区 (F16 申请 / F24 清单): 组成即权限结论 (见下方 HomeRecruitSection)
   personalHome: PersonalHome  # 个人主页: 找车队 / 我的车队 / 过去的战斗记录, 跨查看者所在百业拼装; 未登录为 null, 组成即权限结论 (见下方 PersonalHome)
   personalHomeNavLabel: String!  # 个人主页导航文案 (shell 导航与移动端 tab; 与百业选择器文案是不同概念)
+  personalModeLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  guildModeLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavMyCarsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavFindLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavLogsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavGearLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavDexLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavGuildsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   guildAllies(slug: String!): GuildAlliesResult  # Allied guilds page (P20): member page / Locked for non-members; null for members of a below-T3 guild while the paygate is OFF (the page does not exist, and the home tab label is null with it); alliance and sharing are both read-time verdicts
   platformAdmin: PlatformAdminResult!  # 平台管理面 (超管): gate 层求值即权限结论 (见下方 PlatformAdmin); 非超管只拿到 Locked, 零管理数据
   discordServers: [DiscordServer!]!  # 我有管理权限的服务器 (服务端过滤)
