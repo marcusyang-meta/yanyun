@@ -82,6 +82,7 @@ function Landing({ viewer }: { viewer: Viewer }) {
   return (
     <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
       <LoginCard viewer={viewer} returnTo="/" />
+      <Button href="/?tab=lobby" label={viewer.personalNavFindLabel} variant="secondary" />
       <VStack gap={4}>
         <SectionTitle title={viewer.landingFeaturesTitle} />
         <Grid columns={{ minWidth: 220, max: 4 }} gap={3}>

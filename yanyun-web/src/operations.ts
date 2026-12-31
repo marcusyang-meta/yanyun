@@ -1,5 +1,5 @@
 // Production GraphQL documents, verbatim from the Relay client this app
-// replaces (145 operations + 5 fragments; the announcements, schedule,
+// replaces (146 operations + 5 fragments; the announcements, schedule,
 // fill-market and mentor documents were removed with those features).
 // Executed as plain documents by lib/graphql.ts, which assembles the
 // transitive fragment closure and strips the Relay-only directives
@@ -26,6 +26,11 @@ export const fragments = {
 } as const;
 
 export const operations = {
+  LobbyQuery: `query LobbyQuery($mine: Boolean!, $after: String) {
+    lobbyRides(mine: $mine, after: $after) {
+      code title host departure capacity occupied hosting joined guestNames next
+    }
+  }`,
   // AppRoot.react.tsx
   "AppViewerQuery": "query AppViewerQuery {\n    viewer {\n      user {\n        discordId\n        name\n        avatar\n      }\n      guilds {\n        slug\n        name\n        slogan\n        gameVersion\n        memberCount\n        avatarUrl\n        viewerNick\n        homeTabTeamLabel\n        homeTabDexLabel\n        homeTabSectLabel\n        homeTabAlliesLabel\n        homeTabInsightsLabel\n        homeAdminLabel\n        homeRailProfileLabel\n      }\n      siteTitle\n      siteSubtitle\n      siteHeroAlt\n      siteSealText\n      loginCardTitle\n      loginCardBody1\n      loginCardBody2\n      loginButtonLabel\n      loginPrivacyText\n      loginSessionExpiredTitle\n      loginSessionExpiredBody\n      loginSessionExpiredStayLabel\n      landingFeaturesTitle\n      landingGroupingTitle\n      landingGroupingBody\n      landingReminderTitle\n      landingReminderBody\n      landingDexTitle\n      landingDexBody\n      landingGearTitle\n      landingGearBody\n      footerDisclaimerText\n      footerTermsLabel\n      footerPrivacyLabel\n      userBarLogoutLabel\n      userBarLoggingOutLabel\n      userBarSettingsLabel\n      myLocalePref\n      myEffectiveLocale\n      myThemePref\n      pickerMyGuildsLabel\n      pickerMyGuildsEnLabel\n      pickerEmptyTitle\n      pickerEmptyBody\n      pickerCreateGuildLabel\n      pickerCreateGuildMoreLabel\n      pickerJoinOtherGuildLabel\n      commonUnknownErrorText\n      personalHomeNavLabel\n      personalModeLabel\n      guildModeLabel\n      personalNavMyCarsLabel\n      personalNavFindLabel\n      personalNavReservedLabel\n      personalNavLogsLabel\n      personalNavGearLabel\n      personalNavDexLabel\n      personalNavGuildsLabel\n      homeRecruit {\n        directoryTitle\n        newcomerTitle\n        homeBody\n        homeLoginHint\n        applySectionTitle\n        messageLabel\n        messagePlaceholder\n        submitLabel\n        submittingLabel\n        myApplicationTitle\n        pendingHint\n        approvedNextStepText\n        rejectedHint\n        checklistTitle\n        guilds {\n          slug\n          name\n          slogan\n          avatarUrl\n          myApplicationSection {\n            application {\n              id\n              applicantName\n              message\n              status\n              statusLabel\n              createdAtText\n              reviewedByName\n              reviewedAtText\n            }\n          }\n        }\n        myNewcomer {\n          slug\n          guildName\n          avatarUrl\n          checklist {\n            progressText\n            items { key label hint done }\n          }\n        }\n      }\n    }\n  }",
   // guild/components/BossDex.react.tsx

@@ -412,7 +412,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
           {next && <Button label={page.nextPage} isDisabled={loading}
             onClick={() => setHistory({ ...history, [key]: [...cursors,next] })} />}
           {tab === 'my-cars' && !myCars.length && !cursors.length && <Button label={page.findNow}
-            onClick={() => navigate('/?tab=find')} />}
+            onClick={() => navigate('/?tab=lobby')} />}
         </HStack>
       )}
       {series && <ConfirmDialog isOpen title={series.cancelReservedLabel}
