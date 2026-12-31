@@ -113,6 +113,9 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
+      if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
+        { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: 2100000000 },
+      ] } };
       if (query.includes('query PersonalHomeQuery')) {
         const car = (id: string, title: string, guildSlug: string, extra: object) => ({
           guildSlug, guildName: guildSlug === 'alpha' ? 'Alpha Guild' : 'Beta Guild',
@@ -353,6 +356,12 @@ describe('Astryx shell', () => {
     expect(login?.getAttribute('href')).toBe('/auth/discord/login?returnTo=%2F');
   });
 
+  it('lets guests browse public squads and keeps the login return path', async () => {
+    const text = await renderAt('/?tab=lobby', null);
+    expect(text).toContain('Open raid');
+    expect(container.querySelector('a[href*="returnTo=%2F%3Ftab%3Dlobby"]')).toBeTruthy();
+  });
+
   it('logged-out member route renders the login gate with returnTo', async () => {
     const text = await renderAt('/alpha/car/9', null);
     expect(text).toContain('LoginCardTitle');
@@ -530,7 +539,7 @@ describe('Astryx shell', () => {
     await renderAt('/', USER, [ALPHA, BETA]);
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['my-cars', 'find', 'logs', 'profile']);
+    expect(values).toEqual(['my-cars', 'lobby', 'logs', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('PersonalModeLabel');
   });

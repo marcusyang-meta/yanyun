@@ -59,6 +59,7 @@ import {
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
 import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
+import { LobbyPage } from './astryx/LobbyPage';
 import { PersonalHomePage } from './astryx/PersonalHomePage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
@@ -325,12 +326,16 @@ function Shell() {
     ? resolveLandingGuildSlug(viewer.guilds, readLastGuildSlug())
     : null;
 
+  const params = new URLSearchParams(location.search);
+  const mine = !!user && params.get('mine') === '1';
   const routes = (
     <Routes>
       <Route
         path="/"
         element={hostSlug
           ? guildRoute(hostSlug)
+          : params.get('tab') === 'lobby'
+            ? <LobbyPage key={JSON.stringify([user?.discordId, mine])} viewer={viewer} mine={mine} />
           : user
             ? <PersonalHomePage viewer={viewer} />
             : <HubPage viewer={viewer} onViewerChanged={refetch} />}
@@ -439,7 +444,7 @@ function Shell() {
   // every section below it. Bare / defaults to my cars.
   const personalNav = [
     { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
-    { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
+    { key: 'lobby', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('lobby') },
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
     // Gear/graduation nav temporarily hidden (marcus 2026-12-31).
     { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
@@ -641,7 +646,7 @@ function Shell() {
                   >
                     {mode === 'personal'
                       ? personalNav
-                        .filter((item) => ['my-cars', 'find', 'logs'].includes(item.key))
+                        .filter((item) => ['my-cars', 'lobby', 'logs'].includes(item.key))
                         .map((item) => (
                           <Tab
                             key={item.key}
@@ -724,7 +729,7 @@ function Shell() {
 
 // Personal-mode active destination: the ?tab= section, my cars
 // at bare / — same method as guild sections. Off home, unselected.
-const PERSONAL_TABS = ['my-cars', 'find', 'reserved', 'logs', 'gear', 'dex', 'guilds'];
+const PERSONAL_TABS = ['my-cars', 'lobby', 'find', 'reserved', 'logs', 'gear', 'dex', 'guilds'];
 function activePersonalKey(path: string, search: string): string {
   if (path !== '/') return '';
   const tab = new URLSearchParams(search).get('tab');
