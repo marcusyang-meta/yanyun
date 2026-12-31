@@ -8,7 +8,8 @@
 // (allies/insights labels are null when the surface does not exist
 // for this guild — paygate verdict — and no entry renders then);
 // the client never fabricates them.
-export type GuildTabIcon = 'team' | 'dex' | 'sect' | 'allies' | 'insights' | 'profile';
+export type GuildTabIcon = 'team' | 'dex' | 'sect' | 'allies' | 'insights' | 'profile'
+  | 'home' | 'my' | 'find' | 'reserved' | 'logs' | 'guilds';
 
 export type GuildTabEntry = {
   // Section key the entry activates ('profile' routes instead).
@@ -40,4 +41,21 @@ export function buildGuildTabEntries(args: {
   }
   entries.push({ key: 'profile', label: profileLabel ?? '', icon: 'profile', active: false });
   return entries;
+}
+
+// Personal mode uses the SAME bottom-capsule section method as
+// guild mode (marcus 2026-12-31: navigation method unified,
+// content differentiated). Labels are server-served personal nav
+// labels; a missing label drops that entry, never fabricated.
+export type PersonalTabKey = 'home' | 'my' | 'find' | 'reserved' | 'sect' | 'dex';
+export function buildPersonalTabEntries(args: {
+  tab: string;
+  labels: Partial<Record<PersonalTabKey, string | null | undefined>>;
+}): GuildTabEntry[] {
+  const order: PersonalTabKey[] = ['home', 'my', 'find', 'reserved', 'sect', 'dex'];
+  return order
+    .filter((key) => !!args.labels[key])
+    .map((key) => ({
+      key, label: args.labels[key] as string, icon: key, active: args.tab === key,
+    }));
 }
