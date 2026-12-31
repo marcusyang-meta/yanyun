@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import App from './App.tsx';
-import { currentGuildSlug } from './astryx/GuildSwitcher.tsx';
+import { currentGuildSlug, shellMode } from './astryx/GuildSwitcher.tsx';
 import { clearSessionConfirmedTheme, confirmThemePref } from './lib/theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,8 +18,8 @@ const NAV_LABELS = {
   homeTabAlliesLabel: null, homeTabInsightsLabel: null,
   homeAdminLabel: 'AdminLabel', homeRailProfileLabel: 'ProfileLabel',
 };
-const ALPHA = { slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 3, avatarUrl: null, ...NAV_LABELS };
-const BETA = { slug: 'beta', name: 'Beta Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 5, avatarUrl: null, ...NAV_LABELS };
+const ALPHA = { slug: 'alpha', name: 'Alpha Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 3, avatarUrl: null, viewerNick: 'AlphaNick', ...NAV_LABELS };
+const BETA = { slug: 'beta', name: 'Beta Guild', slogan: 'slogan', gameVersion: 'V1', memberCount: 5, avatarUrl: null, viewerNick: 'BetaNick', ...NAV_LABELS };
 
 function viewerPayload(user: unknown, guilds?: unknown[]) {
   return {
@@ -65,6 +65,14 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       pickerJoinOtherGuildLabel: 'JoinOtherLabel',
       commonUnknownErrorText: 'UnknownError',
       personalHomeNavLabel: 'HomeNavLabel',
+      personalModeLabel: 'PersonalModeLabel',
+      guildModeLabel: 'GuildModeLabel',
+      personalNavMyCarsLabel: 'NavMyCarsLabel',
+      personalNavFindLabel: 'NavFindLabel',
+      personalNavLogsLabel: 'NavLogsLabel',
+      personalNavGearLabel: 'NavGearLabel',
+      personalNavDexLabel: 'NavDexLabel',
+      personalNavGuildsLabel: 'NavGuildsLabel',
       homeRecruit: {
         directoryTitle: 'DirectoryTitle',
         newcomerTitle: 'NewcomerTitle',
@@ -390,13 +398,22 @@ describe('Astryx shell', () => {
     }
     expect(text.indexOf('FindTitle')).toBeLessThan(text.indexOf('GuildsTitle'));
     expect(text).not.toContain('MyGuildsLabel');
-    // Sidebar: home entry above the guild sections; switcher
-    // corner names the personal home, not a guild.
+    // Personal mode: rail carries personal destinations only, no
+    // guild sections; the corner names the mode + global name.
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
-    expect(sidebar).toContain('HomeNavLabel');
-    expect(sidebar).toContain('TeamTab');
-    expect(container.querySelector('.guild-switcher')?.textContent)
-      .toContain('HomeNavLabel');
+    expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
+      .toBe('personal');
+    for (const label of [
+      'HomeNavLabel', 'NavMyCarsLabel', 'NavFindLabel', 'NavLogsLabel',
+      'NavGearLabel', 'NavDexLabel', 'NavGuildsLabel',
+    ]) {
+      expect(sidebar).toContain(label);
+    }
+    expect(sidebar).not.toContain('TeamTab');
+    const trigger = container.querySelector('.guild-switcher');
+    expect(trigger?.getAttribute('data-mode')).toBe('personal');
+    expect(trigger?.textContent).toContain('PersonalModeLabel');
+    expect(trigger?.textContent).toContain('Member Name');
   });
 
   it('logged-in / stays personal home even with a last selected guild', async () => {
@@ -435,7 +452,9 @@ describe('Astryx shell', () => {
 
   it('logged-in guild route: sidebar carries section nav, header names the section', async () => {
     const text = await renderAt('/alpha', USER);
-    expect(text).toContain('Member Name');
+    // Guild mode names me by this server's nick, not the global name.
+    expect(text).toContain('AlphaNick');
+    expect(text).not.toContain('Member Name');
     expect(text).toContain('NoCarsText');
     expect(text).toContain('NewCarLabel');
     expect(text).not.toContain('MyGuildsLabel');
@@ -447,9 +466,21 @@ describe('Astryx shell', () => {
     // Section nav lives in the sidebar body, legal only in the
     // footer (shell audit 2026-12-27).
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
+    expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
+      .toBe('guild');
     for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AdminLabel']) {
       expect(sidebar).toContain(label);
     }
+    // Guild mode rail has no personal destinations mixed in.
+    expect(sidebar).not.toContain('HomeNavLabel');
+    expect(sidebar).not.toContain('NavFindLabel');
+    // Corner + bottom-left name me by this guild's server nick.
+    expect(container.querySelector('.guild-switcher')?.textContent)
+      .toContain('GuildModeLabel');
+    expect(container.querySelector('.guild-switcher')?.textContent)
+      .toContain('AlphaNick');
+    expect(container.querySelector('.sidebar-profile')?.textContent)
+      .toContain('AlphaNick');
     expect(sidebar).not.toContain('TermsLabel');
     expect(sidebar).not.toContain('PrivacyLabel');
     expect(container.querySelector('.site-footer')?.textContent).toContain('TermsLabel');
@@ -463,7 +494,7 @@ describe('Astryx shell', () => {
     expect(text).toContain('Beta Guild');
   });
 
-  it('mobile tab bar is home plus guild sections plus profile', async () => {
+  it('mobile tab bar follows the mode: guild sections in guild mode', async () => {
     setMobileViewport(true);
     const text = await renderAt('/alpha', USER);
     expect(container.querySelector('[data-tab-value="hub"]')).toBeNull();
@@ -472,9 +503,19 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['home', 'team', 'dex', 'sect', 'profile']);
+    expect(values).toEqual(['team', 'dex', 'sect', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
+  });
+
+  it('mobile tab bar in personal mode is personal destinations plus profile', async () => {
+    setMobileViewport(true);
+    await renderAt('/', USER, [ALPHA, BETA]);
+    const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
+      .map((tab) => tab.getAttribute('data-tab-value'));
+    expect(values).toEqual(['home', 'my-cars', 'find', 'logs', 'profile']);
+    expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
+      ?.textContent).toContain('PersonalModeLabel');
   });
 
   it('mobile tab bar carries the personal entry that opens the settings dialog', async () => {
@@ -525,10 +566,11 @@ describe('Astryx shell', () => {
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger).not.toBeNull();
     expect(trigger?.textContent).toContain('Alpha Guild');
+    expect(trigger?.textContent).toContain('AlphaNick');
     expect(trigger?.textContent).not.toContain('Member Name');
     expect(trigger?.getAttribute('aria-haspopup')).toBeTruthy();
     expect(container.querySelector('.sidebar-profile')?.textContent)
-      .toContain('Member Name');
+      .toContain('AlphaNick');
     await act(async () => {
       trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -536,20 +578,24 @@ describe('Astryx shell', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     const menu = document.querySelector('[role="menu"]');
+    // Two labelled mode sections: personal, then guilds (each row
+    // naming me by that server's nick), then join/create.
+    expect(menu?.textContent).toContain('PersonalModeLabel');
+    expect(menu?.textContent).toContain('GuildModeLabel');
+    expect(menu?.textContent).toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('Alpha Guild');
+    expect(menu?.textContent).toContain('AlphaNick');
     expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
-    // No hub row, no identity row: guilds + join-other + create.
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
-    expect(menu?.textContent).not.toContain('Member Name');
   });
 
-  it('guild switcher on the personal home names home, dropdown is home/join/create', async () => {
+  it('switcher on the personal home names personal mode, dropdown sections modes', async () => {
     await renderAt('/', USER, []);
     const trigger = container.querySelector('.guild-switcher');
-    expect(trigger?.textContent).toContain('HomeNavLabel');
+    expect(trigger?.textContent).toContain('PersonalModeLabel');
+    expect(trigger?.textContent).toContain('Member Name');
     expect(trigger?.textContent).not.toContain('MyGuildsLabel');
-    expect(trigger?.textContent).not.toContain('Member Name');
     await act(async () => {
       trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -557,10 +603,11 @@ describe('Astryx shell', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     const menu = document.querySelector('[role="menu"]');
+    expect(menu?.textContent).toContain('PersonalModeLabel');
+    expect(menu?.textContent).toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
-    expect(menu?.textContent).not.toContain('Member Name');
   });
 
   it('currentGuildSlug resolves guild routes and rejects platform routes', () => {
@@ -571,6 +618,10 @@ describe('Astryx shell', () => {
     expect(currentGuildSlug('/recruit', null)).toBeNull();
     expect(currentGuildSlug('/terms', null)).toBeNull();
     expect(currentGuildSlug('/', 'hosted')).toBe('hosted');
+    expect(shellMode('/', null)).toBe('personal');
+    expect(shellMode('/recruit', null)).toBe('personal');
+    expect(shellMode('/alpha', null)).toBe('guild');
+    expect(shellMode('/', 'hosted')).toBe('guild');
   });
 
   it('a stale viewer snapshot cannot regress the mirror past a confirmed save', async () => {

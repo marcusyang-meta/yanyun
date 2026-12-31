@@ -10,6 +10,10 @@ export interface PickerGuild {
   gameVersion: string;
   memberCount: number;
   avatarUrl?: string | null;
+  // The viewer's nickname in this guild's bound Discord server;
+  // null when unset/unbound (fall back to the global name). A
+  // person may be called differently in every guild.
+  viewerNick?: string | null;
   // Shell guild-nav labels (Guild.homeTab*Label): the sidebar and
   // mobile tab bar compose the selected guild's section entries
   // from these; null where the backend gates the surface away.
@@ -112,5 +116,13 @@ export interface Viewer {
   pickerJoinOtherGuildLabel: string;
   commonUnknownErrorText: string;
   personalHomeNavLabel: string;
+  personalModeLabel: string;
+  guildModeLabel: string;
+  personalNavMyCarsLabel: string;
+  personalNavFindLabel: string;
+  personalNavLogsLabel: string;
+  personalNavGearLabel: string;
+  personalNavDexLabel: string;
+  personalNavGuildsLabel: string;
   homeRecruit: HomeRecruit;
 }

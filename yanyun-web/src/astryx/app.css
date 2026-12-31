@@ -604,3 +604,18 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
   .mech-cell:not(.mech-title):not(.mech-danger) { grid-column: 1 / -1; }
   .mech-cell-label { display: inline; }
 }
+
+/* Mode switcher secondary line (personal/guild switch): mode or
+   member name under the primary, muted and smaller so the corner
+   reads as one control with a context line. */
+.guild-switcher-mode {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Personal home sections are rail/tab anchor targets. */
+.personal-section {
+  scroll-margin-top: 16px;
+}
