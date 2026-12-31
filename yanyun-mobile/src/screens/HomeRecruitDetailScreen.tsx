@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { useSession } from '../session';
-import { ApplicationBlock, NewcomerCard } from './HomeRecruitSection';
+import { ApplicationBlock } from './HomeRecruitSection';
 import { useStyles } from '../appearance';
 
 // Home recruit detail page (pushed from the platform home's recruit
@@ -20,19 +20,12 @@ export default function HomeRecruitDetailScreen() {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ slug?: string; kind?: string }>();
+  const params = useLocalSearchParams<{ slug?: string }>();
   const { homeRecruit } = useSession();
   const section = homeRecruit;
   const slug = String(params.slug || '');
-  const isNewcomer = params.kind === 'newcomer';
-  const guild = !isNewcomer
-    ? section?.guilds.find((g) => g.slug === slug) ?? null
-    : null;
-  const entry = isNewcomer
-    ? section?.myNewcomer.find((e) => e.slug === slug) ?? null
-    : null;
-  const title = guild?.name ?? entry?.guildName
-    ?? (isNewcomer ? section?.newcomerTitle : section?.directoryTitle) ?? '';
+  const guild = section?.guilds.find((g) => g.slug === slug) ?? null;
+  const title = guild?.name ?? section?.directoryTitle ?? '';
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -57,9 +50,6 @@ export default function HomeRecruitDetailScreen() {
             application={guild.myApplicationSection.application}
           />
         </View>
-      )}
-      {!!section && !!entry && (
-        <NewcomerCard section={section} entry={entry} />
       )}
     </ScrollView>
   );
