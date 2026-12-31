@@ -453,3 +453,18 @@ describe('attendance', () => {
     expect(await visible(leader)).toBe(false);
   });
 });
+
+it('matches reminder preferences to seat holders without sending notifications', async () => {
+  const { setUserLocalePref } = await import('../src/domains/identity/users.ts');
+  const { upsertPushToken } = await import('../src/domains/platform/pushTokens.ts');
+  const { pushTokensForUsers } = await import('../src/domains/platform/push.ts');
+  await setUserLocalePref(db, memberC.userId, 'en');
+  await upsertPushToken(db, memberC.userId, 'fixture-c', 'ios', NOW);
+  await upsertPushToken(db, memberD.userId, 'fixture-d', 'android', NOW);
+  const locales = new Map<string, string>();
+  const tokens = await pushTokensForUsers(db, [memberD.discordId, memberC.discordId], locales);
+  expect(tokens.get(memberC.discordId)).toEqual(['fixture-c']);
+  expect(tokens.get(memberD.discordId)).toEqual(['fixture-d']);
+  expect(locales.get(memberC.discordId)).toBe('en');
+  expect(locales.has(memberD.discordId)).toBe(false);
+});
