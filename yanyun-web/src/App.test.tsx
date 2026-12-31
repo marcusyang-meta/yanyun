@@ -414,11 +414,13 @@ describe('Astryx shell', () => {
       .toBe('personal');
     for (const label of [
       'NavMyCarsLabel', 'NavFindLabel', 'NavReservedLabel', 'NavLogsLabel',
-      'NavGearLabel', 'NavDexLabel', 'NavGuildsLabel',
+      'NavGearLabel', 'NavDexLabel',
     ]) {
       expect(sidebar).toContain(label);
     }
     expect(sidebar).not.toContain('HomeNavLabel');
+    // Guilds live in the switcher, not a personal tab.
+    expect(sidebar).not.toContain('NavGuildsLabel');
     expect(sidebar).not.toContain('TeamTab');
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger?.getAttribute('data-mode')).toBe('personal');

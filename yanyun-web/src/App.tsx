@@ -439,7 +439,6 @@ function Shell() {
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
     { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => goPersonal('gear') },
     { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
-    { key: 'guilds', label: viewer.personalNavGuildsLabel, icon: UserGroupIcon, go: () => goPersonal('guilds') },
   ];
   const activePersonal = activePersonalKey(path, location.search);
 

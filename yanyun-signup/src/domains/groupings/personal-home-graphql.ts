@@ -221,21 +221,26 @@ export class PersonalHomeShell extends ShellBase {
       for (const ev of rows) {
         const guild = byTenant.get(Number(ev.tenant));
         if (!guild) continue;
-        // One instance, one section (marcus 2026-12-31: reserved
-        // duplicated signed cars). Signed-up cars are concrete
-        // instances in myCars; reserved is the series view — the
-        // next instance of a weekly series I lead or auto-sign-up
-        // for, only while I hold no seat in it yet; everything
-        // else joinable is find. A car I created but never signed
-        // up for is never mine: reserved if it is my fixed
-        // series, otherwise find.
-        if (ev.viewer_seated) {
-          if (mine.length < MY_LIMIT) mine.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: true }));
-        } else if (ev.viewer_reserved) {
+        // Tabs, not one page (marcus 2026-12-31): myCars is the
+        // concrete instances I hold a seat in; reserved is the
+        // series view — every next instance of a weekly series I
+        // lead or auto-sign-up for, seated or not. Excluding
+        // seated series cars left reserved showing a single car
+        // while the rest hid in myCars. Find is everything else
+        // joinable. A car I created but never signed up for is
+        // never mine: reserved if it is my fixed series,
+        // otherwise find.
+        if (ev.viewer_seated && mine.length < MY_LIMIT) {
+          mine.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: true }));
+        }
+        if (ev.viewer_reserved) {
           if (reserved.length < RESERVED_LIMIT) {
-            reserved.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: false, reserved: true }));
+            reserved.push(new PersonalHomeCarShell(this.ctx, {
+              guild, ev, mine: !!ev.viewer_seated, reserved: true,
+            }));
           }
-        } else if (Number(ev.signup_count || 0) < Number(ev.max_slots || 0)) {
+        } else if (!ev.viewer_seated
+          && Number(ev.signup_count || 0) < Number(ev.max_slots || 0)) {
           if (find.length < FIND_LIMIT) find.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: false }));
         }
       }
