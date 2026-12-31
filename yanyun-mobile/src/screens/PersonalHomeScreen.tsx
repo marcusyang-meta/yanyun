@@ -8,12 +8,10 @@
 // car cards join/leave in place with the nickname of that car's
 // guild server, and open the car detail on tap. Past logs open
 // their car (mobile has no report screen yet).
-import { useHomeData } from '../useHomeData';
-import { copy } from '../copy';
 import React, { useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl,
-  ScrollView, StyleSheet, Text, View,
+  ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +23,9 @@ import {
   joinGrouping, leaveGrouping,
   type PersonalHomeCar,
 } from '../api';
+import { useHomeData } from '../useHomeData';
+import { copy } from '../copy';
+import { dateRange, type DateFilter } from '../homeSchedule';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
@@ -40,11 +41,19 @@ export default function PersonalHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, guilds, homeRecruit, text } = useSession();
+  const [day, setDay] = useState<DateFilter>('allDays');
+  const [guild, setGuild] = useState<string>();
+  const [free, setFree] = useState(1);
+  const [search, setSearch] = useState('');
+  const [dungeon, setDungeon] = useState('');
   const [pages, setPages] = useState<Record<string, string[]>>({});
-  const { home, failed, load, pending } = useHomeData({
+  const { home, load, synced, failed, pending } = useHomeData({
+    ...dateRange(day), guild, free, dungeon,
     mine: pages.mine?.at(-1), find: pages.find?.at(-1),
   });
   const page = home?.page;
+  const resetFind = () => setPages(current => ({...current, find: []}));
+  const [receipt, setReceipt] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
@@ -71,17 +80,13 @@ export default function PersonalHomeScreen() {
   };
   const act = async (car: PersonalHomeCar, confirmWeekDuplicate = false) => {
     const g = car.grouping;
-    if (!home || busyId) return;
-    const form = () => openCar(car.guildSlug, g.id, g.joinAction?.seatIndex);
-    if (!g.leaveAction && g.joinAction && !g.joinAction.defaultWeapon) { form(); return; }
-    if (g.leaveAction && !confirmWeekDuplicate) {
-      Alert.alert(home.page.leaveLabel, g.title, [
-        { text: home.page.confirmCancelLabel, style: 'cancel' },
-        { text: home.page.confirmOkLabel, style: 'destructive', onPress: () => { void act(car, true); } },
-      ]);
+    if (busyId || !page) return;
+    if (g.joinAction && !g.joinAction.defaultWeapon) {
+      openCar(car.guildSlug, g.id, g.joinAction.seatIndex);
       return;
     }
     setBusyId(g.id);
+    setReceipt('');
     try {
       const payload = g.leaveAction
         ? await leaveGrouping(g.id, g.leaveAction.uid)
@@ -95,20 +100,27 @@ export default function PersonalHomeScreen() {
           )
           : null;
       if (payload && !payload.ok) {
-        if (payload.errorCode === 'signupAnswerRequired') { form(); return; }
+        if (payload.errorCode === 'signupAnswerRequired' && g.joinAction) {
+          openCar(car.guildSlug, g.id, g.joinAction.seatIndex);
+          return;
+        }
         if (isWeekDuplicateRefusal(payload) && !confirmWeekDuplicate) {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '', [
-            { text: home.page.confirmCancelLabel, style: 'cancel' },
-            { text: home.page.confirmOkLabel, onPress: () => { void act(car, true); } },
+            { text: page.keepSeat, style: 'cancel' },
+            { text: page.joinAgain, onPress: () => { void act(car, true); } },
           ]);
         } else {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '');
         }
+      } else if (payload?.ok && g.joinAction) {
+        setReceipt([page.seatToastJoined, g.title, g.joinAction.defaultWeapon, g.startDateText, g.startClockText].filter(Boolean).join(' · '));
+        setPages(current => ({...current, mine: []}));
+        setTab('my');
       }
       await load();
     } catch {
       await load();
-      Alert.alert('', copy('Check seat status'));
+      Alert.alert(g.title, page.verifySeat);
     } finally {
       setBusyId(null);
     }
@@ -135,17 +147,28 @@ export default function PersonalHomeScreen() {
         <View style={s.cardMain}>
           <Text style={s.cardTitle} numberOfLines={1}>{g.title}</Text>
           <Text style={s.cardMeta} numberOfLines={1}>{car.metaText}</Text>
-          <Text style={s.cardMeta} numberOfLines={1}>{car.seatsText}</Text>
+          <Text style={s.cardMeta}>{car.seatsText}</Text>
+          {car.conflictTitle && <Text style={s.warning}>{page?.conflict} · {car.conflictTitle}</Text>}
         </View>
         {actionLabel ? (
           <Pressable
             style={[s.actionBtn, g.leaveAction ? s.actionBtnSecondary : null]}
-            disabled={busyId != null || pending || failed}
-            onPress={(e) => { e.stopPropagation(); void act(car); }}
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel + ' · ' + g.title}
+            disabled={!!busyId || pending || failed}
+            onPress={(e) => {
+              e.stopPropagation();
+              if (!page) return;
+              if (!g.leaveAction) { void act(car); return; }
+              Alert.alert(page.leaveSeat, [g.title,g.startDateText,g.startClockText].join(' · '), [
+                { text: page.confirmCancelLabel, style: 'cancel' },
+                { text: page.leaveLabel, style: 'destructive', onPress: () => { void act(car); } },
+              ]);
+            }}
           >
             {!g.leaveAction ? <AccentFill /> : null}
             <Text style={g.leaveAction ? s.actionTextSecondary : s.actionText}>
-              {actionLabel}
+              {busyId === g.id ? '…' : actionLabel}
             </Text>
           </Pressable>
         ) : null}
@@ -158,14 +181,21 @@ export default function PersonalHomeScreen() {
     const cursor = cars.at(-1)?.nextCursor;
     if (!cursor && !history.length) return null;
     return <View style={s.filters}>
-      {history.length > 0 && <Pressable accessibilityRole="button" style={s.chip} disabled={pending || failed} onPress={() => setPages({...pages,[lane]:history.slice(0,-1)})}>
+      {history.length > 0 && <Pressable style={s.chip} disabled={pending} onPress={() => setPages({...pages,[lane]:history.slice(0,-1)})}>
         <Text style={s.actionTextSecondary}>{page?.previousPage}</Text>
       </Pressable>}
-      {cursor && <Pressable accessibilityRole="button" style={s.chip} disabled={pending || failed} onPress={() => setPages({...pages,[lane]:[...history,cursor]})}>
+      {cursor && <Pressable style={s.chip} disabled={pending} onPress={() => setPages({...pages,[lane]:[...history,cursor]})}>
         <Text style={s.actionTextSecondary}>{page?.nextPage}</Text>
       </Pressable>}
     </View>;
   };
+  const filter = (label: string, selected: boolean, press: () => void, key = label) => (
+    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected }}
+      style={[s.chip,selected && s.chipOn]} onPress={() => { resetFind(); press(); }}>
+      <Text style={selected ? s.timeWeekday : s.actionTextSecondary}>{label}</Text>
+    </Pressable>
+  );
+
   const section = (
     title: string, subtitle: string, emptyText: string, cars: readonly PersonalHomeCar[],
   ) => (
@@ -199,29 +229,44 @@ export default function PersonalHomeScreen() {
       >
         <View style={s.body}>
           <ModeSwitcher mode="personal" />
-          {failed && <Pressable accessibilityRole="button" onPress={() => void load()}>
-            <Text style={s.emptyText}>{copy('Unable to load')} · {copy('Retry')}</Text>
+          {failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
+            <Text style={s.warning}>{synced && page ? page.stale + ' ' + synced.toLocaleTimeString() : copy('Unable to load')} · {page?.retryHome ?? copy('Retry')}</Text>
           </Pressable>}
-          {!home ? (
-            failed
-              ? null
-              : <ActivityIndicator style={s.loading} />
+          {!home || !page ? (
+            failed ? null : <ActivityIndicator style={s.loading} />
           ) : (
-            <TabContent
-              tabKey={tab}
-              index={['my', 'find', 'logs', 'dex'].indexOf(tab)}
-            >
+            <TabContent tabKey={tab} index={['my','find','logs','dex','profile'].indexOf(tab)}>
+              {pending && <ActivityIndicator />}
               {show('my') && <>
-                {section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)}
-                {pager('mine', home.myCars)}
-                {!home.myCars.length && !pages.mine?.length && guilds.length > 0 &&
-                  <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab('find')}>
-                    <Text style={s.actionTextSecondary}>{home.page.findNow}</Text>
-                  </Pressable>}
+                {!!receipt && <Text accessibilityRole="alert" style={s.receipt}>{receipt}</Text>}
+                {section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,home.myCars)}
+                {pager('mine',home.myCars)}
+                {!home.myCars.length && !pages.mine?.length && guilds.length > 0 && <>
+                  <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => setTab('find')}>
+                    <AccentFill /><Text style={s.createBtnText}>{page.findNow}</Text>
+                  </Pressable>
+                  {!!home.findCars.length && <View style={s.filters}>{carCard(home.findCars[0])}</View>}
+                </>}
               </>}
               {show('find') && <>
-                {section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)}
-                {pager('find', home.findCars)}
+                <View style={s.filters}>
+                  {(['allDays','today','tomorrow','thisWeek'] as const).map(value =>
+                    filter(page[value], day === value, () => setDay(value)))}
+                  {filter(page.twoSeats,free > 1,() => setFree(free === 1 ? 2 : 1))}
+                </View>
+                {guilds.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.guildFilters}>
+                  {filter(page.allGuilds,!guild,() => setGuild(undefined))}
+                  {guilds.map(g => filter(g.name || g.slug,guild === g.slug,() => setGuild(g.slug),g.slug))}
+                </ScrollView>}
+                <TextInput accessibilityLabel={page.dungeonSearch} placeholder={page.dungeonSearch} value={search}
+                  style={s.search} returnKeyType="search" onChangeText={setSearch}
+                  onSubmitEditing={() => { resetFind(); setDungeon(search.trim()); }} />
+                <View style={s.filters}>
+                  {filter(page.dungeonSearch,false,() => setDungeon(search.trim()))}
+                  {filter(page.clearFilters,false,() => { setSearch(''); setDungeon(''); setGuild(undefined); setFree(1); setDay('allDays'); })}
+                </View>
+                {section(home.findTitle,home.findSubtitle,home.findEmptyText,home.findCars)}
+                {pager('find',home.findCars)}
               </>}
               {tab === 'dex' ? <DexView /> : null}
               {tab === 'profile' ? <ProfileScreen embedded /> : null}
@@ -265,6 +310,9 @@ export default function PersonalHomeScreen() {
                 <View style={s.emptyCard}>
                   <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? ''}</Text>
                   <Text style={s.emptyBody}>{text.pickerEmptyBody ?? ''}</Text>
+                  {tab === 'my' && <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab('find')}>
+                    <Text style={s.actionTextSecondary}>{page.joinGuild}</Text>
+                  </Pressable>}
                   <Pressable style={s.createBtn} onPress={() => router.push('/create')}>
                     <AccentFill />
                     <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? ''}</Text>
@@ -299,7 +347,12 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   body: { paddingHorizontal: 20 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  guildFilters: { gap: 8, marginTop: 10 },
+  search: { minHeight: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.surface, color: theme.text, marginTop: 12 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: theme.mutedBg, borderRadius: 12 },
+  chipOn: { backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.accent },
+  warning: { color: theme.danger, fontSize: 14 },
+  receipt: { marginTop: 16, color: theme.accentText, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
   loading: { marginTop: 48 },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
@@ -320,7 +373,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   cardMeta: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
   actionBtn: {
     position: 'relative', overflow: 'hidden', borderRadius: 10,
-    paddingVertical: 9, paddingHorizontal: 16, alignItems: 'center',
+    minHeight: 44, justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 16, alignItems: 'center',
   },
   actionBtnSecondary: { backgroundColor: theme.mutedBg },
   actionText: { color: theme.onAccent, fontSize: 14, fontWeight: '700' },

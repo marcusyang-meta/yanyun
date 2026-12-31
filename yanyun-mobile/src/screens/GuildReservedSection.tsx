@@ -43,7 +43,7 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
       if (pages.length) setPages([]);
       else await load();
     } catch {
-      Alert.alert('', copy('Check seat status'));
+      Alert.alert('', home?.page.verifySeat ?? copy('Check seat status'));
       await load();
     } finally { lock.current = false; setBusy(false); }
   };
@@ -65,7 +65,7 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
           : <ActivityIndicator style={s.loading} />
       ) : (
         <View style={s.section}>
-          {failed && <Text accessibilityRole="button" style={s.cancelText} onPress={() => void load()}>{copy('Retry')}</Text>}
+          {failed && <Text accessibilityRole="button" style={s.cancelText} onPress={() => void load()}>{home.page.retryHome}</Text>}
           <Text style={s.sectionTitle}>{home.reservedTitle}</Text>
           <Text style={s.sectionSub}>{home.reservedSubtitle}</Text>
           {cars.length > 0 ? (
