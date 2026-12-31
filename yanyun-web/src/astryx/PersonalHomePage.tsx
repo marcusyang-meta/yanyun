@@ -1,3 +1,4 @@
+import { ParentButton, usePersonalLink } from './PersonalNavigation';
 import { ScheduleLink } from './PersonalIndex';
 import { effectiveLocaleTag } from '../lib/locale';
 // Car cards reuse the guild list's B-card geometry and its
@@ -5,7 +6,7 @@ import { effectiveLocaleTag } from '../lib/locale';
 // personal-home page copy bundle. Only 报名 is primary; everything
 // else is secondary or a muted label.
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -34,7 +35,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   // this guild, embedded under the guild page header.
   reservedGuildSlug?: string;
 }) {
-  const navigate = useNavigate();
+  const navigate = usePersonalLink();
   const location = useLocation();
   const { notice, show } = useNotice();
   const [series, setSeries] = useState<Rec | null>(null);
@@ -66,9 +67,10 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
 
+  const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton />;
   if (!home) {
     return (
-      <Page title={viewer.personalNavMyCarsLabel} contentWidth={960}>
+      <Page titleLeading={back} title={viewer.personalNavMyCarsLabel} contentWidth={960}>
         {error && !loading
           ? <ErrorBanner title={unknown} />
           : <LoadingRows />}
@@ -499,7 +501,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   );
   if (reservedGuildSlug) return body;
   return (
-    <Page title={header.title} subtitle={header.subtitle} contentWidth={960}>
+    <Page titleLeading={back} title={header.title} subtitle={header.subtitle} contentWidth={960}>
       {body}
     </Page>
   );

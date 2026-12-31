@@ -446,10 +446,7 @@ describe('Astryx shell', () => {
     expect(sidebar).toMatch(/百业|Guilds/);
     expect(sidebar).toMatch(/我的|Me/);
     expect(sidebar).not.toContain('TeamTab');
-    const trigger = container.querySelector('.guild-switcher');
-    expect(trigger?.getAttribute('data-mode')).toBe('personal');
-    expect(trigger?.textContent).toContain('PersonalModeLabel');
-    expect(trigger?.textContent).toContain('Member Name');
+    expect(container.querySelector('.guild-switcher')).toBeNull();
   });
 
   it('logged-in / stays personal even with a last selected guild', async () => {
@@ -482,7 +479,7 @@ describe('Astryx shell', () => {
     expect(text).toContain('CreateTitle');
     expect(text).toContain('Server Seven');
     expect(text).toContain('CreateSubmit');
-    // Back link is named by the site, not the removed guild list.
+    // Personal pages use the site heading instead of a second identity switcher.
     expect(text).toContain('SiteTitle');
     expect(text).not.toContain('CreateBack');
     expect(text).not.toContain('MyGuildsLabel');
@@ -555,8 +552,7 @@ describe('Astryx shell', () => {
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
     expect(values).toEqual(['home', 'tools', 'guilds', 'account']);
-    expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
-      ?.textContent).toContain('PersonalModeLabel');
+    expect(container.querySelector('.mobile-switcher-bar')).toBeNull();
   });
 
   it('keeps public and private bookings accessible via the schedule', async () => {
@@ -642,24 +638,17 @@ describe('Astryx shell', () => {
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
   });
 
-  it('switcher on the personal home names personal mode, dropdown sections modes', async () => {
-    await renderAt('/', USER, []);
-    const trigger = container.querySelector('.guild-switcher');
-    expect(trigger?.textContent).toContain('PersonalModeLabel');
-    expect(trigger?.textContent).toContain('Member Name');
-    expect(trigger?.textContent).not.toContain('MyGuildsLabel');
-    await act(async () => {
-      trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    const menu = document.querySelector('[role="menu"]');
-    expect(menu?.textContent).toContain('PersonalModeLabel');
-    expect(menu?.textContent).toContain('HomeNavLabel');
-    expect(menu?.textContent).toContain('JoinOtherLabel');
-    expect(menu?.textContent).toContain('CreateGuildLabel');
-    expect(menu?.textContent).not.toContain('MyGuildsLabel');
+  it.each([
+    ['/?tab=lobby', '/'], ['/?tab=lobby&mine=1', '/?tab=my-cars'],
+    ['/?tab=my-cars', '/?tab=account'], ['/?tab=find', '/?tab=guilds'],
+    ['/create', '/?tab=guilds'], ['/recruit', '/?tab=guilds'], ['/alpha', '/?tab=guilds'],
+  ])('provides a safe parent for a direct visit to %s', async (path, parent) => {
+    setMobileViewport(true);
+    await renderAt(path, USER);
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    expect(button).toBeTruthy();
+    await act(async () => { button?.click(); });
+    expect(location.pathname + location.search).toBe(parent);
   });
 
   it('currentGuildSlug resolves guild routes and rejects platform routes', () => {

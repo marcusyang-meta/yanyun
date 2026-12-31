@@ -1,3 +1,4 @@
+import { ParentButton, personalRoot } from './astryx/PersonalNavigation';
 import { PersonalIndex, personalLabels } from './astryx/PersonalIndex';
 // Astryx app shell + routing. AppViewerQuery is the shell fetch:
 // viewer.user null means the login gate (landing at /, login card on
@@ -210,6 +211,10 @@ function Shell() {
     };
   }, [signedInUser]);
   const hostSlug = hostGuildSlug();
+  useEffect(() => {
+    const scroller = document.querySelector('.mobile-scroll');
+    if (scroller) scroller.scrollTop = 0;
+  }, [location.pathname, location.search]);
 
   // Guild subdomain: in-app links compose /{slug}/...; strip that
   // prefix back off so the address bar keeps the clean shapes.
@@ -416,8 +421,9 @@ function Shell() {
     ?? null;
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
+  const activePersonal = personalRoot(path, location.search, location.state?.fromHome);
   const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
-    ? activePersonalKey(path, location.search)
+    ? activePersonal
     : inNavGuild && !path.endsWith('/admin')
       ? (isSectionKey(tabParam) ? tabParam : 'team')
       : '';
@@ -434,12 +440,8 @@ function Shell() {
   const goSection = (key: SectionKey) => {
     if (navGuild) navigate(guildSectionPath(navGuild.slug, key, hostSlug));
   };
-  // Personal vs guild is a top-left switch (marcus ruling
-  // 2026-12-31): the rail/tab bar shows one mode's destinations
-  // only. Personal destinations anchor into the personal home's
-  // sections, gear/dex are personal routes with no guild context;
-  // guild destinations are that
-  // guild's sections. Switching modes is the corner dropdown.
+  // Personal navigation owns the guild directory. Inside a guild,
+  // keep its local sections and a visible way back to the directory.
   const mode = user ? shellMode(path, hostSlug) : 'guild';
   const labels = personalLabels();
   const personalNav = [
@@ -448,7 +450,17 @@ function Shell() {
     { key: 'guilds', label: labels.guilds, icon: UserGroupIcon },
     { key: 'account', label: labels.account, icon: UserCircleIcon },
   ].map(item => ({ ...item, go: () => navigate(item.key === 'home' ? '/' : '/?tab=' + item.key) }));
-  const activePersonal = activePersonalKey(path, location.search);
+
+
+  const guildHeader = user && mode === 'guild' ? (
+    <HStack gap={1} vAlign="center">
+      {!hostSlug && path.split('/').filter(Boolean).length === 1 && <ParentButton fallback="/?tab=guilds" />}
+      <StackItem size="fill">
+        <GuildSwitcher viewer={viewer} path={path} hostSlug={hostSlug}
+          navigate={navigate} fallbackGuild={navGuild} />
+      </StackItem>
+    </HStack>
+  ) : null;
 
   const shell = (
       <AppShell
@@ -459,22 +471,7 @@ function Shell() {
           <SideNav
             className="app-sidenav"
             resizable={{ defaultWidth: 248, minWidth: 232, maxWidth: 280 }}
-            header={user ? (
-              /* Signed in, the corner is the guild switcher: it
-                 names the selected guild and drops down to every
-                 guild they belong to (plus create, which leaves
-                 for the separate /create page). Personal info is
-                 the footer row below, not part of this corner. */
-              <GuildSwitcher
-                viewer={viewer}
-                path={path}
-                hostSlug={hostSlug}
-                navigate={navigate}
-                fallbackGuild={navGuild}
-              />
-            ) : (
-              /* Signed out there is no guild to select: brand
-                 lockup only, doubling as the hub link. */
+            header={guildHeader ?? (
               <SideNavHeading
                 heading={viewer.siteTitle}
                 headingHref="/"
@@ -593,20 +590,7 @@ function Shell() {
       >
         {isMobile ? (
           <VStack gap={0} height="100%" className="mobile-scope">
-            {user ? (
-              /* Mobile has no rail, so the guild switcher gets a
-                 top bar of its own: same corner, same dropdown
-                 (bottom-sheet presentation on touch). */
-              <div className="mobile-switcher-bar">
-                <GuildSwitcher
-                  viewer={viewer}
-                  path={path}
-                  hostSlug={hostSlug}
-                  navigate={navigate}
-                  fallbackGuild={navGuild}
-                />
-              </div>
-            ) : null}
+            {guildHeader && <div className="mobile-switcher-bar">{guildHeader}</div>}
             <StackItem
               size="fill"
               isScrollable
@@ -703,16 +687,6 @@ function Shell() {
       ) : shell}
     </Theme>
   );
-}
-
-function activePersonalKey(path: string, search: string): string {
-  if (path !== '/') return '';
-  const tab = new URLSearchParams(search).get('tab');
-  if (tab === 'gear' || tab === 'dex' || tab === 'tools') return 'tools';
-  if (tab === 'guilds' || tab === 'find') return 'guilds';
-  if (tab === 'account' || tab === 'logs' || tab === 'my-cars' ||
-      (tab === 'lobby' && new URLSearchParams(search).get('mine') === '1')) return 'account';
-  return 'home';
 }
 
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
