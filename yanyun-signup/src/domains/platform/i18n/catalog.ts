@@ -9187,12 +9187,24 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "My squads"
     },
     "myCarsSubtitle": {
-      "zh-CN": "你已报名或带队的车，按发车时间排。",
-      "en": "Squads you joined or lead, by departure time."
+      "zh-CN": "你已报名的车，按发车时间排。",
+      "en": "Squads you have signed up for, ordered by departure time."
     },
     "myCarsEmpty": {
       "zh-CN": "还没有报名的车。",
-      "en": "No upcoming squad yet."
+      "en": "No signed-up squad yet."
+    },
+    "reservedTitle": {
+      "zh-CN": "预约 / 固定车队",
+      "en": "Reserved / fixed squads"
+    },
+    "reservedSubtitle": {
+      "zh-CN": "你带队或开了自动报名的每周固定车，下一期在这里。",
+      "en": "The next instance of weekly fixed squads you lead or auto-sign-up for."
+    },
+    "reservedEmpty": {
+      "zh-CN": "还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。",
+      "en": "No reserved or fixed squad yet. Enable weekly recurrence when creating a squad, or auto-signup when joining, and it will appear here."
     },
     "logsTitle": {
       "zh-CN": "过去的战斗记录",

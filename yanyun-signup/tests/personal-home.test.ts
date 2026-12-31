@@ -70,7 +70,7 @@ function makeDb() {
     ev(101, GID.alpha, '找车甲'),
     ev(102, GID.alpha, '满员车', { max_slots: 1 }),
     ev(103, GID.beta, '我的报名车'),
-    ev(104, GID.alpha, '我带的车', { creator_user_id: ME.userId }),
+    ev(104, GID.alpha, '我带的车', { creator_user_id: ME.userId, recurrence_id: 1801 }),
     ev(105, GID.alpha, '已关闭车', { status: 'closed' }),
     ev(106, GID.alpha, '早就出发车', { starts_at_utc: NOW - 86400 }),
     ev(107, GID.gamma, '非成员车'),
@@ -122,7 +122,7 @@ function makeDb() {
     // seat facts (the repository SQL shape).
     if (/FROM events e/i.test(sql) && /signup_count/i.test(sql)) {
       const discordId = String(b[0]);
-      const tenantIds = b.slice(1, -2).map(Number);
+      const tenantIds = b.slice(3, -2).map(Number);
       const fromUtc = Number(b[b.length - 2]);
       const rows = events
         .filter((e) => tenantIds.includes(e.tenant) && e.status === 'open'
@@ -132,6 +132,7 @@ function makeDb() {
           ...e,
           signup_count: signups.filter((s) => s.event_id === e.id).length,
           viewer_seated: signups.some((s) => s.event_id === e.id && s.discord_id === discordId) ? 1 : 0,
+          viewer_reserved: e.recurrence_id === 1801 ? 1 : 0,
         }));
       return all(rows);
     }
@@ -229,10 +230,11 @@ async function gql(query: string, user: any = null) {
   return res.json();
 }
 
-const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel personalNavFindLabel personalNavLogsLabel guilds { slug viewerNick } personalHome {
+const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel personalNavFindLabel personalNavReservedLabel personalNavLogsLabel guilds { slug viewerNick } personalHome {
   title findTitle logsTitle
   findCars { guildSlug metaText seatsText grouping { id title joinAction { seatIndex } } }
   myCars { guildSlug seatsText grouping { id title leaveAction { nickname } } }
+  reservedCars { guildSlug grouping { id title } }
   pastLogs { encounterId groupingId guildSlug bossName carTitle resultText sourceText metaText }
   page { joinLabel }
 } } }`;
@@ -243,7 +245,7 @@ describe('personal home', () => {
     eq('anonymous personalHome null', r.data?.viewer?.personalHome, null);
     eq('nav label still served', r.data?.viewer?.personalHomeNavLabel, '主页');
     eq('mode labels served', [r.data?.viewer?.personalModeLabel, r.data?.viewer?.guildModeLabel], ['个人', '百业']);
-    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavLogsLabel], ['找车队', '过去的战斗记录']);
+    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavReservedLabel, r.data?.viewer?.personalNavLogsLabel], ['找车队', '预约 / 固定车队', '过去的战斗记录']);
   });
 
   it('member composition: find / my / logs across member guilds only', async () => {
@@ -251,10 +253,13 @@ describe('personal home', () => {
     const home = r.data?.viewer?.personalHome;
     eq('title carries viewer name', home?.title, '我 的主页');
     eq('find cars soonest first, full/closed/stale/non-member excluded',
-      (home?.findCars || []).map((c: any) => c.grouping.title), ['找车乙', '找车甲']);
-    eq('find car guilds', (home?.findCars || []).map((c: any) => c.guildSlug), ['beta', 'alpha']);
+      (home?.findCars || []).map((c: any) => c.grouping.title), ['找车乙', '我带的车', '找车甲']);
+    eq('find car guilds', (home?.findCars || []).map((c: any) => c.guildSlug), ['beta', 'alpha', 'alpha']);
     eq('find car join action composed', home?.findCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
-    eq('my cars seated + led', (home?.myCars || []).map((c: any) => c.grouping.title).sort(), ['我带的车', '我的报名车']);
+    // Created but not signed up is joinable, not mine.
+    eq('my cars seated only', (home?.myCars || []).map((c: any) => c.grouping.title), ['我的报名车']);
+    eq('reserved cars are the fixed series next instance',
+      (home?.reservedCars || []).map((c: any) => c.grouping.title), ['我带的车']);
     eq('seated car leave action composed',
       (home?.myCars || []).find((c: any) => c.grouping.title === '我的报名车')?.grouping?.leaveAction?.nickname, '我');
     eq('past logs: only entitled-guild uploaded log survives',

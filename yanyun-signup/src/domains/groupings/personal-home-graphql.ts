@@ -29,6 +29,7 @@ interface MemberGuild {
 
 const FIND_LIMIT = 12;
 const MY_LIMIT = 12;
+const RESERVED_LIMIT = 12;
 const LOG_LIMIT = 12;
 
 function memberGuilds(ctx: Context): Promise<MemberGuild[]> {
@@ -203,6 +204,7 @@ export class PersonalHomeShell extends ShellBase {
       const rows = await listPersonalHomeEvents(this.db, {
         tenants: this.guilds.map((g) => g.id),
         discordId: String(user.discordId),
+        userId: Number(user.userId),
         // Cars that departed within the last two hours still read
         // as "mine" / joinable context; older open cars are stale.
         fromUtc: Math.floor(Date.now() / 1000) - 2 * 3600,
@@ -211,22 +213,30 @@ export class PersonalHomeShell extends ShellBase {
       const byTenant = new Map(this.guilds.map((g) => [g.id, g]));
       const mine: PersonalHomeCarShell[] = [];
       const find: PersonalHomeCarShell[] = [];
+      const reserved: PersonalHomeCarShell[] = [];
       for (const ev of rows) {
         const guild = byTenant.get(Number(ev.tenant));
         if (!guild) continue;
-        const isMine = !!ev.viewer_seated
-          || (ev.creator_user_id != null && Number(ev.creator_user_id) === Number(user.userId));
-        if (isMine) {
+        // Mine is a seat, nothing else (marcus ruling 2026-12-31):
+        // a car I created but never signed up for is joinable,
+        // not mine. Reserved/fixed cars are their own section:
+        // the next instance of a weekly series I lead or opted
+        // into auto-signup for, seated or not.
+        if (ev.viewer_reserved && reserved.length < RESERVED_LIMIT) {
+          reserved.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: !!ev.viewer_seated }));
+        }
+        if (ev.viewer_seated) {
           if (mine.length < MY_LIMIT) mine.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: true }));
         } else if (Number(ev.signup_count || 0) < Number(ev.max_slots || 0)) {
           if (find.length < FIND_LIMIT) find.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: false }));
         }
       }
-      return { mine, find };
+      return { mine, find, reserved };
     });
   }
   async genFindCars(){ return (await this.cars()).find; }
   async genMyCars(){ return (await this.cars()).mine; }
+  async genReservedCars(){ return (await this.cars()).reserved; }
 
   genPastLogs(){
     return this.memo('pastLogs', async () => {
@@ -266,6 +276,9 @@ const PERSONAL_HOME_TEXT_SPEC: [string, string][] = [
   ['myCarsTitle', 'personalHome_myCarsTitle'],
   ['myCarsSubtitle', 'personalHome_myCarsSubtitle'],
   ['myCarsEmptyText', 'personalHome_myCarsEmpty'],
+  ['reservedTitle', 'personalHome_reservedTitle'],
+  ['reservedSubtitle', 'personalHome_reservedSubtitle'],
+  ['reservedEmptyText', 'personalHome_reservedEmpty'],
   ['logsTitle', 'personalHome_logsTitle'],
   ['logsSubtitle', 'personalHome_logsSubtitle'],
   ['logsEmptyText', 'personalHome_logsEmpty'],
@@ -282,6 +295,7 @@ export const personalHomeTypes = {
     title: (p: PersonalHomeShell) => p.genTitle(),
     findCars: (p: PersonalHomeShell) => p.genFindCars(),
     myCars: (p: PersonalHomeShell) => p.genMyCars(),
+    reservedCars: (p: PersonalHomeShell) => p.genReservedCars(),
     pastLogs: (p: PersonalHomeShell) => p.genPastLogs(),
     page: (p: PersonalHomeShell) => p.genPage(),
     ...defineTextGens(PersonalHomeShell, PERSONAL_HOME_TEXT_SPEC),
