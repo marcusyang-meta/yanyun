@@ -356,9 +356,16 @@ describe('Astryx shell', () => {
     expect(login?.getAttribute('href')).toBe('/auth/discord/login?returnTo=%2F');
   });
 
+  it('offers public squad actions only to signed-in members', async () => {
+    const text = await renderAt('/?tab=lobby', USER);
+    expect(text).toMatch(/公开发车|Publish a squad/);
+    expect(text).toMatch(/报名|Join/);
+  });
+
   it('lets guests browse public squads and keeps the login return path', async () => {
     const text = await renderAt('/?tab=lobby', null);
     expect(text).toContain('Open raid');
+    expect(text).not.toMatch(/公开发车|Publish a squad|报名|Join/);
     expect(container.querySelector('a[href*="returnTo=%2F%3Ftab%3Dlobby"]')).toBeTruthy();
   });
 

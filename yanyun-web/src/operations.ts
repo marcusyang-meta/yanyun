@@ -1,5 +1,5 @@
 // Production GraphQL documents, verbatim from the Relay client this app
-// replaces (146 operations + 5 fragments; the announcements, schedule,
+// replaces (147 operations + 5 fragments; the announcements, schedule,
 // fill-market and mentor documents were removed with those features).
 // Executed as plain documents by lib/graphql.ts, which assembles the
 // transitive fragment closure and strips the Relay-only directives
@@ -26,6 +26,9 @@ export const fragments = {
 } as const;
 
 export const operations = {
+  LobbyMutation: `mutation LobbyMutation($input: LobbyRequest!) {
+    updateLobby(input: $input) { ok errorCode conflict }
+  }`,
   LobbyQuery: `query LobbyQuery($mine: Boolean!, $after: String) {
     lobbyRides(mine: $mine, after: $after) {
       code title host departure capacity occupied hosting joined guestNames next
