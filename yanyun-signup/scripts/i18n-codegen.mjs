@@ -53,7 +53,7 @@ const SECTION_OWNER = {
   platformAdmin: 'platform',
   site: 'identity', login: 'identity', userBar: 'identity',
   settings: 'identity', picker: 'identity', create: 'identity', agent: 'identity',
-  landing: 'identity', feedback: 'identity',
+  landing: 'identity', feedback: 'identity', personalHome: 'identity',
   guildHome: 'guilds', locked: 'guilds', guildAdmin: 'guilds',
   recruit: 'guilds', officer: 'guilds',
   allies: 'guilds', governance: 'guilds',
@@ -76,7 +76,7 @@ const SECTION_ORDER = [
   'groupingTemplate', 'account', 'buildshare', 'landing', 'feedback',
   'recruit', 'officer', 'ops', 'allies',
   'governance', 'platformAdmin', 'carshare', 'schedulingAdvice', 'recap',
-  'combatReport', 'agent',
+  'combatReport', 'agent', 'personalHome',
 ];
 const DOMAINS = ['identity', 'guilds', 'groupings', 'dex', 'gear', 'platform'];
 const domainSourcePath = (d) => join(APP, 'src', 'domains', d, 'i18n', 'strings.source.ts');

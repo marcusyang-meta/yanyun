@@ -9,6 +9,7 @@ import { noIntrospectionPlugin } from './domains/platform/graphql-base.ts';
 import { identityResolvers } from './domains/identity/graphql.ts';
 import { guildsResolvers } from './domains/guilds/graphql.ts';
 import { groupingsResolvers } from './domains/groupings/graphql.ts';
+import { personalHomeTypes } from './domains/groupings/personal-home-graphql.ts';
 import { dexResolvers } from './domains/dex/graphql.ts';
 import { gearResolvers } from './domains/gear/graphql.ts';
 import { platformResolvers } from './domains/platform/graphql.ts';
@@ -21,7 +22,7 @@ const FRAGMENTS = [identityResolvers, guildsResolvers, groupingsResolvers, dexRe
 const resolvers = {
   Query: Object.assign({}, ...FRAGMENTS.map((f: any) => f.Query || {})),
   Mutation: Object.assign({}, ...FRAGMENTS.map((f: any) => f.Mutation || {})),
-  ...Object.assign({}, ...FRAGMENTS.map((f: any) => f.types || {})),
+  ...Object.assign({}, ...FRAGMENTS.map((f: any) => f.types || {}), personalHomeTypes),
 };
 
 const schema = createSchema({ typeDefs, resolvers });

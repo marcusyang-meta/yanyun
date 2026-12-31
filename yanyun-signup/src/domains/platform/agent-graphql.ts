@@ -132,7 +132,7 @@ const QUERY_ROOTS = new Set([
  * server list, the recruit home and the allies surface. */
 const DENIED_FIELDS = new Set([
   'platformAdmin', 'guildAdmin', 'settingsPage', 'discordServers',
-  'homeRecruit', 'guildAllies',
+  'homeRecruit', 'guildAllies', 'personalHome',
 ]);
 
 /* Mutation root -> scope atom it requires. joinGrouping rises to

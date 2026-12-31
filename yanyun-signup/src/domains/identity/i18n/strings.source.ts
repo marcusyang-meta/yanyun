@@ -203,3 +203,30 @@ export abstract class AgentFbtUtils {
   static revokeLabel(fbs: FbsAPI) { return fbs("吊销", "Button label for the agent grants section in personal settings, used to revoke one agent grant."); }
   static revokeDoneText(fbs: FbsAPI) { return fbs("已吊销。", "Confirmation text for the agent grants section in personal settings, used after a grant is revoked."); }
 }
+
+export abstract class PersonalHomeFbtUtils {
+  static navLabel(fbs: FbsAPI) { return fbs("主页", "Navigation label for the personal home, used in the shell sidebar and mobile tab bar to return to the member's own home page."); }
+  static titleTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("name", pv(p, "name")), " 的主页"], "Title text for the personal home page, used as the page heading, where {name} is the signed-in member's display name."); }
+  static subtitle(fbs: FbsAPI) { return fbs("找车队、看过去的战斗记录；百业在下面。", "Subtitle text for the personal home page, used under the heading to state that finding squads and past combat logs come first and guilds follow."); }
+  static findTitle(fbs: FbsAPI) { return fbs("找车队", "Section title for the personal home page, used above open squads with free seats across the member's guilds."); }
+  static findSubtitle(fbs: FbsAPI) { return fbs("你所在百业里还有空位的车，按发车时间排。", "Section subtitle for the personal home page, used under the find-squads heading to explain the list is open squads with free seats in the member's guilds, ordered by departure time."); }
+  static findEmpty(fbs: FbsAPI) { return fbs("现在没有可报名的车。", "Empty-state text for the personal home page, used when no open squad with a free seat exists in the member's guilds."); }
+  static myCarsTitle(fbs: FbsAPI) { return fbs("我的车队", "Section title for the personal home page, used above squads the member has signed up for or leads."); }
+  static myCarsSubtitle(fbs: FbsAPI) { return fbs("你已报名或带队的车，按发车时间排。", "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined or leads, ordered by departure time."); }
+  static myCarsEmpty(fbs: FbsAPI) { return fbs("还没有报名的车。", "Empty-state text for the personal home page, used when the member has no upcoming signed-up or led squad."); }
+  static logsTitle(fbs: FbsAPI) { return fbs("过去的战斗记录", "Section title for the personal home page, used above past combat logs the member uploaded or took part in."); }
+  static logsSubtitle(fbs: FbsAPI) { return fbs("companion 上传的，或你参加过的记录。", "Section subtitle for the personal home page, used under the past-logs heading to explain the list holds logs uploaded from the companion or from squads the member took part in."); }
+  static logsEmpty(fbs: FbsAPI) { return fbs("还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。", "Empty-state text for the personal home page, used when the member has no past combat log yet and should upload one from the companion."); }
+  static guildsTitle(fbs: FbsAPI) { return fbs("我的百业", "Section title for the personal home page, used above the member's guilds, which sit below the personal sections."); }
+  static guildsSubtitle(fbs: FbsAPI) { return fbs("百业页面、攻略和管理都在这里。", "Section subtitle for the personal home page, used under the guilds heading to explain guild pages, guides and management live there."); }
+  static viewCarLabel(fbs: FbsAPI) { return fbs("查看车队", "Button label for the personal home page, used to open one squad from the my-squads list."); }
+  static viewReportLabel(fbs: FbsAPI) { return fbs("查看记录", "Button label for the personal home page, used to open one past combat log."); }
+  static seatsLeftTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["还差 ", fbs.param("count", pv(p, "count")), " 人"], "Seat line for the personal home page, used on a find-squads card to show how many seats remain, where {count} is the number of free seats."); }
+  static seatedTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["已报名 ", fbs.param("occupied", pv(p, "occupied")), "/", fbs.param("max", pv(p, "max"))], "Seat line for the personal home page, used on a squad card to show occupied seats over capacity, where {occupied} and {max} are the seat counts."); }
+  static leaderTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["车头 ", fbs.param("name", pv(p, "name"))], "Meta line for the personal home page, used on a squad card to name the squad leader, where {name} is the leader display name."); }
+  static uploadedByMeLabel(fbs: FbsAPI) { return fbs("我上传的", "Source label for the personal home page, used on a past combat log the member uploaded from the companion."); }
+  static tookPartLabel(fbs: FbsAPI) { return fbs("我参加的", "Source label for the personal home page, used on a past combat log from a squad the member took part in."); }
+  static durationTemplate(fbs: FbsAPI, p?: StringParams) { return fbs(["用时 ", fbs.param("duration", pv(p, "duration"))], "Meta line for the personal home page, used on a past combat log to show its duration, where {duration} is the formatted fight length."); }
+  static gearLabel(fbs: FbsAPI) { return fbs("装备与毕业", "Button label for the personal home page, used to open the member's gear library and graduation calculator."); }
+  static dexLabel(fbs: FbsAPI) { return fbs("图鉴攻略", "Button label for the personal home page, used to open the dungeon and boss compendium."); }
+}

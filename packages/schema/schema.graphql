@@ -3232,6 +3232,8 @@ type Viewer {
   guild(slug: String!): Guild  # 仅当查看者可看 (已绑定服务器的成员) 才有值; 其余 (未绑定/非成员/不存在) 一律 null, 不下发任何百业数据
   guildAdmin(slug: String!): GuildAdminResult!  # 百业管理面: 响应类型即权限结论 (见下方 GuildAdmin)
   homeRecruit: HomeRecruitSection!  # 平台主页招新区 (F16 申请 / F24 清单): 组成即权限结论 (见下方 HomeRecruitSection)
+  personalHome: PersonalHome  # 个人主页: 找车队 / 我的车队 / 过去的战斗记录, 跨查看者所在百业拼装; 未登录为 null, 组成即权限结论 (见下方 PersonalHome)
+  personalHomeNavLabel: String!  # 个人主页导航文案 (shell 导航与移动端 tab; 与百业选择器文案是不同概念)
   guildAllies(slug: String!): GuildAlliesResult  # Allied guilds page (P20): member page / Locked for non-members; null for members of a below-T3 guild while the paygate is OFF (the page does not exist, and the home tab label is null with it); alliance and sharing are both read-time verdicts
   platformAdmin: PlatformAdminResult!  # 平台管理面 (超管): gate 层求值即权限结论 (见下方 PlatformAdmin); 非超管只拿到 Locked, 零管理数据
   discordServers: [DiscordServer!]!  # 我有管理权限的服务器 (服务端过滤)
@@ -3789,6 +3791,115 @@ type HomeRecruitNewcomer {
   guildName: String!
   avatarUrl: String
   checklist: NewcomerChecklist
+}
+
+# 个人主页 (登录后根路径): 以个人为中心, 百业降为次级入口。
+# 三个区块全部服务端拼装: findCars 是查看者所在百业里还有空位、
+# 本人未报名的开放车队; myCars 是本人已报名或带队的开放车队;
+# pastLogs 是本人上传或参加过的已解析战斗记录 (仅在该百业的
+# 战斗报告付费面处于 active 时出现, absent/locked 一律不下发,
+# 与车队报告页同一判定)。未登录 personalHome 为 null。
+type PersonalHome {
+  title: String!
+  subtitle: String!
+  findTitle: String!
+  findSubtitle: String!
+  findEmptyText: String!
+  myCarsTitle: String!
+  myCarsSubtitle: String!
+  myCarsEmptyText: String!
+  logsTitle: String!
+  logsSubtitle: String!
+  logsEmptyText: String!
+  guildsTitle: String!
+  guildsSubtitle: String!
+  viewCarLabel: String!
+  viewReportLabel: String!
+  gearLabel: String!
+  dexLabel: String!
+  findCars: [PersonalHomeCar!]!
+  myCars: [PersonalHomeCar!]!
+  pastLogs: [PersonalHomeLog!]!
+  # Car action copy bundle: the home card reuses the guild list's
+  # one-click join / leave / proxy machinery, which renders from a
+  # page copy object; these fields carry that bundle verbatim.
+  page: PersonalHomePageCopy!
+}
+
+# 个人主页车队卡: grouping 本体 (含 joinAction / leaveAction /
+# proxyAction, 权限即形状) + 所属百业标识。关系 (找车 / 我的车)
+# 由所在区块表达, 不下发任何权限 flag。
+type PersonalHomeCar {
+  guildSlug: String!
+  guildName: String!
+  guildAvatarUrl: String
+  grouping: Grouping!
+  metaText: String!  # 百业名 · 副本 · 车头, 服务端拼装
+  seatsText: String!  # 还差 N 人 / 已报名 n/m, 服务端拼装
+}
+
+# 个人主页过去的战斗记录行: 链接目标为所属百业的车队报告页
+# (encounterId 供 ?encounter= 深链)。sourceText 区分我上传的 /
+# 我参加的, 服务端拼装。
+type PersonalHomeLog {
+  encounterId: ID!
+  groupingId: ID!
+  guildSlug: String!
+  guildName: String!
+  guildAvatarUrl: String
+  bossName: String!
+  carTitle: String!
+  startedAtText: String!
+  durationText: String!
+  resultText: String!
+  sourceText: String!
+  metaText: String!  # 百业名 · 车队名 · 来源, 服务端拼装
+}
+
+# 个人主页车队卡动作的文案包: 字段与百业车队列表页 copy 同名,
+# 供一键报名 / 取消报名 / 代报名对话框共用渲染。
+type PersonalHomePageCopy {
+  joinLabel: String!
+  leaveLabel: String!
+  seatProxyTabLabel: String!
+  fullLabel: String!
+  statusClosedLabel: String!
+  undatedGroupLabel: String!
+  peopleTemplate: String!
+  seatsLeftTemplate: String!
+  leaderLabel: String!
+  typeShortActivity: String!
+  typeShortTalent: String!
+  typeShortRace: String!
+  typeShortTower: String!
+  typeShortGather: String!
+  typeShortCoopExplore: String!
+  seatModalTitleTemplate: String!
+  seatModalSubtitle: String!
+  seatNameLabel: String!
+  seatNamePlaceholder: String!
+  seatSelfTabLabel: String!
+  seatSelfNameHint: String!
+  seatProxySearchPlaceholder: String!
+  seatProxyPickRequired: String!
+  seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
+  seatSectLabel: String!
+  seatCancelLabel: String!
+  seatConfirmJoinLabel: String!
+  seatJoiningLabel: String!
+  seatToastSect: String!
+  seatToastJoined: String!
+  seatToastJoinFailedTemplate: String!
+  seatWeekDuplicateTitle: String!
+  leaveConfirmTitle: String!
+  leaveConfirmMessageTemplate: String!
+  leaveToastLeft: String!
+  leaveToastFailedTemplate: String!
+  confirmOkLabel: String!
+  confirmCancelLabel: String!
 }
 
 type RecruitPayload {

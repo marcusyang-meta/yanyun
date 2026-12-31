@@ -74,6 +74,7 @@ import {
 import { guildResult, guildAdminResult, homeRecruitResult, guildAlliesResult } from '../guilds/index.ts';
 import { platformAdminResult } from '../platform/index.ts';
 import { touchGuildRoster } from '../groupings/index.ts';
+import { personalHomeResult } from '../groupings/personal-home-graphql.ts';
 
 export async function identityNamesFor(db: any, discordId: any, dgid: any) {
   const names = new Set();
@@ -302,6 +303,12 @@ export class ViewerShell extends ShellBase {
     // read-time ally-shared squads, composed per viewer.
     return guildAlliesResult(this.ctx, slug);
   }
+  genPersonalHome(){
+    // Personal-first home (find cars / my cars / past logs):
+    // the groupings domain composes it per viewer; signed-out
+    // viewers get null and keep the landing page.
+    return personalHomeResult(this.ctx);
+  }
   genHomeRecruit(){
     // Recruit section of the platform home (F16/F24): the
     // guilds domain composes it per viewer — public directory,
@@ -353,6 +360,7 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['userBarLogoutLabel', 'userBar_logout'],
   ['userBarLoggingOutLabel', 'userBar_loggingOut'],
   ['userBarSettingsLabel', 'userBar_settings'],
+  ['personalHomeNavLabel', 'personalHome_navLabel'],
   ['pickerMyGuildsLabel', 'picker_myGuilds'],
   ['pickerMyGuildsEnLabel', 'picker_myGuildsEn'],
   ['pickerEmptyTitle', 'picker_emptyTitle'],
@@ -823,6 +831,7 @@ export const identityResolvers = {
     guildAdmin: (p: any, { slug }: any) => p.genGuildAdmin({ slug }),
     platformAdmin: (p: any) => p.genPlatformAdmin(),
     homeRecruit: (p: any) => p.genHomeRecruit(),
+    personalHome: (p: any) => p.genPersonalHome(),
     guildAllies: (p: any, { slug }: any) => p.genGuildAllies({ slug }),
     discordServers: (p: any) => p.genDiscordServers(),
     ...VIEWER_TEXT_RESOLVERS,

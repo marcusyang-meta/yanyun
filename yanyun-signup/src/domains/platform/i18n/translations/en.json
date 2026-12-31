@@ -19522,6 +19522,294 @@
         }
       ],
       "types": []
+    },
+    "WDDR9lCNclUp5AS1HkoMLQ==": {
+      "description": "Navigation label for the personal home, used in the shell sidebar and mobile tab bar to return to the member's own home page.",
+      "id": "identity/personalHome_navLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Home",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Z/LQiiqIylB3sbb3lFn+wQ==": {
+      "description": "Subtitle text for the personal home page, used under the heading to state that finding squads and past combat logs come first and guilds follow.",
+      "id": "identity/personalHome_subtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Find squads and past combat logs; guilds are below.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Q2BYkfI9271DiuEgclopMw==": {
+      "description": "Section title for the personal home page, used above open squads with free seats across the member's guilds.",
+      "id": "identity/personalHome_findTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Find a squad",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MM5VXwiclIkvtBAURPxWpA==": {
+      "description": "Section subtitle for the personal home page, used under the find-squads heading to explain the list is open squads with free seats in the member's guilds, ordered by departure time.",
+      "id": "identity/personalHome_findSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Open squads with free seats in your guilds, by departure time.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LFYZnioHueyZLu+b+Xf9jw==": {
+      "description": "Empty-state text for the personal home page, used when no open squad with a free seat exists in the member's guilds.",
+      "id": "identity/personalHome_findEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No squad is open for sign-up right now.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JTjalrCP6LjMBOIAyfDBHA==": {
+      "description": "Section title for the personal home page, used above squads the member has signed up for or leads.",
+      "id": "identity/personalHome_myCarsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "My squads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WUsdrX/ghiTWNiEqFajM7g==": {
+      "description": "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined or leads, ordered by departure time.",
+      "id": "identity/personalHome_myCarsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Squads you joined or lead, by departure time.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "sCMq4/HBpPMUauHGVFWUuw==": {
+      "description": "Empty-state text for the personal home page, used when the member has no upcoming signed-up or led squad.",
+      "id": "identity/personalHome_myCarsEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No upcoming squad yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/rQ4fj0UCVfGPwp9JhfCZA==": {
+      "description": "Section title for the personal home page, used above past combat logs the member uploaded or took part in.",
+      "id": "identity/personalHome_logsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Past combat logs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7B62nUifYeWDGTRGiZMuUw==": {
+      "description": "Section subtitle for the personal home page, used under the past-logs heading to explain the list holds logs uploaded from the companion or from squads the member took part in.",
+      "id": "identity/personalHome_logsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Uploaded from the companion, or from squads you took part in.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7qLigBUPESk/AJgMeVrddQ==": {
+      "description": "Empty-state text for the personal home page, used when the member has no past combat log yet and should upload one from the companion.",
+      "id": "identity/personalHome_logsEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No combat logs yet. Finish a fight in the companion and upload it; it will show up here.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0Gcg+fnFF+LN340X9judxA==": {
+      "description": "Section title for the personal home page, used above the member's guilds, which sit below the personal sections.",
+      "id": "identity/personalHome_guildsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "My guilds",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "5X6ciE2cbQkswnjzQh2cLQ==": {
+      "description": "Section subtitle for the personal home page, used under the guilds heading to explain guild pages, guides and management live there.",
+      "id": "identity/personalHome_guildsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Guild pages, guides and management live here.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VKXp9Avl6ld6v8dX3c+Tfg==": {
+      "description": "Button label for the personal home page, used to open one squad from the my-squads list.",
+      "id": "identity/personalHome_viewCarLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "View squad",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TSBOsD7P8FXhbenS0Q8M/A==": {
+      "description": "Button label for the personal home page, used to open one past combat log.",
+      "id": "identity/personalHome_viewReportLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "View log",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "71uLamMBICiLi4TSLGDyQw==": {
+      "description": "Source label for the personal home page, used on a past combat log the member uploaded from the companion.",
+      "id": "identity/personalHome_uploadedByMeLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Uploaded by me",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZeS89l7NP6PKiJb29bCOEw==": {
+      "description": "Source label for the personal home page, used on a past combat log from a squad the member took part in.",
+      "id": "identity/personalHome_tookPartLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Took part",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qnojBwmoQGFDuZ061Tr7sA==": {
+      "description": "Button label for the personal home page, used to open the member's gear library and graduation calculator.",
+      "id": "identity/personalHome_gearLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Gear & graduation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VWy+OBBoCUUVPDnTxLUVHg==": {
+      "description": "Button label for the personal home page, used to open the dungeon and boss compendium.",
+      "id": "identity/personalHome_dexLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Compendium",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Fmmq/QREllRkXlYH14B7Sw==": {
+      "description": "Title text for the personal home page, used as the page heading, where {name} is the signed-in member's display name.",
+      "id": "identity/personalHome_titleTemplate",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{name}'s home",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "B0XecTZiNpEyIBPabj1hpg==": {
+      "description": "Seat line for the personal home page, used on a find-squads card to show how many seats remain, where {count} is the number of free seats.",
+      "id": "identity/personalHome_seatsLeftTemplate",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} seats left",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1QhK5oyrMVcYvFwyd2Rd3g==": {
+      "description": "Seat line for the personal home page, used on a squad card to show occupied seats over capacity, where {occupied} and {max} are the seat counts.",
+      "id": "identity/personalHome_seatedTemplate",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Signed up {occupied}/{max}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "y1ZrczKcvgA5kgv/Eb25dA==": {
+      "description": "Meta line for the personal home page, used on a squad card to name the squad leader, where {name} is the leader display name.",
+      "id": "identity/personalHome_leaderTemplate",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Leader {name}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VV1VgQdXNrUxbEFiE/ZdhA==": {
+      "description": "Meta line for the personal home page, used on a past combat log to show its duration, where {duration} is the formatted fight length.",
+      "id": "identity/personalHome_durationTemplate",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Duration {duration}",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

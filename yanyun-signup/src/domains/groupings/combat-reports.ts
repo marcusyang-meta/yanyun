@@ -16,7 +16,7 @@ import { sql } from 'drizzle-orm';
 import { createDb, schema } from '../../db/client.ts';
 import { mintPublicId } from '../platform/id-mint.ts';
 
-const { combatEncounters } = schema;
+const { combatEncounters, signups } = schema;
 const col = (name: string) => sql.identifier(name);
 
 export interface CombatEncounterRow {
@@ -127,4 +127,36 @@ export async function deleteEncounter(d1: D1Database, id: number): Promise<boole
   const db = createDb(d1);
   const r = await db.run(sql`DELETE FROM ${combatEncounters} WHERE ${col('id')} = ${id}`);
   return metaOf(r).changes > 0;
+}
+
+/* Personal home past logs: parsed encounters in the viewer's
+ * member guilds that the viewer uploaded or held a seat in.
+ * The caller passes only member tenants and applies the tier
+ * surface verdict per tenant before composing a row. */
+export interface PersonalHomeEncounterRow extends CombatEncounterRow {
+  uploaded_by_viewer: number;
+}
+export async function listPersonalHomeEncounters(
+  d1: D1Database,
+  q: { tenants: number[]; userId: number; discordId: string; limit?: number },
+): Promise<PersonalHomeEncounterRow[]> {
+  if (!q.tenants.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join(q.tenants.map((t) => sql`${t}`), sql`, `);
+  const rows = await db.all<PersonalHomeEncounterRow>(
+    sql`SELECT c.*, (c.uploader_user_id = ${q.userId}) AS uploaded_by_viewer
+        FROM ${combatEncounters} c
+        WHERE c.tenant IN (${tenantList})
+          AND c.status = 'parsed'
+          AND (
+            c.uploader_user_id = ${q.userId}
+            OR EXISTS (
+              SELECT 1 FROM ${signups} s
+              WHERE s.event_id = c.event_id AND s.discord_id = ${q.discordId}
+            )
+          )
+        ORDER BY c.started_at_ms DESC, c.id DESC
+        LIMIT ${q.limit ?? 24}`,
+  );
+  return rows || [];
 }
