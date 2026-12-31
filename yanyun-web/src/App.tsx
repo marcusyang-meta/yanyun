@@ -28,7 +28,7 @@ import {
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
   ComputerDesktopIcon, DocumentTextIcon, LinkIcon,
   MagnifyingGlassIcon, MoonIcon, SparklesIcon, SunIcon,
-  UserGroupIcon, UsersIcon,
+  UserCircleIcon, UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
 import { onSessionExpired } from './lib/sessionExpiry';
@@ -553,6 +553,9 @@ function Shell() {
                       onClick={item.go}
                     />
                   ))}
+                  {/* Profile is personal (marcus 2026-12-31), not a
+                      guild destination. */}
+                  <PersonalProfileNavItem label={viewer.userBarSettingsLabel} />
                 </div>
               ) : navGuild && navSections.length > 0 ? (
                 <div className="sidebar-guild-nav">
@@ -657,11 +660,13 @@ function Shell() {
                             )}
                           />
                         ))}
-                    <ProfileTab
-                      user={user}
-                      label={navGuild?.homeRailProfileLabel ?? user.name}
-                      ariaLabel={viewer.userBarSettingsLabel}
-                    />
+                    {mode === 'personal' ? (
+                      <ProfileTab
+                        user={user}
+                        label={viewer.userBarSettingsLabel}
+                        ariaLabel={viewer.userBarSettingsLabel}
+                      />
+                    ) : null}
                   </TabList>
                 </VStack>
               </>
@@ -728,6 +733,18 @@ const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   allies: LinkIcon,
   insights: ChartBarIcon,
 };
+
+function PersonalProfileNavItem({ label }: { label: string }) {
+  const { openSettings } = useSettingsHost();
+  return (
+    <SideNavItem
+      label={label}
+      icon={<Icon icon={UserCircleIcon} size="sm" color="inherit" />}
+      isSelected={false}
+      onClick={() => openSettings()}
+    />
+  );
+}
 
 // Bottom-left personal row (marcus ruling 2026-12-27): avatar +
 // Discord name replaces the settings gear; clicking yourself

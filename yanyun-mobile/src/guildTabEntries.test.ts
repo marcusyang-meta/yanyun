@@ -12,11 +12,11 @@ describe('buildGuildTabEntries', () => {
     expect(buildGuildTabEntries({ sectionLabels: null, section: 'team' })).toBeNull();
   });
 
-  it('mirrors the web sidebar names and order, profile last', () => {
-    const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'team', profileLabel: '个人设置' });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
-    expect(entries?.map((e) => e.label)).toEqual(['组队', '盟友', '洞察', '个人设置']);
-    expect(entries?.map((e) => e.icon)).toEqual(['team', 'allies', 'insights', 'profile']);
+  it('mirrors the web sidebar names and order, no profile', () => {
+    const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'team' });
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights']);
+    expect(entries?.map((e) => e.label)).toEqual(['组队', '盟友', '洞察']);
+    expect(entries?.map((e) => e.icon)).toEqual(['team', 'allies', 'insights']);
   });
 
   it('guides are personal-only: dex/sect labels never enter guild nav', () => {
@@ -24,7 +24,7 @@ describe('buildGuildTabEntries', () => {
       sectionLabels: [...FULL_LABELS, ['dex', '攻略'], ['sect', '流派攻略']] as const,
       section: 'team',
     });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights']);
   });
 
   it('omits gated sections whose labels the shell did not carry', () => {
@@ -34,7 +34,7 @@ describe('buildGuildTabEntries', () => {
       ],
       section: 'team',
     });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team']);
   });
 
   it('orders entries by the canonical section order, not label order', () => {
@@ -46,23 +46,19 @@ describe('buildGuildTabEntries', () => {
       ],
       section: 'allies',
     });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights']);
     expect(entries?.find((e) => e.key === 'allies')?.active).toBe(true);
   });
 
-  it('never marks the profile entry active (it routes, it is not a section)', () => {
-    const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'profile' });
-    expect(entries?.find((e) => e.key === 'profile')?.active).toBe(false);
-  });
 });
 
 describe('buildPersonalTabEntries', () => {
   it('same capsule method as guild: ordered sections, one active', () => {
     const entries = buildPersonalTabEntries({
       tab: 'reserved',
-      labels: { my: 'My', find: 'Find', reserved: 'Reserved', logs: 'Logs', sect: 'Sect', dex: 'Dex' },
+      labels: { my: 'My', find: 'Find', reserved: 'Reserved', logs: 'Logs', sect: 'Sect', dex: 'Dex', profile: 'Profile' },
     });
-    expect(entries.map((e) => e.key)).toEqual(['my', 'find', 'reserved', 'logs', 'sect', 'dex']);
+    expect(entries.map((e) => e.key)).toEqual(['my', 'find', 'reserved', 'logs', 'sect', 'dex', 'profile']);
     expect(entries.filter((e) => e.active).map((e) => e.key)).toEqual(['reserved']);
   });
   it('drops entries whose server label is missing', () => {

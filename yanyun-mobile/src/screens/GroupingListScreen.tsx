@@ -142,17 +142,9 @@ export default function GroupingListScreen({
   // Floating capsule entries (IG-style main navigation): built from
   // the same shell labels the section pills used; null when the shell
   // composed no section set, in which case no capsule renders.
-  const tabEntries = buildGuildTabEntries({
-    sectionLabels,
-    section,
-    profileLabel: text.userBarSettingsLabel,
-  });
+  const tabEntries = buildGuildTabEntries({ sectionLabels, section });
   const onTabSelect = (entry: { key: string }) => {
-    if (entry.key === 'profile') {
-      router.push('/profile');
-    } else {
-      setSection(entry.key as SectionKey);
-    }
+    setSection(entry.key as SectionKey);
   };
 
   return (
