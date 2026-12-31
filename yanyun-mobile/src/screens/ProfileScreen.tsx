@@ -323,7 +323,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     <>
     <Container
       showsVerticalScrollIndicator={false}
-      style={embedded ? { marginHorizontal: -20 } : undefined}
+      style={embedded ? { paddingTop: 12, paddingBottom: 32 } : undefined}
       contentContainerStyle={{
         paddingHorizontal: 20,
         paddingTop: 12 + topInset,
