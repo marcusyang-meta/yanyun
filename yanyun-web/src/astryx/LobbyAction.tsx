@@ -1,3 +1,4 @@
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -13,6 +14,12 @@ const labels = (zh: boolean) => ({
   PUBLISH: zh ? '公开发车' : 'Publish a squad', JOIN: zh ? '报名' : 'Join',
   LEAVE: zh ? '退出车队' : 'Leave squad', CANCEL: zh ? '取消发车' : 'Cancel ride',
 });
+
+function LobbyField({ name, label, limit, busy }: { name: string; label: string; limit: number; busy: boolean }) {
+  const [value, setValue] = useState('');
+  return <TextInput label={label} htmlName={name} isRequired value={value} isDisabled={busy}
+    width="100%" onChange={input => setValue(input.slice(0, limit))} />;
+}
 
 export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: string) => void }) {
   const zh = effectiveLocaleTag().startsWith('zh');
@@ -52,13 +59,16 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     }
   }
   return <>
-    <Button label={label} onClick={() => setOpen(true)} variant={ride && action !== 'JOIN' ? 'ghost' : 'primary'} />
+    <Button label={label} onClick={() => setOpen(true)} size="md" variant={ride && action !== 'JOIN' ? 'secondary' : 'primary'} />
     {open && <FormDialog isOpen title={label} onClose={() => { if (!lock.current) close(); }}>
       <form className="lobby-form" onSubmit={event => {
         event.preventDefault();
         if (duplicate) return void submit({ ...duplicate.input, confirmWeekDuplicate: true });
         const fields = new FormData(event.currentTarget);
         const nickname = fields.get('nickname')?.toString().trim();
+        if ((action === 'JOIN' || !ride) && (!nickname || (!ride && !String(fields.get('title')).trim()))) {
+          return setError(zh ? '请填写必填项' : 'Complete the required fields.');
+        }
         if (ride) return void submit({ action, code: ride.code, nickname });
         const time = String(fields.get('time'));
         const date = new Date(time);
@@ -79,10 +89,10 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
             {(action === 'JOIN' || !ride) && <>
               <Text>{ride ? (zh ? '游戏昵称仅车头可见' : 'Only the host sees your game name.')
                 : zh ? '标题、游戏昵称和时间将对所有人公开' : 'Title, game name and departure will be public.'}</Text>
-              <label>{zh ? '游戏昵称' : 'Game name'}<input required pattern=".*\S.*" maxLength={24} name="nickname" disabled={busy} /></label>
+              <LobbyField label={zh ? '游戏昵称' : 'Game name'} name="nickname" limit={24} busy={busy} />
             </>}
             {!ride && <>
-              <label>{zh ? '车队标题' : 'Squad title'}<input required pattern=".*\S.*" maxLength={48} name="title" disabled={busy} /></label>
+              <LobbyField label={zh ? '车队标题' : 'Squad title'} name="title" limit={48} busy={busy} />
               <label>{zh ? '发车时间（本地）' : 'Local departure'}<input required type="datetime-local" name="time" disabled={busy} /></label>
               <label>{zh ? '人数（含车头）' : 'Size including host'}<input required type="number" min={2} max={30} defaultValue={5} name="capacity" disabled={busy} /></label>
             </>}

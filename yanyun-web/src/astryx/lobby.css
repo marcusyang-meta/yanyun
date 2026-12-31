@@ -1,4 +1,5 @@
-.lobby-form input {
+.lobby-form label > input[type="datetime-local"],
+.lobby-form label > input[type="number"] {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -10,4 +11,11 @@
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+.lobby-roster {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }

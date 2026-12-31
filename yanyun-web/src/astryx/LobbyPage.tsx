@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useLobbyLive } from './guild/common';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { HStack, VStack } from '@astryxdesign/core/Stack';
-import { Heading, Text } from '@astryxdesign/core/Text';
+import { HStack } from '@astryxdesign/core/Stack';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
@@ -35,7 +35,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   }, [notice]);
   const title = mine ? (zh ? '我参与的公开车' : 'My public squads') : viewer.personalNavFindLabel;
   return (
-    <Page title={title} contentWidth={760}
+    <Page title={title} contentWidth={960}
       subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
       showActionOnCompact action={!viewer.user
         ? <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />
@@ -45,21 +45,47 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
         <ErrorBanner title={viewer.commonUnknownErrorText} />
         <Button label={zh ? '重试' : 'Retry'} onClick={refetch} />
       </> : <>
-        {!rows.length && <Text color="secondary">{zh ? '暂无即将发车的公开车队' : 'No upcoming public squads'}</Text>}
-        {rows.map(ride => (
-          <Card key={ride.code} padding={4} elevation="low">
-            <VStack gap={2}>
-              <Heading level={3}>{ride.title}</Heading>
-              <Text>{new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag(), {
-                month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
-              })} · {ride.occupied}/{ride.capacity}</Text>
-              <Text color="secondary">{zh ? '车头' : 'Host'} · {ride.host}</Text>
-              {ride.hosting && <Text>{[zh ? '我带队' : 'Hosting', ...ride.guestNames].join(' · ')}</Text>}
-              {ride.joined && <Text>{zh ? '已报名' : 'Joined'}</Text>}
-              {viewer.user && <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />}
-            </VStack>
-          </Card>
-        ))}
+        {!rows.length ? <EmptyState title={zh ? '暂无即将发车的公开车队' : 'No upcoming public squads'} /> : (
+          <div className="car-cards">
+            {rows.map(ride => {
+              const time = new Date(ride.departure * 1000);
+              const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);
+              const badge = ride.hosting ? (zh ? '我带队' : 'Hosting') : ride.joined ? (zh ? '已报名' : 'Joined') : null;
+              return (
+                <Card key={ride.code} padding={0} elevation="none" className="car-card">
+                  <div className="car-card-grid">
+                    <div className="car-card-main" style={{ cursor: 'auto' }}>
+                      <time className="car-time-block" dateTime={time.toISOString()}>
+                        <span className="car-time-weekday">{format({ weekday: 'short' })}</span>
+                        <span className="car-time-clock">{format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</span>
+                        <span className="car-time-date">{format({ month: 'numeric', day: 'numeric' })}</span>
+                      </time>
+                      <div className="car-card-body">
+                        <div className="car-title-row">
+                          <span className="car-title">{ride.title}</span>
+                          {badge && <span className="car-chip">{badge}</span>}
+                        </div>
+                        <span className="car-meta">{zh ? '车头' : 'Host'} · {ride.host}</span>
+                        <div className="car-seat-line">
+                          <span className="car-seats-num">{ride.occupied}<span className="car-seats-cap">/{ride.capacity}</span></span>
+                          <span className="car-bar" aria-hidden="true">
+                            <span className="car-bar-fill" style={{ width: (100 * ride.occupied / ride.capacity) + '%' }} />
+                          </span>
+                        </div>
+                        {ride.hosting && ride.guestNames.length > 0 && (
+                          <div className="lobby-roster">{ride.guestNames.join(' · ')}</div>
+                        )}
+                      </div>
+                    </div>
+                    {viewer.user && <div className="car-card-action car-card-actions">
+                      <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />
+                    </div>}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </>}
       <HStack gap={2}>
         {!!history.length && <Button label={zh ? '上一页' : 'Previous page'} isDisabled={loading}
