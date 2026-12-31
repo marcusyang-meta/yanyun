@@ -3238,6 +3238,7 @@ type Viewer {
   guildModeLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   personalNavMyCarsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   personalNavFindLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavReservedLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   personalNavLogsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   personalNavGearLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   personalNavDexLabel: String!  # shell mode switch copy (personal vs guild), backend-served
@@ -3816,6 +3817,9 @@ type PersonalHome {
   myCarsTitle: String!
   myCarsSubtitle: String!
   myCarsEmptyText: String!
+  reservedTitle: String!
+  reservedSubtitle: String!
+  reservedEmptyText: String!
   logsTitle: String!
   logsSubtitle: String!
   logsEmptyText: String!
@@ -3827,6 +3831,9 @@ type PersonalHome {
   dexLabel: String!
   findCars: [PersonalHomeCar!]!
   myCars: [PersonalHomeCar!]!
+  # Next instance of weekly series the viewer leads or opted into
+  # auto-signup for (reserved / fixed cars), seated or not.
+  reservedCars: [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
   # Car action copy bundle: the home card reuses the guild list's
   # one-click join / leave / proxy machinery, which renders from a

@@ -365,6 +365,7 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['guildModeLabel', 'personalHome_modeGuildLabel'],
   ['personalNavMyCarsLabel', 'personalHome_myCarsTitle'],
   ['personalNavFindLabel', 'personalHome_findTitle'],
+  ['personalNavReservedLabel', 'personalHome_reservedTitle'],
   ['personalNavLogsLabel', 'personalHome_logsTitle'],
   ['personalNavGearLabel', 'personalHome_gearLabel'],
   ['personalNavDexLabel', 'personalHome_dexLabel'],

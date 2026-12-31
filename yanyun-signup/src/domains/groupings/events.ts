@@ -19,7 +19,10 @@ import { sql } from 'drizzle-orm';
 import { createDb, schema } from '../../db/client.ts';
 import { mintPublicId } from '../platform/id-mint.ts';
 
-const { events, signups, results, eventReminders } = schema;
+const {
+  events, signups, results, eventReminders,
+  groupingRecurrences, groupingRecurrenceAutoSignups,
+} = schema;
 const col = (name: string) => sql.identifier(name);
 
 export interface EventRow {
@@ -509,10 +512,11 @@ export async function listEventRowsByIds(d1: D1Database, ids: number[]): Promise
 export interface PersonalHomeEventRow extends EventRow {
   signup_count: number;
   viewer_seated: number;
+  viewer_reserved: number;
 }
 export async function listPersonalHomeEvents(
   d1: D1Database,
-  q: { tenants: number[]; discordId: string; fromUtc: number; limit?: number },
+  q: { tenants: number[]; discordId: string; userId: number; fromUtc: number; limit?: number },
 ): Promise<PersonalHomeEventRow[]> {
   if (!q.tenants.length) return [];
   const db = createDb(d1);
@@ -520,7 +524,18 @@ export async function listPersonalHomeEvents(
   const rows = await db.all<PersonalHomeEventRow>(
     sql`SELECT e.*,
           (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count,
-          EXISTS (SELECT 1 FROM ${signups} s WHERE s.event_id = e.id AND s.discord_id = ${q.discordId}) AS viewer_seated
+          EXISTS (SELECT 1 FROM ${signups} s WHERE s.event_id = e.id AND s.discord_id = ${q.discordId}) AS viewer_seated,
+          EXISTS (
+            SELECT 1 FROM ${groupingRecurrences} r
+            WHERE r.id = e.recurrence_id AND r.status = 'active'
+              AND (
+                r.creator_user_id = ${q.userId}
+                OR EXISTS (
+                  SELECT 1 FROM ${groupingRecurrenceAutoSignups} a
+                  WHERE a.recurrence_id = r.id AND a.user_id = ${q.userId}
+                )
+              )
+          ) AS viewer_reserved
         FROM ${events} e
         WHERE e.tenant IN (${tenantList})
           AND e.status = 'open'

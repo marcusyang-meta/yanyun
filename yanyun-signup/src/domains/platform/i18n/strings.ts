@@ -5067,13 +5067,22 @@ export abstract class PersonalHomeFbtUtils {
 		return fbs._("现在没有可报名的车。", null, { hk: "3mh2An" });
 	}
 	static myCarsTitle(fbs: FbsRuntime) {
-		return fbs._("我的车队", null, { hk: "1rxn4R" });
+		return fbs._("我的车队", null, { hk: "30vUEk" });
 	}
 	static myCarsSubtitle(fbs: FbsRuntime) {
-		return fbs._("你已报名或带队的车，按发车时间排。", null, { hk: "1IUilv" });
+		return fbs._("你已报名的车，按发车时间排。", null, { hk: "VT2QU" });
 	}
 	static myCarsEmpty(fbs: FbsRuntime) {
-		return fbs._("还没有报名的车。", null, { hk: "2xRMou" });
+		return fbs._("还没有报名的车。", null, { hk: "2GhcKp" });
+	}
+	static reservedTitle(fbs: FbsRuntime) {
+		return fbs._("预约 / 固定车队", null, { hk: "wQoWV" });
+	}
+	static reservedSubtitle(fbs: FbsRuntime) {
+		return fbs._("你带队或开了自动报名的每周固定车，下一期在这里。", null, { hk: "8x6AS" });
+	}
+	static reservedEmpty(fbs: FbsRuntime) {
+		return fbs._("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", null, { hk: "49h6QJ" });
 	}
 	static logsTitle(fbs: FbsRuntime) {
 		return fbs._("过去的战斗记录", null, { hk: "1tfxDf" });
@@ -6758,6 +6767,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_myCarsTitle": PersonalHomeFbtUtils.myCarsTitle,
 	"personalHome_myCarsSubtitle": PersonalHomeFbtUtils.myCarsSubtitle,
 	"personalHome_myCarsEmpty": PersonalHomeFbtUtils.myCarsEmpty,
+	"personalHome_reservedTitle": PersonalHomeFbtUtils.reservedTitle,
+	"personalHome_reservedSubtitle": PersonalHomeFbtUtils.reservedSubtitle,
+	"personalHome_reservedEmpty": PersonalHomeFbtUtils.reservedEmpty,
 	"personalHome_logsTitle": PersonalHomeFbtUtils.logsTitle,
 	"personalHome_logsSubtitle": PersonalHomeFbtUtils.logsSubtitle,
 	"personalHome_logsEmpty": PersonalHomeFbtUtils.logsEmpty,
