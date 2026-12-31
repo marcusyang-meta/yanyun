@@ -355,7 +355,7 @@ eq('未入业登录用户: 无申请时 application 为 null', myApp(r, 'rectest
 eq('未入业登录用户: 无新人拼装 (清单不下发)', r.data?.viewer?.homeRecruit?.myNewcomer, []);
 r = await gql(homeQ, { user: MEMBER });
 eq('成员: 自己百业无申请区', homeGuild(r, 'rectest')?.myApplicationSection ?? null, null);
-eq('成员: 新人拼装含甲业', !!homeNewcomer(r, 'rectest'), true);
+eq('成员: 新人区已删, 无拼装', r.data?.viewer?.homeRecruit?.myNewcomer, []);
 eq('成员: 未开启招新的乙业不在目录 (无从申请)', homeGuild(r, 'othertest'), undefined);
 });
 
@@ -435,15 +435,10 @@ eq('队列留痕: 两份申请最新在前', (r.data?.viewer?.guildAdmin?.recrui
 
 it('F24: checklist derivation', async () => {
 /* ================= F24: checklist derivation ================= */
+// Home newcomer section deleted 2026-12-31; checklist derivation
+// is asserted through the admin newcomerProgress overview below.
 let r = await gql(homeQ, { user: MEMBER });
-const cl = homeNewcomer(r, 'rectest')?.checklist;
-eq('成员清单: 两项齐发', (cl?.items || []).map((i) => i.key), ['profile', 'firstRun']);
-eq('清单条目文案后端下发', cl?.items?.[0]?.label, '完善流派 / 时区');
-eq('两项全勾 (流派座位+完成车)', (cl?.items || []).map((i) => i.done), [true, true]);
-eq('清单进度文案后端拼', cl?.progressText, '已完成 2 / 2');
-r = await gql(homeQ, { user: MEMBER2 });
-eq('丙清单: 无流派/未完成全未勾', (homeNewcomer(r, 'rectest')?.checklist?.items || []).map((i) => i.done), [false, false]);
-eq('丙清单进度 0/2', homeNewcomer(r, 'rectest')?.checklist?.doneCount, 0);
+eq('成员 home 无新人拼装', r.data?.viewer?.homeRecruit?.myNewcomer, []);
 r = await gql(adminQ, { user: ADMIN });
 const prog = r.data?.viewer?.guildAdmin?.newcomerProgress || [];
 check('总览含未完成的丙 (0 项)', prog.some((p) => p.discordId === 'UC' && p.doneCount === 0), JSON.stringify(prog.map((p) => p.discordId)));
@@ -484,7 +479,7 @@ eq('关闭后甲业离开匿名目录', (r.data?.viewer?.homeRecruit?.guilds || 
 r = await gql(applyMut, { user: APPLICANT, variables: { slug: 'rectest', message: 'x' } });
 eq('关闭后申请甲业 -> recruitClosed', r.data?.applyToGuild?.errorCode, 'recruitClosed');
 r = await gql(homeQ, { user: MEMBER });
-eq('关闭不影响成员的新人拼装 (清单照常下发)', !!homeNewcomer(r, 'rectest')?.checklist, true);
+eq('关闭后成员 home 仍无新人拼装', r.data?.viewer?.homeRecruit?.myNewcomer, []);
 r = await gql(adminQ, { user: ADMIN });
 eq('关闭后甲业面回读 = 关闭', r.data?.viewer?.guildAdmin?.recruitOpen, false);
 eq('关闭不影响待审/历史申请的审核面留痕', (r.data?.viewer?.guildAdmin?.recruitApplications || []).length > 0, true);
