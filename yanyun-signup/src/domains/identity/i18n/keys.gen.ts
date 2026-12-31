@@ -157,6 +157,8 @@ export type IdentityStringKey =
   | 'personalHome_myCarsEmpty'
   | 'personalHome_reservedTitle'
   | 'personalHome_reservedSubtitle'
+  | 'personalHome_disableAuto'
+  | 'personalHome_disableAutoHint'
   | 'personalHome_reservedCancelLabel'
   | 'personalHome_reservedAutoState'
   | 'personalHome_reservedLeaderState'
@@ -334,6 +336,8 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'personalHome_myCarsEmpty',
   'personalHome_reservedTitle',
   'personalHome_reservedSubtitle',
+  'personalHome_disableAuto',
+  'personalHome_disableAutoHint',
   'personalHome_reservedCancelLabel',
   'personalHome_reservedAutoState',
   'personalHome_reservedLeaderState',

@@ -3088,6 +3088,7 @@ type PersonalHome {
 }
 
 type PersonalHomeCar {
+  cancelReservedHint: String
   guildSlug: String!
   guildName: String!
   guildAvatarUrl: String

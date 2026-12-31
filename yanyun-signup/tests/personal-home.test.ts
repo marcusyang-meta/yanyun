@@ -276,7 +276,7 @@ describe('personal home', () => {
       (home?.reservedCars?.[0]?.metaText || '').startsWith('预约 / 固定车队'), true);
     eq('reserved series state and cancel semantics',
       (home?.reservedCars || []).map((c: any) => [c.seriesStateText, c.cancelReservedKind, c.cancelReservedLabel]),
-      [['我带队的固定车', 'stop', '取消预订'], ['已开启自动报名', 'auto', '取消预订']]);
+      [['我带队的固定车', 'stop', '停止每周固定'], ['已开启自动报名', 'auto', '关闭我的自动报名']]);
     eq('reserved car still joinable in place',
       home?.reservedCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     eq('seated car leave action composed',

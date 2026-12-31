@@ -3845,6 +3845,7 @@ type PersonalHome {
 # proxyAction, 权限即形状) + 所属百业标识。关系 (找车 / 我的车)
 # 由所在区块表达, 不下发任何权限 flag。
 type PersonalHomeCar {
+  cancelReservedHint: String
   guildSlug: String!
   guildName: String!
   guildAvatarUrl: String

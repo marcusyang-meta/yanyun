@@ -42,6 +42,8 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const location = useLocation();
   const { notice, show } = useNotice();
   const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {});
+  const [series, setSeries] = useState<Rec | null>(null);
+  const [seriesBusy, setSeriesBusy] = useState(false);
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
   });
@@ -258,19 +260,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                               size="sm"
                               onClick={(event) => {
                                 event.stopPropagation();
-                                void runMutation(
-                                  car.cancelReservedKind === 'stop'
-                                    ? 'GroupingDetailStopRecurrenceMutation'
-                                    : 'GroupingDetailAutoSignupMutation',
-                                  car.cancelReservedKind === 'stop'
-                                    ? { input: { groupingId: car.grouping.id } }
-                                    : { input: { groupingId: car.grouping.id, enabled: false } },
-                                  car.cancelReservedKind === 'stop'
-                                    ? 'stopGroupingRecurrence' : 'setGroupingAutoSignup',
-                                ).then((res) => {
-                                  if (res.ok) refetch();
-                                  else show('error', res.error || unknown);
-                                });
+                                setSeries(car);
                               }}
                             />
                           ) : null}
@@ -407,6 +397,23 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       </VStack>
       ) : null}
 
+      {series && <ConfirmDialog isOpen title={series.cancelReservedLabel}
+        message={series.grouping.title + ' · ' + series.cancelReservedHint}
+        okLabel={series.cancelReservedLabel} cancelLabel={page.confirmCancelLabel}
+        busy={seriesBusy} onCancel={() => setSeries(null)}
+        onOk={() => {
+          if (seriesBusy) return;
+          setSeriesBusy(true);
+          const stop = series.cancelReservedKind === 'stop';
+          void runMutation(stop ? 'GroupingDetailStopRecurrenceMutation' : 'GroupingDetailAutoSignupMutation',
+            { input: { groupingId: series.grouping.id, ...(stop ? {} : { enabled: false }) } },
+            stop ? 'stopGroupingRecurrence' : 'setGroupingAutoSignup',
+          ).then(res => {
+            if (!res.ok) show('error', res.error || unknown);
+            refetch();
+          }).catch(() => { show('error', unknown); refetch(); })
+            .finally(() => { setSeriesBusy(false); setSeries(null); });
+        }} />}
       {oneClick.weekConfirmDialog}
 
       {leaving ? (
