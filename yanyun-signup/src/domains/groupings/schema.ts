@@ -147,6 +147,7 @@ export const signups = sqliteTable('signups', {
   // (leader / owner / proxy signer). NULL = signer unknown
   // (pre-0048 rows): leader / owner / platform admin only.
   createdByDiscordId: text('created_by_discord_id'),
+  confirmedAt: integer('confirmed_at'),
   // Retired 2026-12-26 with the ready feature: no code reads or
   // writes this column. It stays in the model (and the database)
   // because dropping it in the same release would break the

@@ -68,7 +68,7 @@ import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
-import { findSeatByEventAndDiscord, getLastUsedWeapon, getSignupByEventUid } from './signups.ts';
+import { findSeatByEventAndDiscord, getLastUsedWeapon, getSignupByEventUid, setMyAttendance } from './signups.ts';
 import { fmtCarStartLocalParts, fmtCarStartTimeText } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -273,6 +273,8 @@ export class GroupingShell extends ShellBase {
           nickname: (r.discord_id && liveNicks.get(String(r.discord_id))) || r.nickname, weapon: enSectName(this.locale, r.weapon),
           role: r.role === '奶' || r.role === '治疗' ? this.t('seat_roleHealer') : this.t('seat_roleDps'),
           uid: r.uid, occupied: true,
+          healer: r.role === '奶' || r.role === '治疗',
+          confirmed: modifyCtx.isLeader || (myId && String(r.discord_id) === myId) ? !!r.confirmed_at : null,
           mine: !!(myId && r.discord_id && String(r.discord_id) === myId),
           actions: seatModifyVerdict(modifyCtx, r).canModify ? seatActions : null,
         } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, mine: false, actions: null });
@@ -2793,6 +2795,23 @@ export const groupingsResolvers = {
       return new GroupingPayloadShell(ctx, { ok: true, grouping: toGrouping(ctx, nev) });
     },
 
+    confirmAttendance: async (_: unknown, args: { groupingId: string; uid: string; confirmed: boolean }, ctx: Context) => {
+      const db = ctx.env.DB;
+      if (!rateLimit('mut:attendance:' + getClientIp(ctx.request), 30)) return sFail(ctx, 'rateLimited');
+      const gid = Number(args.groupingId);
+      const ev = await getEventRow(db, gid);
+      if (!ev) return sFail(ctx, 'groupingNotFound');
+      const tenant = await getTenantRowById(db, ev.tenant);
+      const gate = await requireWrite(db, ctx.user, tenant?.slug || '', ctx.request, loadersOf(ctx));
+      if (gate) return sFail(ctx, gate);
+      if (!await setMyAttendance(db, gid, args.uid, String(ctx.user?.discordId || ''), args.confirmed)) {
+        return sFail(ctx, 'seatNotFound');
+      }
+      loadersOf(ctx).seatsByEvent.clear(gid);
+      publishGroupingEvent(ctx, tenant?.slug || '', gid, 'seats');
+      return new SeatPayloadShell(ctx, { ok: true, seats: await toGrouping(ctx, ev).genSeats() });
+    },
+
     joinGrouping: async (_: any, { input }: any, ctx: Context) => {
       const db = ctx.env.DB;
       if (!rateLimit('mut:join:' + getClientIp(ctx.request), 30)) {
@@ -2958,7 +2977,10 @@ export const groupingsResolvers = {
     // Explicit field resolvers for plain-data result types: every field
     // delegates to the same-named property of the computed result object
     // (previously these relied on GraphQL default field resolution).
-    Seat: { index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine, actions: (p: { actions?: { cancelLabel: string; changeSectLabel: string } | null }) => p.actions ?? null },
+    Seat: {
+      confirmed: (p: { confirmed?: boolean | null }) => p.confirmed ?? null,
+      healer: (p: { healer?: boolean }) => !!p.healer,
+      index: (p: any) => p.index, nickname: (p: any) => p.nickname, weapon: (p: any) => p.weapon, role: (p: any) => p.role, uid: (p: any) => p.uid, occupied: (p: any) => p.occupied, mine: (p: any) => p.mine, actions: (p: { actions?: { cancelLabel: string; changeSectLabel: string } | null }) => p.actions ?? null },
     SeatActions: { cancelLabel: (p: { cancelLabel: string }) => p.cancelLabel, changeSectLabel: (p: { changeSectLabel: string }) => p.changeSectLabel },
   Grouping: {
     id: (p: any) => p.genId(),
