@@ -68,7 +68,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
   // global name.
   const myGuildName = current?.viewerNick?.trim() || user?.name || '';
   const secondary = mode === 'personal'
-    ? user?.name ?? viewer.personalNavMyCarsLabel
+    ? user?.name ?? viewer.personalHomeNavLabel
     : myGuildName
       ? `${viewer.guildModeLabel} · ${myGuildName}`
       : viewer.guildModeLabel;
@@ -80,7 +80,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
       title: viewer.personalModeLabel,
       items: [{
         id: 'my-cars',
-        label: viewer.personalNavMyCarsLabel,
+        label: viewer.personalHomeNavLabel,
         icon: <Icon icon={UsersIcon} size="md" color="inherit" />,
         endContent: mode === 'personal'
           ? <Icon icon={CheckIcon} size="sm" color="inherit" />
