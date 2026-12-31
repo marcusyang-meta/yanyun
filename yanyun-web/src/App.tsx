@@ -66,7 +66,6 @@ import { GuildAdminPage } from './astryx/admin/GuildAdminPage';
 import { SettingsHost, useSettingsHost } from './astryx/account/SettingsDialog';
 import { useThemeSave } from './lib/useThemeSave';
 import { GuildPage } from './astryx/guild/GuildPage';
-import { DexSection, SectSection } from './astryx/guild/Guides';
 import { CombatReportPage } from './astryx/guild/CombatReport';
 import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
 import { SessionExpiredDialog } from './astryx/SessionExpiredDialog';
@@ -362,25 +361,11 @@ function Shell() {
           ? <CreateGuildPage viewer={viewer} />
           : <LoginGate viewer={viewer} returnTo="/create" />}
       />
-      <Route path="/gear" element={<Navigate to="/sect" replace />} />
-      {/* Personal sect/dex: platform game data, no guild context
-          (clicking sect must never land in a guild). */}
-      <Route
-        path="/sect"
-        element={user ? (
-          <Page title={viewer.personalNavGearLabel} contentWidth={960}>
-            <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
-          </Page>
-        ) : loginGate}
-      />
-      <Route
-        path="/dex"
-        element={user ? (
-          <Page title={viewer.personalNavDexLabel} contentWidth={960}>
-            <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
-          </Page>
-        ) : loginGate}
-      />
+      <Route path="/gear" element={<Navigate to="/?tab=gear" replace />} />
+      {/* Personal sect/dex are personal-home tabs (same ?tab=
+          section method as guild mode), no guild context. */}
+      <Route path="/sect" element={<Navigate to="/?tab=gear" replace />} />
+      <Route path="/dex" element={<Navigate to="/?tab=dex" replace />} />
       <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
       <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
       <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />
@@ -424,7 +409,7 @@ function Shell() {
   const tabParam = new URLSearchParams(location.search).get('tab');
   const onPersonalHome = !hostSlug && path === '/' && !!user;
   const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
-    ? activePersonalKey(path, location.hash)
+    ? activePersonalKey(path, location.search)
     : onPersonalHome
     ? 'home'
     : inNavGuild && !path.endsWith('/admin')
@@ -445,14 +430,8 @@ function Shell() {
   // guild destinations are that
   // guild's sections. Switching modes is the corner dropdown.
   const mode = user ? shellMode(path, hostSlug) : 'guild';
-  const goPersonal = (anchor: string) => {
-    if (path === '/' && !hostSlug) {
-      navigate(anchor ? `/#${anchor}` : '/');
-      document.getElementById(`personal-${anchor || 'top'}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      navigate(anchor ? `/#${anchor}` : '/');
-    }
+  const goPersonal = (key: string) => {
+    navigate(key === 'home' ? '/' : `/?tab=${key}`);
   };
   const personalNav = [
     { key: 'home', label: viewer.personalHomeNavLabel, icon: HomeIcon, go: () => goPersonal('') },
@@ -460,11 +439,11 @@ function Shell() {
     { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
     { key: 'reserved', label: viewer.personalNavReservedLabel, icon: UsersIcon, go: () => goPersonal('reserved') },
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
-    { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => navigate('/sect') },
-    { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => navigate('/dex') },
+    { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => goPersonal('gear') },
+    { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
     { key: 'guilds', label: viewer.personalNavGuildsLabel, icon: UserGroupIcon, go: () => goPersonal('guilds') },
   ];
-  const activePersonal = activePersonalKey(path, location.hash);
+  const activePersonal = activePersonalKey(path, location.search);
 
   const shell = (
       <AppShell
@@ -737,14 +716,13 @@ function Shell() {
   );
 }
 
-// Personal-mode active destination: the home section anchor in
-// the hash, home itself at bare /. Off the home page nothing in
-// the personal rail is selected.
-function activePersonalKey(path: string, hash: string): string {
-  if (path === '/sect') return 'gear';
-  if (path === '/dex') return 'dex';
+// Personal-mode active destination: the ?tab= section, home at
+// bare / — same method as guild sections. Off home, unselected.
+const PERSONAL_TABS = ['my-cars', 'find', 'reserved', 'logs', 'gear', 'dex', 'guilds'];
+function activePersonalKey(path: string, search: string): string {
   if (path !== '/') return '';
-  return hash.replace('#', '') || 'home';
+  const tab = new URLSearchParams(search).get('tab');
+  return tab && PERSONAL_TABS.includes(tab) ? tab : 'home';
 }
 
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
