@@ -58,13 +58,13 @@ describe('buildPersonalTabEntries', () => {
   it('same capsule method as guild: ordered sections, one active', () => {
     const entries = buildPersonalTabEntries({
       tab: 'logs',
-      labels: { my: 'My', find: 'Find', logs: 'Logs', sect: 'Sect', dex: 'Dex', profile: 'Profile' },
+      labels: { my: 'My', find: 'Find', logs: 'Logs', dex: 'Dex', profile: 'Profile' },
     });
-    expect(entries.map((e) => e.key)).toEqual(['my', 'find', 'logs', 'sect', 'dex', 'profile']);
+    expect(entries.map((e) => e.key)).toEqual(['my', 'find', 'logs', 'dex', 'profile']);
     expect(entries.filter((e) => e.active).map((e) => e.key)).toEqual(['logs']);
   });
   it('drops entries whose server label is missing', () => {
-    const entries = buildPersonalTabEntries({ tab: 'my', labels: { my: 'My', sect: null } });
+    const entries = buildPersonalTabEntries({ tab: 'my', labels: { my: 'My', dex: null } });
     expect(entries.map((e) => e.key)).toEqual(['my']);
   });
 });
