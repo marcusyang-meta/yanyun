@@ -111,5 +111,6 @@ export interface Viewer {
   pickerCreateGuildMoreLabel: string;
   pickerJoinOtherGuildLabel: string;
   commonUnknownErrorText: string;
+  personalHomeNavLabel: string;
   homeRecruit: HomeRecruit;
 }

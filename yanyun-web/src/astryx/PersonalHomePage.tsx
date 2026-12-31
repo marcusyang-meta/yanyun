@@ -1,0 +1,397 @@
+// Personal-first home (marcus ruling 2026-12-31): signed-in / is
+// the viewer's own page — my upcoming cars, find a squad across my
+// guilds, past combat logs from companion — with guilds demoted to
+// a secondary entry list at the bottom. The server composes every
+// section (Viewer.personalHome); this page renders the composition
+// verbatim and holds no copy of its own. Car cards reuse the guild
+// list's B-card geometry and its one-click join / leave / proxy
+// machinery, fed by the personal-home page copy bundle. Only 报名
+// is primary; everything else is secondary or a muted label.
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Icon } from '@astryxdesign/core/Icon';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
+import { Token } from '@astryxdesign/core/Token';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import { useOperationQuery } from '../lib/graphql';
+import { fill } from '../lib/format';
+import type { Viewer } from '../lib/viewer';
+import { avatarToneClass } from './avatarTone';
+import { GuildMark } from './GuildMark';
+import { RecruitSections } from './HubPage';
+import { ErrorBanner, LoadingRows, Page, SectionTitle } from './shared';
+import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
+import {
+  ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
+} from './guild/common';
+
+export function PersonalHomePage({ viewer, onViewerChanged }: {
+  viewer: Viewer;
+  onViewerChanged: () => void;
+}) {
+  const navigate = useNavigate();
+  const { notice, show } = useNotice();
+  const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {});
+  const oneClick = useOneClickJoin({
+    unknown: viewer.commonUnknownErrorText, show, refetch,
+  });
+  const [joining, setJoining] = useState<Rec | null>(null);
+  const [proxying, setProxying] = useState<Rec | null>(null);
+  const [leaving, setLeaving] = useState<Rec | null>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+
+  const home: Rec | null = data?.viewer?.personalHome ?? null;
+  const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
+  const selfName = viewer.user?.name ?? '';
+
+  if (!home) {
+    return (
+      <Page title={viewer.personalHomeNavLabel} contentWidth={960}>
+        {error && !loading
+          ? <ErrorBanner title={unknown} />
+          : <LoadingRows />}
+      </Page>
+    );
+  }
+
+  const page: Rec = home.page ?? {};
+  const typeShort: Record<string, string> = {
+    ACTIVITY: page.typeShortActivity, TALENT: page.typeShortTalent,
+    RACE: page.typeShortRace, TOWER: page.typeShortTower,
+    GATHER: page.typeShortGather, EXPLORE: page.typeShortCoopExplore,
+  };
+  const landingGuild = viewer.guilds[0] ?? null;
+
+  const carCard = (car: Rec) => {
+    const e: Rec = car.grouping ?? {};
+    const occupied = e.occupiedCount ?? 0;
+    const max = e.maxSlots ?? 0;
+    const members: Rec[] = e.seatedMembers ?? [];
+    const overflow = occupied - members.length;
+    const people = fill(page.peopleTemplate ?? '', { occupied, max });
+    return (
+      <Card key={`${car.guildSlug}-${e.id}`} padding={0} elevation="none" className="car-card">
+        <div className="car-card-grid">
+          <button
+            type="button"
+            className="car-card-main"
+            onClick={() => navigate(`/${car.guildSlug}/car/${e.id}`)}
+          >
+            <span className="car-time-block">
+              {e.startClockText ? (
+                <>
+                  <span className="car-time-weekday">{e.startWeekdayText}</span>
+                  <span className="car-time-clock">{e.startClockText}</span>
+                  <span className="car-time-date">{e.startDateText}</span>
+                </>
+              ) : (
+                <span className="car-time-undated">{page.undatedGroupLabel}</span>
+              )}
+            </span>
+            <span className="car-card-body">
+              <span className="car-title-row">
+                <span className="car-title">{e.title}</span>
+                <span className="car-chip">{typeShort[e.type] ?? e.type}</span>
+              </span>
+              {car.metaText ? <span className="car-meta">{car.metaText}</span> : null}
+              <span className="car-seat-line">
+                <span className="car-avatars" aria-hidden="true">
+                  {members.map((m, i) => (
+                    <Avatar
+                      key={i}
+                      name={m.nickname ?? ''}
+                      shape="circle"
+                      size="sm"
+                      tooltip={false}
+                      className={`car-avatar ${avatarToneClass(m.nickname ?? '')}`}
+                    />
+                  ))}
+                  {overflow > 0 ? (
+                    <span className="car-avatar-more">+{overflow}</span>
+                  ) : null}
+                </span>
+                <span className="car-seats-num" aria-label={people}>
+                  {occupied}
+                  <span className="car-seats-cap">/{max}</span>
+                </span>
+                <span className="car-seats-left">{car.seatsText}</span>
+                <span className="car-bar" aria-hidden="true">
+                  <span
+                    className="car-bar-fill"
+                    style={{ width: `${max > 0 ? Math.min(100, (occupied / max) * 100) : 0}%` }}
+                  />
+                </span>
+              </span>
+            </span>
+          </button>
+          {e.joinAction || e.leaveAction || e.proxyAction ? (
+            <span className="car-card-action car-card-actions">
+              {e.joinAction ? (
+                <Button
+                  label={page.joinLabel}
+                  variant="primary"
+                  size="md"
+                  isDisabled={oneClick.busyId === e.id}
+                  isLoading={oneClick.busyId === e.id}
+                  onClick={() => {
+                    const handled = oneClick.tryJoin({
+                      page, groupingId: e.id, joinAction: e.joinAction,
+                      customFields: e.customFields ?? [], selfName,
+                    });
+                    if (!handled) setJoining(car);
+                  }}
+                />
+              ) : e.leaveAction ? (
+                <Button
+                  label={page.leaveLabel}
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setLeaving(car)}
+                />
+              ) : null}
+              {e.proxyAction ? (
+                <Button
+                  label={page.seatProxyTabLabel}
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setProxying(car)}
+                />
+              ) : null}
+            </span>
+          ) : null}
+        </div>
+      </Card>
+    );
+  };
+
+  const carSection = (
+    title: string, subtitle: string, emptyText: string, cars: Rec[],
+  ) => (
+    <VStack gap={3}>
+      <SectionTitle title={title} subtitle={subtitle} />
+      {cars.length > 0 ? (
+        <div className="car-cards">{cars.map(carCard)}</div>
+      ) : (
+        <Text color="secondary">{emptyText}</Text>
+      )}
+    </VStack>
+  );
+
+  const myCars: Rec[] = home.myCars ?? [];
+  const findCars: Rec[] = home.findCars ?? [];
+  const pastLogs: Rec[] = home.pastLogs ?? [];
+
+  return (
+    <Page title={home.title} subtitle={home.subtitle} contentWidth={960}>
+      <NoticeBanner notice={notice} />
+      {landingGuild ? (
+        <HStack gap={2}>
+          <Button
+            label={home.gearLabel}
+            variant="secondary"
+            size="md"
+            onClick={() => navigate(`/${landingGuild.slug}?tab=sect`)}
+          />
+          <Button
+            label={home.dexLabel}
+            variant="secondary"
+            size="md"
+            onClick={() => navigate(`/${landingGuild.slug}?tab=dex`)}
+          />
+        </HStack>
+      ) : null}
+
+      {myCars.length > 0
+        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars)
+        : null}
+      {carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars)}
+      {myCars.length === 0
+        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars)
+        : null}
+
+      <VStack gap={3}>
+        <SectionTitle title={home.logsTitle} subtitle={home.logsSubtitle} />
+        {pastLogs.length > 0 ? (
+          <Card padding={0} elevation="low">
+            <List>
+              {pastLogs.map((log) => (
+                <ListItem
+                  key={log.encounterId}
+                  align="center"
+                  label={(
+                    <VStack gap={1}>
+                      <Text weight="semibold" maxLines={1}>{log.bossName}</Text>
+                      <Text color="secondary" maxLines={1}>
+                        {`${log.metaText} · ${log.startedAtText} · ${log.durationText}`}
+                      </Text>
+                    </VStack>
+                  )}
+                  startContent={(
+                    <GuildMark
+                      name={log.guildName ?? log.guildSlug}
+                      src={log.guildAvatarUrl}
+                      size="sm"
+                    />
+                  )}
+                  endContent={(
+                    <HStack gap={2} vAlign="center">
+                      <Token label={log.resultText} />
+                      <Button
+                        label={home.viewReportLabel}
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(
+                          `/${log.guildSlug}/car/${log.groupingId}/report?encounter=${log.encounterId}`,
+                        )}
+                      />
+                    </HStack>
+                  )}
+                />
+              ))}
+            </List>
+          </Card>
+        ) : (
+          <Text color="secondary">{home.logsEmptyText}</Text>
+        )}
+      </VStack>
+
+      <VStack gap={3}>
+        <SectionTitle title={home.guildsTitle} subtitle={home.guildsSubtitle} />
+        {viewer.guilds.length > 0 ? (
+          <Card padding={0} elevation="low">
+            <List>
+              {viewer.guilds.map((guild) => (
+                <ListItem
+                  key={guild.slug}
+                  align="center"
+                  label={(
+                    <VStack gap={1}>
+                      <Text weight="semibold" maxLines={1}>{guild.name ?? guild.slug}</Text>
+                      {guild.slogan
+                        ? <Text color="secondary" maxLines={1}>{guild.slogan}</Text>
+                        : null}
+                    </VStack>
+                  )}
+                  startContent={(
+                    <GuildMark
+                      name={guild.name ?? guild.slug}
+                      src={guild.avatarUrl}
+                      size="sm"
+                    />
+                  )}
+                  endContent={(
+                    <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
+                  )}
+                  onClick={() => navigate(`/${guild.slug}`)}
+                />
+              ))}
+            </List>
+          </Card>
+        ) : (
+          <EmptyState
+            title={viewer.pickerEmptyTitle}
+            description={viewer.pickerEmptyBody}
+            actions={(
+              <Button
+                label={viewer.pickerCreateGuildLabel}
+                variant="primary"
+                size="md"
+                onClick={() => navigate('/create')}
+              />
+            )}
+          />
+        )}
+        <HStack gap={2}>
+          <Button
+            label={viewer.pickerJoinOtherGuildLabel}
+            variant="secondary"
+            size="md"
+            onClick={() => navigate('/recruit')}
+          />
+          {viewer.guilds.length > 0 ? (
+            <Button
+              label={viewer.pickerCreateGuildLabel}
+              variant="secondary"
+              size="md"
+              onClick={() => navigate('/create')}
+            />
+          ) : null}
+        </HStack>
+      </VStack>
+
+      {viewer.guilds.length === 0 ? (
+        <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged} />
+      ) : null}
+
+      {oneClick.weekConfirmDialog}
+
+      {leaving ? (
+        <ConfirmDialog
+          isOpen
+          title={page.leaveConfirmTitle}
+          message={fill(page.leaveConfirmMessageTemplate ?? '', {
+            nickname: leaving.grouping.leaveAction.nickname ?? '',
+          })}
+          okLabel={page.confirmOkLabel}
+          cancelLabel={page.confirmCancelLabel}
+          busy={leaveBusy}
+          onOk={() => {
+            setLeaveBusy(true);
+            void runMutation('SeatGridLeaveMutation',
+              { input: { groupingId: leaving.grouping.id, uid: leaving.grouping.leaveAction.uid } },
+              'leaveGrouping')
+              .then((res) => {
+                if (res.ok) {
+                  show('success', page.leaveToastLeft);
+                  setLeaving(null);
+                  refetch();
+                } else {
+                  show('error', failureText(page.leaveToastFailedTemplate, res.error, unknown));
+                }
+              })
+              .finally(() => setLeaveBusy(false));
+          }}
+          onCancel={() => setLeaving(null)}
+        />
+      ) : null}
+
+      {joining ? (
+        <JoinDialog
+          slug={joining.guildSlug}
+          groupingId={joining.grouping.id}
+          seatIndex={joining.grouping.joinAction.seatIndex}
+          selfName={selfName}
+          customFields={joining.grouping.customFields ?? []}
+          page={page}
+          autoSignup={joining.grouping.joinAction.autoSignup ?? null}
+          unknown={unknown}
+          show={show}
+          onClose={() => setJoining(null)}
+          onJoined={() => { setJoining(null); refetch(); }}
+        />
+      ) : null}
+
+      {proxying ? (
+        <JoinDialog
+          slug={proxying.guildSlug}
+          groupingId={proxying.grouping.id}
+          seatIndex={proxying.grouping.proxyAction.seatIndex}
+          selfName={selfName}
+          customFields={proxying.grouping.customFields ?? []}
+          page={page}
+          initialMode="proxy"
+          unknown={unknown}
+          show={show}
+          onClose={() => setProxying(null)}
+          onJoined={() => { setProxying(null); refetch(); }}
+        />
+      ) : null}
+    </Page>
+  );
+}

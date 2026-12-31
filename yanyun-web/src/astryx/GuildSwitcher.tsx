@@ -1,10 +1,11 @@
 // Guild switcher for the shell's top-left corner (marcus rulings
-// 2026-12-27): the corner names the guild currently selected, not
-// the static site title, and opens a dropdown listing every guild
-// the viewer belongs to. The dropdown is guilds plus the two ways
-// into another guild: join-other (the /recruit directory) and
-// create (the separate /create page). No hub row (selecting a
-// guild here makes a "my guilds" row redundant) and no identity
+// 2026-12-27, personal-first home 2026-12-31): the corner names
+// the current context — the personal home at apex /, otherwise
+// the guild currently selected — and opens a dropdown listing the
+// personal home (apex only; on a guild subdomain / is that guild,
+// not the personal home), every guild the viewer belongs to, and
+// the two ways into another guild: join-other (the /recruit
+// directory) and create (the separate /create page). No identity
 // row (personal info lives bottom-left, where clicking yourself
 // opens the settings dialog). Adding or creating a guild is never
 // inline clutter here: both rows leave for their own pages.
@@ -13,7 +14,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  CheckIcon, ChevronUpDownIcon, PlusIcon, UserGroupIcon,
+  CheckIcon, ChevronUpDownIcon, HomeIcon, PlusIcon, UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import type { Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
@@ -42,15 +43,29 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
   fallbackGuild?: Viewer['guilds'][number] | null;
 }) {
   const slug = currentGuildSlug(path, hostSlug);
-  const current = viewer.guilds.find((guild) => guild.slug === slug)
-    ?? (slug ? null : fallbackGuild ?? null);
-  // On the onboarding hub no guild exists yet, so the corner falls
-  // back to the site title; on a guild the viewer does not belong
-  // to, the shell payload carries no display name for it and the
-  // slug the member navigated to is the honest label.
-  const primary = current?.name ?? slug ?? viewer.siteTitle;
+  const onPersonalHome = !hostSlug && path === '/';
+  const current = onPersonalHome
+    ? null
+    : viewer.guilds.find((guild) => guild.slug === slug)
+      ?? (slug ? null : fallbackGuild ?? null);
+  // At apex / the corner names the personal home. On a guild the
+  // viewer does not belong to, the shell payload carries no
+  // display name for it and the slug the member navigated to is
+  // the honest label.
+  const primary = onPersonalHome
+    ? viewer.personalHomeNavLabel
+    : current?.name ?? slug ?? viewer.siteTitle;
 
   const items = [
+    ...(hostSlug ? [] : [{
+      id: 'home',
+      label: viewer.personalHomeNavLabel,
+      icon: <Icon icon={HomeIcon} size="md" color="inherit" />,
+      endContent: onPersonalHome
+        ? <Icon icon={CheckIcon} size="sm" color="inherit" />
+        : undefined,
+      onClick: () => navigate('/'),
+    }]),
     ...viewer.guilds.map((guild) => ({
       id: guild.slug,
       label: guild.name ?? guild.slug,

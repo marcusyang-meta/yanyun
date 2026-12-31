@@ -2,12 +2,12 @@
 // viewer.user null means the login gate (landing at /, login card on
 // member routes), exactly the disposition of the Relay AppRoot this
 // replaces. Route shapes keep parity with production, including the
-// guild-host (subdomain) variants and the legacy redirects. There
-// is no "my guilds" nav entry anywhere (marcus ruling 2026-12-27):
-// the header guild switcher covers switching, so / lands a member
-// in their last selected guild (else their first) and the hub page
-// renders only when no guild is selected — signed out (landing) or
-// signed in with no guilds yet (onboarding + create).
+// guild-host (subdomain) variants and the legacy redirects.
+// Personal-first home (marcus ruling 2026-12-31): signed-in apex /
+// is the viewer's own page (find cars / my cars / past logs, guilds
+// secondary); signed out / stays the landing page, and a guild
+// subdomain / stays that guild. The last selected guild only
+// anchors the shell nav fallback now.
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
@@ -26,7 +26,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import {
   ArrowRightOnRectangleIcon, BookOpenIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, LinkIcon, MoonIcon, SparklesIcon, SunIcon,
+  ComputerDesktopIcon, HomeIcon, LinkIcon, MoonIcon, SparklesIcon, SunIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
@@ -58,6 +58,7 @@ import {
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
 import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
+import { PersonalHomePage } from './astryx/PersonalHomePage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
 import { CreateGuildPage } from './astryx/CreateGuildPage';
 import { GuildAdminPage } from './astryx/admin/GuildAdminPage';
@@ -288,9 +289,8 @@ function Shell() {
     } catch { /* return to the landing page either way */ }
     // Full reload, not an SPA navigate + refetch: until the refetch
     // lands the shell still holds the signed-in viewer, and / would
-    // redirect that stale viewer straight back into their guild,
-    // where the refreshed anonymous viewer meets a login gate
-    // instead of the landing page.
+    // render that stale viewer's personal home instead of the
+    // landing page.
     window.location.href = '/';
   };
 
@@ -316,11 +316,10 @@ function Shell() {
     user ? <CombatReportPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
 
-  // Default landing: a member with guilds goes straight into the
-  // last selected one (else their first) — the switcher in the
-  // corner is how they change guilds, so no picker page is needed.
-  // The hub renders only with no guild to land in: signed out, or
-  // signed in with no guilds yet (onboarding + create + recruit).
+  // Landing guild (last selected, else first): no longer a
+  // redirect target — signed-in / is the personal home — but the
+  // shell nav and switcher still follow it on platform pages so
+  // guild sections stay one click away.
   const landingSlug = user
     ? resolveLandingGuildSlug(viewer.guilds, readLastGuildSlug())
     : null;
@@ -331,8 +330,8 @@ function Shell() {
         path="/"
         element={hostSlug
           ? guildRoute(hostSlug)
-          : landingSlug
-            ? <Navigate to={`/${landingSlug}`} replace />
+          : user
+            ? <PersonalHomePage viewer={viewer} onViewerChanged={refetch} />
             : <HubPage viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (
@@ -403,9 +402,12 @@ function Shell() {
     ?? null;
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
-  const activeSection: SectionKey | '' = inNavGuild && !path.endsWith('/admin')
-    ? (isSectionKey(tabParam) ? tabParam : 'team')
-    : '';
+  const onPersonalHome = !hostSlug && path === '/' && !!user;
+  const activeSection: SectionKey | 'home' | '' = onPersonalHome
+    ? 'home'
+    : inNavGuild && !path.endsWith('/admin')
+      ? (isSectionKey(tabParam) ? tabParam : 'team')
+      : '';
   const navSections = navGuild
     ? ALL_SECTIONS
       .map((key) => ({ key, label: sectionLabel(navGuild, key) }))
@@ -509,11 +511,21 @@ function Shell() {
             )}
           >
             <div className="sidebar-nav">
-              {/* Guild section nav fills the rail body (shell audit
-                  2026-12-27): primary and secondary sections plus
-                  the admin entry, labels backend-served per guild.
-                  Legal links live only in the page footer (and the
+              {/* Personal home first, guild sections below it
+                  (personal-first ruling 2026-12-31): home is the
+                  viewer's own page, the guild nav follows the
+                  landing guild. On a guild subdomain there is no
+                  home entry — / there is the guild itself. Legal
+                  links live only in the page footer (and the
                   settings dialog), never duplicated here. */}
+              {user && !hostSlug ? (
+                <SideNavItem
+                  label={viewer.personalHomeNavLabel}
+                  icon={<Icon icon={HomeIcon} size="sm" color="inherit" />}
+                  isSelected={onPersonalHome}
+                  onClick={() => navigate('/')}
+                />
+              ) : null}
               {navGuild && navSections.length > 0 ? (
                 <div className="sidebar-guild-nav">
                   {navSections.map((section) => (
@@ -578,17 +590,26 @@ function Shell() {
                       // opens the dialog from its own onClick and
                       // stops the selection — settings is a dialog,
                       // not a route, so the tab is never selected.
-                      // The tab bar is guild sections + profile
-                      // only (shell audit 2026-12-27): create lives
-                      // in the switcher dropdown, legal in the
-                      // footer/settings, guild switching in the top
-                      // switcher bar.
-                      if (isSectionKey(value)) goSection(value);
+                      // Tab bar: personal home + guild sections +
+                      // profile (personal-first ruling 2026-12-31;
+                      // no home tab on a guild subdomain, where /
+                      // is the guild). Create lives in the switcher
+                      // dropdown, legal in the footer/settings,
+                      // guild switching in the top switcher bar.
+                      if (value === 'home') navigate('/');
+                      else if (isSectionKey(value)) goSection(value);
                     }}
                     size="md"
                     layout="fill"
                     edge="bleed"
                   >
+                    {!hostSlug ? (
+                      <Tab
+                        value="home"
+                        label={viewer.personalHomeNavLabel}
+                        icon={<Icon icon={HomeIcon} size="sm" />}
+                      />
+                    ) : null}
                     {navSections
                       .filter((section) => (
                         (PRIMARY_SECTIONS as readonly string[]).includes(section.key)
