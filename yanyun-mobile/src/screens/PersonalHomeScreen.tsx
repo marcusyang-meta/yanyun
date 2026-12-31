@@ -8,6 +8,7 @@
 // car cards join/leave in place with the nickname of that car's
 // guild server, and open the car detail on tap. Past logs open
 // their car (mobile has no report screen yet).
+import { readSeat, receiptLine } from '../signupReceipt';
 import React, { useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl,
@@ -54,7 +55,7 @@ export default function PersonalHomeScreen() {
   });
   const page = home?.page;
   const resetFind = () => setPages(current => ({...current, find: []}));
-  const [receipt, setReceipt] = useState('');
+  const [receipt, setReceipt] = useState<{ slug: string; id: string; message: string }>();
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
@@ -87,7 +88,12 @@ export default function PersonalHomeScreen() {
       return;
     }
     setBusyId(g.id);
-    setReceipt('');
+    setReceipt(undefined);
+    const showReceipt = (weapon?: string | null) => {
+      setReceipt({ slug: car.guildSlug, id: g.id, message: page.seatToastJoined + ' · ' + receiptLine(g, weapon) });
+      setPages(current => ({ ...current, mine: [] }));
+      setTab('my');
+    };
     try {
       const payload = g.leaveAction
         ? await leaveGrouping(g.id, g.leaveAction.uid)
@@ -114,14 +120,13 @@ export default function PersonalHomeScreen() {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '');
         }
       } else if (payload?.ok && g.joinAction) {
-        setReceipt([page.seatToastJoined, g.title, g.joinAction.defaultWeapon, g.startDateText, g.startClockText].filter(Boolean).join(' · '));
-        setPages(current => ({...current, mine: []}));
-        setTab('my');
+        showReceipt(payload.seats?.find(row => row.mine)?.weapon || g.joinAction.defaultWeapon);
       }
       await load();
     } catch {
+      if (!g.leaveAction && await readSeat(car.guildSlug, g.id)) showReceipt();
+      else Alert.alert(g.title, page.verifySeat);
       await load();
-      Alert.alert(g.title, page.verifySeat);
     } finally {
       setBusyId(null);
     }
@@ -246,7 +251,10 @@ export default function PersonalHomeScreen() {
             <TabContent tabKey={tab} index={['my','find','logs','dex','profile'].indexOf(tab)}>
               {pending && <ActivityIndicator />}
               {show('my') && <>
-                {!!receipt && <Text accessibilityRole="alert" style={s.receipt}>{receipt}</Text>}
+                {receipt && <Pressable accessibilityRole="button" style={s.receipt}
+                  onPress={() => { setReceipt(undefined); openCar(receipt.slug, receipt.id); }}>
+                  <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receipt.message} · {home.viewCarLabel} ›</Text>
+                </Pressable>}
                 {next && <NextDeparture car={next} page={page} refresh={load}
                   disabled={pending || failed || !!busyId} leave={() => confirmLeave(next)}
                   open={() => openCar(next.guildSlug,next.grouping.id)} />}
@@ -368,7 +376,8 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: theme.mutedBg, borderRadius: 12 },
   chipOn: { backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.accent },
   warning: { color: theme.danger, fontSize: 14 },
-  receipt: { marginTop: 16, color: theme.accentText, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
+  receiptText: { color: theme.accentText },
+  receipt: { marginTop: 16, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
   loading: { marginTop: 48 },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
