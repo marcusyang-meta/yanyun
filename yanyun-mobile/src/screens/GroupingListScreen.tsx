@@ -1,7 +1,7 @@
 import { readSeat, receiptLine } from '../signupReceipt';
 import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
@@ -160,7 +160,13 @@ export default function GroupingListScreen({
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
         {/* Guild mode corner: switch back to personal or another
             guild; names me by this guild's server nick. */}
-        <ModeSwitcher mode="guild" guildSlug={slug} />
+        <View style={s.guildHeader}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy('Back')} style={s.back}
+            onPress={() => router.canGoBack() ? router.back() : router.replace({ pathname: '/', params: { tab: 'guilds' } })}>
+            <Text style={s.chevron}>‹</Text>
+          </Pressable>
+          <View style={s.switcher}><ModeSwitcher mode="guild" guildSlug={slug} /></View>
+        </View>
         <Suspense fallback={null}>
           <GuildVersionLive slug={slug} fallbackVersion={gameVersion} />
         </Suspense>
@@ -477,6 +483,10 @@ function ListBlocks({
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
+  guildHeader: { flexDirection: 'row', alignItems: 'center' },
+  back: { width: 44, minHeight: 44, justifyContent: 'center' },
+  chevron: { color: theme.accent, fontSize: 26 },
+  switcher: { flex: 1 },
   headZone: { paddingHorizontal: 16 },
   versionLine: { color: theme.textSecondary, fontSize: 12, marginTop: 6, marginLeft: 2 },
   chromeZone: { paddingHorizontal: 16, marginTop: 12, gap: 10 },

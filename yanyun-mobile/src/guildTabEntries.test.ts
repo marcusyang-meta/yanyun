@@ -56,6 +56,10 @@ describe('buildGuildTabEntries', () => {
 
 describe('buildPersonalTabEntries', () => {
   const labels = { home: 'Home', tools: 'Tools', guilds: 'Guilds', account: 'Me' };
+  it('returns to the guild directory when recruitment was opened there', () => {
+    const entries = buildPersonalTabEntries({ tab: 'recruit', recruitOrigin: 'guilds', labels });
+    expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual(['guilds']);
+  });
   it.each([
     ['home', 'home'], ['recruit', 'home'], ['dex', 'tools'], ['find', 'guilds'],
     ['my', 'account'], ['logs', 'account'], ['profile', 'account'],

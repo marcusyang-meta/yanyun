@@ -86,10 +86,12 @@ describe('top bar: no avatar on any page, no variant', () => {
     expect(detail).not.toContain('GuildHeader');
   });
 
-  it('both mode homes carry the top-left mode switcher', () => {
+  it('keeps guild switching inside guilds and the single guild directory on personal pages', () => {
     const personal = read('./screens/PersonalHomeScreen.tsx');
     const guild = read('./screens/GroupingListScreen.tsx');
-    expect(personal).toContain('<ModeSwitcher mode="personal" />');
+    expect(personal).not.toContain('<ModeSwitcher');
+    expect(personal).toContain('<GuildTabBar');
+    expect(personal).toContain("tab === 'guilds'");
     expect(guild).toContain('<ModeSwitcher mode="guild" guildSlug={slug} />');
   });
 });

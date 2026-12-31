@@ -1,14 +1,13 @@
 import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, Linking, Pressable, RefreshControl,
+  ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
-import { ModeSwitcher } from '../components/ModeSwitcher';
 import { useSession } from '../session';
 import {
   joinGrouping, leaveGrouping,
@@ -74,8 +73,18 @@ export default function PersonalHomeScreen() {
   );
   const [gearOpen, setGearOpen] = useState(false);
   const needsHome = ['my', 'find', 'logs'].includes(tab);
+  const [recruitOrigin, setRecruitOrigin] = useState<'home' | 'guilds'>('home');
+  const rootTab = personalRoot(tab, recruitOrigin);
+  useFocusEffect(useCallback(() => {
+    if (tab === rootTab || gearOpen) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      setTab(rootTab);
+      return true;
+    });
+    return () => listener.remove();
+  }, [tab, rootTab, gearOpen]));
   const entries = buildPersonalTabEntries({
-    tab, labels: { home: copy('Home'), tools: copy('Tools'), guilds: copy('Guilds'), account: copy('Me') },
+    tab, recruitOrigin, labels: { home: copy('Home'), tools: copy('Tools'), guilds: copy('Guilds'), account: copy('Me') },
   });
   const parent = entries.findIndex(entry => entry.active);
   const row = (label: string, press: () => void, key = label) => (
@@ -92,7 +101,10 @@ export default function PersonalHomeScreen() {
       <Text style={s.actionTextSecondary}>{copy('Official site')} ›</Text>
     </Pressable>
   );
-  const recruit = () => setTab('recruit');
+  const recruit = () => {
+    setRecruitOrigin(tab === 'guilds' ? 'guilds' : 'home');
+    setTab('recruit');
+  };
 
   const guildOf = (slug: string) => guilds.find((g) => g.slug === slug);
   const openCar = (slug: string, groupingId: string, joinSeat?: number) => {
@@ -285,15 +297,14 @@ export default function PersonalHomeScreen() {
         )}
       >
         <View style={s.body}>
-          <ModeSwitcher mode="personal" />
           {needsHome && failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
             <Text style={s.warning}>{synced && page ? page.stale + ' ' + synced.toLocaleTimeString() : copy('Unable to load')} · {page?.retryHome ?? copy('Retry')}</Text>
           </Pressable>}
           <TabContent tabKey={tab} index={parent}>
               <View style={[s.section, s.cards]}>
-                {personalRoot(tab) === tab
+                {rootTab === tab
                   ? <Text style={s.sectionTitle}>{entries[parent].label}</Text>
-                  : <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab(personalRoot(tab))}>
+                  : <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab(rootTab)}>
                       <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
                     </Pressable>}
                 {tab === 'home' && <>
