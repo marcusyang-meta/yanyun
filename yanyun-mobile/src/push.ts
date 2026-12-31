@@ -43,7 +43,8 @@ export function usePushStatus() {
 let registeredToken: string | null = null;
 let generation = 0;
 let syncing: number | undefined;
-let active = false;
+let account: string | undefined;
+let writingToken: string | undefined;
 let listener: ReturnType<typeof Notifications.addPushTokenListener> | undefined;
 let registering: Promise<unknown> | undefined;
 
@@ -69,28 +70,43 @@ async function obtainExpoPushToken(): Promise<string | null> {
   return res && typeof res.data === 'string' && res.data ? res.data : null;
 }
 
-export function startPushSession() {
-  active = true;
+export function invalidatePushSession() {
+  account = undefined;
+  generation++;
+  listener?.remove();
+  listener = undefined;
+  registeredToken = null;
+  writingToken = undefined;
+  publish(Platform.OS === 'web' ? 'pushOff' : 'pending');
+}
+
+export function startPushSession(discordId: string) {
+  if (account !== discordId) invalidatePushSession();
+  account = discordId;
   return ensurePushRegistration();
 }
 
 // Call when the session is valid (session.tsx triggers it once the viewer yields a user): fetch and register the token.
-// Each token registers once per process; token rotation is handled by the listener re-running this flow.
+// Each token registers once per account session; token rotation is handled by the listener re-running this flow.
 export async function ensurePushRegistration(): Promise<void> {
   if (Platform.OS === 'web') return; // Web has no Expo push channel; degrade gracefully
-  if (!active || syncing === generation) return;
+  if (!account || syncing === generation) return;
   const session = generation;
   syncing = session;
   try {
+    // A previous account's write must settle before transferring the device.
+    if (registering) await registering.catch(() => undefined);
+    if (generation !== session) return;
     const token = await obtainExpoPushToken();
     if (generation !== session) return;
     if (!token) { publish('pushOff'); return; }
     if (token !== registeredToken) {
       const request = registerPushTokenRemote(token, Platform.OS);
       registering = request;
+      writingToken = token;
       const r = await request;
-      if (r?.ok) registeredToken = token;
       if (generation !== session) return;
+      if (r?.ok) registeredToken = token;
     }
     publish(registeredToken === token ? 'pushOn' : 'pushRetry');
     if (!listener) {
@@ -105,22 +121,19 @@ export async function ensurePushRegistration(): Promise<void> {
   } catch {
     if (generation === session) publish('pushRetry');
   } finally {
-    if (syncing === session) { syncing = undefined; registering = undefined; }
+    if (syncing === session) { syncing = undefined; registering = undefined; writingToken = undefined; }
   }
 }
 
 // Call on sign-out (must run before the local session token is cleared; the mutation needs it for auth).
 export async function unregisterCurrentPushToken(): Promise<void> {
-  active = false;
-  generation++;
-  listener?.remove();
-  listener = undefined;
-  publish('pending');
+  const token = writingToken ?? registeredToken;
+  invalidatePushSession();
+  const session = generation;
   // Wait only for an in-flight write. Permission prompts must not block logout.
   await registering?.catch(() => undefined);
+  if (generation !== session) return;
   registering = undefined;
-  const token = registeredToken;
-  registeredToken = null;
   if (!token || Platform.OS === 'web') return;
   try { await unregisterPushTokenRemote(token); } catch { /* Silent */ }
 }

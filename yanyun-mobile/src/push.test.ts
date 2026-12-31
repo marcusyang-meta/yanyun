@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { ensurePushRegistration, startPushSession, unregisterCurrentPushToken } from './push';
+import { invalidatePushSession, ensurePushRegistration, startPushSession, unregisterCurrentPushToken } from './push';
 
 const mocks = vi.hoisted(() => ({
   register: vi.fn(), unregister: vi.fn(), remove: vi.fn(), token: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('./api', () => ({ registerPushTokenRemote: mocks.register, unregisterPus
 it('ignores token results after logout and detaches rotation listeners', async () => {
   let resolve!: (value: { data: string }) => void;
   mocks.token.mockReturnValueOnce(new Promise(done => { resolve = done; }));
-  const pending = startPushSession();
+  const pending = startPushSession('a');
   await vi.waitFor(() => expect(mocks.token).toHaveBeenCalled());
   await unregisterCurrentPushToken();
   resolve({ data: 'old' });
@@ -25,7 +25,7 @@ it('ignores token results after logout and detaches rotation listeners', async (
 
   mocks.token.mockResolvedValue({ data: 'fresh' });
   mocks.register.mockResolvedValue({ ok: true });
-  await startPushSession();
+  await startPushSession('a');
   await unregisterCurrentPushToken();
   await ensurePushRegistration();
   expect(mocks.remove).toHaveBeenCalledOnce();
@@ -37,10 +37,29 @@ it('unregisters a token when the registration response races logout', async () =
   let resolve!: (value: { ok: boolean }) => void;
   mocks.token.mockResolvedValue({ data: 'late' });
   mocks.register.mockReturnValueOnce(new Promise(done => { resolve = done; }));
-  const start = startPushSession();
+  const start = startPushSession('a');
   await vi.waitFor(() => expect(mocks.register).toHaveBeenCalledWith('late', 'ios'));
   const stop = unregisterCurrentPushToken();
   resolve({ ok: true });
   await Promise.all([start, stop]);
   expect(mocks.unregister).toHaveBeenCalledWith('late');
+});
+
+it('reclaims the same installation on account changes, expiry and failed logout', async () => {
+  mocks.register.mockClear().mockResolvedValue({ ok: true });
+  mocks.token.mockResolvedValue({ data: 'shared' });
+  await startPushSession('a');
+  await startPushSession('a');
+  expect(mocks.register).toHaveBeenCalledOnce();
+  await startPushSession('b');
+  expect(mocks.register).toHaveBeenCalledTimes(2);
+  invalidatePushSession();
+  await ensurePushRegistration();
+  await startPushSession('b');
+  expect(mocks.register).toHaveBeenCalledTimes(3);
+  mocks.unregister.mockRejectedValueOnce(new Error('offline'));
+  await unregisterCurrentPushToken();
+  await startPushSession('a');
+  expect(mocks.register).toHaveBeenCalledTimes(4);
+  invalidatePushSession();
 });
