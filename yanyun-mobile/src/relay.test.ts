@@ -196,7 +196,7 @@ describe('relayEnvironment store wiring', () => {
     const payload = structuredClone(RACE_BLOCKS_PAYLOAD) as typeof RACE_BLOCKS_PAYLOAD;
     const cards = payload.data.viewer.guild.groupings.blocks.filter(
       (b) => b.__typename === 'GroupingCardBlock',
-    ) as Array<Record<string, unknown>>;
+    ) as Record<string, unknown>[];
     cards[0].joinAction = {
       __typename: 'JoinAction',
       __isAction: 'JoinAction',
@@ -294,7 +294,7 @@ describe('relayEnvironment store wiring', () => {
     ).toPromise();
     const records = Object.values(
       (relayEnvironment.getStore().getSource() as any).toJSON(),
-    ) as Array<Record<string, any>>;
+    ) as Record<string, any>[];
     const menu = records.find((r) => r.__typename === 'MenuBlock');
     expect(menu?.label).toBe('MoreActions');
     expect(menu?.children?.__refs).toHaveLength(2);

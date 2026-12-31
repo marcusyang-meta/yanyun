@@ -18,8 +18,8 @@ export type GradGearLineLike = {
 export type GradGearItemLike = {
   readonly id: string | number;
   readonly name: string;
-  readonly gradSlots: ReadonlyArray<string>;
-  readonly lines: ReadonlyArray<GradGearLineLike>;
+  readonly gradSlots: readonly string[];
+  readonly lines: readonly GradGearLineLike[];
   readonly dingyin: GradGearLineLike | null | undefined;
   readonly skipped: number;
 };
@@ -51,7 +51,7 @@ export function gradRowsFromGearItem(item: GradGearItemLike): GradFillRow[] {
 // with the slot ids it serves (weapon-pool items carry both weapon
 // positions), so picking is a plain membership test.
 export function gradGearItemsForSlot(
-  items: ReadonlyArray<GradGearItemLike>,
+  items: readonly GradGearItemLike[],
   slotId: string
 ): GradGearItemLike[] {
   return items.filter((g) => g.gradSlots.includes(slotId));

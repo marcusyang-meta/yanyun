@@ -99,7 +99,7 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
     error: (key) => engine.error(key),
   };
   const runtimeRef = useRef(runtime);
-  useEffect(() => { runtimeRef.current = runtime; }, [runtime]);
+  useEffect(() => { runtimeRef.current = runtime; });
 
   useEffect(
     () => registerFormRuntime(formId, {
