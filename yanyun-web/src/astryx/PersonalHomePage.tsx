@@ -1,12 +1,13 @@
-// Personal-first home (marcus ruling 2026-12-31): signed-in / is
-// the viewer's own page — my upcoming cars, find a squad across my
-// guilds, past combat logs from companion — with guilds demoted to
-// a secondary entry list at the bottom. The server composes every
-// section (Viewer.personalHome); this page renders the composition
-// verbatim and holds no copy of its own. Car cards reuse the guild
-// list's B-card geometry and its one-click join / leave / proxy
-// machinery, fed by the personal-home page copy bundle. Only 报名
-// is primary; everything else is secondary or a muted label.
+// Personal sections (marcus rulings 2026-12-31): signed-in / is
+// the viewer's own page, one ?tab= section at a time — my cars by
+// default, then find / reserved / logs / gear / dex / guilds. The
+// old overview tab duplicated every section and was deleted. The
+// server composes every section (Viewer.personalHome); this page
+// renders the composition verbatim and holds no copy of its own.
+// Car cards reuse the guild list's B-card geometry and its
+// one-click join / leave / proxy machinery, fed by the
+// personal-home page copy bundle. Only 报名 is primary; everything
+// else is secondary or a muted label.
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
@@ -24,7 +25,7 @@ import { fill } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
-import { ErrorBanner, LoadingRows, Page, SectionTitle } from './shared';
+import { ErrorBanner, LoadingRows, Page } from './shared';
 import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
   ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
@@ -45,16 +46,19 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
-  // Same navigation method as guild mode: ?tab= selects the
-  // section; bare / is the overview with every section.
-  const tab = new URLSearchParams(location.search).get('tab') ?? 'home';
-  const showSection = (key: string) => tab === 'home' || tab === key;
+  // Same navigation method as guild mode: ?tab= selects the one
+  // section shown; bare / (and any stale ?tab=home) is my cars.
+  const rawTab = new URLSearchParams(location.search).get('tab');
+  const tab = rawTab && ['find', 'reserved', 'logs', 'gear', 'dex', 'guilds'].includes(rawTab)
+    ? rawTab
+    : 'my-cars';
+  const showSection = (key: string) => tab === key;
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
 
   if (!home) {
     return (
-      <Page title={viewer.personalHomeNavLabel} contentWidth={960}>
+      <Page title={viewer.personalNavMyCarsLabel} contentWidth={960}>
         {error && !loading
           ? <ErrorBanner title={unknown} />
           : <LoadingRows />}
@@ -172,11 +176,9 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   };
 
   const carSection = (
-    title: string, subtitle: string, emptyText: string, cars: Rec[],
-    anchor: string,
+    emptyText: string, cars: Rec[], anchor: string,
   ) => (
     <VStack gap={3} id={`personal-${anchor}`} className="personal-section">
-      <SectionTitle title={title} subtitle={subtitle} />
       {cars.length > 0 ? (
         <div className="car-cards">{cars.map(carCard)}</div>
       ) : (
@@ -190,36 +192,29 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   const reservedCars: Rec[] = home.reservedCars ?? [];
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
-  return (
-    <Page title={home.title} subtitle={home.subtitle} contentWidth={960}>
-      <NoticeBanner notice={notice} />
-      {/* Sect/dex are personal destinations: no guild context. */}
-      <HStack gap={2}>
-        <Button
-          label={home.gearLabel}
-          variant="secondary"
-          size="md"
-          onClick={() => navigate('/?tab=gear')}
-        />
-        <Button
-          label={home.dexLabel}
-          variant="secondary"
-          size="md"
-          onClick={() => navigate('/?tab=dex')}
-        />
-      </HStack>
+  const headers: Record<string, { title: string; subtitle?: string }> = {
+    'my-cars': { title: home.myCarsTitle, subtitle: home.myCarsSubtitle },
+    find: { title: home.findTitle, subtitle: home.findSubtitle },
+    reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
+    logs: { title: home.logsTitle, subtitle: home.logsSubtitle },
+    gear: { title: home.gearLabel },
+    dex: { title: home.dexLabel },
+    guilds: { title: home.guildsTitle, subtitle: home.guildsSubtitle },
+  };
+  const header = headers[tab] ?? headers['my-cars'];
 
-      {showSection('my-cars') && (tab !== 'home' || myCars.length > 0)
-        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
+  return (
+    <Page title={header.title} subtitle={header.subtitle} contentWidth={960}>
+      <NoticeBanner notice={notice} />
+
+      {showSection('my-cars')
+        ? carSection(home.myCarsEmptyText, myCars, 'my-cars')
         : null}
       {showSection('find')
-        ? carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars, 'find')
+        ? carSection(home.findEmptyText, findCars, 'find')
         : null}
       {showSection('reserved')
-        ? carSection(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, reservedCars, 'reserved')
-        : null}
-      {tab === 'home' && myCars.length === 0
-        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
+        ? carSection(home.reservedEmptyText, reservedCars, 'reserved')
         : null}
       {tab === 'gear' ? (
         <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
@@ -230,7 +225,6 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
 
       {showSection('logs') ? (
       <VStack gap={3} id="personal-logs" className="personal-section">
-        <SectionTitle title={home.logsTitle} subtitle={home.logsSubtitle} />
         {pastLogs.length > 0 ? (
           <Card padding={0} elevation="low">
             <List>
@@ -276,9 +270,8 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
       </VStack>
 
       ) : null}
-      {showSection('guilds') ? (
+      {showSection('guilds') || (tab === 'my-cars' && viewer.guilds.length === 0) ? (
       <VStack gap={3} id="personal-guilds" className="personal-section">
-        <SectionTitle title={home.guildsTitle} subtitle={home.guildsSubtitle} />
         {viewer.guilds.length > 0 ? (
           <Card padding={0} elevation="low">
             <List>

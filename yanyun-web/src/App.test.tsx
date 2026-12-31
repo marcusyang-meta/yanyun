@@ -392,18 +392,20 @@ describe('Astryx shell', () => {
     expect(text).toContain('BodyText1');
   });
 
-  it('logged-in / is the personal home, guilds secondary', async () => {
+  it('logged-in / defaults to my cars, no overview tab', async () => {
     const text = await renderAt('/', USER, [ALPHA, BETA]);
     expect(window.location.pathname).toBe('/');
-    // Personal sections first: my cars, find cars, past logs.
-    for (const label of [
-      'PersonalTitle', 'MyCarsTitle', 'MyCarTitle', 'FindTitle',
-      'FindCarTitle', 'JoinLabel', 'ReservedTitle', 'ReservedCarTitle', 'LogsTitle', 'BossName',
-      'GuildsTitle', 'Alpha Guild', 'Beta Guild', 'LogoutLabel',
-    ]) {
+    // Bare / is my cars only: the overview duplicated every
+    // section and was deleted (marcus ruling 2026-12-31).
+    for (const label of ['MyCarsTitle', 'MyCarTitle', 'LogoutLabel']) {
       expect(text).toContain(label);
     }
-    expect(text.indexOf('FindTitle')).toBeLessThan(text.indexOf('GuildsTitle'));
+    for (const label of [
+      'PersonalTitle', 'FindTitle', 'FindCarTitle', 'ReservedTitle',
+      'ReservedCarTitle', 'LogsTitle', 'BossName', 'GuildsTitle',
+    ]) {
+      expect(text).not.toContain(label);
+    }
     expect(text).not.toContain('MyGuildsLabel');
     // Personal mode: rail carries personal destinations only, no
     // guild sections; the corner names the mode + global name.
@@ -411,11 +413,12 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('personal');
     for (const label of [
-      'HomeNavLabel', 'NavMyCarsLabel', 'NavFindLabel', 'NavReservedLabel', 'NavLogsLabel',
+      'NavMyCarsLabel', 'NavFindLabel', 'NavReservedLabel', 'NavLogsLabel',
       'NavGearLabel', 'NavDexLabel', 'NavGuildsLabel',
     ]) {
       expect(sidebar).toContain(label);
     }
+    expect(sidebar).not.toContain('HomeNavLabel');
     expect(sidebar).not.toContain('TeamTab');
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger?.getAttribute('data-mode')).toBe('personal');
@@ -423,11 +426,12 @@ describe('Astryx shell', () => {
     expect(trigger?.textContent).toContain('Member Name');
   });
 
-  it('logged-in / stays personal home even with a last selected guild', async () => {
+  it('logged-in / stays my cars even with a last selected guild', async () => {
     window.localStorage.setItem('yy_last_guild', 'beta');
     const text = await renderAt('/', USER, [ALPHA, BETA]);
     expect(window.location.pathname).toBe('/');
-    expect(text).toContain('PersonalTitle');
+    expect(text).toContain('MyCarsTitle');
+    expect(text).not.toContain('PersonalTitle');
   });
 
   it('visiting a member guild records it as the landing guild', async () => {
@@ -521,7 +525,7 @@ describe('Astryx shell', () => {
     await renderAt('/', USER, [ALPHA, BETA]);
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['home', 'my-cars', 'find', 'logs', 'profile']);
+    expect(values).toEqual(['my-cars', 'find', 'reserved', 'logs', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('PersonalModeLabel');
   });
@@ -590,7 +594,8 @@ describe('Astryx shell', () => {
     // naming me by that server's nick), then join/create.
     expect(menu?.textContent).toContain('PersonalModeLabel');
     expect(menu?.textContent).toContain('GuildModeLabel');
-    expect(menu?.textContent).toContain('HomeNavLabel');
+    expect(menu?.textContent).toContain('NavMyCarsLabel');
+    expect(menu?.textContent).not.toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('Alpha Guild');
     expect(menu?.textContent).toContain('AlphaNick');
     expect(menu?.textContent).toContain('JoinOtherLabel');
@@ -612,7 +617,8 @@ describe('Astryx shell', () => {
     });
     const menu = document.querySelector('[role="menu"]');
     expect(menu?.textContent).toContain('PersonalModeLabel');
-    expect(menu?.textContent).toContain('HomeNavLabel');
+    expect(menu?.textContent).toContain('NavMyCarsLabel');
+    expect(menu?.textContent).not.toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
     expect(menu?.textContent).not.toContain('MyGuildsLabel');

@@ -16,7 +16,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import {
-  CheckIcon, ChevronUpDownIcon, HomeIcon, PlusIcon, UserGroupIcon,
+  CheckIcon, ChevronUpDownIcon, PlusIcon, UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
@@ -68,7 +68,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
   // global name.
   const myGuildName = current?.viewerNick?.trim() || user?.name || '';
   const secondary = mode === 'personal'
-    ? user?.name ?? viewer.personalHomeNavLabel
+    ? user?.name ?? viewer.personalNavMyCarsLabel
     : myGuildName
       ? `${viewer.guildModeLabel} · ${myGuildName}`
       : viewer.guildModeLabel;
@@ -79,9 +79,9 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
       id: 'mode-personal',
       title: viewer.personalModeLabel,
       items: [{
-        id: 'home',
-        label: viewer.personalHomeNavLabel,
-        icon: <Icon icon={HomeIcon} size="md" color="inherit" />,
+        id: 'my-cars',
+        label: viewer.personalNavMyCarsLabel,
+        icon: <Icon icon={UsersIcon} size="md" color="inherit" />,
         endContent: mode === 'personal'
           ? <Icon icon={CheckIcon} size="sm" color="inherit" />
           : undefined,
