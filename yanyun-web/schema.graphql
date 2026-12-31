@@ -25,6 +25,8 @@ enum DexTab {
 }
 
 type Seat {
+  confirmed: Boolean
+  healer: Boolean!
   index: Int!
   nickname: String
   weapon: String
@@ -2094,6 +2096,7 @@ type Mutation {
   deleteCombatEncounter(id: ID!): CombatReportPayload!
   reopenGrouping(id: ID!): GroupingPayload!
   mergeGrouping(input: MergeGroupingInput!): GroupingPayload!
+  confirmAttendance(groupingId: ID!, uid: String!, confirmed: Boolean!): SeatPayload!
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!

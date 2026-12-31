@@ -36,6 +36,7 @@ export interface SignupRow {
    * the member on a self signup, the proxy signer otherwise.
    * Null on rows predating the stamp (signer unknown). */
   created_by_discord_id: string | null;
+  confirmed_at?: number | null;
   is_visitor: number;
 }
 
@@ -624,4 +625,13 @@ export async function listSignupsByEventIds(d1: D1Database, eventIds: number[]):
     sql`SELECT * FROM ${signups} WHERE ${col('event_id')} IN (${idList}) ORDER BY ${col('id')} ASC`,
   );
   return rows || [];
+}
+
+export async function setMyAttendance(d1: D1Database, eventId: number, uid: string, discordId: string, confirmed: boolean) {
+  if (!discordId || !uid) return false;
+  const result = await createDb(d1).run(sql`UPDATE ${signups}
+    SET confirmed_at = ${confirmed ? Math.floor(Date.now() / 1000) : null}
+    WHERE event_id = ${eventId} AND uid = ${uid} AND discord_id = ${discordId}
+      AND EXISTS (SELECT 1 FROM ${events} WHERE id = ${eventId} AND status = 'open')`);
+  return metaOf(result).changes === 1;
 }

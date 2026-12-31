@@ -31,6 +31,8 @@ enum DexTab {
 # ============ 通用类型 ============
 
 type Seat {
+  confirmed: Boolean
+  healer: Boolean!
   index: Int!
   nickname: String
   weapon: String  # 流派，如 破竹·樽
@@ -2613,6 +2615,7 @@ type Mutation {
   deleteCombatEncounter(id: ID!): CombatReportPayload!  # Delete one combat encounter report: the uploader, the leader, or a guild admin only; the server re-verifies the tier write verdict
   reopenGrouping(id: ID!): GroupingPayload!  # 恢复车队（撤销完成，回到 open）：仅车头或本百业管理员可为，服务端复验
   mergeGrouping(input: MergeGroupingInput!): GroupingPayload!  # 合并车队（免费）：源车座位整行并入目标车、源车按解散语义收尾；同百业同类型报名中、竞速不支持，操作者须对两车均可管理，服务端复验
+  confirmAttendance(groupingId: ID!, uid: String!, confirmed: Boolean!): SeatPayload!
   joinGrouping(input: JoinGroupingInput!): SeatPayload!
   leaveGrouping(input: LeaveGroupingInput!): SeatPayload!
   updateSeatWeapon(input: UpdateSeatWeaponInput!): SeatPayload!
