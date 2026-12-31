@@ -108,7 +108,8 @@ export const ViewerQuery = graphql`
 // copy bundle names the card actions.
 export const PersonalHomeQuery = graphql`
   query documentsPersonalHomeQuery(
-    $mine: String, $find: String, $reserved: String, $guild: String, $seriesOnly: Boolean!
+    $mine: String, $find: String, $reserved: String, $guild: String,
+    $from: Int, $until: Int, $dungeon: String, $free: Int, $seriesOnly: Boolean!
   ) {
     viewer {
       commonUnknownErrorText
@@ -133,72 +134,53 @@ export const PersonalHomeQuery = graphql`
         gearLabel
         dexLabel
         page {
+          conflict
+          allDays
+          today
+          tomorrow
+          thisWeek
+          allGuilds
+          twoSeats
+          dungeonSearch
+          clearFilters
+          previousPage
+          nextPage
+          stale
+          leaveSeat
+          keepSeat
+          joinAgain
+          verifySeat
+          retryHome
+          findNow
+          joinGuild
+          seatToastJoined
           joinLabel
           leaveLabel
-          confirmCancelLabel
           confirmOkLabel
-          previousPage nextPage findNow
+          confirmCancelLabel
         }
-        findCars(after: $find) @skip(if: $seriesOnly) {
-          nextCursor
-          guildSlug
-          guildName
-          guildAvatarUrl
-          metaText
-          seatsText
+        findCars(after: $find, guildSlug: $guild, fromUtc: $from, untilUtc: $until, dungeon: $dungeon, minFree: $free) @skip(if: $seriesOnly) {
+          guildSlug guildName metaText seatsText nextCursor dungeonText autoEnrolled
+          conflictTitle
           grouping {
-            id
-            title
-            startClockText
-            startWeekdayText
-            startDateText
-            occupiedCount
-            maxSlots
-            status
+            id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
           }
         }
         myCars(after: $mine) @skip(if: $seriesOnly) {
-          nextCursor
-          guildSlug
-          guildName
-          guildAvatarUrl
-          metaText
-          seatsText
+          guildSlug guildName metaText seatsText nextCursor dungeonText autoEnrolled
           grouping {
-            id
-            title
-            startClockText
-            startWeekdayText
-            startDateText
-            occupiedCount
-            maxSlots
-            status
+            id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
           }
         }
         reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {
-          nextCursor
-          guildSlug
-          guildName
-          guildAvatarUrl
-          metaText
-          seatsText
-          seriesStateText
-          cancelReservedHint
-          cancelReservedKind
-          cancelReservedLabel
+          guildSlug guildName metaText seatsText nextCursor dungeonText autoEnrolled
+          seriesStateText cancelReservedKind cancelReservedLabel cancelReservedHint
           grouping {
-            id
-            title
-            startClockText
-            startWeekdayText
-            startDateText
-            occupiedCount
-            maxSlots
-            status
+            id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
           }

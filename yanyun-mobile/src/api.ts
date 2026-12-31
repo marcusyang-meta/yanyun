@@ -284,18 +284,22 @@ export async function fetchViewer(): Promise<ViewerData> {
 // web home renders; null signed out.
 export type PersonalHomeCar = {
   nextCursor?: string | null;
+  autoEnrolled: boolean;
+  conflictTitle?: string | null;
+  cancelReservedHint?: string | null;
+  dungeonText?: string | null;
   guildSlug: string;
   guildName: string;
   guildAvatarUrl?: string | null;
   metaText: string;
   seatsText: string;
   seriesStateText?: string | null;
-  cancelReservedHint?: string | null;
   cancelReservedKind?: string | null;
   cancelReservedLabel?: string | null;
   grouping: {
     id: string;
     title: string;
+    startsAt: string;
     startClockText: string;
     startWeekdayText: string;
     startDateText: string;
