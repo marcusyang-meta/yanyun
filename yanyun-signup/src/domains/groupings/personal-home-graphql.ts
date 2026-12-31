@@ -13,13 +13,13 @@
  */
 import type { Context } from '../platform/context.ts';
 import { loadersOf } from '../platform/loaders.ts';
-import { ShellBase, defineTextGens, getGuildAccess } from '../platform/graphql-base.ts';
+import { ShellBase, ctxMemoOf, defineTextGens, getGuildAccess } from '../platform/graphql-base.ts';
 import { fmtStartsAt, tierSurfaceState } from '../platform/index.ts';
 import { listTenantSlugs } from '../guilds/index.ts';
 import { resolveGuildAvatarUrl } from '../guilds/guildavatar.ts';
 import { listPersonalHomeEvents, listEventRowsByIds, type PersonalHomeEventRow } from './events.ts';
 import { listPersonalHomeEncounters, type PersonalHomeEncounterRow } from './combat-reports.ts';
-import { toGrouping } from './graphql.ts';
+import { lazyMaterializeSeriesForList, toGrouping } from './graphql.ts';
 
 interface MemberGuild {
   id: number;
@@ -31,8 +31,14 @@ const FIND_LIMIT = 12;
 const MY_LIMIT = 12;
 const LOG_LIMIT = 12;
 
-async function memberGuilds(ctx: Context): Promise<MemberGuild[]> {
-  if (!ctx.user) return [];
+function memberGuilds(ctx: Context): Promise<MemberGuild[]> {
+  if (!ctx.user) return Promise.resolve([]);
+  // One verdict wave per request: the shell query and the home
+  // query ride the same HTTP batch and share this ctx.
+  return ctxMemoOf(ctx, 'personalHomeMemberGuilds', () => memberGuildsUncached(ctx));
+}
+
+async function memberGuildsUncached(ctx: Context): Promise<MemberGuild[]> {
   const tenants = await listTenantSlugs(ctx.env.DB);
   const verdicts = await Promise.all(
     (tenants || []).map((t) => getGuildAccess(ctx.env.DB, ctx.user, t.slug, ctx.request, undefined, loadersOf(ctx))),
@@ -189,6 +195,11 @@ export class PersonalHomeShell extends ShellBase {
   private cars(){
     return this.memo('cars', async () => {
       const user = this.ctx.user!;
+      // Same lazy backstop as a guild car list: an overdue weekly
+      // series materializes its next instance before we read, so
+      // next week's fixed car shows on the home page without
+      // anyone visiting the guild first.
+      await Promise.all(this.guilds.map((g) => lazyMaterializeSeriesForList(this.ctx, g.id, g.slug)));
       const rows = await listPersonalHomeEvents(this.db, {
         tenants: this.guilds.map((g) => g.id),
         discordId: String(user.discordId),

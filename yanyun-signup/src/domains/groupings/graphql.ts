@@ -443,7 +443,7 @@ async function materializeSeriesAfterLifecycle(
  * and the next read retries. Gating is the caller's job, the
  * same contract as the list loader itself — this only runs
  * where the viewer may already view the guild. */
-async function lazyMaterializeSeriesForList(
+export async function lazyMaterializeSeriesForList(
   ctx: Context, guildId: number, slug: string,
 ): Promise<void> {
   try {

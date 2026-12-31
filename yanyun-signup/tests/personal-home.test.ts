@@ -110,8 +110,10 @@ function makeDb() {
   function norm(sql: string) {
     return sql.replace(/"/g, '').replace(/\s+/g, ' ').trim();
   }
+  const seenSql: string[] = [];
   function route(kind: string, rawSql: string, b: any[]) {
     const sql = norm(rawSql);
+    seenSql.push(sql);
     if (/^INSERT INTO error_log/i.test(sql)) return { meta: { changes: 1 } };
     if (/^(INSERT|UPDATE|DELETE)/i.test(sql)) return { meta: { changes: 0 } };
     const first = (row: any) => (kind === 'first' ? (row ?? null) : { results: row ? [row] : [] });
@@ -209,6 +211,7 @@ function makeDb() {
     return q;
   }
   return {
+    seenSql,
     prepare: (sql: string) => stmt(sql),
     async batch(stmts: any[]) { const out = []; for (const s of stmts) out.push(await s.run()); return out; },
   };
@@ -257,5 +260,10 @@ describe('personal home', () => {
     eq('log source text', home?.pastLogs?.[0]?.sourceText, '我上传的');
     eq('log car title', home?.pastLogs?.[0]?.carTitle, '打过的车');
     eq('page copy bundle served', home?.page?.joinLabel, '报名');
+    // The overdue-series backstop runs per member guild before the
+    // car read, same as a guild list read: next week's fixed car
+    // must surface here without a guild visit first.
+    const recurrenceReads = (db as any).seenSql.filter((q: string) => /grouping_recurrences/i.test(q));
+    eq('series backstop read per member guild', recurrenceReads.length >= 2, true);
   });
 });
