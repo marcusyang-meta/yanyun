@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
+import { copy } from '../copy';
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { AccentFill } from '../components/ui';
@@ -12,6 +14,7 @@ import { useTheme, useStyles } from '../appearance';
 // button — same composition as the web modern login.
 export default function LoginScreen() {
   const theme = useTheme(); const s = useStyles(createStyles);
+  const router = useRouter();
   const { refresh, text } = useSession();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -28,7 +31,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={s.root}>
+    <ScrollView style={s.root} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.content, { paddingTop: 56 + insets.top, paddingBottom: 26 + insets.bottom }]}>
         <Text style={s.title}>{text.siteTitle ?? '百业集结'}</Text>
         <Text style={s.sub}>{text.siteSubtitle ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
@@ -49,20 +52,23 @@ export default function LoginScreen() {
                 ? <ActivityIndicator color={theme.onAccent} />
                 : <Text style={s.btnText}>{text.loginButtonLabel ?? '使用 Discord 登录'}</Text>}
             </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ color: theme.accentText, textAlign: 'center' }}>{copy('Public squads')}</Text>
+            </Pressable>
             {!!error && <Text style={s.error}>{error}</Text>}
             <Text accessibilityRole="link" onPress={() => { void Linking.openURL('https://yanyun.app/privacy').catch(() => setError('https://yanyun.app/privacy')); }} style={[s.foot, { textDecorationLine: 'underline' }]}>{text.loginPrivacyText ?? '我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策'}</Text>
             {!!text.footerDisclaimerText && <Text style={s.disclaimer}>{text.footerDisclaimerText}</Text>}
           </View>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   content: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
+    flexGrow: 1, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 20,
   },
   title: {

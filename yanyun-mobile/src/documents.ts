@@ -2669,3 +2669,11 @@ export const DeleteGuildRosterEntryAdminMutation = graphql`
     deleteGuildRosterEntry(slug: $slug, entryId: $entryId) { ok error }
   }
 `;
+
+export const LobbyQuery = graphql`
+  query documentsLobbyQuery($mine: Boolean!, $after: String) {
+    lobbyRides(mine: $mine, after: $after) {
+      code title host departure capacity occupied joined hosting guestNames next
+    }
+  }
+`;
