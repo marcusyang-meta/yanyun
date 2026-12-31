@@ -64,6 +64,7 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       pickerCreateGuildMoreLabel: 'CreateMoreLabel',
       pickerJoinOtherGuildLabel: 'JoinOtherLabel',
       commonUnknownErrorText: 'UnknownError',
+      personalHomeNavLabel: 'HomeNavLabel',
       homeRecruit: {
         directoryTitle: 'DirectoryTitle',
         newcomerTitle: 'NewcomerTitle',
@@ -102,6 +103,64 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query AppViewerQuery')) return { data: viewerPayload(user, guilds) };
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
+      }
+      if (query.includes('query PersonalHomeQuery')) {
+        const car = (id: string, title: string, guildSlug: string, extra: object) => ({
+          guildSlug, guildName: guildSlug === 'alpha' ? 'Alpha Guild' : 'Beta Guild',
+          guildAvatarUrl: null, metaText: 'MetaText', seatsText: 'SeatsText',
+          grouping: {
+            id, title, type: 'ACTIVITY', startsAt: '1893456000',
+            startClockText: '20:00', startWeekdayText: 'Weekday',
+            startDateText: '1/1', seatedMembers: [], customFields: [],
+            occupiedCount: 3, maxSlots: 10, status: 'open', ...extra,
+          },
+        });
+        return {
+          data: {
+            viewer: {
+              commonUnknownErrorText: 'UnknownError',
+              personalHome: {
+                title: 'PersonalTitle', subtitle: 'PersonalSubtitle',
+                findTitle: 'FindTitle', findSubtitle: 'FindSubtitle',
+                findEmptyText: 'FindEmpty',
+                myCarsTitle: 'MyCarsTitle', myCarsSubtitle: 'MyCarsSubtitle',
+                myCarsEmptyText: 'MyCarsEmpty',
+                logsTitle: 'LogsTitle', logsSubtitle: 'LogsSubtitle',
+                logsEmptyText: 'LogsEmpty',
+                guildsTitle: 'GuildsTitle', guildsSubtitle: 'GuildsSubtitle',
+                viewCarLabel: 'ViewCar', viewReportLabel: 'ViewReport',
+                gearLabel: 'GearLabel', dexLabel: 'DexQuickLabel',
+                findCars: [car('11', 'FindCarTitle', 'beta', {
+                  joinAction: { seatIndex: 3, defaultWeapon: null, autoSignup: null },
+                  leaveAction: null, proxyAction: { seatIndex: 3 },
+                })],
+                myCars: [car('12', 'MyCarTitle', 'alpha', {
+                  joinAction: null,
+                  leaveAction: { uid: 'u1', nickname: 'Member Name' },
+                  proxyAction: { seatIndex: 3 },
+                })],
+                pastLogs: [{
+                  encounterId: '21', groupingId: '9', guildSlug: 'alpha',
+                  guildName: 'Alpha Guild', guildAvatarUrl: null,
+                  bossName: 'BossName', carTitle: 'OldCarTitle',
+                  startedAtText: 'StartedText', durationText: 'DurationText',
+                  resultText: 'KillText', sourceText: 'SourceText',
+                  metaText: 'LogMeta',
+                }],
+                page: {
+                  joinLabel: 'JoinLabel', leaveLabel: 'LeaveLabel',
+                  seatProxyTabLabel: 'ProxyLabel', fullLabel: 'FullLabel',
+                  statusClosedLabel: 'ClosedLabel', undatedGroupLabel: 'Undated',
+                  peopleTemplate: '{occupied}/{max}',
+                  seatsLeftTemplate: 'Left {n}', leaderLabel: 'Leader',
+                  typeShortActivity: 'TypeActivity', typeShortTalent: 'TypeTalent',
+                  typeShortRace: 'TypeRace', typeShortTower: 'TypeTower',
+                  typeShortGather: 'TypeGather', typeShortCoopExplore: 'TypeExplore',
+                },
+              },
+            },
+          },
+        };
       }
       if (query.includes('query LegalPageQuery')) {
         return {
@@ -318,28 +377,33 @@ describe('Astryx shell', () => {
     expect(text).toContain('BodyText1');
   });
 
-  it('logged-in / lands in the first guild, with no my-guilds nav anywhere', async () => {
-    const text = await renderAt('/', USER);
-    expect(window.location.pathname).toBe('/alpha');
-    expect(text).toContain('Alpha Guild');
-    expect(text).toContain('LogoutLabel');
-    // The switcher covers switching: no hub row in the sidebar
-    // body, and the backend label never renders in guild context.
+  it('logged-in / is the personal home, guilds secondary', async () => {
+    const text = await renderAt('/', USER, [ALPHA, BETA]);
+    expect(window.location.pathname).toBe('/');
+    // Personal sections first: my cars, find cars, past logs.
+    for (const label of [
+      'PersonalTitle', 'MyCarsTitle', 'MyCarTitle', 'FindTitle',
+      'FindCarTitle', 'JoinLabel', 'LogsTitle', 'BossName',
+      'GuildsTitle', 'Alpha Guild', 'Beta Guild', 'LogoutLabel',
+    ]) {
+      expect(text).toContain(label);
+    }
+    expect(text.indexOf('FindTitle')).toBeLessThan(text.indexOf('GuildsTitle'));
     expect(text).not.toContain('MyGuildsLabel');
-    expect(container.querySelector('.sidebar-nav')?.textContent)
-      .not.toContain('MyGuildsLabel');
+    // Sidebar: home entry above the guild sections; switcher
+    // corner names the personal home, not a guild.
+    const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
+    expect(sidebar).toContain('HomeNavLabel');
+    expect(sidebar).toContain('TeamTab');
+    expect(container.querySelector('.guild-switcher')?.textContent)
+      .toContain('HomeNavLabel');
   });
 
-  it('logged-in / lands in the last selected guild, stale hints fall back', async () => {
+  it('logged-in / stays personal home even with a last selected guild', async () => {
     window.localStorage.setItem('yy_last_guild', 'beta');
-    await renderAt('/', USER, [ALPHA, BETA]);
-    expect(window.location.pathname).toBe('/beta');
-    await act(async () => { root.unmount(); });
-    container.remove();
-
-    window.localStorage.setItem('yy_last_guild', 'gamma');
-    await renderAt('/', USER, [ALPHA, BETA]);
-    expect(window.location.pathname).toBe('/alpha');
+    const text = await renderAt('/', USER, [ALPHA, BETA]);
+    expect(window.location.pathname).toBe('/');
+    expect(text).toContain('PersonalTitle');
   });
 
   it('visiting a member guild records it as the landing guild', async () => {
@@ -347,7 +411,7 @@ describe('Astryx shell', () => {
     expect(window.localStorage.getItem('yy_last_guild')).toBe('beta');
   });
 
-  it('logged-in with no guilds / renders onboarding, not a picker', async () => {
+  it('logged-in with no guilds / renders personal home with onboarding', async () => {
     const text = await renderAt('/', USER, []);
     expect(window.location.pathname).toBe('/');
     expect(text).toContain('EmptyTitle');
@@ -399,7 +463,7 @@ describe('Astryx shell', () => {
     expect(text).toContain('Beta Guild');
   });
 
-  it('mobile tab bar is guild sections plus profile only', async () => {
+  it('mobile tab bar is home plus guild sections plus profile', async () => {
     setMobileViewport(true);
     const text = await renderAt('/alpha', USER);
     expect(container.querySelector('[data-tab-value="hub"]')).toBeNull();
@@ -408,7 +472,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team', 'dex', 'sect', 'profile']);
+    expect(values).toEqual(['home', 'team', 'dex', 'sect', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
@@ -435,8 +499,8 @@ describe('Astryx shell', () => {
     // dialog entry, not a route, so it never becomes selected.
     expect(settingsQueries().length).toBeGreaterThanOrEqual(1);
     expect(tab?.getAttribute('aria-current')).toBeNull();
-    // / landed in the member's guild before the tap.
-    expect(window.location.pathname).toBe('/alpha');
+    // / is the personal home before the tap.
+    expect(window.location.pathname).toBe('/');
   });
 
   it('mobile personal entry is signed-in only; desktop keeps the footer row', async () => {
@@ -480,10 +544,10 @@ describe('Astryx shell', () => {
     expect(menu?.textContent).not.toContain('Member Name');
   });
 
-  it('guild switcher on the onboarding hub names the site, dropdown is join/create', async () => {
+  it('guild switcher on the personal home names home, dropdown is home/join/create', async () => {
     await renderAt('/', USER, []);
     const trigger = container.querySelector('.guild-switcher');
-    expect(trigger?.textContent).toContain('SiteTitle');
+    expect(trigger?.textContent).toContain('HomeNavLabel');
     expect(trigger?.textContent).not.toContain('MyGuildsLabel');
     expect(trigger?.textContent).not.toContain('Member Name');
     await act(async () => {

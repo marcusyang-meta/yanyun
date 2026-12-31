@@ -21,7 +21,7 @@ const rules = specifiedRules.filter((rule) => rule.name !== 'NoUnusedFragmentsRu
 describe('documentFor', () => {
   it('assembles all 144 operations into valid executable documents', () => {
     const names = Object.keys(operations) as OperationName[];
-    expect(names).toHaveLength(144);
+    expect(names).toHaveLength(145);
     for (const name of names) {
       const document = documentFor(name);
       expect(document, name).not.toMatch(/@(arguments|module|argumentDefinitions|match)\b/);

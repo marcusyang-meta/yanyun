@@ -1,11 +1,8 @@
-// Hub surface: what / renders when no guild is selected. Logged
-// out it is the landing page (login card + feature cards + the
-// public recruit directory); logged in with no guilds yet it is
-// onboarding (empty state + create + the recruit directory to
-// apply into). A member with guilds never sees this page: / lands
-// them in their last selected guild and the header switcher covers
-// changing guilds, so there is no guild-picker list here anymore
-// (marcus ruling 2026-12-27). All copy is backend-served via
+// Hub surface: what / renders signed out — the landing page
+// (login card + feature cards + the public recruit directory).
+// Signed in, / is the personal home (PersonalHomePage, marcus
+// ruling 2026-12-31); the recruit sections below are shared with
+// it for guild-less onboarding. All copy is backend-served via
 // AppViewerQuery; composition (whether an application section
 // exists) is the server's — this page renders exactly what was
 // composed.
@@ -166,7 +163,7 @@ export function RecruitPage({ viewer, onViewerChanged }: {
  * margins, first/last-child block escapes), so in page flow it
  * overlaps the rows above/below and sticks out past the column.
  */
-function RecruitSections({ viewer, onViewerChanged }: {
+export function RecruitSections({ viewer, onViewerChanged }: {
   viewer: Viewer;
   onViewerChanged: () => void;
 }) {
