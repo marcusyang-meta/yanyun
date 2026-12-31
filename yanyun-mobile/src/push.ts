@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
@@ -26,6 +26,20 @@ try {
   });
 } catch { /* No notification environment (e.g. Web runtime): ignore */ }
 
+type PushStatus = 'pending' | 'pushOff' | 'pushRetry' | 'pushOn';
+let pushStatus: PushStatus = Platform.OS === 'web' ? 'pushOff' : 'pending';
+const subscribers = new Set<() => void>();
+function publish(status: PushStatus) {
+  pushStatus = status;
+  subscribers.forEach(notify => notify());
+}
+function subscribe(notify: () => void) {
+  subscribers.add(notify);
+  return () => { subscribers.delete(notify); };
+}
+export function usePushStatus() {
+  return useSyncExternalStore(subscribe, () => pushStatus, () => 'pushOff' as const);
+}
 let registeredToken: string | null = null;
 let syncing = false;
 let tokenListenerBound = false;
@@ -60,11 +74,12 @@ export async function ensurePushRegistration(): Promise<void> {
   syncing = true;
   try {
     const token = await obtainExpoPushToken();
-    if (!token) return;
+    if (!token) { publish('pushOff'); return; }
     if (token !== registeredToken) {
       const r = await registerPushTokenRemote(token, Platform.OS);
       if (r && r.ok) registeredToken = token;
     }
+    publish(registeredToken === token ? 'pushOn' : 'pushRetry');
     if (!tokenListenerBound) {
       tokenListenerBound = true;
       try {
@@ -76,7 +91,7 @@ export async function ensurePushRegistration(): Promise<void> {
       } catch { /* Ignore in unsupported environments */ }
     }
   } catch {
-    // Denied permission / unsupported Expo Go environment / network failure: all silent
+    publish('pushRetry');
   } finally {
     syncing = false;
   }
@@ -84,6 +99,7 @@ export async function ensurePushRegistration(): Promise<void> {
 
 // Call on sign-out (must run before the local session token is cleared; the mutation needs it for auth).
 export async function unregisterCurrentPushToken(): Promise<void> {
+  publish('pending');
   const token = registeredToken;
   registeredToken = null;
   if (!token || Platform.OS === 'web') return;

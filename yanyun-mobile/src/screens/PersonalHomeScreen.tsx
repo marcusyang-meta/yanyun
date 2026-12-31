@@ -25,7 +25,8 @@ import {
 } from '../api';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
-import { dateRange, type DateFilter } from '../homeSchedule';
+import { dateRange, departure, type DateFilter } from '../homeSchedule';
+import { NextDeparture, LeaderCard } from './SquadDashboard';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
@@ -49,7 +50,7 @@ export default function PersonalHomeScreen() {
   const [pages, setPages] = useState<Record<string, string[]>>({});
   const { home, load, synced, failed, pending } = useHomeData({
     ...dateRange(day), guild, free, dungeon,
-    mine: pages.mine?.at(-1), find: pages.find?.at(-1),
+    mine: pages.mine?.at(-1), leading: pages.leading?.at(-1), find: pages.find?.at(-1),
   });
   const page = home?.page;
   const resetFind = () => setPages(current => ({...current, find: []}));
@@ -126,6 +127,14 @@ export default function PersonalHomeScreen() {
     }
   };
 
+  const confirmLeave = (car: PersonalHomeCar) => {
+    if (!page || busyId || pending || failed) return;
+    const g = car.grouping;
+    Alert.alert(page.leaveSeat, [g.title,g.startDateText,g.startClockText].join(' · '), [
+      { text: page.confirmCancelLabel, style: 'cancel' },
+      { text: page.leaveLabel, style: 'destructive', onPress: () => { void act(car); } },
+    ]);
+  };
   const carCard = (car: PersonalHomeCar) => {
     const g = car.grouping;
     const actionLabel = g.leaveAction
@@ -160,10 +169,7 @@ export default function PersonalHomeScreen() {
               e.stopPropagation();
               if (!page) return;
               if (!g.leaveAction) { void act(car); return; }
-              Alert.alert(page.leaveSeat, [g.title,g.startDateText,g.startClockText].join(' · '), [
-                { text: page.confirmCancelLabel, style: 'cancel' },
-                { text: page.leaveLabel, style: 'destructive', onPress: () => { void act(car); } },
-              ]);
+              confirmLeave(car);
             }}
           >
             {!g.leaveAction ? <AccentFill /> : null}
@@ -176,6 +182,8 @@ export default function PersonalHomeScreen() {
     );
   };
 
+  const next = pages.mine?.length ? undefined : home?.myCars.find(car => (departure(car.grouping.startsAt) ?? 0) > (synced?.getTime() ?? 0));
+  const remaining = home?.myCars.filter(car => car !== next) ?? [];
   const pager = (lane: string, cars: readonly PersonalHomeCar[]) => {
     const history = pages[lane] ?? [];
     const cursor = cars.at(-1)?.nextCursor;
@@ -239,13 +247,21 @@ export default function PersonalHomeScreen() {
               {pending && <ActivityIndicator />}
               {show('my') && <>
                 {!!receipt && <Text accessibilityRole="alert" style={s.receipt}>{receipt}</Text>}
-                {section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,home.myCars)}
+                {next && <NextDeparture car={next} page={page} refresh={load}
+                  disabled={pending || failed || !!busyId} leave={() => confirmLeave(next)}
+                  open={() => openCar(next.guildSlug,next.grouping.id)} />}
+                {(!next || remaining.length > 0) && section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
                 {pager('mine',home.myCars)}
                 {!home.myCars.length && !pages.mine?.length && guilds.length > 0 && <>
                   <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => setTab('find')}>
                     <AccentFill /><Text style={s.createBtnText}>{page.findNow}</Text>
                   </Pressable>
                   {!!home.findCars.length && <View style={s.filters}>{carCard(home.findCars[0])}</View>}
+                </>}
+                {(!!home.leadingCars.length || !!pages.leading?.length) && <>
+                  <Text style={[s.sectionTitle,s.section]}>{page.leading}</Text>
+                  {home.leadingCars.map(car => <LeaderCard key={car.grouping.id} car={car} page={page} open={() => openCar(car.guildSlug,car.grouping.id)} />)}
+                  {pager('leading',home.leadingCars)}
                 </>}
               </>}
               {show('find') && <>

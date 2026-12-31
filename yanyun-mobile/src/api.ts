@@ -1,6 +1,8 @@
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
+import type { documentsAttendanceMutation } from './__generated__/documentsAttendanceMutation.graphql';
 import { relayEnvironment } from './relay';
 import {
+  AttendanceMutation,
   CompleteGroupingMutation,
   CreateGroupingMutation,
   CreateGroupingTemplateMutation,
@@ -285,6 +287,7 @@ export async function fetchViewer(): Promise<ViewerData> {
 export type PersonalHomeCar = {
   nextCursor?: string | null;
   autoEnrolled: boolean;
+  reminderMinutes?: number | null;
   conflictTitle?: string | null;
   cancelReservedHint?: string | null;
   dungeonText?: string | null;
@@ -300,6 +303,7 @@ export type PersonalHomeCar = {
     id: string;
     title: string;
     startsAt: string;
+    seats?: readonly { mine: boolean; nickname?: string | null; weapon?: string | null; role?: string | null; occupied: boolean; confirmed?: boolean | null; healer: boolean; uid?: string | null }[];
     startClockText: string;
     startWeekdayText: string;
     startDateText: string;
@@ -343,6 +347,7 @@ export type PersonalHomeData = {
   gearLabel: string;
   dexLabel: string;
   page: NonNullable<documentsPersonalHomeQuery['response']['viewer']['personalHome']>['page'];
+  leadingCars: readonly PersonalHomeCar[];
   findCars: readonly PersonalHomeCar[];
   myCars: readonly PersonalHomeCar[];
   reservedCars: readonly PersonalHomeCar[];
@@ -357,7 +362,12 @@ export async function fetchPersonalHome(options: HomeOptions = {}): Promise<Pers
   const home = data?.viewer?.personalHome;
   if (!home) throw new Error('Home unavailable');
   return { ...home, myCars: home.myCars ?? [], findCars: home.findCars ?? [],
-    reservedCars: home.reservedCars ?? [], pastLogs: home.pastLogs ?? [] };
+    leadingCars: home.leadingCars ?? [], reservedCars: home.reservedCars ?? [], pastLogs: home.pastLogs ?? [] };
+}
+
+export async function confirmAttendance(groupingId: string, uid: string, confirmed: boolean) {
+  const data = await commit<documentsAttendanceMutation>(AttendanceMutation, { groupingId, uid, confirmed });
+  return data.confirmAttendance;
 }
 
 function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, variables: T['variables']): Promise<T['response']> {

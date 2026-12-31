@@ -108,7 +108,7 @@ export const ViewerQuery = graphql`
 // copy bundle names the card actions.
 export const PersonalHomeQuery = graphql`
   query documentsPersonalHomeQuery(
-    $mine: String, $find: String, $reserved: String, $guild: String,
+    $mine: String, $find: String, $reserved: String, $leading: String, $guild: String,
     $from: Int, $until: Int, $dungeon: String, $free: Int, $seriesOnly: Boolean!
   ) {
     viewer {
@@ -134,6 +134,25 @@ export const PersonalHomeQuery = graphql`
         gearLabel
         dexLabel
         page {
+          upcoming
+          departed
+          inMinutes
+          confirmed
+          confirmSeat
+          undoSeat
+          pending
+          leading
+          needHealer
+          recruit
+          remind
+          attendRequest
+          reservedNext
+          planned
+          noReminder
+          pushOff
+          pushRetry
+          pushOn
+          calendar
           conflict
           allDays
           today
@@ -153,6 +172,9 @@ export const PersonalHomeQuery = graphql`
           retryHome
           findNow
           joinGuild
+          editSeat
+          noPending
+          openSeats
           seatToastJoined
           joinLabel
           leaveLabel
@@ -170,10 +192,21 @@ export const PersonalHomeQuery = graphql`
         }
         myCars(after: $mine) @skip(if: $seriesOnly) {
           guildSlug guildName metaText seatsText nextCursor dungeonText autoEnrolled
+          reminderMinutes
           grouping {
             id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
+            seats { mine nickname weapon role occupied confirmed healer uid }
+          }
+        }
+        leadingCars(after: $leading) @skip(if: $seriesOnly) {
+          guildSlug guildName metaText seatsText nextCursor dungeonText autoEnrolled
+          grouping {
+            id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
+            joinAction { seatIndex defaultWeapon }
+            leaveAction { uid nickname }
+            seats { mine nickname weapon role occupied confirmed healer uid }
           }
         }
         reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {
@@ -408,6 +441,12 @@ export const GuildAlliesRespondMutation = graphql`
 export const GuildAlliesJoinMutation = graphql`
   mutation documentsGuildAlliesJoinMutation($slug: String!, $groupingId: ID!, $weapon: String!) {
     joinAllyGrouping(slug: $slug, groupingId: $groupingId, weapon: $weapon) { ok error errorCode }
+  }
+`;
+
+export const AttendanceMutation = graphql`
+  mutation documentsAttendanceMutation($groupingId: ID!, $uid: String!, $confirmed: Boolean!) {
+    confirmAttendance(groupingId: $groupingId, uid: $uid, confirmed: $confirmed) { ok error errorCode }
   }
 `;
 
