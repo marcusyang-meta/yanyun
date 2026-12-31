@@ -69,6 +69,7 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       guildModeLabel: 'GuildModeLabel',
       personalNavMyCarsLabel: 'NavMyCarsLabel',
       personalNavFindLabel: 'NavFindLabel',
+      personalNavReservedLabel: 'NavReservedLabel',
       personalNavLogsLabel: 'NavLogsLabel',
       personalNavGearLabel: 'NavGearLabel',
       personalNavDexLabel: 'NavDexLabel',
@@ -133,6 +134,8 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                 findEmptyText: 'FindEmpty',
                 myCarsTitle: 'MyCarsTitle', myCarsSubtitle: 'MyCarsSubtitle',
                 myCarsEmptyText: 'MyCarsEmpty',
+                reservedTitle: 'ReservedTitle', reservedSubtitle: 'ReservedSubtitle',
+                reservedEmptyText: 'ReservedEmpty',
                 logsTitle: 'LogsTitle', logsSubtitle: 'LogsSubtitle',
                 logsEmptyText: 'LogsEmpty',
                 guildsTitle: 'GuildsTitle', guildsSubtitle: 'GuildsSubtitle',
@@ -146,6 +149,10 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                   joinAction: null,
                   leaveAction: { uid: 'u1', nickname: 'Member Name' },
                   proxyAction: { seatIndex: 3 },
+                })],
+                reservedCars: [car('13', 'ReservedCarTitle', 'alpha', {
+                  joinAction: { seatIndex: 3, defaultWeapon: null, autoSignup: null },
+                  leaveAction: null, proxyAction: { seatIndex: 3 },
                 })],
                 pastLogs: [{
                   encounterId: '21', groupingId: '9', guildSlug: 'alpha',
@@ -391,7 +398,7 @@ describe('Astryx shell', () => {
     // Personal sections first: my cars, find cars, past logs.
     for (const label of [
       'PersonalTitle', 'MyCarsTitle', 'MyCarTitle', 'FindTitle',
-      'FindCarTitle', 'JoinLabel', 'LogsTitle', 'BossName',
+      'FindCarTitle', 'JoinLabel', 'ReservedTitle', 'ReservedCarTitle', 'LogsTitle', 'BossName',
       'GuildsTitle', 'Alpha Guild', 'Beta Guild', 'LogoutLabel',
     ]) {
       expect(text).toContain(label);
@@ -404,7 +411,7 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('personal');
     for (const label of [
-      'HomeNavLabel', 'NavMyCarsLabel', 'NavFindLabel', 'NavLogsLabel',
+      'HomeNavLabel', 'NavMyCarsLabel', 'NavFindLabel', 'NavReservedLabel', 'NavLogsLabel',
       'NavGearLabel', 'NavDexLabel', 'NavGuildsLabel',
     ]) {
       expect(sidebar).toContain(label);
@@ -428,14 +435,15 @@ describe('Astryx shell', () => {
     expect(window.localStorage.getItem('yy_last_guild')).toBe('beta');
   });
 
-  it('logged-in with no guilds / renders personal home with onboarding', async () => {
+  it('logged-in with no guilds / renders personal home, no newcomer onboarding', async () => {
     const text = await renderAt('/', USER, []);
     expect(window.location.pathname).toBe('/');
     expect(text).toContain('EmptyTitle');
     expect(text).toContain('EmptyBody');
     expect(text).toContain('CreateGuildLabel');
-    // Recruit directory is the other way in.
-    expect(text).toContain('DirectoryTitle');
+    // Newcomer onboarding deleted: no recruit directory on home.
+    expect(text).not.toContain('DirectoryTitle');
+    expect(text).not.toContain('NewcomerTitle');
     expect(text).not.toContain('MyGuildsLabel');
   });
 

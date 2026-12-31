@@ -66,6 +66,7 @@ import { GuildAdminPage } from './astryx/admin/GuildAdminPage';
 import { SettingsHost, useSettingsHost } from './astryx/account/SettingsDialog';
 import { useThemeSave } from './lib/useThemeSave';
 import { GuildPage } from './astryx/guild/GuildPage';
+import { DexSection, SectSection } from './astryx/guild/Guides';
 import { CombatReportPage } from './astryx/guild/CombatReport';
 import { ErrorBanner, LoadingRows, Page } from './astryx/shared';
 import { SessionExpiredDialog } from './astryx/SessionExpiredDialog';
@@ -332,7 +333,7 @@ function Shell() {
         element={hostSlug
           ? guildRoute(hostSlug)
           : user
-            ? <PersonalHomePage viewer={viewer} onViewerChanged={refetch} />
+            ? <PersonalHomePage viewer={viewer} />
             : <HubPage viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (
@@ -361,7 +362,25 @@ function Shell() {
           ? <CreateGuildPage viewer={viewer} />
           : <LoginGate viewer={viewer} returnTo="/create" />}
       />
-      <Route path="/gear" element={<Navigate to="/" replace />} />
+      <Route path="/gear" element={<Navigate to="/sect" replace />} />
+      {/* Personal sect/dex: platform game data, no guild context
+          (clicking sect must never land in a guild). */}
+      <Route
+        path="/sect"
+        element={user ? (
+          <Page title={viewer.personalNavGearLabel} contentWidth={960}>
+            <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
+          </Page>
+        ) : loginGate}
+      />
+      <Route
+        path="/dex"
+        element={user ? (
+          <Page title={viewer.personalNavDexLabel} contentWidth={960}>
+            <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
+          </Page>
+        ) : loginGate}
+      />
       <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
       <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
       <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />
@@ -422,8 +441,8 @@ function Shell() {
   // Personal vs guild is a top-left switch (marcus ruling
   // 2026-12-31): the rail/tab bar shows one mode's destinations
   // only. Personal destinations anchor into the personal home's
-  // sections (gear/dex keep riding the landing guild's tabs until
-  // they get personal routes); guild destinations are that
+  // sections, gear/dex are personal routes with no guild context;
+  // guild destinations are that
   // guild's sections. Switching modes is the corner dropdown.
   const mode = user ? shellMode(path, hostSlug) : 'guild';
   const goPersonal = (anchor: string) => {
@@ -439,16 +458,13 @@ function Shell() {
     { key: 'home', label: viewer.personalHomeNavLabel, icon: HomeIcon, go: () => goPersonal('') },
     { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
     { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
+    { key: 'reserved', label: viewer.personalNavReservedLabel, icon: UsersIcon, go: () => goPersonal('reserved') },
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
-    ...(navGuild ? [
-      { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => navigate(`/${navGuild.slug}?tab=sect`) },
-      { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => navigate(`/${navGuild.slug}?tab=dex`) },
-    ] : []),
+    { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => navigate('/sect') },
+    { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => navigate('/dex') },
     { key: 'guilds', label: viewer.personalNavGuildsLabel, icon: UserGroupIcon, go: () => goPersonal('guilds') },
   ];
-  const activePersonal = onPersonalHome
-    ? (location.hash.replace('#', '') || 'home')
-    : '';
+  const activePersonal = activePersonalKey(path, location.hash);
 
   const shell = (
       <AppShell
@@ -725,6 +741,8 @@ function Shell() {
 // the hash, home itself at bare /. Off the home page nothing in
 // the personal rail is selected.
 function activePersonalKey(path: string, hash: string): string {
+  if (path === '/sect') return 'gear';
+  if (path === '/dex') return 'dex';
   if (path !== '/') return '';
   return hash.replace('#', '') || 'home';
 }

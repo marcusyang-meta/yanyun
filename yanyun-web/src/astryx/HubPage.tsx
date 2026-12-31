@@ -2,7 +2,7 @@
 // (login card + feature cards + the public recruit directory).
 // Signed in, / is the personal home (PersonalHomePage, marcus
 // ruling 2026-12-31); the recruit sections below are shared with
-// it for guild-less onboarding. All copy is backend-served via
+// the recruit directory only. All copy is backend-served via
 // AppViewerQuery; composition (whether an application section
 // exists) is the server's — this page renders exactly what was
 // composed.
@@ -15,15 +15,15 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { Token } from '@astryxdesign/core/Token';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { executeOperation } from '../lib/graphql';
-import type { HomeRecruit, NewcomerEntry, RecruitGuild, Viewer } from '../lib/viewer';
+import type { HomeRecruit, RecruitGuild, Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
-import { Page, SectionTitle, StatusLine } from './shared';
+import { Page, SectionTitle } from './shared';
 
 export function loginHref(returnTo: string): string {
   return `/auth/discord/login?returnTo=${encodeURIComponent(returnTo || '/')}`;
@@ -140,8 +140,7 @@ export function RecruitPage({ viewer, onViewerChanged }: {
   onViewerChanged: () => void;
 }) {
   const section = viewer.homeRecruit;
-  const empty = !section
-    || ((section.guilds ?? []).length === 0 && (section.myNewcomer ?? []).length === 0);
+  const empty = !section || (section.guilds ?? []).length === 0;
   return (
     <Page title={viewer.pickerJoinOtherGuildLabel} contentWidth={960}>
       {empty && section ? (
@@ -154,8 +153,8 @@ export function RecruitPage({ viewer, onViewerChanged }: {
 }
 
 /**
- * Recruit sections (Viewer.homeRecruit): newcomer entries (members)
- * above the open directory (not-yet-members, or anonymous read-only).
+ * Recruit sections (Viewer.homeRecruit): the open directory only.
+ * The newcomer section was deleted (marcus ruling 2026-12-31).
  * A section renders only when its composed list is non-empty. Detail
  * expands inline under the clicked row in this chunk. The expanded
  * detail is a Card, never an Astryx Section: Section is designed to
@@ -171,45 +170,12 @@ export function RecruitSections({ viewer, onViewerChanged }: {
   const [openKey, setOpenKey] = useState<string | null>(null);
   if (!section) return null;
   const guilds = section.guilds ?? [];
-  const newcomer = section.myNewcomer ?? [];
-  if (guilds.length === 0 && newcomer.length === 0) return null;
+  if (guilds.length === 0) return null;
 
   const toggle = (key: string) => setOpenKey((prev) => (prev === key ? null : key));
 
   return (
     <>
-      {newcomer.length > 0 && (
-        <VStack gap={4}>
-          <SectionTitle title={section.newcomerTitle} />
-          <List density="balanced" hasDividers edge="outset">
-            {newcomer.map((entry) => (
-              <ListItem
-                key={entry.slug}
-                onClick={() => toggle(`newcomer:${entry.slug}`)}
-                align="center"
-                startContent={(
-                  <GuildMark name={entry.guildName} src={entry.avatarUrl} />
-                )}
-                label={(
-                  <VStack gap={1}>
-                    <Text weight="semibold" maxLines={1}>{entry.guildName}</Text>
-                    <Text color="secondary" maxLines={1}>{newcomerLine(section, entry)}</Text>
-                  </VStack>
-                )}
-                endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
-              />
-            ))}
-          </List>
-          {newcomer
-            .filter((entry) => openKey === `newcomer:${entry.slug}`)
-            .map((entry) => (
-              <Card key={entry.slug} padding={5} elevation="low">
-                <NewcomerDetail section={section} entry={entry} />
-              </Card>
-            ))}
-        </VStack>
-      )}
-
       {guilds.length > 0 && (
         <VStack gap={4}>
           <SectionTitle title={section.directoryTitle} subtitle={section.homeBody} />
@@ -259,11 +225,6 @@ export function RecruitSections({ viewer, onViewerChanged }: {
       )}
     </>
   );
-}
-
-function newcomerLine(section: HomeRecruit, entry: NewcomerEntry): string {
-  if (entry.checklist) return `${section.checklistTitle} · ${entry.checklist.progressText}`;
-  return '';
 }
 
 function ApplicationBlock({ viewer, guild, onViewerChanged }: {
@@ -346,30 +307,6 @@ function ApplicationBlock({ viewer, guild, onViewerChanged }: {
               onClick={() => { void submit(); }}
             />
           </HStack>
-        </VStack>
-      )}
-    </VStack>
-  );
-}
-
-function NewcomerDetail({ section, entry }: { section: HomeRecruit; entry: NewcomerEntry }) {
-  return (
-    <VStack gap={4}>
-      <Heading level={3}>{entry.guildName}</Heading>
-      {entry.checklist && (
-        <VStack gap={3}>
-          <SectionTitle title={section.checklistTitle} subtitle={entry.checklist.progressText} />
-          {entry.checklist.items.map((item) => (
-            <HStack key={item.key} gap={3} vAlign="start">
-              <StackItem size="fill">
-                <VStack gap={0}>
-                  <Text weight="semibold">{item.label}</Text>
-                  <Text type="supporting" color="secondary">{item.hint}</Text>
-                </VStack>
-              </StackItem>
-              <StatusLine variant={item.done ? 'success' : 'neutral'} label={item.done ? '✓' : '○'} />
-            </HStack>
-          ))}
         </VStack>
       )}
     </VStack>
