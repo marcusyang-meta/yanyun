@@ -5041,6 +5041,80 @@ export abstract class AgentFbtUtils {
 		return fbs._("已吊销。", null, { hk: "2uV6a5" });
 	}
 }
+export abstract class PersonalHomeFbtUtils {
+	static navLabel(fbs: FbsRuntime) {
+		return fbs._("主页", null, { hk: "14vFu2" });
+	}
+	static titleTemplate(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("{name} 的主页", [fbs._param("name", pv(p, "name"))], { hk: "ymYh5" });
+	}
+	static subtitle(fbs: FbsRuntime) {
+		return fbs._("找车队、看过去的战斗记录；百业在下面。", null, { hk: "3MdMXM" });
+	}
+	static findTitle(fbs: FbsRuntime) {
+		return fbs._("找车队", null, { hk: "1rrT4u" });
+	}
+	static findSubtitle(fbs: FbsRuntime) {
+		return fbs._("你所在百业里还有空位的车，按发车时间排。", null, { hk: "3t2NGG" });
+	}
+	static findEmpty(fbs: FbsRuntime) {
+		return fbs._("现在没有可报名的车。", null, { hk: "3mh2An" });
+	}
+	static myCarsTitle(fbs: FbsRuntime) {
+		return fbs._("我的车队", null, { hk: "1rxn4R" });
+	}
+	static myCarsSubtitle(fbs: FbsRuntime) {
+		return fbs._("你已报名或带队的车，按发车时间排。", null, { hk: "1IUilv" });
+	}
+	static myCarsEmpty(fbs: FbsRuntime) {
+		return fbs._("还没有报名的车。", null, { hk: "2xRMou" });
+	}
+	static logsTitle(fbs: FbsRuntime) {
+		return fbs._("过去的战斗记录", null, { hk: "1tfxDf" });
+	}
+	static logsSubtitle(fbs: FbsRuntime) {
+		return fbs._("companion 上传的，或你参加过的记录。", null, { hk: "1X5iv3" });
+	}
+	static logsEmpty(fbs: FbsRuntime) {
+		return fbs._("还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。", null, { hk: "4dBojL" });
+	}
+	static guildsTitle(fbs: FbsRuntime) {
+		return fbs._("我的百业", null, { hk: "18eKLG" });
+	}
+	static guildsSubtitle(fbs: FbsRuntime) {
+		return fbs._("百业页面、攻略和管理都在这里。", null, { hk: "2HJQAX" });
+	}
+	static viewCarLabel(fbs: FbsRuntime) {
+		return fbs._("查看车队", null, { hk: "31sIIn" });
+	}
+	static viewReportLabel(fbs: FbsRuntime) {
+		return fbs._("查看记录", null, { hk: "1ULd31" });
+	}
+	static seatsLeftTemplate(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("还差 {count} 人", [fbs._param("count", pv(p, "count"))], { hk: "3h8Gai" });
+	}
+	static seatedTemplate(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("已报名 {occupied}/{max}", [fbs._param("occupied", pv(p, "occupied")), fbs._param("max", pv(p, "max"))], { hk: "2RpdMC" });
+	}
+	static leaderTemplate(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("车头 {name}", [fbs._param("name", pv(p, "name"))], { hk: "4rww6P" });
+	}
+	static uploadedByMeLabel(fbs: FbsRuntime) {
+		return fbs._("我上传的", null, { hk: "jTNwL" });
+	}
+	static tookPartLabel(fbs: FbsRuntime) {
+		return fbs._("我参加的", null, { hk: "3s3wle" });
+	}
+	static durationTemplate(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("用时 {duration}", [fbs._param("duration", pv(p, "duration"))], { hk: "22Cwjl" });
+	}
+	static gearLabel(fbs: FbsRuntime) {
+		return fbs._("装备与毕业", null, { hk: "3soEfa" });
+	}
+	static dexLabel(fbs: FbsRuntime) {
+		return fbs._("图鉴攻略", null, { hk: "2U071n" });
+	}
+}
 export const STRING_FNS: Record<string, StringFn> = {
 	"common_cancel": CommonFbtUtils.cancel,
 	"common_confirm": CommonFbtUtils.confirm,
@@ -6666,5 +6740,29 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"agent_lastUsedTemplate": AgentFbtUtils.lastUsedTemplate,
 	"agent_neverUsedText": AgentFbtUtils.neverUsedText,
 	"agent_revokeLabel": AgentFbtUtils.revokeLabel,
-	"agent_revokeDoneText": AgentFbtUtils.revokeDoneText
+	"agent_revokeDoneText": AgentFbtUtils.revokeDoneText,
+	"personalHome_navLabel": PersonalHomeFbtUtils.navLabel,
+	"personalHome_titleTemplate": PersonalHomeFbtUtils.titleTemplate,
+	"personalHome_subtitle": PersonalHomeFbtUtils.subtitle,
+	"personalHome_findTitle": PersonalHomeFbtUtils.findTitle,
+	"personalHome_findSubtitle": PersonalHomeFbtUtils.findSubtitle,
+	"personalHome_findEmpty": PersonalHomeFbtUtils.findEmpty,
+	"personalHome_myCarsTitle": PersonalHomeFbtUtils.myCarsTitle,
+	"personalHome_myCarsSubtitle": PersonalHomeFbtUtils.myCarsSubtitle,
+	"personalHome_myCarsEmpty": PersonalHomeFbtUtils.myCarsEmpty,
+	"personalHome_logsTitle": PersonalHomeFbtUtils.logsTitle,
+	"personalHome_logsSubtitle": PersonalHomeFbtUtils.logsSubtitle,
+	"personalHome_logsEmpty": PersonalHomeFbtUtils.logsEmpty,
+	"personalHome_guildsTitle": PersonalHomeFbtUtils.guildsTitle,
+	"personalHome_guildsSubtitle": PersonalHomeFbtUtils.guildsSubtitle,
+	"personalHome_viewCarLabel": PersonalHomeFbtUtils.viewCarLabel,
+	"personalHome_viewReportLabel": PersonalHomeFbtUtils.viewReportLabel,
+	"personalHome_seatsLeftTemplate": PersonalHomeFbtUtils.seatsLeftTemplate,
+	"personalHome_seatedTemplate": PersonalHomeFbtUtils.seatedTemplate,
+	"personalHome_leaderTemplate": PersonalHomeFbtUtils.leaderTemplate,
+	"personalHome_uploadedByMeLabel": PersonalHomeFbtUtils.uploadedByMeLabel,
+	"personalHome_tookPartLabel": PersonalHomeFbtUtils.tookPartLabel,
+	"personalHome_durationTemplate": PersonalHomeFbtUtils.durationTemplate,
+	"personalHome_gearLabel": PersonalHomeFbtUtils.gearLabel,
+	"personalHome_dexLabel": PersonalHomeFbtUtils.dexLabel
 };

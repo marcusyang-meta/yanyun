@@ -9148,5 +9148,103 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "已吊销。",
       "en": "Revoked."
     }
+  },
+  "personalHome": {
+    "navLabel": {
+      "zh-CN": "主页",
+      "en": "Home"
+    },
+    "titleTemplate": {
+      "zh-CN": "{name} 的主页",
+      "en": "{name}'s home"
+    },
+    "subtitle": {
+      "zh-CN": "找车队、看过去的战斗记录；百业在下面。",
+      "en": "Find squads and past combat logs; guilds are below."
+    },
+    "findTitle": {
+      "zh-CN": "找车队",
+      "en": "Find a squad"
+    },
+    "findSubtitle": {
+      "zh-CN": "你所在百业里还有空位的车，按发车时间排。",
+      "en": "Open squads with free seats in your guilds, by departure time."
+    },
+    "findEmpty": {
+      "zh-CN": "现在没有可报名的车。",
+      "en": "No squad is open for sign-up right now."
+    },
+    "myCarsTitle": {
+      "zh-CN": "我的车队",
+      "en": "My squads"
+    },
+    "myCarsSubtitle": {
+      "zh-CN": "你已报名或带队的车，按发车时间排。",
+      "en": "Squads you joined or lead, by departure time."
+    },
+    "myCarsEmpty": {
+      "zh-CN": "还没有报名的车。",
+      "en": "No upcoming squad yet."
+    },
+    "logsTitle": {
+      "zh-CN": "过去的战斗记录",
+      "en": "Past combat logs"
+    },
+    "logsSubtitle": {
+      "zh-CN": "companion 上传的，或你参加过的记录。",
+      "en": "Uploaded from the companion, or from squads you took part in."
+    },
+    "logsEmpty": {
+      "zh-CN": "还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。",
+      "en": "No combat logs yet. Finish a fight in the companion and upload it; it will show up here."
+    },
+    "guildsTitle": {
+      "zh-CN": "我的百业",
+      "en": "My guilds"
+    },
+    "guildsSubtitle": {
+      "zh-CN": "百业页面、攻略和管理都在这里。",
+      "en": "Guild pages, guides and management live here."
+    },
+    "viewCarLabel": {
+      "zh-CN": "查看车队",
+      "en": "View squad"
+    },
+    "viewReportLabel": {
+      "zh-CN": "查看记录",
+      "en": "View log"
+    },
+    "seatsLeftTemplate": {
+      "zh-CN": "还差 {count} 人",
+      "en": "{count} seats left"
+    },
+    "seatedTemplate": {
+      "zh-CN": "已报名 {occupied}/{max}",
+      "en": "Signed up {occupied}/{max}"
+    },
+    "leaderTemplate": {
+      "zh-CN": "车头 {name}",
+      "en": "Leader {name}"
+    },
+    "uploadedByMeLabel": {
+      "zh-CN": "我上传的",
+      "en": "Uploaded by me"
+    },
+    "tookPartLabel": {
+      "zh-CN": "我参加的",
+      "en": "Took part"
+    },
+    "durationTemplate": {
+      "zh-CN": "用时 {duration}",
+      "en": "Duration {duration}"
+    },
+    "gearLabel": {
+      "zh-CN": "装备与毕业",
+      "en": "Gear & graduation"
+    },
+    "dexLabel": {
+      "zh-CN": "图鉴攻略",
+      "en": "Compendium"
+    }
   }
 };

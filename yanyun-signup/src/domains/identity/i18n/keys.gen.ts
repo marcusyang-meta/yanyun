@@ -143,7 +143,31 @@ export type IdentityStringKey =
   | 'agent_lastUsedTemplate'
   | 'agent_neverUsedText'
   | 'agent_revokeLabel'
-  | 'agent_revokeDoneText';
+  | 'agent_revokeDoneText'
+  | 'personalHome_navLabel'
+  | 'personalHome_titleTemplate'
+  | 'personalHome_subtitle'
+  | 'personalHome_findTitle'
+  | 'personalHome_findSubtitle'
+  | 'personalHome_findEmpty'
+  | 'personalHome_myCarsTitle'
+  | 'personalHome_myCarsSubtitle'
+  | 'personalHome_myCarsEmpty'
+  | 'personalHome_logsTitle'
+  | 'personalHome_logsSubtitle'
+  | 'personalHome_logsEmpty'
+  | 'personalHome_guildsTitle'
+  | 'personalHome_guildsSubtitle'
+  | 'personalHome_viewCarLabel'
+  | 'personalHome_viewReportLabel'
+  | 'personalHome_seatsLeftTemplate'
+  | 'personalHome_seatedTemplate'
+  | 'personalHome_leaderTemplate'
+  | 'personalHome_uploadedByMeLabel'
+  | 'personalHome_tookPartLabel'
+  | 'personalHome_durationTemplate'
+  | 'personalHome_gearLabel'
+  | 'personalHome_dexLabel';
 
 export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'site_title',
@@ -289,4 +313,28 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'agent_neverUsedText',
   'agent_revokeLabel',
   'agent_revokeDoneText',
+  'personalHome_navLabel',
+  'personalHome_titleTemplate',
+  'personalHome_subtitle',
+  'personalHome_findTitle',
+  'personalHome_findSubtitle',
+  'personalHome_findEmpty',
+  'personalHome_myCarsTitle',
+  'personalHome_myCarsSubtitle',
+  'personalHome_myCarsEmpty',
+  'personalHome_logsTitle',
+  'personalHome_logsSubtitle',
+  'personalHome_logsEmpty',
+  'personalHome_guildsTitle',
+  'personalHome_guildsSubtitle',
+  'personalHome_viewCarLabel',
+  'personalHome_viewReportLabel',
+  'personalHome_seatsLeftTemplate',
+  'personalHome_seatedTemplate',
+  'personalHome_leaderTemplate',
+  'personalHome_uploadedByMeLabel',
+  'personalHome_tookPartLabel',
+  'personalHome_durationTemplate',
+  'personalHome_gearLabel',
+  'personalHome_dexLabel',
 ];

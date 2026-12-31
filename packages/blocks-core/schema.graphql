@@ -2623,6 +2623,8 @@ type Viewer {
   guild(slug: String!): Guild
   guildAdmin(slug: String!): GuildAdminResult!
   homeRecruit: HomeRecruitSection!
+  personalHome: PersonalHome
+  personalHomeNavLabel: String!
   guildAllies(slug: String!): GuildAlliesResult
   platformAdmin: PlatformAdminResult!
   discordServers: [DiscordServer!]!
@@ -3046,6 +3048,98 @@ type HomeRecruitNewcomer {
   guildName: String!
   avatarUrl: String
   checklist: NewcomerChecklist
+}
+
+type PersonalHome {
+  title: String!
+  subtitle: String!
+  findTitle: String!
+  findSubtitle: String!
+  findEmptyText: String!
+  myCarsTitle: String!
+  myCarsSubtitle: String!
+  myCarsEmptyText: String!
+  logsTitle: String!
+  logsSubtitle: String!
+  logsEmptyText: String!
+  guildsTitle: String!
+  guildsSubtitle: String!
+  viewCarLabel: String!
+  viewReportLabel: String!
+  gearLabel: String!
+  dexLabel: String!
+  findCars: [PersonalHomeCar!]!
+  myCars: [PersonalHomeCar!]!
+  pastLogs: [PersonalHomeLog!]!
+  page: PersonalHomePageCopy!
+}
+
+type PersonalHomeCar {
+  guildSlug: String!
+  guildName: String!
+  guildAvatarUrl: String
+  grouping: Grouping!
+  metaText: String!
+  seatsText: String!
+}
+
+type PersonalHomeLog {
+  encounterId: ID!
+  groupingId: ID!
+  guildSlug: String!
+  guildName: String!
+  guildAvatarUrl: String
+  bossName: String!
+  carTitle: String!
+  startedAtText: String!
+  durationText: String!
+  resultText: String!
+  sourceText: String!
+  metaText: String!
+}
+
+type PersonalHomePageCopy {
+  joinLabel: String!
+  leaveLabel: String!
+  seatProxyTabLabel: String!
+  fullLabel: String!
+  statusClosedLabel: String!
+  undatedGroupLabel: String!
+  peopleTemplate: String!
+  seatsLeftTemplate: String!
+  leaderLabel: String!
+  typeShortActivity: String!
+  typeShortTalent: String!
+  typeShortRace: String!
+  typeShortTower: String!
+  typeShortGather: String!
+  typeShortCoopExplore: String!
+  seatModalTitleTemplate: String!
+  seatModalSubtitle: String!
+  seatNameLabel: String!
+  seatNamePlaceholder: String!
+  seatSelfTabLabel: String!
+  seatSelfNameHint: String!
+  seatProxySearchPlaceholder: String!
+  seatProxyPickRequired: String!
+  seatProxyEmptyText: String!
+  seatProxyRecentLabel: String!
+  seatProxyAllLabel: String!
+  seatProxyNoResultsText: String!
+  seatSectLabel: String!
+  seatCancelLabel: String!
+  seatConfirmJoinLabel: String!
+  seatJoiningLabel: String!
+  seatToastSect: String!
+  seatToastJoined: String!
+  seatToastJoinFailedTemplate: String!
+  seatWeekDuplicateTitle: String!
+  leaveConfirmTitle: String!
+  leaveConfirmMessageTemplate: String!
+  leaveToastLeft: String!
+  leaveToastFailedTemplate: String!
+  confirmOkLabel: String!
+  confirmCancelLabel: String!
 }
 
 type RecruitPayload {

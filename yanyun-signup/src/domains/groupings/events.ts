@@ -500,3 +500,33 @@ export async function listEventRowsByIds(d1: D1Database, ids: number[]): Promise
   );
   return rows || [];
 }
+
+/* Personal home: open, not-yet-departed cars across the viewer's
+ * member guilds in one read. The caller passes only tenants the
+ * access verdict already cleared as member guilds; timeless cars
+ * sort after dated ones. Seat facts ride along so the surface can
+ * split "my cars" from "find cars" without a second wave. */
+export interface PersonalHomeEventRow extends EventRow {
+  signup_count: number;
+  viewer_seated: number;
+}
+export async function listPersonalHomeEvents(
+  d1: D1Database,
+  q: { tenants: number[]; discordId: string; fromUtc: number; limit?: number },
+): Promise<PersonalHomeEventRow[]> {
+  if (!q.tenants.length) return [];
+  const db = createDb(d1);
+  const tenantList = sql.join(q.tenants.map((t) => sql`${t}`), sql`, `);
+  const rows = await db.all<PersonalHomeEventRow>(
+    sql`SELECT e.*,
+          (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count,
+          EXISTS (SELECT 1 FROM ${signups} s WHERE s.event_id = e.id AND s.discord_id = ${q.discordId}) AS viewer_seated
+        FROM ${events} e
+        WHERE e.tenant IN (${tenantList})
+          AND e.status = 'open'
+          AND (e.starts_at_utc IS NULL OR e.starts_at_utc >= ${q.fromUtc})
+        ORDER BY COALESCE(e.starts_at_utc, 9999999999) ASC, e.id DESC
+        LIMIT ${q.limit ?? 60}`,
+  );
+  return rows || [];
+}
