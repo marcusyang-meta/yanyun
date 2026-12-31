@@ -103,8 +103,7 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
     ['affix', text?.sectTabAffixLabel],
     ['rot', text?.sectTabRotationLabel],
     ['rate', text?.sectTabRatesLabel],
-    ['tiaolv', text?.sectTabTiaolvLabel],
-    ['grad', text?.sectTabGradLabel],
+    // Tuning/arsenal tabs temporarily hidden (marcus 2026-12-31).
   ];
 
   return (
