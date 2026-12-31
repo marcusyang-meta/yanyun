@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import LobbyAction from '../components/LobbyAction';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +37,16 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
   }, [mine, request]));
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 3000);
+    return () => clearTimeout(timer);
+  }, [message, request]);
+  const done = (notice: string) => {
+    setMessage(notice);
+    setRequest([]);
+  };
   const next = rides.at(-1)?.next;
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
   const button = (label: string, press: () => void) => (
@@ -44,13 +55,15 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     </Pressable>
   );
   return (
-    <ScrollView style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
       <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
-        {button(copy('Refresh'), () => setRequest([...history]))}
+        {button(copy('Refresh'), () => { setMessage(''); setRequest([...history]); })}
       </View>
       <Text style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
       <Text style={s.meta}>{copy('Times shown in your local time')}</Text>
+      {signedIn && !mine && <LobbyAction done={done} />}
+      {!!message && <Text accessibilityLiveRegion="polite" style={s.link}>{message}</Text>}
       {!signedIn && button(copy('Sign in to join or host'), () => router.replace('/'))}
       {pending ? <ActivityIndicator /> : failed
         ? button(copy('Unable to load') + ' · ' + copy('Retry'), () => setRequest([...request]))
@@ -67,6 +80,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
               })}</Text>
               <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
               {ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
+              {signedIn && <LobbyAction ride={ride} done={done} />}
               {ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
             </View>
           ))}

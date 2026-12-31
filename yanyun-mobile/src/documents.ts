@@ -2677,3 +2677,9 @@ export const LobbyQuery = graphql`
     }
   }
 `;
+
+export const LobbyMutation = graphql`
+  mutation documentsLobbyMutation($input: LobbyRequest!) {
+    updateLobby(input: $input) { ok code errorCode conflict }
+  }
+`;
