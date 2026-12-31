@@ -513,3 +513,28 @@ it('isolates public rides, reserves the host seat and protects the last place', 
   expect(await lobbyPage(db, winner, NOW, true)).toEqual([]);
   expect(await db.prepare('SELECT * FROM lobby_guests WHERE ride=?').bind(code).first()).toBeNull();
 });
+
+it('lets unaffiliated players publish and join while keeping public reads anonymous', async () => {
+  const outsider = { ...memberE, guilds: [] };
+  const change = async (user: typeof memberE | null, input: Record<string, unknown>) =>
+    (await gql(user, 'mutation($input:LobbyRequest!){updateLobby(input:$input){ok code errorCode conflict}}', { input })).data.updateLobby;
+  const list = '{ lobbyRides { code host joined hosting guestNames occupied } }';
+  const input = { action: 'PUBLISH', nickname: 'Guide', title: 'Public', capacity: 3,
+    departure: Math.floor(Date.now() / 1000) + 86400, confirmWeekDuplicate: true };
+  expect((await change(null, input)).ok).toBe(false);
+  expect((await change(outsider, { ...input, capacity: 1 })).ok).toBe(false);
+  const { code } = await change(outsider, input);
+  expect(code).toBeTruthy();
+  expect((await change(outsider, { ...input, confirmWeekDuplicate: false })).errorCode).toBe('alreadyBookedThisWeek');
+  const join = { action: 'JOIN', code, nickname: 'Visitor', confirmWeekDuplicate: true };
+  expect((await change(null, join)).ok).toBe(false);
+  expect((await change(memberD, join)).ok).toBe(true);
+  expect((await gql(null, list)).data.lobbyRides).toEqual([
+    { code, host: 'Guide', hosting: false, joined: false, guestNames: [], occupied: 2 },
+  ]);
+  expect((await gql(outsider, list)).data.lobbyRides[0].guestNames).toEqual(['Visitor']);
+  expect((await change(memberD, { action: 'CANCEL', code })).ok).toBe(false);
+  expect((await change(memberD, { action: 'LEAVE', code })).ok).toBe(true);
+  expect((await change(outsider, { action: 'CANCEL', code })).ok).toBe(true);
+  expect((await gql(null, list)).data.lobbyRides).toEqual([]);
+});

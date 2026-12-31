@@ -55,10 +55,11 @@ export function pickWeekDuplicateCar(
 export async function findWeekDuplicateCar(
   d1: D1Database,
   discordId: string,
+  userId: number,
   targetEventId: number,
   targetStartsEpoch: number,
 ): Promise<WeekDuplicateCar | null> {
-  const rows: BookedCarRow[] = await listBookedCarsByDiscordId(d1, discordId);
+  const rows: BookedCarRow[] = await listBookedCarsByDiscordId(d1, discordId, userId);
   const cars = rows
     .filter((r) => r.event_status !== 'draft')
     .map((r) => ({
