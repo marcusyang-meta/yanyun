@@ -52,3 +52,13 @@ export async function updateLobby(_: unknown, { input }: { input: Request }, ctx
   }
   return await joinRide(db, userId, code!, nickname, now()) ? { ok: true, code } : fail('unavailable');
 }
+
+function fields<K extends string>(keys: K[]) {
+  return Object.fromEntries(keys.map(key => [key, (row: Record<K, unknown>) => row[key]]));
+}
+
+export const lobbyTypes = {
+  LobbyRide: fields(['code', 'title', 'host', 'departure', 'capacity', 'occupied',
+    'hosting', 'joined', 'guestNames', 'next']),
+  LobbyResult: fields(['ok', 'code', 'errorCode', 'conflict']),
+};

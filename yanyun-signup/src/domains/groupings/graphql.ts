@@ -1,4 +1,3 @@
-import { publicRides, updateLobby } from './lobby-graphql.ts';
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
 import { loadersOf, pairKey, liveNicksForTenant } from '../platform/loaders.ts';
@@ -46,6 +45,7 @@ import {
 } from './index.ts';
 import { carOgImageUrl, guildWeekOgImageUrl } from './reminder.ts';
 import { findWeekDuplicateCar } from './week-duplicate.ts';
+import { publicRides, updateLobby, lobbyTypes } from './lobby-graphql.ts';
 import { resolveSharedGrouping } from './shareview.ts';
 import { schedulingAdviceResolvers, composeGroupingSchedulingAdvice, composeCrossCarAdvice, renderAdviceReason, adviceRoleLabel } from './scheduling-graphql.ts';
 import { buildMemberFacts, buildTeamDraft, rankSubstitutes } from './scheduling.ts';
@@ -2969,6 +2969,7 @@ export const groupingsResolvers = {
   },
   types: {
     ...schedulingAdviceResolvers.types,
+    ...lobbyTypes,
     CustomField: {
       id: (p: any) => p.id, label: (p: any) => p.label, fieldType: (p: any) => p.fieldType,
       options: (p: any) => p.options, required: (p: any) => p.required,
