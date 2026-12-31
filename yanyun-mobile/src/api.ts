@@ -1,9 +1,11 @@
+import type { documentsLobbyMutation, LobbyRequest } from './__generated__/documentsLobbyMutation.graphql';
 import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
 import { relayEnvironment } from './relay';
 import {
   LobbyQuery,
+  LobbyMutation,
   CompleteGroupingMutation,
   CreateGroupingMutation,
   CreateGroupingTemplateMutation,
@@ -770,4 +772,8 @@ export async function fetchLobby(mine: boolean, after?: string) {
   ).toPromise();
   if (!data) throw new Error('Lobby unavailable');
   return data.lobbyRides;
+}
+
+export async function changeLobby(input: LobbyRequest) {
+  return (await commit<documentsLobbyMutation>(LobbyMutation, { input })).updateLobby;
 }
