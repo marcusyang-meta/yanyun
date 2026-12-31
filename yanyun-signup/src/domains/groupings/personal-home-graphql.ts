@@ -11,6 +11,7 @@
  * rule holds). No access flags are shipped; the section a car
  * sits in is the relationship.
  */
+import { getReminderConfig } from './reminder.ts';
 import type { HomeLane, HomeFilters } from './events.ts';
 import type { Context } from '../platform/context.ts';
 import { loadersOf } from '../platform/loaders.ts';
@@ -110,6 +111,12 @@ export class PersonalHomeCarShell extends ShellBase {
     if (kind === 'stop') return this.t('groupingDetail_recurrenceConfirmMessage', { title: this.ev.title });
     return kind === 'auto' ? this.t('personalHome_disableAutoHint') : null;
   }
+  async genReminderMinutes(){
+    if (!this.ev.starts_at_utc || !this.ev.viewer_seated) return null;
+    const cfg = await ctxMemoOf(this.ctx, 'homeReminder:' + this.guild.slug,
+      () => getReminderConfig(this.db, this.guild.slug).catch(() => null));
+    return cfg?.enabled && cfg.webhook && cfg.offsets.length ? Math.min(...cfg.offsets) : null;
+  }
   genSeatsText(){
     const occupied = Number(this.ev.signup_count || 0);
     const max = Number(this.ev.max_slots || 0);
@@ -169,6 +176,28 @@ export class PersonalHomeLogShell extends ShellBase {
 export class PersonalHomePageCopyShell extends ShellBase {}
 
 const PAGE_COPY_SPEC: [string, string][] = [
+  ['upcoming', 'personalHome_upcoming'],
+  ['departed', 'personalHome_departed'],
+  ['inMinutes', 'personalHome_inMinutes'],
+  ['confirmed', 'personalHome_confirmed'],
+  ['confirmSeat', 'personalHome_confirmSeat'],
+  ['undoSeat', 'personalHome_undoSeat'],
+  ['pending', 'personalHome_pending'],
+  ['leading', 'personalHome_leading'],
+  ['needHealer', 'personalHome_needHealer'],
+  ['recruit', 'personalHome_recruit'],
+  ['remind', 'personalHome_remind'],
+  ['attendRequest', 'personalHome_attendRequest'],
+  ['reservedNext', 'personalHome_reservedNext'],
+  ['planned', 'personalHome_planned'],
+  ['noReminder', 'personalHome_noReminder'],
+  ['pushOff', 'personalHome_pushOff'],
+  ['pushRetry', 'personalHome_pushRetry'],
+  ['pushOn', 'personalHome_pushOn'],
+  ['calendar', 'personalHome_calendar'],
+  ['editSeat', 'personalHome_editSeat'],
+  ['noPending', 'personalHome_noPending'],
+  ['openSeats', 'personalHome_openSeats'],
   ['conflict', 'personalHome_conflict'],
   ['allDays', 'personalHome_allDays'],
   ['today', 'personalHome_today'],
@@ -320,6 +349,7 @@ export const personalHomeTypes = {
     findCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('find', args),
     myCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('mine', args),
     reservedCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('reserved', args),
+    leadingCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('leading', args),
     pastLogs: (p: PersonalHomeShell) => p.genPastLogs(),
     page: (p: PersonalHomeShell) => p.genPage(),
     ...defineTextGens(PersonalHomeShell, PERSONAL_HOME_TEXT_SPEC),
@@ -334,6 +364,7 @@ export const personalHomeTypes = {
     seriesStateText: (p: PersonalHomeCarShell) => p.genSeriesStateText(),
     conflictTitle: (p: PersonalHomeCarShell) => p.data.conflictTitle ?? null,
     nextCursor: (p: PersonalHomeCarShell) => p.data.nextCursor,
+    reminderMinutes: (p: PersonalHomeCarShell) => p.genReminderMinutes(),
     dungeonText: (p: PersonalHomeCarShell) => p.ev.dungeon,
     autoEnrolled: (p: PersonalHomeCarShell) => !!p.ev.viewer_auto_signup,
     cancelReservedHint: (p: PersonalHomeCarShell) => p.genCancelReservedHint(),

@@ -20158,6 +20158,270 @@
         }
       ],
       "types": []
+    },
+    "3DC7a8zz82uidvmUZr0ung==": {
+      "description": "Personal squad dashboard: Next departure.",
+      "id": "identity/personalHome_upcoming",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Next departure",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2l2J/d4s21hxHu5alEZynw==": {
+      "description": "Personal squad dashboard: Departed.",
+      "id": "identity/personalHome_departed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Departed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "e1FtEOJn80LvjO7F3IRLVw==": {
+      "description": "Personal squad dashboard: Minutes until departure.",
+      "id": "identity/personalHome_inMinutes",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Minutes until departure",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bgp202nF7kZNx9f52jNSpQ==": {
+      "description": "Personal squad dashboard: Attendance confirmed.",
+      "id": "identity/personalHome_confirmed",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Attendance confirmed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "hAXRlOwoigYWrJh7iHUOOQ==": {
+      "description": "Personal squad dashboard: Confirm attendance.",
+      "id": "identity/personalHome_confirmSeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Confirm attendance",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "QqnOy/rR/jrdox5apRgw/g==": {
+      "description": "Personal squad dashboard: Undo confirmation.",
+      "id": "identity/personalHome_undoSeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Undo confirmation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GwxxUrWY/xjs8i6LV8XFMw==": {
+      "description": "Personal squad dashboard: Awaiting confirmation.",
+      "id": "identity/personalHome_pending",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Awaiting confirmation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1zenNHqbo70qmvtXdjiq0A==": {
+      "description": "Personal squad dashboard: Squads I lead.",
+      "id": "identity/personalHome_leading",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Squads I lead",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OSYZR7QHs2nQvqGWnZQB6A==": {
+      "description": "Personal squad dashboard: Healer needed.",
+      "id": "identity/personalHome_needHealer",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Healer needed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "j5TE21ap5s9iNNoWUCnjvQ==": {
+      "description": "Personal squad dashboard: Invite teammates.",
+      "id": "identity/personalHome_recruit",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Invite teammates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "SusyHLFSF51AvTlrgm3RVQ==": {
+      "description": "Personal squad dashboard: Remind pending members.",
+      "id": "identity/personalHome_remind",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Remind pending members",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Oiuw5O4eSwilBUzDlJKWrw==": {
+      "description": "Personal squad dashboard: Please confirm attendance in My squads.",
+      "id": "identity/personalHome_attendRequest",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Please confirm attendance in My squads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bVNfBzmleU6pUtq4SG7nCA==": {
+      "description": "Personal squad dashboard: Auto-signup enabled for next week.",
+      "id": "identity/personalHome_reservedNext",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Auto-signup enabled for next week",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/1UtBB1q8Bx1nMI2qXPmOg==": {
+      "description": "Personal squad dashboard: Planned reminder.",
+      "id": "identity/personalHome_planned",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Planned reminder",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "g+ICH+rYShq0YTJPF63NrQ==": {
+      "description": "Personal squad dashboard: No departure reminder scheduled.",
+      "id": "identity/personalHome_noReminder",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No departure reminder scheduled",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2oVfpRZ4fysbADle1c5dhw==": {
+      "description": "Personal squad dashboard: Notifications off · Open settings.",
+      "id": "identity/personalHome_pushOff",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Notifications off · Open settings",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "O6LcsM3HZMfTzmgI0ed9FA==": {
+      "description": "Personal squad dashboard: Retry notification registration.",
+      "id": "identity/personalHome_pushRetry",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Retry notification registration",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "UllFs2vmLzyob5T4X451qA==": {
+      "description": "Personal squad dashboard: Device registered.",
+      "id": "identity/personalHome_pushOn",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Device registered",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GuEP4X3bJyhMl3grP2j8Dg==": {
+      "description": "Personal squad dashboard: Subscribe to calendar.",
+      "id": "identity/personalHome_calendar",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Subscribe to calendar",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Ioa3F6W6v+KgBo/Ne6RNCw==": {
+      "description": "Personal squad dashboard: View seat and school.",
+      "id": "identity/personalHome_editSeat",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "View seat and school",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mzMBtG5ua8F0oBjfe5n/lQ==": {
+      "description": "Personal squad dashboard: All teammates confirmed.",
+      "id": "identity/personalHome_noPending",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All teammates confirmed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cyebLNnJ1tvGBjzfS/uqFQ==": {
+      "description": "Personal squad dashboard: Open seats.",
+      "id": "identity/personalHome_openSeats",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Open seats",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

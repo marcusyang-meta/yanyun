@@ -9286,6 +9286,94 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "查看招募，加入百业",
       "en": "Explore guilds to join"
     },
+    "upcoming": {
+      "zh-CN": "下一次出发",
+      "en": "Next departure"
+    },
+    "departed": {
+      "zh-CN": "已发车",
+      "en": "Departed"
+    },
+    "inMinutes": {
+      "zh-CN": "距发车（分钟）",
+      "en": "Minutes until departure"
+    },
+    "confirmed": {
+      "zh-CN": "已确认出席",
+      "en": "Attendance confirmed"
+    },
+    "confirmSeat": {
+      "zh-CN": "确认出席",
+      "en": "Confirm attendance"
+    },
+    "undoSeat": {
+      "zh-CN": "撤回确认",
+      "en": "Undo confirmation"
+    },
+    "pending": {
+      "zh-CN": "待确认",
+      "en": "Awaiting confirmation"
+    },
+    "leading": {
+      "zh-CN": "我带队的车",
+      "en": "Squads I lead"
+    },
+    "needHealer": {
+      "zh-CN": "缺治疗",
+      "en": "Healer needed"
+    },
+    "recruit": {
+      "zh-CN": "邀请补位",
+      "en": "Invite teammates"
+    },
+    "remind": {
+      "zh-CN": "提醒未确认成员",
+      "en": "Remind pending members"
+    },
+    "attendRequest": {
+      "zh-CN": "请在我的车队确认出席",
+      "en": "Please confirm attendance in My squads"
+    },
+    "reservedNext": {
+      "zh-CN": "已开启下周自动报名",
+      "en": "Auto-signup enabled for next week"
+    },
+    "planned": {
+      "zh-CN": "预计提醒",
+      "en": "Planned reminder"
+    },
+    "noReminder": {
+      "zh-CN": "未安排发车提醒",
+      "en": "No departure reminder scheduled"
+    },
+    "pushOff": {
+      "zh-CN": "通知未授权 · 打开设置",
+      "en": "Notifications off · Open settings"
+    },
+    "pushRetry": {
+      "zh-CN": "重试注册提醒",
+      "en": "Retry notification registration"
+    },
+    "pushOn": {
+      "zh-CN": "本机已注册",
+      "en": "Device registered"
+    },
+    "calendar": {
+      "zh-CN": "订阅日历",
+      "en": "Subscribe to calendar"
+    },
+    "editSeat": {
+      "zh-CN": "查看座位与流派",
+      "en": "View seat and school"
+    },
+    "noPending": {
+      "zh-CN": "所有成员已确认",
+      "en": "All teammates confirmed"
+    },
+    "openSeats": {
+      "zh-CN": "剩余席位",
+      "en": "Open seats"
+    },
     "reservedCancelLabel": {
       "zh-CN": "取消预订",
       "en": "Cancel reservation"

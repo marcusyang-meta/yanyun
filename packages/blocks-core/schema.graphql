@@ -3084,6 +3084,7 @@ type PersonalHome {
   gearLabel: String!
   dexLabel: String!
   findCars(after: String, guildSlug: String, fromUtc: Int, untilUtc: Int, dungeon: String, minFree: Int): [PersonalHomeCar!]!
+  leadingCars(after: String): [PersonalHomeCar!]!
   myCars(after: String): [PersonalHomeCar!]!
   reservedCars(after: String, guildSlug: String): [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
@@ -3091,6 +3092,7 @@ type PersonalHome {
 }
 
 type PersonalHomeCar {
+  reminderMinutes: Int
   dungeonText: String
   autoEnrolled: Boolean!
   conflictTitle: String
@@ -3123,6 +3125,28 @@ type PersonalHomeLog {
 }
 
 type PersonalHomePageCopy {
+  upcoming: String!
+  departed: String!
+  inMinutes: String!
+  confirmed: String!
+  confirmSeat: String!
+  undoSeat: String!
+  pending: String!
+  leading: String!
+  needHealer: String!
+  recruit: String!
+  remind: String!
+  attendRequest: String!
+  reservedNext: String!
+  planned: String!
+  noReminder: String!
+  pushOff: String!
+  pushRetry: String!
+  pushOn: String!
+  calendar: String!
+  editSeat: String!
+  noPending: String!
+  openSeats: String!
   conflict: String!
   allDays: String!
   today: String!

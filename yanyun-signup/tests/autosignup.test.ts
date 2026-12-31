@@ -410,6 +410,9 @@ describe('home car pagination', () => {
       "INSERT INTO events (id,tenant,title,type,starts_at_utc,max_slots,status) VALUES (?,?,?,'activity',?,10,'open')"
     ).bind(5000+i,GID,'test'+i,time)));
     const query = { tenants:[GID],discordId:memberD.discordId,userId:memberD.userId,fromUtc:time,filters:{},limit:12 };
+    const leading = await listPersonalHomeEvents(db, { ...query, lane: 'leading', userId: leader.userId });
+    expect(leading.map(row => row.id)).toEqual([base.eventId]);
+    expect(await listPersonalHomeEvents(db, { ...query, lane: 'leading' })).toEqual([]);
     const mine = await listPersonalHomeEvents(db,{...query,lane:'mine'});
     expect(mine.map(e=>e.id)).toEqual([base.eventId]);
     const find = await listPersonalHomeEvents(db,{...query,lane:'find'});

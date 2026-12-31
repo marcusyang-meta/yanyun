@@ -516,7 +516,7 @@ export interface PersonalHomeEventRow extends EventRow {
   viewer_auto_signup: number;
   viewer_series_leader: number;
 }
-export type HomeLane = 'mine' | 'reserved' | 'find';
+export type HomeLane = 'mine' | 'reserved' | 'find' | 'leading';
 export interface HomeFilters {
   after?: string | null;
   guildSlug?: string | null;
@@ -542,6 +542,7 @@ export async function listPersonalHomeEvents(
   const conditions = {
     mine: sql`viewer_seated = 1`,
     reserved: sql`viewer_reserved = 1`,
+    leading: sql`creator_user_id = ${q.userId}`,
     find: sql`viewer_seated = 0 AND viewer_reserved = 0 AND max_slots - signup_count >= ${Math.max(1, filters.minFree ?? 1)}
       ${filters.dungeon?.trim() ? sql`AND instr(lower(dungeon), lower(${filters.dungeon.trim().slice(0, 100)})) > 0` : sql``}
       ${filters.fromUtc != null ? sql`AND starts_at_utc >= ${filters.fromUtc}` : sql``}
