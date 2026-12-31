@@ -2629,6 +2629,7 @@ type Viewer {
   guildModeLabel: String!
   personalNavMyCarsLabel: String!
   personalNavFindLabel: String!
+  personalNavReservedLabel: String!
   personalNavLogsLabel: String!
   personalNavGearLabel: String!
   personalNavDexLabel: String!
@@ -3067,6 +3068,9 @@ type PersonalHome {
   myCarsTitle: String!
   myCarsSubtitle: String!
   myCarsEmptyText: String!
+  reservedTitle: String!
+  reservedSubtitle: String!
+  reservedEmptyText: String!
   logsTitle: String!
   logsSubtitle: String!
   logsEmptyText: String!
@@ -3078,6 +3082,7 @@ type PersonalHome {
   dexLabel: String!
   findCars: [PersonalHomeCar!]!
   myCars: [PersonalHomeCar!]!
+  reservedCars: [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
   page: PersonalHomePageCopy!
 }

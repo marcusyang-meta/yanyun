@@ -19583,42 +19583,6 @@
       ],
       "types": []
     },
-    "JTjalrCP6LjMBOIAyfDBHA==": {
-      "description": "Section title for the personal home page, used above squads the member has signed up for or leads.",
-      "id": "identity/personalHome_myCarsTitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "My squads",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "WUsdrX/ghiTWNiEqFajM7g==": {
-      "description": "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined or leads, ordered by departure time.",
-      "id": "identity/personalHome_myCarsSubtitle",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Squads you joined or lead, by departure time.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
-    "sCMq4/HBpPMUauHGVFWUuw==": {
-      "description": "Empty-state text for the personal home page, used when the member has no upcoming signed-up or led squad.",
-      "id": "identity/personalHome_myCarsEmpty",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "No upcoming squad yet.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "/rQ4fj0UCVfGPwp9JhfCZA==": {
       "description": "Section title for the personal home page, used above past combat logs the member uploaded or took part in.",
       "id": "identity/personalHome_logsTitle",
@@ -19830,6 +19794,78 @@
       "translations": [
         {
           "translation": "Guild",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "DdX18ZDBZc8QjJOfzdv8CA==": {
+      "description": "Section title for the personal home page, used above squads the member has signed up for.",
+      "id": "identity/personalHome_myCarsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "My squads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "I7C+SnX4h9ZMRdwVLvJe+g==": {
+      "description": "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined, ordered by departure time.",
+      "id": "identity/personalHome_myCarsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Squads you have signed up for, ordered by departure time.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LYUjYEeFRJjqx3Te6D2/Xw==": {
+      "description": "Empty-state text for the personal home page, used when the member has no upcoming signed-up squad.",
+      "id": "identity/personalHome_myCarsEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No signed-up squad yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "02sTCSuDyEcEGFL/PD453g==": {
+      "description": "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for.",
+      "id": "identity/personalHome_reservedTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reserved / fixed squads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Dn3UseqXwXtlDXnassnkiw==": {
+      "description": "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for.",
+      "id": "identity/personalHome_reservedSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The next instance of weekly fixed squads you lead or auto-sign-up for.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "u81Py/WOnHFq9cY+UIZm5g==": {
+      "description": "Empty-state text for the personal home page, used when the member has no reserved or recurring squad yet and should enable weekly recurrence or auto-signup.",
+      "id": "identity/personalHome_reservedEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No reserved or fixed squad yet. Enable weekly recurrence when creating a squad, or auto-signup when joining, and it will appear here.",
           "variations": {}
         }
       ],

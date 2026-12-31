@@ -220,6 +220,8 @@ export class HomeRecruitSectionShell extends ShellBase {
         return { t, isMember };
       }));
       const guilds: HomeRecruitGuildShell[] = [];
+      // Newcomer section deleted (marcus ruling 2026-12-31): the
+      // field stays in the schema for old clients, always empty.
       const newcomer: HomeRecruitNewcomerShell[] = [];
       for (const { t, isMember } of assembled) {
         // The directory lists open guilds only; the newcomer
@@ -228,14 +230,6 @@ export class HomeRecruitSectionShell extends ShellBase {
         // view of their own guild.
         if (Number(t.recruit_open || 0) === 1) {
           guilds.push(new HomeRecruitGuildShell(this.ctx, { tenant: t, isMember }));
-        }
-        if (user) {
-          // A newcomer entry exists for members only.
-          if (isMember) {
-            newcomer.push(new HomeRecruitNewcomerShell(this.ctx, {
-              slug: t.slug, guildName: t.guild_name, isMember,
-            }));
-          }
         }
       }
       return { guilds, newcomer };
