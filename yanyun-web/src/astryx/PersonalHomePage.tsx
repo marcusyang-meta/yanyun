@@ -32,7 +32,12 @@ import {
 } from './guild/common';
 import { DexSection, SectSection } from './guild/Guides';
 
-export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
+export function PersonalHomePage({ viewer, reservedGuildSlug }: {
+  viewer: Viewer;
+  // Guild mode's reserved section: same composition, filtered to
+  // this guild, embedded under the guild page header.
+  reservedGuildSlug?: string;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { notice, show } = useNotice();
@@ -49,9 +54,11 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   // Same navigation method as guild mode: ?tab= selects the one
   // section shown; bare / (and any stale ?tab=home) is my cars.
   const rawTab = new URLSearchParams(location.search).get('tab');
-  const tab = rawTab && ['find', 'reserved', 'logs', 'gear', 'dex', 'guilds'].includes(rawTab)
-    ? rawTab
-    : 'my-cars';
+  const tab = reservedGuildSlug
+    ? 'reserved'
+    : rawTab && ['find', 'logs', 'gear', 'dex', 'guilds'].includes(rawTab)
+      ? rawTab
+      : 'my-cars';
   const showSection = (key: string) => tab === key;
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
@@ -189,7 +196,8 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
 
   const myCars: Rec[] = home.myCars ?? [];
   const findCars: Rec[] = home.findCars ?? [];
-  const reservedCars: Rec[] = home.reservedCars ?? [];
+  const reservedCars: Rec[] = (home.reservedCars ?? [])
+    .filter((c: Rec) => !reservedGuildSlug || c.guildSlug === reservedGuildSlug);
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
@@ -203,8 +211,8 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   };
   const header = headers[tab] ?? headers['my-cars'];
 
-  return (
-    <Page title={header.title} subtitle={header.subtitle} contentWidth={960}>
+  const body = (
+    <>
       <NoticeBanner notice={notice} />
 
       {showSection('my-cars')
@@ -398,6 +406,12 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
           onJoined={() => { setProxying(null); refetch(); }}
         />
       ) : null}
+    </>
+  );
+  if (reservedGuildSlug) return body;
+  return (
+    <Page title={header.title} subtitle={header.subtitle} contentWidth={960}>
+      {body}
     </Page>
   );
 }

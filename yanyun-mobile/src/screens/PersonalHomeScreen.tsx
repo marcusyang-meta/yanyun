@@ -45,7 +45,7 @@ export default function PersonalHomeScreen() {
   // Default my cars; ?tab=find is how join-other-guild lands.
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['find', 'reserved', 'logs', 'sect', 'dex'].includes(params.tab)
+    params.tab && ['find', 'logs', 'sect', 'dex'].includes(params.tab)
       ? params.tab
       : 'my',
   );
@@ -202,9 +202,6 @@ export default function PersonalHomeScreen() {
               {show('find')
                 ? section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)
                 : null}
-              {show('reserved')
-                ? section(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, home.reservedCars)
-                : null}
               {tab === 'sect' ? <SectView /> : null}
               {tab === 'dex' ? <DexView /> : null}
 
@@ -267,7 +264,6 @@ export default function PersonalHomeScreen() {
             logs: text.personalNavLogsLabel,
             my: text.personalNavMyCarsLabel,
             find: text.personalNavFindLabel,
-            reserved: text.personalNavReservedLabel,
             sect: text.personalNavGearLabel,
             dex: text.personalNavDexLabel,
             profile: text.userBarSettingsLabel,
