@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { API_URL } from './config';
 import { getToken } from './storage';
 
@@ -15,11 +16,25 @@ import { getToken } from './storage';
 // backgrounding (the OS would kill it anyway); on foregrounding,
 // reconnect + one full resync.
 export function useGuildLive(slug: string | null, onChange: () => void) {
+  useLive(slug ? 'guild/' + encodeURIComponent(slug) : null, onChange);
+}
+
+export function useLobbyLive(onChange: () => void, enabled = true) {
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+  useLive(enabled && focused ? 'lobby' : null, onChange);
+}
+
+function useLive(route: string | null, onChange: () => void) {
   const cbRef = useRef(onChange);
   useEffect(() => { cbRef.current = onChange; });
 
   useEffect(() => {
-    if (!slug) return;
+    if (!route) return;
+    const lobby = route === 'lobby';
     let ws: WebSocket | null = null;
     let ping: ReturnType<typeof setInterval> | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
@@ -48,9 +63,9 @@ export function useGuildLive(slug: string | null, onChange: () => void) {
 
     const connect = async () => {
       if (disposed || AppState.currentState !== 'active' || ws) return;
-      const token = await getToken();
+      const token = lobby ? null : await getToken();
       if (disposed || AppState.currentState !== 'active') return;
-      const url = `${API_URL.replace(/^http/, 'ws')}/ws/guild/${encodeURIComponent(slug)}`;
+      const url = `${API_URL.replace(/^http/, 'ws')}/ws/${route}`;
       try {
         // RN's WebSocket supports the headers option; Web browsers don't -- the
         // Web runtime is local-preview only and relies on pull-to-refresh
@@ -61,7 +76,7 @@ export function useGuildLive(slug: string | null, onChange: () => void) {
               url, undefined, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
       } catch { schedule(); return; }
       ws.onopen = () => {
-        if (attempt > 0) cbRef.current();
+        if (lobby || attempt > 0) cbRef.current();
         attempt = 0;
         ping = setInterval(() => {
           try { ws?.send(JSON.stringify({ type: 'ping' })); } catch { /* Already disconnected: go through reconnect */ }
@@ -70,7 +85,7 @@ export function useGuildLive(slug: string | null, onChange: () => void) {
       ws.onmessage = (ev) => {
         try {
           const d = JSON.parse(String(ev.data)) as { type?: string };
-          if (d?.type === 'grouping-changed') cbRef.current();
+          if (d?.type === (lobby ? 'lobby-changed' : 'grouping-changed')) cbRef.current();
         } catch { /* Ignore non-JSON frames */ }
       };
       ws.onclose = () => { if (ping) { clearInterval(ping); ping = null; } ws = null; schedule(); };
@@ -94,5 +109,5 @@ export function useGuildLive(slug: string | null, onChange: () => void) {
       sub.remove();
       disconnect();
     };
-  }, [slug]);
+  }, [route]);
 }

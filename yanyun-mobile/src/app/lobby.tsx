@@ -1,3 +1,4 @@
+import { useLobbyLive } from '../live';
 import LobbyAction from '../components/LobbyAction';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,9 +26,19 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
   const [request, setRequest] = useState<string[]>([]);
   const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
+  // Background invalidations must not unmount an open signup form.
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision(n => n + 1), []);
+  useLobbyLive(refresh);
+  const departure = rides[0]?.departure;
+  useEffect(() => {
+    if (!departure) return;
+    const timer = setTimeout(refresh, Math.min(2147483647, Math.max(1000, departure * 1000 - Date.now() + 500)));
+    return () => clearTimeout(timer);
+  }, [departure, refresh]);
   useFocusEffect(useCallback(() => {
     let active = true;
-    setPending(true);
+    if (request !== history) setPending(true);
     setFailed(false);
     fetchLobby(mine, request.at(-1)).then(rows => {
       if (!active) return;
@@ -36,7 +47,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     }).catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
-  }, [mine, request]));
+  }, [mine, request, revision]));
   const [message, setMessage] = useState('');
   useEffect(() => {
     if (!message) return;
@@ -58,7 +69,6 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
       <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
-        {button(copy('Refresh'), () => { setMessage(''); setRequest([...history]); })}
       </View>
       <Text style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
       <Text style={s.meta}>{copy('Times shown in your local time')}</Text>

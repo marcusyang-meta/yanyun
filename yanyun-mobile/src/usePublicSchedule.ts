@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { useLobbyLive } from './live';
 import { useFocusEffect } from 'expo-router';
 import { fetchLobby } from './api';
 
@@ -8,6 +8,7 @@ import { fetchLobby } from './api';
 export function usePublicSchedule(account?: string) {
   const current = useRef<() => void>(() => {});
   const refresh = useCallback(() => current.current(), []);
+  useLobbyLive(refresh, !!account);
   const [snapshot, setSnapshot] = useState<{
     account: string; rides?: { title: string; departure: number }[];
   }>();
@@ -30,13 +31,9 @@ export function usePublicSchedule(account?: string) {
     };
     current.current = load;
     load();
-    const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') load();
-    });
     return () => {
       generation++;
       current.current = () => {};
-      listener.remove();
       clearTimeout(timer);
     };
   }, [account]));
