@@ -231,6 +231,7 @@ export type ViewerData = {
 export async function fetchViewer(): Promise<ViewerData> {
   const data = await fetchQuery<documentsViewerQuery>(relayEnvironment, ViewerQuery, {}).toPromise();
   const viewer = data?.viewer;
+  if (!viewer) throw new Error("Viewer unavailable");
   return {
     user: viewer?.user
       ? { discordId: viewer.user.discordId, name: viewer.user.name, avatar: viewer.user.avatar }
