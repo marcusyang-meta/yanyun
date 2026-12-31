@@ -84,7 +84,7 @@ export function GuildTabBar({
   const activeIndex = Math.max(0, entries.findIndex((e) => e.active));
   const [rowWidth, setRowWidth] = React.useState(0);
   const entryWidth = entries.length > 0 ? rowWidth / entries.length : 0;
-  const slide = React.useRef(new Animated.Value(0)).current;
+  const [slide] = React.useState(() => new Animated.Value(0));
   const placed = React.useRef(false);
   React.useEffect(() => {
     if (!entryWidth) return;
