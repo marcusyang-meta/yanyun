@@ -120,6 +120,7 @@ export interface Viewer {
   guildModeLabel: string;
   personalNavMyCarsLabel: string;
   personalNavFindLabel: string;
+  personalNavReservedLabel: string;
   personalNavLogsLabel: string;
   personalNavGearLabel: string;
   personalNavDexLabel: string;
