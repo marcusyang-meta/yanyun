@@ -12,6 +12,9 @@ export function useHomeData(options: HomeOptions) {
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const key = JSON.stringify(options);
+  const { guild, from, until, free, dungeon } = options;
+  const filters = JSON.stringify([guild, from, until, free, dungeon]);
+  const [loadedFilters, setLoadedFilters] = useState<string>();
   const generation = useRef(0);
   const { refresh } = useSession();
   const load = useCallback(async () => {
@@ -21,6 +24,7 @@ export function useHomeData(options: HomeOptions) {
       const data = await fetchPersonalHome(JSON.parse(key));
       if (request !== generation.current) return;
       setHome(data);
+      setLoadedFilters(filters);
       setSynced(new Date());
       setFailed(false);
       return data;
@@ -31,7 +35,7 @@ export function useHomeData(options: HomeOptions) {
     } finally {
       if (request === generation.current) setPending(false);
     }
-  }, [key, refresh]);
+  }, [key, filters, refresh]);
   // Mutations can finish after the user switches filters. Route their
   // refresh through the focused query, never the initiating render.
   const focusedLoad = useRef<typeof load | null>(null);
@@ -50,5 +54,5 @@ export function useHomeData(options: HomeOptions) {
       unsubscribe();
     };
   }, [load]));
-  return { home, synced, failed, pending, load: reload };
+  return { home, synced, failed, pending, load: reload, matchesFilters: filters === loadedFilters };
 }

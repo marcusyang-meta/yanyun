@@ -49,7 +49,7 @@ export default function PersonalHomeScreen() {
   const [search, setSearch] = useState('');
   const [dungeon, setDungeon] = useState('');
   const [pages, setPages] = useState<Record<string, string[]>>({});
-  const { home, load, synced, failed, pending } = useHomeData({
+  const { home, load, synced, failed, pending, matchesFilters } = useHomeData({
     ...dateRange(day), guild, free, dungeon,
     mine: pages.mine?.at(-1), leading: pages.leading?.at(-1), find: pages.find?.at(-1),
   });
@@ -287,7 +287,7 @@ export default function PersonalHomeScreen() {
                   <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => setTab('find')}>
                     <AccentFill /><Text style={s.createBtnText}>{page.findNow}</Text>
                   </Pressable>
-                  {!!home.findCars.length && <View style={s.filters}>{carCard(home.findCars[0])}</View>}
+                  {matchesFilters && !!home.findCars.length && <View style={s.filters}>{carCard(home.findCars[0])}</View>}
                 </>}
                 {(!!home.leadingCars.length || !!pages.leading?.length) && <>
                   <Text style={[s.sectionTitle,s.section]}>{page.leading}</Text>
@@ -312,8 +312,8 @@ export default function PersonalHomeScreen() {
                   {filter(page.dungeonSearch,false,() => setDungeon(search.trim()))}
                   {filter(page.clearFilters,false,() => { setSearch(''); setDungeon(''); setGuild(undefined); setFree(1); setDay('allDays'); })}
                 </View>
-                {section(home.findTitle,home.findSubtitle,home.findEmptyText,home.findCars)}
-                {pager('find',home.findCars)}
+                {matchesFilters && section(home.findTitle,home.findSubtitle,home.findEmptyText,home.findCars)}
+                {matchesFilters && pager('find',home.findCars)}
               </>}
               {tab === 'dex' ? <DexView /> : null}
               {tab === 'profile' ? <ProfileScreen embedded /> : null}
