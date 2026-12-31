@@ -566,6 +566,11 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('FindCarTitle');
   });
 
+  it('offers a single guild discovery entry to members', async () => {
+    const text = await renderAt('/?tab=guilds', USER, [ALPHA, BETA]);
+    expect(text.match(/百业内找车|Guild squads/g)).toHaveLength(1);
+  });
+
   it('keeps guild discovery separate from public squads', async () => {
     const text = await renderAt('/?tab=find', USER);
     expect(text).toContain('FindCarTitle');

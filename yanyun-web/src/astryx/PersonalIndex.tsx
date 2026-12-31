@@ -1,6 +1,13 @@
 import { useLobbyLive } from './guild/common';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@astryxdesign/core/Button';
+import type { ReactNode } from 'react';
+import { Icon } from '@astryxdesign/core/Icon';
+import { List, ListItem } from '@astryxdesign/core/List';
+import {
+  ArrowUpRightIcon, BookOpenIcon, CalendarDaysIcon, ChevronRightIcon,
+  Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
+  UserGroupIcon, WrenchScrewdriverIcon, ArchiveBoxIcon,
+} from '@heroicons/react/24/outline';
 import { Card } from '@astryxdesign/core/Card';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -9,13 +16,36 @@ import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
 import { useSettingsHost } from './account/SettingsDialog';
-import { Page, ErrorBanner } from './shared';
+import { Page, ErrorBanner, SectionTitle } from './shared';
 import type { Ride } from './LobbyPage';
 
 export function personalLabels() {
   const zh = effectiveLocaleTag().startsWith('zh');
   return zh ? { home: '首页', tools: '工具', guilds: '百业', account: '我的' }
     : { home: 'Home', tools: 'Tools', guilds: 'Guilds', account: 'Me' };
+}
+
+function Entries({ children }: { children: ReactNode }) {
+  return (
+    <Card padding={1} elevation="none">
+      <List density="spacious" hasDividers>{children}</List>
+    </Card>
+  );
+}
+
+function entry(icon: typeof BookOpenIcon, label: string, action: string | (() => void), detail?: string) {
+  const external = typeof action === 'string';
+  return (
+    <ListItem align="center"
+      startContent={<Icon icon={icon} size="md" color="accent" />}
+      label={<VStack gap={1}>
+        <Text weight="semibold">{label}</Text>
+        {detail && <Text type="supporting" color="secondary">{detail}</Text>}
+      </VStack>}
+      endContent={<Icon icon={external ? ArrowUpRightIcon : ChevronRightIcon} size="sm" color="inherit" />}
+      {...(external ? { href: action, target: '_blank', rel: 'noopener noreferrer' } : { onClick: action })}
+    />
+  );
 }
 
 type Booking = { guildSlug: string; grouping: { id: string; title: string; startsAt: string } };
@@ -35,15 +65,16 @@ export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean;
   const showGuild = !schedule && next && (!ride || time <= ride.departure * 1000);
   const title = showGuild ? next.grouping.title : ride?.title;
   const start = showGuild ? time : ride && ride.departure * 1000;
+  const when = start && new Date(start).toLocaleString(effectiveLocaleTag(), {
+    month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
+  });
   return <>
     {(lobby.error || guild.error) && <ErrorBanner title={viewer.commonUnknownErrorText} />}
-    {(schedule || title) && <Card padding={4} elevation="low">
-      <VStack gap={2}>
-        {title && start && <Text weight="semibold">{title} · {new Date(start).toLocaleString(effectiveLocaleTag())}</Text>}
-        <Button label={schedule ? (zh ? '我参与的公开车' : 'My public squads') : zh ? '查看下一趟行程' : 'View next ride'}
-          onClick={() => navigate(showGuild ? `/${next.guildSlug}/car/${next.grouping.id}` : '/?tab=lobby&mine=1')} />
-      </VStack>
-    </Card>}
+    {(schedule || title) && <Entries>
+      {entry(CalendarDaysIcon, schedule ? (zh ? '我参与的公开车' : 'My public squads') : title!,
+        () => navigate(showGuild ? `/${next.guildSlug}/car/${next.grouping.id}` : '/?tab=lobby&mine=1'),
+        when ? [schedule ? title : zh ? '下一趟行程' : 'Next ride', when].join(' · ') : undefined)}
+    </Entries>}
   </>;
 }
 
@@ -55,26 +86,31 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
     <Page title={personalLabels()[tab]} contentWidth={720}>
       {tab === 'home' && <>
         <ScheduleLink viewer={viewer} />
-        <Card padding={4} elevation="low">
-          <VStack gap={2}>
-            <Text weight="semibold">{zh ? '国际服官方资讯' : 'Official global updates'}</Text>
-            <Button label={zh ? '公告与更新' : 'News and updates'} href="https://www.wherewindsmeetgame.com/news/" />
-            <Button label="Twitch Drops" href="https://www.wherewindsmeetgame.com/twitchdrops/" />
-          </VStack>
-        </Card>
-        <Button label={viewer.personalNavFindLabel} variant="primary" onClick={() => navigate('/?tab=lobby')} />
-        <Button label={zh ? '百业招募' : 'Guild recruitment'} onClick={() => navigate('/recruit')} />
+        <VStack gap={3}>
+          <SectionTitle title={zh ? '国际服官方资讯' : 'Official global updates'} />
+          <Entries>
+            {entry(NewspaperIcon, zh ? '公告与更新' : 'News and updates', 'https://www.wherewindsmeetgame.com/news/')}
+            {entry(GiftIcon, 'Twitch Drops', 'https://www.wherewindsmeetgame.com/twitchdrops/')}
+          </Entries>
+        </VStack>
+        <VStack gap={3}>
+          <SectionTitle title={zh ? '玩家社区' : 'Community'} />
+          <Entries>
+            {entry(GlobeAltIcon, viewer.personalNavFindLabel, () => navigate('/?tab=lobby'))}
+            {entry(UserGroupIcon, zh ? '百业招募' : 'Guild recruitment', () => navigate('/recruit'))}
+          </Entries>
+        </VStack>
       </>}
-      {tab === 'tools' && <>
-        <Button label={viewer.personalNavDexLabel} onClick={() => navigate('/?tab=dex')} />
-        <Button label={zh ? '流派与配装指南' : 'Builds and gear guide'} onClick={() => navigate('/?tab=gear')} />
-      </>}
-      {tab === 'account' && <>
-        <Button label={zh ? '我的行程' : 'My schedule'} onClick={() => navigate('/?tab=my-cars')} />
-        <Button label={zh ? '我的装备' : 'My gear'} onClick={() => openSettings('gear')} />
-        <Button label={viewer.personalNavLogsLabel} onClick={() => navigate('/?tab=logs')} />
-        <Button label={viewer.userBarSettingsLabel} onClick={() => openSettings()} />
-      </>}
+      {tab === 'tools' && <Entries>
+        {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
+        {entry(WrenchScrewdriverIcon, zh ? '流派与配装指南' : 'Builds and gear guide', () => navigate('/?tab=gear'))}
+      </Entries>}
+      {tab === 'account' && <Entries>
+        {entry(CalendarDaysIcon, zh ? '我的行程' : 'My schedule', () => navigate('/?tab=my-cars'))}
+        {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}
+        {entry(DocumentTextIcon, viewer.personalNavLogsLabel, () => navigate('/?tab=logs'))}
+        {entry(Cog6ToothIcon, viewer.userBarSettingsLabel, () => openSettings())}
+      </Entries>}
     </Page>
   );
 }
