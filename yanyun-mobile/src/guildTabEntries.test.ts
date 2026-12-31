@@ -55,16 +55,13 @@ describe('buildGuildTabEntries', () => {
 });
 
 describe('buildPersonalTabEntries', () => {
-  it('same capsule method as guild: ordered sections, one active', () => {
-    const entries = buildPersonalTabEntries({
-      tab: 'logs',
-      labels: { my: 'My', find: 'Find', logs: 'Logs', dex: 'Dex', profile: 'Profile' },
-    });
-    expect(entries.map((e) => e.key)).toEqual(['my', 'find', 'logs', 'dex', 'profile']);
-    expect(entries.filter((e) => e.active).map((e) => e.key)).toEqual(['logs']);
-  });
-  it('drops entries whose server label is missing', () => {
-    const entries = buildPersonalTabEntries({ tab: 'my', labels: { my: 'My', dex: null } });
-    expect(entries.map((e) => e.key)).toEqual(['my']);
+  const labels = { home: 'Home', tools: 'Tools', guilds: 'Guilds', account: 'Me' };
+  it.each([
+    ['home', 'home'], ['recruit', 'home'], ['dex', 'tools'], ['find', 'guilds'],
+    ['my', 'account'], ['logs', 'account'], ['profile', 'account'],
+  ])('keeps four destinations and selects the parent of %s', (tab, parent) => {
+    const entries = buildPersonalTabEntries({ tab, labels });
+    expect(entries.map(entry => entry.key)).toEqual(['home', 'tools', 'guilds', 'account']);
+    expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual([parent]);
   });
 });

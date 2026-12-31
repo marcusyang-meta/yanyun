@@ -41,19 +41,26 @@ export function buildGuildTabEntries(args: {
   return entries;
 }
 
-// Personal mode uses the SAME bottom-capsule section method as
-// guild mode (marcus 2026-12-31: navigation method unified,
-// content differentiated). Labels are server-served personal nav
-// labels; a missing label drops that entry, never fabricated.
-export type PersonalTabKey = 'my' | 'find' | 'logs' | 'dex' | 'profile';
+const personalTabs = ['home', 'tools', 'guilds', 'account'] as const;
+type PersonalTabKey = typeof personalTabs[number];
+
+export function personalRoot(tab: string): PersonalTabKey {
+  switch (tab) {
+    case 'tools': case 'dex': return 'tools';
+    case 'guilds': case 'find': return 'guilds';
+    case 'account': case 'my': case 'logs': case 'profile': return 'account';
+    default: return 'home';
+  }
+}
+
 export function buildPersonalTabEntries(args: {
   tab: string;
-  labels: Partial<Record<PersonalTabKey, string | null | undefined>>;
+  labels: Record<PersonalTabKey, string>;
 }): GuildTabEntry[] {
-  const order: PersonalTabKey[] = ['my', 'find', 'logs', 'dex', 'profile'];
-  return order
-    .filter((key) => !!args.labels[key])
-    .map((key) => ({
-      key, label: args.labels[key] as string, icon: key, active: args.tab === key,
-    }));
+  const icons: Record<PersonalTabKey, GuildTabIcon> = {
+    home: 'home', tools: 'sect', guilds: 'guilds', account: 'profile',
+  };
+  return personalTabs.map(key => ({
+    key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab) === key,
+  }));
 }

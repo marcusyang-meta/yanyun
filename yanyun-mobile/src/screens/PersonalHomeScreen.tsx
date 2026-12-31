@@ -1,17 +1,7 @@
-// Personal mode (marcus rulings 2026-12-31): the signed-in entry
-// is my cars; one section tab at a time (my / find / reserved /
-// logs / sect / dex). The old overview duplicated every section
-// and was deleted; guilds live in the switcher, the recruit
-// directory rides under find. The top-left ModeSwitcher switches to
-// guild mode; guild sections never mix into this screen. Copy and
-// composition are server-served (Viewer.personalHome, same as web);
-// car cards join/leave in place with the nickname of that car's
-// guild server, and open the car detail on tap. Past logs open
-// their car (mobile has no report screen yet).
 import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, Pressable, RefreshControl,
+  ActivityIndicator, Alert, Image, Linking, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -31,11 +21,12 @@ import { BookingCard, LeaderCard } from './SquadDashboard';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
+import GearLibraryDialog from './GearLibraryDialog';
 import DexView from './DexView';
 import ProfileScreen from './ProfileScreen';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { TabContent } from '../components/TabContent';
-import { buildPersonalTabEntries } from '../guildTabEntries';
+import { buildPersonalTabEntries, personalRoot } from '../guildTabEntries';
 import { useStyles } from '../appearance';
 
 export default function PersonalHomeScreen() {
@@ -74,15 +65,32 @@ export default function PersonalHomeScreen() {
     : seated ? receipt?.message : copy('You no longer have this seat');
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Same section-tab method as guild mode's bottom capsule.
-  // Default my cars; ?tab=find is how join-other-guild lands.
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['find', 'logs', 'dex', 'profile'].includes(params.tab)
-      ? params.tab
-      : 'my',
+    params.tab && ['my', 'find', 'logs', 'dex', 'profile', 'tools', 'guilds', 'account', 'recruit'].includes(params.tab)
+      ? params.tab : 'home',
   );
-  const needsHome = tab === 'my' || tab === 'find' || tab === 'logs';
+  const [gearOpen, setGearOpen] = useState(false);
+  const needsHome = ['my', 'find', 'logs'].includes(tab);
+  const entries = buildPersonalTabEntries({
+    tab, labels: { home: copy('Home'), tools: copy('Tools'), guilds: copy('Guilds'), account: copy('Me') },
+  });
+  const parent = entries.findIndex(entry => entry.active);
+  const row = (label: string, press: () => void, key = label) => (
+    <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} style={s.card} onPress={press}>
+      <Text style={[s.cardTitle, s.cardMain]}>{label}</Text>
+      <Text style={s.actionTextSecondary}>›</Text>
+    </Pressable>
+  );
+  const officialLink = (label: string, path: string) => (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} style={s.card}
+      onPress={() => void Linking.openURL('https://www.wherewindsmeetgame.com/' + path)
+        .catch(() => Alert.alert(copy('Could not open link'), label))}>
+      <Text style={[s.cardTitle, s.cardMain]}>{label}</Text>
+      <Text style={s.actionTextSecondary}>{copy('Official site')} ›</Text>
+    </Pressable>
+  );
+  const recruit = () => setTab('recruit');
 
   const guildOf = (slug: string) => guilds.find((g) => g.slug === slug);
   const openCar = (slug: string, groupingId: string, joinSeat?: number) => {
@@ -248,7 +256,7 @@ export default function PersonalHomeScreen() {
   return (
     <View style={s.root}>
       <PageBackdrop />
-      <ScrollView
+      <ScrollView key={tab}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: 12 + insets.top, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
@@ -268,7 +276,40 @@ export default function PersonalHomeScreen() {
           {needsHome && failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
             <Text style={s.warning}>{synced && page ? page.stale + ' ' + synced.toLocaleTimeString() : copy('Unable to load')} · {page?.retryHome ?? copy('Retry')}</Text>
           </Pressable>}
-          <TabContent tabKey={tab} index={['my','find','logs','dex','profile'].indexOf(tab)}>
+          <TabContent tabKey={tab} index={parent}>
+              <View style={[s.section, s.cards]}>
+                {personalRoot(tab) === tab
+                  ? <Text style={s.sectionTitle}>{entries[parent].label}</Text>
+                  : <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab(personalRoot(tab))}>
+                      <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
+                    </Pressable>}
+                {tab === 'home' && <>
+                  {next && !failed && bookingCard(next, true)}
+                  {officialLink(copy('Global news and updates'), 'news/')}
+                  {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
+                  {row(copy('Guild recruitment'), recruit)}
+                </>}
+                {tab === 'tools' && <>
+                  {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
+                  {row(copy('Builds and gear calculator'), () => router.push('/sect'))}
+                </>}
+                {tab === 'guilds' && <>
+                  {guilds.map(g => row(g.name || g.slug, () => router.push({
+                    pathname: '/guild/[slug]', params: {
+                      slug: g.slug, name: g.name || g.slug, nick: g.viewerNick || '',
+                      version: g.gameVersion || '', avatar: g.avatarUrl || '',
+                    },
+                  }), g.slug))}
+                  {!!guilds.length && row(copy('Guild squads'), () => setTab('find'))}
+                  {row(copy('Guild recruitment'), recruit)}
+                </>}
+                {tab === 'account' && <>
+                  {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
+                  {row(copy('My gear'), () => setGearOpen(true))}
+                  {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}
+                  {row(text.userBarSettingsLabel ?? '', () => setTab('profile'))}
+                </>}
+              </View>
               {needsHome && pending && <ActivityIndicator />}
               {tab === 'my' && home && page && <>
                 {receipt && <Pressable accessibilityRole="button" style={s.receipt}
@@ -278,12 +319,6 @@ export default function PersonalHomeScreen() {
                 {next && bookingCard(next, true)}
                 {(!next || remaining.length > 0) && section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
                 {pager('mine',home.myCars)}
-                {!home.myCars.length && !pages.mine?.length && guilds.length > 0 && <>
-                  <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => setTab('find')}>
-                    <AccentFill /><Text style={s.createBtnText}>{page.findNow}</Text>
-                  </Pressable>
-                  {matchesFilters && !!home.findCars.length && <View style={s.filters}>{carCard(home.findCars[0])}</View>}
-                </>}
                 {(!!home.leadingCars.length || !!pages.leading?.length) && <>
                   <Text style={[s.sectionTitle,s.section]}>{page.leading}</Text>
                   {home.leadingCars.map(car => <LeaderCard key={car.grouping.id} car={car} page={page} open={() => openCar(car.guildSlug,car.grouping.id)} />)}
@@ -307,7 +342,7 @@ export default function PersonalHomeScreen() {
                   {filter(page.dungeonSearch,false,() => setDungeon(search.trim()))}
                   {filter(page.clearFilters,false,() => { setSearch(''); setDungeon(''); setGuild(undefined); setFree(1); setDay('allDays'); })}
                 </View>
-                {matchesFilters && section(home.findTitle,home.findSubtitle,home.findEmptyText,home.findCars)}
+                {matchesFilters && section(copy('Guild squads'),home.findSubtitle,home.findEmptyText,home.findCars)}
                 {matchesFilters && pager('find',home.findCars)}
               </>}
               {tab === 'dex' ? <DexView /> : null}
@@ -346,40 +381,22 @@ export default function PersonalHomeScreen() {
               </View>
               ) : null}
 
-              {(tab === 'my' && guilds.length === 0) || tab === 'find' ? (<>
-              {guilds.length === 0 ? (
-              <View style={s.section}>
-                <View style={s.emptyCard}>
-                  <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? ''}</Text>
-                  <Text style={s.emptyBody}>{text.pickerEmptyBody ?? ''}</Text>
-                  {tab === 'my' && <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab('find')}>
-                    <Text style={s.actionTextSecondary}>{page?.joinGuild ?? copy('Explore guilds to join')}</Text>
-                  </Pressable>}
-                  <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => router.push('/create')}>
-                    <AccentFill />
-                    <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? ''}</Text>
-                  </Pressable>
-                </View>
-              </View>
-              ) : null}
-              {tab === 'find' ? <HomeRecruitSection section={homeRecruit} /> : null}
-              </>) : null}
+              {tab === 'guilds' && !guilds.length && <View style={s.emptyCard}>
+                <Text style={s.emptyTitle}>{text.pickerEmptyTitle}</Text>
+                <Text style={s.emptyBody}>{text.pickerEmptyBody}</Text>
+              </View>}
+              {tab === 'guilds' && <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => router.push('/create')}>
+                <AccentFill />
+                <Text style={s.createBtnText}>{text.pickerCreateGuildLabel}</Text>
+              </Pressable>}
+              {tab === 'recruit' && (homeRecruit?.guilds.length
+                ? <HomeRecruitSection section={homeRecruit} />
+                : <Text style={s.emptyText}>{copy('No guilds are recruiting right now')}</Text>)}
           </TabContent>
         </View>
       </ScrollView>
-      <GuildTabBar
-        entries={buildPersonalTabEntries({
-          tab,
-          labels: {
-            logs: text.personalNavLogsLabel,
-            my: text.personalNavMyCarsLabel,
-            find: text.personalNavFindLabel,
-            dex: text.personalNavDexLabel,
-            profile: text.userBarSettingsLabel,
-          },
-        })}
-        onSelect={(entry) => setTab(entry.key)}
-      />
+      <GuildTabBar entries={entries} onSelect={entry => setTab(entry.key)} />
+      {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
     </View>
   );
 }
