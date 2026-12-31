@@ -444,3 +444,18 @@ export const rotationAdviceRecords = sqliteTable('rotation_advice_records', {
 }, (t) => [
   index('idx_rotation_advice_records_event').on(t.tenant, t.eventId, t.id),
 ]);
+
+export const lobbyRides = sqliteTable('lobby_rides', {
+  code: text('code').primaryKey().notNull(),
+  ownerId: integer('owner_id').notNull(),
+  title: text('title').notNull(),
+  host: text('host').notNull(),
+  departure: integer('departure').notNull(),
+  capacity: integer('capacity').notNull(),
+}, t => [index('lobby_upcoming').on(t.departure, t.code), index('lobby_owner').on(t.ownerId)]);
+
+export const lobbyGuests = sqliteTable('lobby_guests', {
+  ride: text('ride').notNull().references(() => lobbyRides.code, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull(),
+  nickname: text('nickname').notNull(),
+}, t => [primaryKey({ columns: [t.ride, t.userId] }), index('lobby_member').on(t.userId)]);

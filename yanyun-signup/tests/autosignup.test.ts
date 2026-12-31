@@ -486,3 +486,30 @@ it('transfers a device even when the previous logout arrives late', async () => 
   expect(await owners('shared')).toEqual([b]);
   expect(await owners('tablet')).toEqual([a]);
 });
+
+it('isolates public rides, reserves the host seat and protects the last place', async () => {
+  const { publishRide, joinRide, lobbyPage, exitRide, forgetLobbyUser, exportLobbyUser } =
+    await import('../src/domains/groupings/lobby.ts');
+  expect(await lobbyPage(db, null, NOW, false)).toEqual([]);
+  const owner = memberC.userId;
+  const code = (await publishRide(db, owner, NOW, 'First run', 'Host', NOW + 300, 2))!;
+  expect(code).toBeTruthy();
+  expect(await publishRide(db, owner, NOW, 'Retry', 'Host', NOW + 300, 2)).toBeNull();
+  expect(await joinRide(db, owner, code, 'Double', NOW)).toBe(false);
+  const players = [memberD.userId, memberE.userId];
+  const wins = await Promise.all(players.map(user => joinRide(db, user, code, 'Guest', NOW)));
+  expect(wins.filter(Boolean)).toHaveLength(1);
+  const winner = players[wins.indexOf(true)];
+  expect((await lobbyPage(db, null, NOW, false))[0]).toMatchObject({ occupied: 2, guestNames: [], hosting: false });
+  expect((await lobbyPage(db, owner, NOW, true))[0].guestNames).toEqual(['Guest']);
+  expect((await lobbyPage(db, winner, NOW, true))[0].joined).toBe(true);
+  expect(await exitRide(db, winner, code, true)).toBe(false);
+  expect(await exitRide(db, winner, code, false)).toBe(true);
+  expect(await joinRide(db, winner, code, 'Guest', NOW + 300)).toBe(false);
+  expect(await lobbyPage(db, null, NOW + 300, false)).toEqual([]);
+  expect(await joinRide(db, winner, code, 'Guest', NOW)).toBe(true);
+  expect((await exportLobbyUser(db, winner)).joined).toHaveLength(1);
+  await forgetLobbyUser(db, owner);
+  expect(await lobbyPage(db, winner, NOW, true)).toEqual([]);
+  expect(await db.prepare('SELECT * FROM lobby_guests WHERE ride=?').bind(code).first()).toBeNull();
+});
