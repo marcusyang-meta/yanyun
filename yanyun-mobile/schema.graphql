@@ -2625,6 +2625,14 @@ type Viewer {
   homeRecruit: HomeRecruitSection!
   personalHome: PersonalHome
   personalHomeNavLabel: String!
+  personalModeLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  guildModeLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavMyCarsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavFindLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavLogsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavGearLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavDexLabel: String!  # shell mode switch copy (personal vs guild), backend-served
+  personalNavGuildsLabel: String!  # shell mode switch copy (personal vs guild), backend-served
   guildAllies(slug: String!): GuildAlliesResult
   platformAdmin: PlatformAdminResult!
   discordServers: [DiscordServer!]!

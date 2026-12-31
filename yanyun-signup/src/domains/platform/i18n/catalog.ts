@@ -9150,6 +9150,12 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "personalHome": {
+    "modePersonalLabel": {
+      "zh-CN": "个人"
+    },
+    "modeGuildLabel": {
+      "zh-CN": "百业"
+    },
     "navLabel": {
       "zh-CN": "主页",
       "en": "Home"

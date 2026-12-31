@@ -144,6 +144,8 @@ export type IdentityStringKey =
   | 'agent_neverUsedText'
   | 'agent_revokeLabel'
   | 'agent_revokeDoneText'
+  | 'personalHome_modePersonalLabel'
+  | 'personalHome_modeGuildLabel'
   | 'personalHome_navLabel'
   | 'personalHome_titleTemplate'
   | 'personalHome_subtitle'
@@ -313,6 +315,8 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'agent_neverUsedText',
   'agent_revokeLabel',
   'agent_revokeDoneText',
+  'personalHome_modePersonalLabel',
+  'personalHome_modeGuildLabel',
   'personalHome_navLabel',
   'personalHome_titleTemplate',
   'personalHome_subtitle',
