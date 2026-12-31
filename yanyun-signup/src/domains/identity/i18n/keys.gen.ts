@@ -159,6 +159,9 @@ export type IdentityStringKey =
   | 'personalHome_reservedSubtitle'
   | 'personalHome_disableAuto'
   | 'personalHome_disableAutoHint'
+  | 'personalHome_previousPage'
+  | 'personalHome_nextPage'
+  | 'personalHome_findNow'
   | 'personalHome_reservedCancelLabel'
   | 'personalHome_reservedAutoState'
   | 'personalHome_reservedLeaderState'
@@ -338,6 +341,9 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'personalHome_reservedSubtitle',
   'personalHome_disableAuto',
   'personalHome_disableAutoHint',
+  'personalHome_previousPage',
+  'personalHome_nextPage',
+  'personalHome_findNow',
   'personalHome_reservedCancelLabel',
   'personalHome_reservedAutoState',
   'personalHome_reservedLeaderState',

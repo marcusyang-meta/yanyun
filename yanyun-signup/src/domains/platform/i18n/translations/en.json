@@ -19930,6 +19930,42 @@
         }
       ],
       "types": []
+    },
+    "TfzHJtiKLv6K49hBMrpFug==": {
+      "description": "Personal squad dashboard: Previous.",
+      "id": "identity/personalHome_previousPage",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Previous",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tlhXk/HFhS+pUuUxpCi9Ug==": {
+      "description": "Personal squad dashboard: Next.",
+      "id": "identity/personalHome_nextPage",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Next",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vPNhGb3N7Xl8e/9oMHoURw==": {
+      "description": "Personal squad dashboard: Find a squad.",
+      "id": "identity/personalHome_findNow",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Find a squad",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

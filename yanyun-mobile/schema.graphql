@@ -3080,14 +3080,15 @@ type PersonalHome {
   viewReportLabel: String!
   gearLabel: String!
   dexLabel: String!
-  findCars: [PersonalHomeCar!]!
-  myCars: [PersonalHomeCar!]!
-  reservedCars: [PersonalHomeCar!]!
+  findCars(after: String): [PersonalHomeCar!]!
+  myCars(after: String): [PersonalHomeCar!]!
+  reservedCars(after: String, guildSlug: String): [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
   page: PersonalHomePageCopy!
 }
 
 type PersonalHomeCar {
+  nextCursor: String
   cancelReservedHint: String
   guildSlug: String!
   guildName: String!
@@ -3116,6 +3117,9 @@ type PersonalHomeLog {
 }
 
 type PersonalHomePageCopy {
+  previousPage: String!
+  nextPage: String!
+  findNow: String!
   joinLabel: String!
   leaveLabel: String!
   seatProxyTabLabel: String!

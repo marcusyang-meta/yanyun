@@ -399,3 +399,21 @@ describe('seat identity', () => {
     expect(await seatsOf(eventId)).toHaveLength(1);
   });
 });
+
+describe('home car pagination', () => {
+  it('applies membership and seat filters before the limit and seeks through ties', async () => {
+    const { listPersonalHomeEvents } = await import('../src/domains/groupings/events.ts');
+    const time = T0 + WEEK * 100;
+    const base = await seriesCar({title:'late seat',startsAtUtc:time+1});
+    await groupings.insertSignup(db,{event_id:base.eventId,nickname:'Test',uid:'late',discord_id:memberD.discordId,role:'输出',weapon:'裂石·威'});
+    await db.batch(Array.from({length:61},(_,i)=>db.prepare(
+      "INSERT INTO events (id,tenant,title,type,starts_at_utc,max_slots,status) VALUES (?,?,?,'activity',?,10,'open')"
+    ).bind(5000+i,GID,'test'+i,time)));
+    const query = { tenants:[GID],discordId:memberD.discordId,userId:memberD.userId,fromUtc:time,filters:{},limit:12 };
+    const mine = await listPersonalHomeEvents(db,{...query,lane:'mine'});
+    expect(mine.map(e=>e.id)).toEqual([base.eventId]);
+    const find = await listPersonalHomeEvents(db,{...query,lane:'find'});
+    const more = await listPersonalHomeEvents(db,{...query,lane:'find',filters:{after:time+':'+find[11].id}});
+    expect(new Set([...find,...more].map(e=>e.id)).size).toBe(24);
+  });
+});

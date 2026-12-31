@@ -9210,6 +9210,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "下周起不再为你自动报名，本期座位不变。",
       "en": "You will no longer be enrolled automatically. Your current seat stays booked."
     },
+    "previousPage": {
+      "zh-CN": "上一页",
+      "en": "Previous"
+    },
+    "nextPage": {
+      "zh-CN": "下一页",
+      "en": "Next"
+    },
+    "findNow": {
+      "zh-CN": "去组队大厅找车",
+      "en": "Find a squad"
+    },
     "reservedCancelLabel": {
       "zh-CN": "取消预订",
       "en": "Cancel reservation"

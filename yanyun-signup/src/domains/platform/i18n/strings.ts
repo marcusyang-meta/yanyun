@@ -5087,6 +5087,15 @@ export abstract class PersonalHomeFbtUtils {
 	static disableAutoHint(fbs: FbsRuntime) {
 		return fbs._("下周起不再为你自动报名，本期座位不变。", null, { hk: "130M0J" });
 	}
+	static previousPage(fbs: FbsRuntime) {
+		return fbs._("上一页", null, { hk: "2CZiPE" });
+	}
+	static nextPage(fbs: FbsRuntime) {
+		return fbs._("下一页", null, { hk: "1VNhFR" });
+	}
+	static findNow(fbs: FbsRuntime) {
+		return fbs._("去组队大厅找车", null, { hk: "20aopD" });
+	}
 	static reservedCancelLabel(fbs: FbsRuntime) {
 		return fbs._("取消预订", null, { hk: "3fuo8" });
 	}
@@ -6786,6 +6795,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_reservedSubtitle": PersonalHomeFbtUtils.reservedSubtitle,
 	"personalHome_disableAuto": PersonalHomeFbtUtils.disableAuto,
 	"personalHome_disableAutoHint": PersonalHomeFbtUtils.disableAutoHint,
+	"personalHome_previousPage": PersonalHomeFbtUtils.previousPage,
+	"personalHome_nextPage": PersonalHomeFbtUtils.nextPage,
+	"personalHome_findNow": PersonalHomeFbtUtils.findNow,
 	"personalHome_reservedCancelLabel": PersonalHomeFbtUtils.reservedCancelLabel,
 	"personalHome_reservedAutoState": PersonalHomeFbtUtils.reservedAutoState,
 	"personalHome_reservedLeaderState": PersonalHomeFbtUtils.reservedLeaderState,

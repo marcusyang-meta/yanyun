@@ -516,15 +516,32 @@ export interface PersonalHomeEventRow extends EventRow {
   viewer_auto_signup: number;
   viewer_series_leader: number;
 }
+export type HomeLane = 'mine' | 'reserved' | 'find';
+export interface HomeFilters {
+  after?: string | null;
+  guildSlug?: string | null;
+}
+
 export async function listPersonalHomeEvents(
   d1: D1Database,
-  q: { tenants: number[]; discordId: string; userId: number; fromUtc: number; limit?: number },
+  q: { tenants: number[]; discordId: string; userId: number; fromUtc: number; lane: HomeLane; limit: number; filters: HomeFilters },
 ): Promise<PersonalHomeEventRow[]> {
   if (!q.tenants.length) return [];
   const db = createDb(d1);
   const tenantList = sql.join(q.tenants.map((t) => sql`${t}`), sql`, `);
+  const { filters, lane } = q;
+  const cursor = filters.after?.match(/^(-?\d{1,12}):(\d{1,16})$/);
+  if (filters.after && !cursor) throw new Error('Invalid car cursor');
+  const seek = cursor
+    ? sql`AND (COALESCE(starts_at_utc, 9999999999), -id) > (${Number(cursor[1])}, ${-Number(cursor[2])})`
+    : sql``;
+  const conditions = {
+    mine: sql`viewer_seated = 1`,
+    reserved: sql`viewer_reserved = 1`,
+    find: sql`viewer_seated = 0 AND viewer_reserved = 0 AND max_slots > signup_count`,
+  };
   const rows = await db.all<PersonalHomeEventRow>(
-    sql`SELECT e.*,
+    sql`WITH candidates AS (SELECT e.*,
           (SELECT COUNT(*) FROM ${signups} s WHERE s.event_id = e.id) AS signup_count,
           EXISTS (SELECT 1 FROM ${signups} s WHERE s.event_id = e.id AND s.discord_id = ${q.discordId}) AS viewer_seated,
           EXISTS (
@@ -553,8 +570,10 @@ export async function listPersonalHomeEvents(
         WHERE e.tenant IN (${tenantList})
           AND e.status = 'open'
           AND (e.starts_at_utc IS NULL OR e.starts_at_utc >= ${q.fromUtc})
-        ORDER BY COALESCE(e.starts_at_utc, 9999999999) ASC, e.id DESC
-        LIMIT ${q.limit ?? 60}`,
+        )
+        SELECT * FROM candidates WHERE ${conditions[lane]} ${seek}
+        ORDER BY COALESCE(starts_at_utc, 9999999999) ASC, id DESC
+        LIMIT ${q.limit}`,
   );
   return rows || [];
 }
