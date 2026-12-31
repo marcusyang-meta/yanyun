@@ -7,7 +7,7 @@
 // list's B-card geometry and its one-click join / leave / proxy
 // machinery, fed by the personal-home page copy bundle. Only 报名
 // is primary; everything else is secondary or a muted label.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
@@ -29,6 +29,7 @@ import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
   ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
 } from './guild/common';
+import { DexSection, SectSection } from './guild/Guides';
 
 export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
@@ -44,13 +45,10 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
-  // Personal rail destinations anchor into these sections
-  // (/#my-cars, /#find, /#logs, /#guilds).
-  useEffect(() => {
-    if (!home || !location.hash) return;
-    document.getElementById(`personal-${location.hash.slice(1)}`)
-      ?.scrollIntoView({ block: 'start' });
-  }, [home, location.hash]);
+  // Same navigation method as guild mode: ?tab= selects the
+  // section; bare / is the overview with every section.
+  const tab = new URLSearchParams(location.search).get('tab') ?? 'home';
+  const showSection = (key: string) => tab === 'home' || tab === key;
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
 
@@ -201,25 +199,36 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
           label={home.gearLabel}
           variant="secondary"
           size="md"
-          onClick={() => navigate('/sect')}
+          onClick={() => navigate('/?tab=gear')}
         />
         <Button
           label={home.dexLabel}
           variant="secondary"
           size="md"
-          onClick={() => navigate('/dex')}
+          onClick={() => navigate('/?tab=dex')}
         />
       </HStack>
 
-      {myCars.length > 0
+      {showSection('my-cars') && (tab !== 'home' || myCars.length > 0)
         ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
-      {carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars, 'find')}
-      {carSection(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, reservedCars, 'reserved')}
-      {myCars.length === 0
+      {showSection('find')
+        ? carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars, 'find')
+        : null}
+      {showSection('reserved')
+        ? carSection(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, reservedCars, 'reserved')
+        : null}
+      {tab === 'home' && myCars.length === 0
         ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
+      {tab === 'gear' ? (
+        <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
+      ) : null}
+      {tab === 'dex' ? (
+        <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
+      ) : null}
 
+      {showSection('logs') ? (
       <VStack gap={3} id="personal-logs" className="personal-section">
         <SectionTitle title={home.logsTitle} subtitle={home.logsSubtitle} />
         {pastLogs.length > 0 ? (
@@ -266,6 +275,8 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
         )}
       </VStack>
 
+      ) : null}
+      {showSection('guilds') ? (
       <VStack gap={3} id="personal-guilds" className="personal-section">
         <SectionTitle title={home.guildsTitle} subtitle={home.guildsSubtitle} />
         {viewer.guilds.length > 0 ? (
@@ -329,6 +340,7 @@ export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
           ) : null}
         </HStack>
       </VStack>
+      ) : null}
 
       {oneClick.weekConfirmDialog}
 
