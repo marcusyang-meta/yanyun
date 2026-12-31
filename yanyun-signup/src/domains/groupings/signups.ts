@@ -7,8 +7,8 @@
  * last_row_id), same shape as the old .run() results.
  *
  * Red-line unit: the capacity guard's atomic INSERT ... SELECT
- * ... WHERE COUNT < max_slots, together with its full-car healer
- * rollback check, is one atomicity unit, encapsulated in
+ * ... WHERE COUNT < max_slots, together with its last-seat healer
+ * eligibility check, is one atomicity unit, encapsulated in
  * insertSignupWithCapacityGuard (shared by GraphQL joinGrouping
  * and the REST signup path).
  * =================================================== */
@@ -158,12 +158,11 @@ export async function getSignupCapacityStats(
   return row ?? null;
 }
 
-/* ---------- Red-line unit: capacity-guard atomic insert + full-car healer rollback ----------
+/* ---------- Red-line unit: atomic capacity and healer guard ----------
  * Capacity check and insert complete in a single statement
  * (SQLite runs one statement atomically, so concurrent signups
- * cannot oversell); if the car is then full with no healer in the
- * whole team, this seat is rolled back (the legacy rule that the
- * last seat must be a healer). UNIQUE conflicts (same uid signing
+ * cannot oversell); an unfilled healer requirement blocks the
+ * final seat before writing a row. UNIQUE conflicts (same uid signing
  * up twice) still propagate to the caller for copy mapping. */
 export type GuardedSignupOutcome =
   | { outcome: 'inserted'; signupId: number }
@@ -172,6 +171,8 @@ export type GuardedSignupOutcome =
 
 export async function insertSignupWithCapacityGuard(
   d1: D1Database, row: Record<string, unknown>,
+  answers: { fieldId: number; value: string }[] = [],
+  auto?: { recurrenceId: number; userId: number; enabled: boolean; tenant: number },
 ): Promise<GuardedSignupOutcome> {
   const db = createDb(d1);
   // The signup ID (type code 12) is minted before the guarded insert
@@ -181,16 +182,49 @@ export async function insertSignupWithCapacityGuard(
   const cols = ['id', ...checkedColumns(row)];
   const values: Record<string, unknown> = { id: signupId, ...row };
   const eventId = row.event_id;
-  const r = await db.run(sql`INSERT INTO ${signups} (${sql.join(cols.map((c) => col(c)), sql`, `)})
+  // The last seat must have a healer at the instant of insertion.
+  // Guard related writes by the freshly minted ID, never by nickname.
+  const healerGuard = row.role === '奶' || row.role === '治疗' ? sql`` : sql`
+    AND ((SELECT COUNT(*) FROM ${signups} WHERE event_id = ${eventId}) + 1
+          < (SELECT max_slots FROM ${events} WHERE id = ${eventId})
+         OR EXISTS (SELECT 1 FROM ${signups} WHERE event_id = ${eventId} AND role IN ('奶','治疗')))`;
+  const insert = db.run(sql`INSERT INTO ${signups} (${sql.join(cols.map((c) => col(c)), sql`, `)})
     SELECT ${sql.join(cols.map((c) => sql`${values[c]}`), sql`, `)}
     WHERE (SELECT COUNT(*) FROM ${signups} WHERE ${col('event_id')} = ${eventId})
-        < (SELECT ${col('max_slots')} FROM ${events} WHERE ${col('id')} = ${eventId} AND ${col('status')} = 'open')`);
-  const meta = metaOf(r);
-  if (!meta.changes) return { outcome: 'full' };
-  const full = await getSignupCapacityStats(d1, Number(eventId));
-  if (full && full.c >= (full.m as number) && full.h === 0) {
-    await deleteSignupById(d1, signupId);
-    return { outcome: 'needsHealer' };
+        < (SELECT ${col('max_slots')} FROM ${events} WHERE ${col('id')} = ${eventId} AND ${col('status')} = 'open')
+    ${healerGuard}`);
+  const landed = sql`EXISTS (SELECT 1 FROM ${signups} WHERE id = ${signupId})`;
+  const dependent = answers.map(a => db.run(sql`
+    INSERT INTO ${schema.signupAnswers} (event_id, signup_uid, field_id, value)
+    SELECT ${eventId}, ${row.uid}, ${a.fieldId}, ${a.value} WHERE ${landed}`));
+  if (auto) {
+    const table = schema.groupingRecurrenceAutoSignups;
+    if (auto.enabled) {
+      const id = await mintPublicId(d1, 'groupingRecurrenceAutoSignup');
+      const now = Math.floor(Date.now() / 1000);
+      dependent.push(db.run(sql`INSERT INTO ${table}
+        (id, tenant, recurrence_id, user_id, discord_id, nickname, weapon, role, created_at, updated_at)
+        SELECT ${id}, ${auto.tenant}, ${auto.recurrenceId}, ${auto.userId}, ${row.discord_id},
+          ${row.nickname}, ${row.weapon}, ${row.role}, ${now}, ${now}
+        WHERE ${landed}
+        ON CONFLICT(recurrence_id, user_id) DO UPDATE SET discord_id=excluded.discord_id,
+          nickname=excluded.nickname, weapon=excluded.weapon, role=excluded.role, updated_at=excluded.updated_at`));
+    } else {
+      dependent.push(db.run(sql`DELETE FROM ${table} WHERE recurrence_id=${auto.recurrenceId}
+        AND user_id=${auto.userId} AND ${landed}`));
+    }
+  }
+  // Drizzle's D1 batch adapter expects a .stmt on each prepared query.
+  // SQLiteRaw has no .stmt. Bind its compiled SQL to the request's D1
+  // session so the whole batch commits (or rolls back) together.
+  const result = dependent.length ? (await d1.batch([insert, ...dependent].map(statement => {
+    const query = statement.getQuery();
+    return d1.prepare(query.sql).bind(...query.params);
+  })))[0] : await insert;
+  if (!metaOf(result).changes) {
+    const stats = await getSignupCapacityStats(d1, Number(eventId));
+    if (stats?.m && stats.c === stats.m - 1 && stats.h === 0) return { outcome: 'needsHealer' };
+    return { outcome: 'full' };
   }
   return { outcome: 'inserted', signupId };
 }
