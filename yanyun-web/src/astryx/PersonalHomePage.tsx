@@ -7,8 +7,8 @@
 // list's B-card geometry and its one-click join / leave / proxy
 // machinery, fed by the personal-home page copy bundle. Only 报名
 // is primary; everything else is secondary or a muted label.
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -36,6 +36,7 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
   onViewerChanged: () => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { notice, show } = useNotice();
   const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {});
   const oneClick = useOneClickJoin({
@@ -47,6 +48,13 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
+  // Personal rail destinations anchor into these sections
+  // (/#my-cars, /#find, /#logs, /#guilds).
+  useEffect(() => {
+    if (!home || !location.hash) return;
+    document.getElementById(`personal-${location.hash.slice(1)}`)
+      ?.scrollIntoView({ block: 'start' });
+  }, [home, location.hash]);
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
 
@@ -172,8 +180,9 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
 
   const carSection = (
     title: string, subtitle: string, emptyText: string, cars: Rec[],
+    anchor: string,
   ) => (
-    <VStack gap={3}>
+    <VStack gap={3} id={`personal-${anchor}`} className="personal-section">
       <SectionTitle title={title} subtitle={subtitle} />
       {cars.length > 0 ? (
         <div className="car-cards">{cars.map(carCard)}</div>
@@ -208,14 +217,14 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
       ) : null}
 
       {myCars.length > 0
-        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars)
+        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
-      {carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars)}
+      {carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars, 'find')}
       {myCars.length === 0
-        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars)
+        ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
 
-      <VStack gap={3}>
+      <VStack gap={3} id="personal-logs" className="personal-section">
         <SectionTitle title={home.logsTitle} subtitle={home.logsSubtitle} />
         {pastLogs.length > 0 ? (
           <Card padding={0} elevation="low">
@@ -261,7 +270,7 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
         )}
       </VStack>
 
-      <VStack gap={3}>
+      <VStack gap={3} id="personal-guilds" className="personal-section">
         <SectionTitle title={home.guildsTitle} subtitle={home.guildsSubtitle} />
         {viewer.guilds.length > 0 ? (
           <Card padding={0} elevation="low">

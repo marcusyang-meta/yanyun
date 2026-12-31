@@ -26,8 +26,9 @@ import { Theme } from '@astryxdesign/core/theme';
 import {
   ArrowRightOnRectangleIcon, BookOpenIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, HomeIcon, LinkIcon, MoonIcon, SparklesIcon, SunIcon,
-  UserGroupIcon,
+  ComputerDesktopIcon, DocumentTextIcon, HomeIcon, LinkIcon,
+  MagnifyingGlassIcon, MoonIcon, SparklesIcon, SunIcon,
+  UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
 import { onSessionExpired } from './lib/sessionExpiry';
@@ -50,7 +51,7 @@ import {
 } from './lib/lastGuild';
 import { appTheme } from './astryx/theme';
 import { GuildMark } from './astryx/GuildMark';
-import { GuildSwitcher, currentGuildSlug } from './astryx/GuildSwitcher';
+import { GuildSwitcher, currentGuildSlug, shellMode } from './astryx/GuildSwitcher';
 import {
   ALL_SECTIONS, PRIMARY_SECTIONS, guildSectionPath, isSectionKey, sectionLabel,
   type SectionKey,
@@ -403,7 +404,9 @@ function Shell() {
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
   const onPersonalHome = !hostSlug && path === '/' && !!user;
-  const activeSection: SectionKey | 'home' | '' = onPersonalHome
+  const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
+    ? activePersonalKey(path, location.hash)
+    : onPersonalHome
     ? 'home'
     : inNavGuild && !path.endsWith('/admin')
       ? (isSectionKey(tabParam) ? tabParam : 'team')
@@ -416,6 +419,36 @@ function Shell() {
   const goSection = (key: SectionKey) => {
     if (navGuild) navigate(guildSectionPath(navGuild.slug, key, hostSlug));
   };
+  // Personal vs guild is a top-left switch (marcus ruling
+  // 2026-12-31): the rail/tab bar shows one mode's destinations
+  // only. Personal destinations anchor into the personal home's
+  // sections (gear/dex keep riding the landing guild's tabs until
+  // they get personal routes); guild destinations are that
+  // guild's sections. Switching modes is the corner dropdown.
+  const mode = user ? shellMode(path, hostSlug) : 'guild';
+  const goPersonal = (anchor: string) => {
+    if (path === '/' && !hostSlug) {
+      navigate(anchor ? `/#${anchor}` : '/');
+      document.getElementById(`personal-${anchor || 'top'}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      navigate(anchor ? `/#${anchor}` : '/');
+    }
+  };
+  const personalNav = [
+    { key: 'home', label: viewer.personalHomeNavLabel, icon: HomeIcon, go: () => goPersonal('') },
+    { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
+    { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
+    { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
+    ...(navGuild ? [
+      { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => navigate(`/${navGuild.slug}?tab=sect`) },
+      { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => navigate(`/${navGuild.slug}?tab=dex`) },
+    ] : []),
+    { key: 'guilds', label: viewer.personalNavGuildsLabel, icon: UserGroupIcon, go: () => goPersonal('guilds') },
+  ];
+  const activePersonal = onPersonalHome
+    ? (location.hash.replace('#', '') || 'home')
+    : '';
 
   const shell = (
       <AppShell
@@ -452,7 +485,13 @@ function Shell() {
             )}
             footer={user ? (
               <VStack gap={1} className="sidebar-footer">
-                <ProfileButton user={user} label={viewer.userBarSettingsLabel} />
+                <ProfileButton
+                  user={user}
+                  label={viewer.userBarSettingsLabel}
+                  displayName={mode === 'guild'
+                    ? navGuild?.viewerNick?.trim() || user.name
+                    : user.name}
+                />
                 <Button
                   label={leaving ? viewer.userBarLoggingOutLabel : viewer.userBarLogoutLabel}
                   variant="ghost"
@@ -510,23 +549,20 @@ function Shell() {
               </SegmentedControl>
             )}
           >
-            <div className="sidebar-nav">
-              {/* Personal home first, guild sections below it
-                  (personal-first ruling 2026-12-31): home is the
-                  viewer's own page, the guild nav follows the
-                  landing guild. On a guild subdomain there is no
-                  home entry — / there is the guild itself. Legal
-                  links live only in the page footer (and the
-                  settings dialog), never duplicated here. */}
-              {user && !hostSlug ? (
-                <SideNavItem
-                  label={viewer.personalHomeNavLabel}
-                  icon={<Icon icon={HomeIcon} size="sm" color="inherit" />}
-                  isSelected={onPersonalHome}
-                  onClick={() => navigate('/')}
-                />
-              ) : null}
-              {navGuild && navSections.length > 0 ? (
+            <div className="sidebar-nav" data-mode={mode}>
+              {user && mode === 'personal' ? (
+                <div className="sidebar-guild-nav">
+                  {personalNav.map((item) => (
+                    <SideNavItem
+                      key={item.key}
+                      label={item.label}
+                      icon={<Icon icon={item.icon} size="sm" color="inherit" />}
+                      isSelected={activePersonal === item.key}
+                      onClick={item.go}
+                    />
+                  ))}
+                </div>
+              ) : navGuild && navSections.length > 0 ? (
                 <div className="sidebar-guild-nav">
                   {navSections.map((section) => (
                     <SideNavItem
@@ -596,34 +632,39 @@ function Shell() {
                       // is the guild). Create lives in the switcher
                       // dropdown, legal in the footer/settings,
                       // guild switching in the top switcher bar.
-                      if (value === 'home') navigate('/');
+                      const personal = personalNav.find((item) => item.key === value);
+                      if (mode === 'personal' && personal) personal.go();
                       else if (isSectionKey(value)) goSection(value);
                     }}
                     size="md"
                     layout="fill"
                     edge="bleed"
                   >
-                    {!hostSlug ? (
-                      <Tab
-                        value="home"
-                        label={viewer.personalHomeNavLabel}
-                        icon={<Icon icon={HomeIcon} size="sm" />}
-                      />
-                    ) : null}
-                    {navSections
-                      .filter((section) => (
-                        (PRIMARY_SECTIONS as readonly string[]).includes(section.key)
-                      ))
-                      .map((section) => (
-                        <Tab
-                          key={section.key}
-                          value={section.key}
-                          label={section.label}
-                          icon={(
-                            <Icon icon={SECTION_ICONS[section.key]} size="sm" />
-                          )}
-                        />
-                      ))}
+                    {mode === 'personal'
+                      ? personalNav
+                        .filter((item) => ['home', 'my-cars', 'find', 'logs'].includes(item.key))
+                        .map((item) => (
+                          <Tab
+                            key={item.key}
+                            value={item.key}
+                            label={item.label}
+                            icon={<Icon icon={item.icon} size="sm" />}
+                          />
+                        ))
+                      : navSections
+                        .filter((section) => (
+                          (PRIMARY_SECTIONS as readonly string[]).includes(section.key)
+                        ))
+                        .map((section) => (
+                          <Tab
+                            key={section.key}
+                            value={section.key}
+                            label={section.label}
+                            icon={(
+                              <Icon icon={SECTION_ICONS[section.key]} size="sm" />
+                            )}
+                          />
+                        ))}
                     <ProfileTab
                       user={user}
                       label={navGuild?.homeRailProfileLabel ?? user.name}
@@ -680,6 +721,14 @@ function Shell() {
   );
 }
 
+// Personal-mode active destination: the home section anchor in
+// the hash, home itself at bare /. Off the home page nothing in
+// the personal rail is selected.
+function activePersonalKey(path: string, hash: string): string {
+  if (path !== '/') return '';
+  return hash.replace('#', '') || 'home';
+}
+
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
 const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   team: UserGroupIcon,
@@ -693,7 +742,9 @@ const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
 // Discord name replaces the settings gear; clicking yourself
 // opens the settings dialog. The backend settings label stays as
 // the accessible name so the destination is still announced.
-function ProfileButton({ user, label }: { user: ViewerUser; label: string }) {
+function ProfileButton({ user, label, displayName }: {
+  user: ViewerUser; label: string; displayName?: string;
+}) {
   const { openSettings } = useSettingsHost();
   return (
     <button
@@ -710,7 +761,7 @@ function ProfileButton({ user, label }: { user: ViewerUser; label: string }) {
         tooltip={false}
         className={avatarToneClass(user.discordId)}
       />
-      <span className="sidebar-profile-name">{user.name}</span>
+      <span className="sidebar-profile-name">{displayName ?? user.name}</span>
       <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
     </button>
   );
