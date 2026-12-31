@@ -38,7 +38,7 @@ import {
 } from './index.ts';
 import {
   listCustomFields, parseCustomFieldDefs, validateSignupAnswers,
-  replaceCustomFields, insertSignupAnswer, listSignupAnswersByEvent,
+  replaceCustomFields, listSignupAnswersByEvent,
   deleteSignupAnswersByEventUid, deleteSignupAnswersByEvent,
   moveSignupAnswersToEvent,
   parseFieldOptions, type CustomFieldDef,
@@ -2860,43 +2860,19 @@ export const groupingsResolvers = {
         }
       }
       try {
+        const rule = !forId && input.autoSignupNext != null
+          ? await getActiveRecurrenceForEvent(db, ev) : null;
         const r = await insertSignupWithCapacityGuard(db, {
           event_id: gid, nickname, uid, role: roleOf(weapon), weapon, discord_id: stamp,
           created_by_discord_id: String(ctx.user!.discordId),
-        });
+        }, answerRows, rule ? {
+          recurrenceId: rule.id, userId: ctx.user!.userId, tenant: ev.tenant, enabled: input.autoSignupNext === true,
+        } : undefined);
         if (r.outcome === 'full') return sFail(ctx, 'groupingFull');
         if (r.outcome === 'needsHealer') return sFail(ctx, 'lastSeatHealer');
       } catch (e) {
         if (String((e as any).message).includes('UNIQUE')) return sFail(ctx, 'alreadyJoined');
         throw e;
-      }
-      for (const a of answerRows) {
-        await insertSignupAnswer(db, { eventId: gid, signupUid: uid, fieldId: a.fieldId, value: a.value });
-      }
-      // Auto-signup opt-in (weekly series cars, self signup only):
-      // true records/refreshes the opt-in from this seat's
-      // identity, false deletes it, absent leaves it unchanged.
-      // Proxy signups never touch it — consent belongs to the
-      // seated member. A missing opt-in table (preview before
-      // migration 0047) is tolerated; any other failure surfaces
-      // rather than silently claiming the opt-in was saved.
-      if (!forId && input.autoSignupNext != null) {
-        const rule = await getActiveRecurrenceForEvent(db, ev);
-        if (rule) {
-          try {
-            if (input.autoSignupNext === true) {
-              await upsertAutoSignupOptIn(db, {
-                tenant: ev.tenant, recurrenceId: rule.id, userId: ctx.user!.userId,
-                discordId: stamp!, nickname, weapon, role: roleOf(weapon),
-                nowSec: Math.floor(Date.now() / 1000),
-              });
-            } else {
-              await deleteAutoSignupOptIn(db, rule.id, ctx.user!.userId);
-            }
-          } catch (e) {
-            if (!isMissingAutoSignupTable(e)) throw e;
-          }
-        }
       }
       // The payload seat grid reads through the loader; drop the
       // pre-join cache entry so it includes the new seat.

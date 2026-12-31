@@ -373,3 +373,17 @@ describe('auto-seating rules', () => {
     expect(instances.c).toBe(1);
   });
 });
+
+describe('atomic booking', () => {
+  it('rolls back the seat on answer failure and supports a clean retry', async () => {
+    const { eventId } = await seriesCar({title:'confirmation', startsAtUtc:T0 + WEEK * 60});
+    const { insertSignupWithCapacityGuard } = await import('../src/domains/groupings/signups.ts');
+    const row = { event_id:eventId, nickname:'Test', uid:'confirm-test', discord_id:memberB.discordId,
+      role:'输出', weapon:'裂石·威' };
+    const answer = { fieldId: 987, value:'test' };
+    await expect(insertSignupWithCapacityGuard(db, row, [answer, answer])).rejects.toThrow(/UNIQUE/i);
+    expect(await seatsOf(eventId)).toHaveLength(0);
+    await insertSignupWithCapacityGuard(db, row, [answer]);
+    expect(await seatsOf(eventId)).toHaveLength(1);
+  });
+});
