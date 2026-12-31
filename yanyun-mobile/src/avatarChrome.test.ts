@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 // Avatar placement contract (marcus rulings 2026-11-17, mode
 // switch 2026-12-31): the top bar's user slot (UserBar, reached
-// through SiteChrome) still renders only the signed-out login
+// on car detail) still renders only the signed-out login
 // entry, and the guild home's bottom capsule profile entry still
 // renders the shared person line icon. The one avatar in chrome
 // is the top-left mode switcher naming the current mode
@@ -49,7 +49,7 @@ describe('GuildTabBar capsule: profile entry is a line icon, never a photo', () 
 
 describe('top bar: no avatar on any page, no variant', () => {
   const ui = read('./components/ui.tsx');
-  const userBar = functionSpan(ui, 'export function UserBar', 'export function SiteChrome');
+  const userBar = functionSpan(ui, 'export function UserBar', 'export function useStatusBarStyle');
 
   it('UserBar renders no avatar and no profile link — only the signed-out login entry', () => {
     expect(userBar).not.toMatch(/<Image\b/);
@@ -61,8 +61,9 @@ describe('top bar: no avatar on any page, no variant', () => {
     expect(userBar).toContain('return null;');
   });
 
-  it('SiteChrome renders the bare UserBar slot', () => {
-    expect(ui).toContain('<UserBar />');
+  it('stale SiteChrome/GuildHeader chrome is deleted', () => {
+    expect(ui).not.toContain('export function SiteChrome');
+    expect(ui).not.toContain('export function GuildHeader');
   });
 
   it('the hideAvatar variant from the home-only round is abolished everywhere', () => {
@@ -78,9 +79,11 @@ describe('top bar: no avatar on any page, no variant', () => {
     }
   });
 
-  it('no SiteChrome usage passes an identity prop into the bar', () => {
+  it('car detail uses the mode switcher corner, no stale headers', () => {
     const detail = read('./screens/GroupingDetailScreen.tsx');
-    expect(jsxTag(detail, 'SiteChrome')).not.toContain('displayName');
+    expect(detail).toContain('<ModeSwitcher mode="guild" guildSlug={slug} />');
+    expect(detail).not.toContain('SiteChrome');
+    expect(detail).not.toContain('GuildHeader');
   });
 
   it('both mode homes carry the top-left mode switcher', () => {
