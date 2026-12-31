@@ -155,7 +155,6 @@ export default function PersonalHomeScreen() {
     </View>
   );
 
-  const landingGuild = guilds[0];
 
   return (
     <View style={s.root}>
@@ -185,27 +184,21 @@ export default function PersonalHomeScreen() {
             <>
               <Text style={s.title}>{home.title}</Text>
               <Text style={s.subtitle}>{home.subtitle}</Text>
-              {landingGuild ? (
-                <View style={s.shortcutRow}>
-                  <Pressable
-                    style={s.shortcut}
-                    onPress={() => openGuild(landingGuild.slug, 'sect')}
-                  >
-                    <Text style={s.shortcutText}>{home.gearLabel}</Text>
-                  </Pressable>
-                  <Pressable
-                    style={s.shortcut}
-                    onPress={() => openGuild(landingGuild.slug, 'dex')}
-                  >
-                    <Text style={s.shortcutText}>{home.dexLabel}</Text>
-                  </Pressable>
-                </View>
-              ) : null}
+              {/* Sect/dex are personal: never a guild context. */}
+              <View style={s.shortcutRow}>
+                <Pressable style={s.shortcut} onPress={() => router.push('/sect')}>
+                  <Text style={s.shortcutText}>{home.gearLabel}</Text>
+                </Pressable>
+                <Pressable style={s.shortcut} onPress={() => router.push('/dex')}>
+                  <Text style={s.shortcutText}>{home.dexLabel}</Text>
+                </Pressable>
+              </View>
 
               {home.myCars.length > 0
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}
               {section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)}
+              {section(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, home.reservedCars)}
               {home.myCars.length === 0
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}

@@ -78,7 +78,8 @@ export function ModeSwitcher({ mode, guildSlug }: {
         <Text style={s.chevron}>⌄</Text>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      {/* Scope selector is a sheet, never a pushed page. */}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.scrim} onPress={() => setOpen(false)}>
           <Pressable
             style={[s.sheet, { paddingBottom: 16 + insets.bottom }]}
@@ -126,7 +127,7 @@ export function ModeSwitcher({ mode, guildSlug }: {
               <View style={s.divider} />
               <Pressable
                 style={s.row}
-                onPress={() => { setOpen(false); router.push('/'); }}
+                onPress={() => { setOpen(false); router.replace('/'); }}
               >
                 <Text style={s.rowLabel}>{text.pickerJoinOtherGuildLabel ?? ''}</Text>
               </Pressable>

@@ -157,6 +157,7 @@ export type SiteText = {
   guildModeLabel?: string | null;
   personalNavMyCarsLabel?: string | null;
   personalNavFindLabel?: string | null;
+  personalNavReservedLabel?: string | null;
   personalNavLogsLabel?: string | null;
   personalNavGearLabel?: string | null;
   personalNavDexLabel?: string | null;
@@ -180,8 +181,8 @@ export type SeatPayload = { ok: boolean; error?: string | null; errorCode?: stri
 
 // Platform-home recruit section (Viewer.homeRecruit): composed by the
 // server per viewer — directory entries carry an application section
-// only for a logged-in non-member of that guild; newcomer entries only
-// for members / the paired. Mirrors the Web home section's selection.
+// only for a logged-in non-member of that guild. Newcomer section
+// deleted 2026-12-31. Mirrors the Web home section's selection.
 export type RecruitApplicationItem = {
   id: string;
   applicantName: string;
@@ -199,17 +200,8 @@ export type HomeRecruitGuildItem = {
   avatarUrl?: string | null;
   myApplicationSection?: { application?: RecruitApplicationItem | null } | null;
 };
-export type HomeRecruitNewcomerItem = {
-  slug: string;
-  guildName: string;
-  checklist?: {
-    progressText: string;
-    items: { key: string; label: string; hint: string; done: boolean }[];
-  } | null;
-};
 export type HomeRecruitData = {
   directoryTitle: string;
-  newcomerTitle: string;
   homeBody: string;
   homeLoginHint: string;
   applySectionTitle: string;
@@ -223,7 +215,6 @@ export type HomeRecruitData = {
   rejectedHint: string;
   checklistTitle: string;
   guilds: HomeRecruitGuildItem[];
-  myNewcomer: HomeRecruitNewcomerItem[];
 };
 
 export type ViewerData = {
@@ -274,6 +265,7 @@ export async function fetchViewer(): Promise<ViewerData> {
       guildModeLabel: viewer?.guildModeLabel,
       personalNavMyCarsLabel: viewer?.personalNavMyCarsLabel,
       personalNavFindLabel: viewer?.personalNavFindLabel,
+      personalNavReservedLabel: viewer?.personalNavReservedLabel,
       personalNavLogsLabel: viewer?.personalNavLogsLabel,
       personalNavGearLabel: viewer?.personalNavGearLabel,
       personalNavDexLabel: viewer?.personalNavDexLabel,
@@ -329,6 +321,9 @@ export type PersonalHomeData = {
   myCarsTitle: string;
   myCarsSubtitle: string;
   myCarsEmptyText: string;
+  reservedTitle: string;
+  reservedSubtitle: string;
+  reservedEmptyText: string;
   logsTitle: string;
   logsSubtitle: string;
   logsEmptyText: string;
@@ -340,6 +335,7 @@ export type PersonalHomeData = {
   page: { joinLabel: string; leaveLabel: string };
   findCars: readonly PersonalHomeCar[];
   myCars: readonly PersonalHomeCar[];
+  reservedCars: readonly PersonalHomeCar[];
   pastLogs: readonly PersonalHomeLog[];
 };
 

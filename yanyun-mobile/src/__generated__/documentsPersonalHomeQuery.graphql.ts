@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ad64f60a9f9a4bcb0ef8e540dc2c67cf>>
+ * @generated SignedSource<<8c7ec92600aea226c4088940908a8ec3>>
  * @lightSyntaxTransform
  */
 
@@ -92,6 +92,34 @@ export type documentsPersonalHomeQuery$data = {
         readonly resultText: string;
         readonly startedAtText: string;
       }>;
+      readonly reservedCars: ReadonlyArray<{
+        readonly grouping: {
+          readonly id: string;
+          readonly joinAction: {
+            readonly defaultWeapon: string | null | undefined;
+            readonly seatIndex: number;
+          } | null | undefined;
+          readonly leaveAction: {
+            readonly nickname: string;
+            readonly uid: string;
+          } | null | undefined;
+          readonly maxSlots: number;
+          readonly occupiedCount: number;
+          readonly startClockText: string;
+          readonly startDateText: string;
+          readonly startWeekdayText: string;
+          readonly status: string;
+          readonly title: string;
+        };
+        readonly guildAvatarUrl: string | null | undefined;
+        readonly guildName: string;
+        readonly guildSlug: string;
+        readonly metaText: string;
+        readonly seatsText: string;
+      }>;
+      readonly reservedEmptyText: string;
+      readonly reservedSubtitle: string;
+      readonly reservedTitle: string;
       readonly subtitle: string;
       readonly title: string;
       readonly viewCarLabel: string;
@@ -341,6 +369,27 @@ v6 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
+            "name": "reservedTitle",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "reservedSubtitle",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "reservedEmptyText",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
             "name": "logsTitle",
             "storageKey": null
           },
@@ -441,6 +490,16 @@ v6 = [
           {
             "alias": null,
             "args": null,
+            "concreteType": "PersonalHomeCar",
+            "kind": "LinkedField",
+            "name": "reservedCars",
+            "plural": true,
+            "selections": (v5/*:: as any*/),
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
             "concreteType": "PersonalHomeLog",
             "kind": "LinkedField",
             "name": "pastLogs",
@@ -520,16 +579,16 @@ return {
     "selections": (v6/*:: as any*/)
   },
   "params": {
-    "cacheID": "d20414f1fdc500dc429a393e42b0d3c2",
+    "cacheID": "25fd49c208dc6ab18fea9f754b669241",
     "id": null,
     "metadata": {},
     "name": "documentsPersonalHomeQuery",
     "operationKind": "query",
-    "text": "query documentsPersonalHomeQuery {\n  viewer {\n    commonUnknownErrorText\n    personalHome {\n      title\n      subtitle\n      findTitle\n      findSubtitle\n      findEmptyText\n      myCarsTitle\n      myCarsSubtitle\n      myCarsEmptyText\n      logsTitle\n      logsSubtitle\n      logsEmptyText\n      guildsTitle\n      guildsSubtitle\n      viewCarLabel\n      gearLabel\n      dexLabel\n      page {\n        joinLabel\n        leaveLabel\n      }\n      findCars {\n        guildSlug\n        guildName\n        guildAvatarUrl\n        metaText\n        seatsText\n        grouping {\n          id\n          title\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      myCars {\n        guildSlug\n        guildName\n        guildAvatarUrl\n        metaText\n        seatsText\n        grouping {\n          id\n          title\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      pastLogs {\n        encounterId\n        groupingId\n        guildSlug\n        guildName\n        guildAvatarUrl\n        bossName\n        metaText\n        startedAtText\n        durationText\n        resultText\n      }\n    }\n  }\n}\n"
+    "text": "query documentsPersonalHomeQuery {\n  viewer {\n    commonUnknownErrorText\n    personalHome {\n      title\n      subtitle\n      findTitle\n      findSubtitle\n      findEmptyText\n      myCarsTitle\n      myCarsSubtitle\n      myCarsEmptyText\n      reservedTitle\n      reservedSubtitle\n      reservedEmptyText\n      logsTitle\n      logsSubtitle\n      logsEmptyText\n      guildsTitle\n      guildsSubtitle\n      viewCarLabel\n      gearLabel\n      dexLabel\n      page {\n        joinLabel\n        leaveLabel\n      }\n      findCars {\n        guildSlug\n        guildName\n        guildAvatarUrl\n        metaText\n        seatsText\n        grouping {\n          id\n          title\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      myCars {\n        guildSlug\n        guildName\n        guildAvatarUrl\n        metaText\n        seatsText\n        grouping {\n          id\n          title\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      reservedCars {\n        guildSlug\n        guildName\n        guildAvatarUrl\n        metaText\n        seatsText\n        grouping {\n          id\n          title\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      pastLogs {\n        encounterId\n        groupingId\n        guildSlug\n        guildName\n        guildAvatarUrl\n        bossName\n        metaText\n        startedAtText\n        durationText\n        resultText\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "21e771f4bac5a411407326a70c419b69";
+(node as any).hash = "f1234df7a478004c33e2693d210a40b4";
 
 export default node;
