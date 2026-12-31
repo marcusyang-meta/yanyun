@@ -3,10 +3,10 @@
 // push service), mirroring the legacy behavior of each function it
 // backs.
 import { sql } from 'drizzle-orm';
-import { createDb } from '../../db/client.ts';
+import { createDb, schema } from '../../db/client.ts';
 import { pushTokens } from './schema.ts';
 
-interface TokenRow { user_id: number; token: string }
+interface TokenRow { user_id: number; token: string; locale_pref: string | null }
 
 export async function upsertPushToken(
   d1: D1Database,
@@ -56,7 +56,8 @@ export async function listPushTokensForUsers(
   const db = createDb(d1);
   const idList = sql.join(userIds.map((id) => sql`${id}`), sql`, `);
   const rows = await db.all<TokenRow>(
-    sql`SELECT ${pushTokens.userId}, ${pushTokens.token} FROM ${pushTokens}
+    sql`SELECT ${pushTokens.userId}, ${pushTokens.token}, ${schema.users.localePref} FROM ${pushTokens}
+        JOIN ${schema.users} ON ${schema.users.id} = ${pushTokens.userId}
         WHERE ${pushTokens.userId} IN (${idList})`,
   );
   return rows || [];

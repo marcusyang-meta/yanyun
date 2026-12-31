@@ -50,7 +50,7 @@ async function deletePushTokenEverywhere(db: D1Database, token: string) {
 // nudge recipient lists); tokens are stored per numeric user ID, so
 // the lookup resolves through the users row (the one sanctioned
 // conversion) and re-keys the result by Discord ID.
-export async function pushTokensForUsers(db: D1Database, discordIds: any) {
+export async function pushTokensForUsers(db: D1Database, discordIds: any, locales?: Map<string, string>) {
   const out = new Map<string, string[]>();
   const ids: string[] = [...new Set<string>((discordIds || []).map((x: any) => String(x)).filter(Boolean))];
   if (!ids.length) return out;
@@ -62,6 +62,7 @@ export async function pushTokensForUsers(db: D1Database, discordIds: any) {
   for (const r of results || []) {
     const k = byUser.get(Number(r.user_id));
     if (!k) continue;
+    if (r.locale_pref) locales?.set(k, r.locale_pref);
     if (!out.has(k)) out.set(k, []);
     out.get(k)!.push(String(r.token));
   }
@@ -153,22 +154,33 @@ export async function sendExpoPush(db: D1Database, messages: any, expoBase: any)
   return summary;
 }
 
+export function departureCopy(locale: string | undefined, guild: string, squad: string, dungeon: string | null, minutes: number) {
+  const suffix = dungeon?.trim() ? ' · ' + dungeon : '';
+  switch (locale) {
+    case 'en': return { title: guild + ' · Departure reminder', body: squad + ' departs in ' + minutes + (minutes === 1 ? ' minute' : ' minutes') + suffix };
+    case 'fr': return { title: guild + ' · Rappel de départ', body: squad + ' · Départ dans ' + minutes + ' min' + suffix };
+    case 'es': return { title: guild + ' · Aviso de salida', body: squad + ' · Salida en ' + minutes + ' min' + suffix };
+    case 'zh-TW': return { title: guild + ' · 發車提醒', body: '「' + squad + '」還有 ' + minutes + ' 分鐘發車' + (suffix ? ' · 副本：' + dungeon : '') };
+    default: return { title: guild + ' · 发车提醒', body: '「' + squad + '」还有 ' + minutes + ' 分钟发车' + (suffix ? ' · 副本：' + dungeon : '') };
+  }
+}
+
 /* Departure-reminder app channel: userIds are participants already
  * resolved to accounts. Same information as the Discord version
  * (title/minutes/dungeon/guild), in a concise form without the roster. */
 export async function sendDeparturePush(db: D1Database, slug: string, ev: any, cfg: any, userIds: any, nowSec: number, expoBase: any) {
-  const byUser = await pushTokensForUsers(db, userIds || []);
+  const locales = new Map<string, string>();
+  const byUser = await pushTokensForUsers(db, userIds || [], locales);
   if (!byUser.size) return { attempted: 0, ticketOk: 0, removed: 0, errors: [] };
   const guildName = (cfg && cfg.guildName) || slug;
   const mins = Math.max(1, Math.round((Number(ev.starts_at_utc) - nowSec) / 60));
-  let body = `「${ev.title}」还有 ${mins} 分钟发车`;
-  if (ev.dungeon && String(ev.dungeon).trim()) body += ` · 副本：${String(ev.dungeon).trim()}`;
   const messages = [];
-  for (const tokens of byUser.values()) {
+  for (const [id, tokens] of byUser) {
+    const { title, body } = departureCopy(locales.get(id), guildName, ev.title, ev.dungeon, mins);
     for (const token of tokens) {
       messages.push({
         to: token,
-        title: `${guildName} · 发车提醒`,
+        title,
         body,
         sound: 'default',
         channelId: 'default',
