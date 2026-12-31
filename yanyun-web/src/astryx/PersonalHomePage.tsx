@@ -24,17 +24,13 @@ import { fill } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
-import { RecruitSections } from './HubPage';
 import { ErrorBanner, LoadingRows, Page, SectionTitle } from './shared';
 import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
   ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
 } from './guild/common';
 
-export function PersonalHomePage({ viewer, onViewerChanged }: {
-  viewer: Viewer;
-  onViewerChanged: () => void;
-}) {
+export function PersonalHomePage({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { notice, show } = useNotice();
@@ -74,7 +70,6 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
     RACE: page.typeShortRace, TOWER: page.typeShortTower,
     GATHER: page.typeShortGather, EXPLORE: page.typeShortCoopExplore,
   };
-  const landingGuild = viewer.guilds[0] ?? null;
 
   const carCard = (car: Rec) => {
     const e: Rec = car.grouping ?? {};
@@ -194,32 +189,33 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
 
   const myCars: Rec[] = home.myCars ?? [];
   const findCars: Rec[] = home.findCars ?? [];
+  const reservedCars: Rec[] = home.reservedCars ?? [];
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
   return (
     <Page title={home.title} subtitle={home.subtitle} contentWidth={960}>
       <NoticeBanner notice={notice} />
-      {landingGuild ? (
-        <HStack gap={2}>
-          <Button
-            label={home.gearLabel}
-            variant="secondary"
-            size="md"
-            onClick={() => navigate(`/${landingGuild.slug}?tab=sect`)}
-          />
-          <Button
-            label={home.dexLabel}
-            variant="secondary"
-            size="md"
-            onClick={() => navigate(`/${landingGuild.slug}?tab=dex`)}
-          />
-        </HStack>
-      ) : null}
+      {/* Sect/dex are personal destinations: no guild context. */}
+      <HStack gap={2}>
+        <Button
+          label={home.gearLabel}
+          variant="secondary"
+          size="md"
+          onClick={() => navigate('/sect')}
+        />
+        <Button
+          label={home.dexLabel}
+          variant="secondary"
+          size="md"
+          onClick={() => navigate('/dex')}
+        />
+      </HStack>
 
       {myCars.length > 0
         ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
       {carSection(home.findTitle, home.findSubtitle, home.findEmptyText, findCars, 'find')}
+      {carSection(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, reservedCars, 'reserved')}
       {myCars.length === 0
         ? carSection(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, myCars, 'my-cars')
         : null}
@@ -333,10 +329,6 @@ export function PersonalHomePage({ viewer, onViewerChanged }: {
           ) : null}
         </HStack>
       </VStack>
-
-      {viewer.guilds.length === 0 ? (
-        <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged} />
-      ) : null}
 
       {oneClick.weekConfirmDialog}
 

@@ -24,7 +24,7 @@ import { GuildMark } from './GuildMark';
 
 // First path segments that are platform routes, never guild slugs.
 const RESERVED_SEGMENTS = new Set([
-  'terms', 'privacy', 'create', 'recruit', 'settings', 'gear', 'b', 's',
+  'terms', 'privacy', 'create', 'recruit', 'settings', 'gear', 'sect', 'dex', 'b', 's',
 ]);
 
 // The guild the current route selects: the subdomain guild wins,
@@ -49,7 +49,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
   viewer: Viewer;
   path: string;
   hostSlug: string | null;
-  navigate: (to: string) => void;
+  navigate: (to: string, options?: { replace?: boolean }) => void;
   fallbackGuild?: Viewer['guilds'][number] | null;
 }) {
   const slug = currentGuildSlug(path, hostSlug);
@@ -85,7 +85,8 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
         endContent: mode === 'personal'
           ? <Icon icon={CheckIcon} size="sm" color="inherit" />
           : undefined,
-        onClick: () => navigate('/'),
+        // Scope switch swaps in place: replace, never push a page.
+        onClick: () => navigate('/', { replace: true }),
       }],
     }]),
     ...(viewer.guilds.length > 0 ? [{
@@ -110,7 +111,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
               : null}
           </HStack>
         ),
-        onClick: () => navigate(`/${guild.slug}`),
+        onClick: () => navigate(`/${guild.slug}`, { replace: true }),
       })),
     }] : []),
     { type: 'divider' as const },
