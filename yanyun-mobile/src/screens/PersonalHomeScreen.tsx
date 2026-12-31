@@ -40,7 +40,11 @@ export default function PersonalHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, guilds, homeRecruit, text } = useSession();
-  const { home, failed, load } = useHomeData({});
+  const [pages, setPages] = useState<Record<string, string[]>>({});
+  const { home, failed, load, pending } = useHomeData({
+    mine: pages.mine?.at(-1), find: pages.find?.at(-1),
+  });
+  const page = home?.page;
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
@@ -136,7 +140,7 @@ export default function PersonalHomeScreen() {
         {actionLabel ? (
           <Pressable
             style={[s.actionBtn, g.leaveAction ? s.actionBtnSecondary : null]}
-            disabled={busyId != null}
+            disabled={busyId != null || pending || failed}
             onPress={(e) => { e.stopPropagation(); void act(car); }}
           >
             {!g.leaveAction ? <AccentFill /> : null}
@@ -149,6 +153,19 @@ export default function PersonalHomeScreen() {
     );
   };
 
+  const pager = (lane: string, cars: readonly PersonalHomeCar[]) => {
+    const history = pages[lane] ?? [];
+    const cursor = cars.at(-1)?.nextCursor;
+    if (!cursor && !history.length) return null;
+    return <View style={s.filters}>
+      {history.length > 0 && <Pressable accessibilityRole="button" style={s.chip} disabled={pending || failed} onPress={() => setPages({...pages,[lane]:history.slice(0,-1)})}>
+        <Text style={s.actionTextSecondary}>{page?.previousPage}</Text>
+      </Pressable>}
+      {cursor && <Pressable accessibilityRole="button" style={s.chip} disabled={pending || failed} onPress={() => setPages({...pages,[lane]:[...history,cursor]})}>
+        <Text style={s.actionTextSecondary}>{page?.nextPage}</Text>
+      </Pressable>}
+    </View>;
+  };
   const section = (
     title: string, subtitle: string, emptyText: string, cars: readonly PersonalHomeCar[],
   ) => (
@@ -194,12 +211,18 @@ export default function PersonalHomeScreen() {
               tabKey={tab}
               index={['my', 'find', 'logs', 'dex'].indexOf(tab)}
             >
-              {show('my')
-                ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
-                : null}
-              {show('find')
-                ? section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)
-                : null}
+              {show('my') && <>
+                {section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)}
+                {pager('mine', home.myCars)}
+                {!home.myCars.length && !pages.mine?.length && guilds.length > 0 &&
+                  <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab('find')}>
+                    <Text style={s.actionTextSecondary}>{home.page.findNow}</Text>
+                  </Pressable>}
+              </>}
+              {show('find') && <>
+                {section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)}
+                {pager('find', home.findCars)}
+              </>}
               {tab === 'dex' ? <DexView /> : null}
               {tab === 'profile' ? <ProfileScreen embedded /> : null}
 
@@ -275,6 +298,8 @@ export default function PersonalHomeScreen() {
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   body: { paddingHorizontal: 20 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: theme.mutedBg, borderRadius: 12 },
   loading: { marginTop: 48 },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },

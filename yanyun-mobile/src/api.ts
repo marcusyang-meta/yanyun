@@ -283,6 +283,7 @@ export async function fetchViewer(): Promise<ViewerData> {
 // Personal home composition (Viewer.personalHome), same shape the
 // web home renders; null signed out.
 export type PersonalHomeCar = {
+  nextCursor?: string | null;
   guildSlug: string;
   guildName: string;
   guildAvatarUrl?: string | null;
@@ -344,14 +345,15 @@ export type PersonalHomeData = {
   pastLogs: readonly PersonalHomeLog[];
 };
 
-export type HomeOptions = documentsPersonalHomeQuery$variables;
+export type HomeOptions = Partial<documentsPersonalHomeQuery$variables>;
 export async function fetchPersonalHome(options: HomeOptions = {}): Promise<PersonalHomeData> {
   const data = await fetchQuery<documentsPersonalHomeQuery>(
-    relayEnvironment, PersonalHomeQuery, options, { fetchPolicy: 'network-only' },
+    relayEnvironment, PersonalHomeQuery, { seriesOnly: false, ...options }, { fetchPolicy: 'network-only' },
   ).toPromise();
   const home = data?.viewer?.personalHome;
   if (!home) throw new Error('Home unavailable');
-  return home;
+  return { ...home, myCars: home.myCars ?? [], findCars: home.findCars ?? [],
+    reservedCars: home.reservedCars ?? [], pastLogs: home.pastLogs ?? [] };
 }
 
 function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, variables: T['variables']): Promise<T['response']> {
