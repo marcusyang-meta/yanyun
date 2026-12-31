@@ -19810,6 +19810,30 @@
         }
       ],
       "types": []
+    },
+    "XvtpPVJV0VS99L+bloW7Eg==": {
+      "description": "Mode label for the shell top-left switcher, used to name the personal mode (own home, cars and logs) against guild mode.",
+      "id": "identity/personalHome_modePersonalLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Personal",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WyetGl+wOzLZrEtAAoAMyA==": {
+      "description": "Mode label for the shell top-left switcher, used to name guild mode (one guild's pages) against personal mode.",
+      "id": "identity/personalHome_modeGuildLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Guild",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
