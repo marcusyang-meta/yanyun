@@ -127,7 +127,12 @@ export default function GroupingCardBlockView(props: {
             // One-click seat (backend joinLabel): the only primary.
             <ActionPressable
               actionRef={data.joinAction}
-              handlers={handlers}
+              handlers={{
+                ...handlers,
+                join: action => handlers.join({
+                  ...action, card: { title: data.cardTitle, timeText: data.timeText },
+                }),
+              }}
               style={[bs.cardAction, bs.cardActionPrimary]}
             >
               <Text style={bs.cardActionPrimaryText} numberOfLines={1}>

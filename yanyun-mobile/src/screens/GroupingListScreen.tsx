@@ -1,3 +1,4 @@
+import { readSeat, receiptLine } from '../signupReceipt';
 import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -291,8 +292,9 @@ function ListBlocks({
   // refusal the card cannot resolve, e.g. required custom fields)
   // falls through to the detail page dialog. Week-duplicate asks
   // first, exactly like the detail dialog.
+  const joining = useRef(new Set<string>());
   const doCardJoin = async (
-    a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
+    a: Parameters<ActionHandlers['join']>[0],
     confirmWeekDuplicate = false,
   ) => {
     const form = () => router.push({
@@ -300,6 +302,17 @@ function ListBlocks({
       params: { slug, id: a.groupingId, nick, joinSeat: String(a.seatIndex) },
     });
     if (!a.defaultWeapon) { form(); return; }
+    if (joining.current.has(a.groupingId)) return;
+    joining.current.add(a.groupingId);
+    const showReceipt = (title: string, line: string) => {
+      const open = () => router.push({
+        pathname: '/guild/[slug]/grouping/[id]', params: { slug, id: a.groupingId, nick },
+      });
+      Alert.alert(page?.seatToastJoined ?? '', line, [
+        { text: page?.confirmCancelLabel, style: 'cancel' },
+        { text: title || page?.confirmOkLabel, onPress: open },
+      ]);
+    };
     try {
       const r = await joinGrouping('guild',
         a.groupingId, nick, a.defaultWeapon, a.seatIndex, undefined, [], confirmWeekDuplicate,
@@ -317,8 +330,15 @@ function ListBlocks({
         return;
       }
       refresh();
+      const seat = r.seats?.find(row => row.mine);
+      showReceipt(a.card?.title ?? '', [seat?.weapon || a.defaultWeapon, a.card?.timeText].filter(Boolean).join(' · '));
     } catch {
-      refresh(); Alert.alert('', copy('Refresh to check your seat'));
+      const car = await readSeat(slug, a.groupingId);
+      refresh();
+      if (car) showReceipt(car.title, receiptLine(car));
+      else Alert.alert('', copy('Refresh to check your seat'));
+    } finally {
+      joining.current.delete(a.groupingId);
     }
   };
   const appliedCustomFields = useRef<

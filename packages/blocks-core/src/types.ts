@@ -34,7 +34,10 @@ export interface LeafPageText {
 export interface ActionHandlers {
   pageText?: LeafPageText;
   navigate: (a: { slug: string; groupingId: string; name: string; nick: string }) => void;
-  join: (a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null }) => void;
+  join: (a: {
+    groupingId: string; seatIndex: number; defaultWeapon?: string | null;
+    card?: { title: string; timeText: string };
+  }) => void;
   proxyJoin: (a: { groupingId: string; seatIndex: number }) => void;
   leave: (a: { groupingId: string; uid: string }) => void;
   disband: (a: { groupingId: string }) => void;

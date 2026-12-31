@@ -561,6 +561,7 @@ export const ListPageTextQuery = graphql`
       seatWeekDuplicateTitle
       confirmOkLabel
       confirmCancelLabel
+      seatToastJoined
       seatToastJoinFailedTemplate
       currentVersion
       formCreateTitle
@@ -666,6 +667,19 @@ export const ListPageTextQuery = graphql`
   }
 `;
 
+export const SeatReceiptQuery = graphql`
+  query documentsSeatReceiptQuery($slug: String!, $id: ID!) {
+    viewer {
+      guild(slug: $slug) {
+        grouping(id: $id) {
+          seatToastJoined
+          grouping { id title viewerSeated startDateText startClockText }
+        }
+      }
+    }
+  }
+`;
+
 export const DetailPageTextQuery = graphql`
   query documentsDetailPageTextQuery($slug: String!, $id: ID!) {
     viewer {
@@ -680,7 +694,8 @@ export const DetailPageTextQuery = graphql`
         type
         startsAt
         maxSlots
-        viewerSeated
+        startDateText
+        startClockText
         customFields {
           id
           label

@@ -1,3 +1,4 @@
+import { readSeat, receiptLine } from '../signupReceipt';
 import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -151,10 +152,13 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
         return;
       }
       refresh();
+      const page = d?.viewer?.guild?.grouping;
+      Alert.alert(page?.seatToastJoined ?? '', receiptLine(page?.grouping,
+        r.seats?.find(row => row.mine)?.weapon || a.defaultWeapon));
     } catch {
-      const check = await fetchQuery<documentsDetailPageTextQuery>(env, DetailPageTextQuery, { slug, id },
-        { fetchPolicy: 'network-only' }).toPromise().catch(() => null);
-      if (!check?.viewer?.guild?.grouping?.grouping?.viewerSeated) Alert.alert('', copy('Check seat status'));
+      const car = await readSeat(slug, id);
+      if (car) Alert.alert(car.label, receiptLine(car));
+      else Alert.alert('', copy('Check seat status'));
       refresh();
     } finally { joiningRef.current = false; }
   };
@@ -871,11 +875,16 @@ function JoinModal({
         setNotice(joinFailText(r.error)); return;
       }
       onDone();
+      Alert.alert(page?.seatToastJoined ?? '', receiptLine(page?.grouping, sect,
+        mode === 'proxy' ? selected?.displayName : undefined));
     } catch {
       if (mode === 'self') {
-        const check = await fetchQuery<documentsDetailPageTextQuery>(relayEnvironment, DetailPageTextQuery,
-          { slug, id }, { fetchPolicy: 'network-only' }).toPromise().catch(() => null);
-        if (check?.viewer?.guild?.grouping?.grouping?.viewerSeated) { onDone(); return; }
+        const car = await readSeat(slug, id);
+        if (car) {
+          onDone();
+          Alert.alert(page?.seatToastJoined ?? '', receiptLine(car));
+          return;
+        }
       }
       setNotice(copy('Check seat status'));
     } finally { setJoining(false); }
