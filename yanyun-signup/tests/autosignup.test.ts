@@ -428,7 +428,7 @@ describe('home car pagination', () => {
 });
 
 describe('attendance', () => {
-  it('lets only the owner toggle and limits visibility to the owner and leader', async () => {
+  it('confirms signup immediately and rejects legacy attempts to undo attendance', async () => {
     const { eventId } = await seriesCar({ title: 'Confirmation', startsAtUtc: T0 + WEEK * 60 });
     await groupings.insertSignup(db, {
       event_id: eventId, nickname: 'Test', uid: 'confirm-test', discord_id: memberB.discordId,
@@ -440,17 +440,19 @@ describe('attendance', () => {
       }
     }`;
     const input = { id: String(eventId), confirmed: true };
-    expect((await gql(memberC, toggle, input)).data.confirmAttendance.ok).toBe(false);
-    const own = await gql(memberB, toggle, input);
-    expect(own.data.confirmAttendance.seats[0]).toEqual({ mine: true, confirmed: true });
     const query = DETAIL.replace('grouping { id }', 'grouping { seats { confirmed } }');
     const args = { slug: 'autotest', id: input.id };
     const visible = async (user: typeof leader) =>
       (await gql(user, query, args)).data.groupingDetailPage.grouping.seats[0].confirmed;
     expect(await visible(leader)).toBe(true);
     expect(await visible(memberC)).toBeNull();
-    await gql(memberB, toggle, { ...input, confirmed: false });
-    expect(await visible(leader)).toBe(false);
+    expect(await visible(memberB)).toBe(true);
+    expect((await gql(memberC, toggle, input)).data.confirmAttendance.ok).toBe(false);
+    const own = await gql(memberB, toggle, input);
+    expect(own.data.confirmAttendance.seats[0]).toEqual({ mine: true, confirmed: true });
+    const undo = await gql(memberB, toggle, { ...input, confirmed: false });
+    expect(undo.data.confirmAttendance.ok).toBe(false);
+    expect(await visible(leader)).toBe(true);
   });
 });
 

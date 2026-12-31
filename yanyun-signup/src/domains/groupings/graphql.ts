@@ -68,7 +68,7 @@ import {
   getAutoSignupOptIn, upsertAutoSignupOptIn, deleteAutoSignupOptIn,
   isMissingAutoSignupTable,
 } from './auto-signup.ts';
-import { findSeatByEventAndDiscord, getLastUsedWeapon, getSignupByEventUid, setMyAttendance } from './signups.ts';
+import { findSeatByEventAndDiscord, getLastUsedWeapon, getSignupByEventUid } from './signups.ts';
 import { fmtCarStartLocalParts, fmtCarStartTimeText } from './car-tz.ts';
 import {
   listGearItems, insertGearItem, updateGearItemRow, deleteGearItemRow,
@@ -274,7 +274,7 @@ export class GroupingShell extends ShellBase {
           role: r.role === '奶' || r.role === '治疗' ? this.t('seat_roleHealer') : this.t('seat_roleDps'),
           uid: r.uid, occupied: true,
           healer: r.role === '奶' || r.role === '治疗',
-          confirmed: modifyCtx.isLeader || (myId && String(r.discord_id) === myId) ? !!r.confirmed_at : null,
+          confirmed: modifyCtx.isLeader || (myId && String(r.discord_id) === myId) ? true : null,
           mine: !!(myId && r.discord_id && String(r.discord_id) === myId),
           actions: seatModifyVerdict(modifyCtx, r).canModify ? seatActions : null,
         } : { index: i, nickname: null, weapon: null, role: null, uid: null, occupied: false, mine: false, actions: null });
@@ -2804,12 +2804,12 @@ export const groupingsResolvers = {
       const tenant = await getTenantRowById(db, ev.tenant);
       const gate = await requireWrite(db, ctx.user, tenant?.slug || '', ctx.request, loadersOf(ctx));
       if (gate) return sFail(ctx, gate);
-      if (!await setMyAttendance(db, gid, args.uid, String(ctx.user?.discordId || ''), args.confirmed)) {
-        return sFail(ctx, 'seatNotFound');
-      }
-      loadersOf(ctx).seatsByEvent.clear(gid);
-      publishGroupingEvent(ctx, tenant?.slug || '', gid, 'seats');
-      return new SeatPayloadShell(ctx, { ok: true, seats: await toGrouping(ctx, ev).genSeats() });
+      // Older clients may still submit attendance. An occupied seat already
+      // means attending, and only leaving the squad can change that.
+      if (!args.confirmed) return sFail(ctx, 'seatModifyNotAllowed');
+      const seats = await toGrouping(ctx, ev).genSeats();
+      if (!seats.some(seat => seat.mine && seat.uid === args.uid)) return sFail(ctx, 'seatNotFound');
+      return new SeatPayloadShell(ctx, { ok: true, seats });
     },
 
     joinGrouping: async (_: any, { input }: any, ctx: Context) => {

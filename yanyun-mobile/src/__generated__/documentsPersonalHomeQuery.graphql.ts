@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<38fa6bd78a7036f0970b6b07185fa42d>>
+ * @generated SignedSource<<fa7328d77a4aad6f421c1ffab4605e7f>>
  * @lightSyntaxTransform
  */
 
@@ -76,13 +76,10 @@ export type documentsPersonalHomeQuery$data = {
           readonly maxSlots: number;
           readonly occupiedCount: number;
           readonly seats: ReadonlyArray<{
-            readonly confirmed: boolean | null | undefined;
             readonly healer: boolean;
             readonly mine: boolean;
-            readonly nickname: string | null | undefined;
             readonly occupied: boolean;
             readonly role: string | null | undefined;
-            readonly uid: string | null | undefined;
             readonly weapon: string | null | undefined;
           }>;
           readonly startClockText: string;
@@ -117,13 +114,10 @@ export type documentsPersonalHomeQuery$data = {
           readonly maxSlots: number;
           readonly occupiedCount: number;
           readonly seats: ReadonlyArray<{
-            readonly confirmed: boolean | null | undefined;
             readonly healer: boolean;
             readonly mine: boolean;
-            readonly nickname: string | null | undefined;
             readonly occupied: boolean;
             readonly role: string | null | undefined;
-            readonly uid: string | null | undefined;
             readonly weapon: string | null | undefined;
           }>;
           readonly startClockText: string;
@@ -146,12 +140,10 @@ export type documentsPersonalHomeQuery$data = {
       readonly page: {
         readonly allDays: string;
         readonly allGuilds: string;
-        readonly attendRequest: string;
         readonly calendar: string;
         readonly clearFilters: string;
         readonly confirmCancelLabel: string;
         readonly confirmOkLabel: string;
-        readonly confirmSeat: string;
         readonly confirmed: string;
         readonly conflict: string;
         readonly departed: string;
@@ -168,17 +160,14 @@ export type documentsPersonalHomeQuery$data = {
         readonly leaveSeat: string;
         readonly needHealer: string;
         readonly nextPage: string;
-        readonly noPending: string;
         readonly noReminder: string;
         readonly openSeats: string;
-        readonly pending: string;
         readonly planned: string;
         readonly previousPage: string;
         readonly pushOff: string;
         readonly pushOn: string;
         readonly pushRetry: string;
         readonly recruit: string;
-        readonly remind: string;
         readonly reservedNext: string;
         readonly retryHome: string;
         readonly seatToastJoined: string;
@@ -187,7 +176,6 @@ export type documentsPersonalHomeQuery$data = {
         readonly today: string;
         readonly tomorrow: string;
         readonly twoSeats: string;
-        readonly undoSeat: string;
         readonly upcoming: string;
         readonly verifySeat: string;
       };
@@ -308,123 +296,116 @@ v10 = {
   "storageKey": null
 },
 v11 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "confirmed",
-  "storageKey": null
-},
-v12 = {
   "kind": "Variable",
   "name": "guildSlug",
   "variableName": "guild"
 },
-v13 = {
+v12 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "guildSlug",
   "storageKey": null
 },
-v14 = {
+v13 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "guildName",
   "storageKey": null
 },
-v15 = {
+v14 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "metaText",
   "storageKey": null
 },
-v16 = {
+v15 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "seatsText",
   "storageKey": null
 },
-v17 = {
+v16 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "nextCursor",
   "storageKey": null
 },
-v18 = {
+v17 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "dungeonText",
   "storageKey": null
 },
-v19 = {
+v18 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "autoEnrolled",
   "storageKey": null
 },
-v20 = {
+v19 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "id",
   "storageKey": null
 },
-v21 = {
+v20 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "startsAt",
   "storageKey": null
 },
-v22 = {
+v21 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "startClockText",
   "storageKey": null
 },
-v23 = {
+v22 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "startWeekdayText",
   "storageKey": null
 },
-v24 = {
+v23 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "startDateText",
   "storageKey": null
 },
-v25 = {
+v24 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "occupiedCount",
   "storageKey": null
 },
-v26 = {
+v25 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "maxSlots",
   "storageKey": null
 },
-v27 = {
+v26 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "status",
   "storageKey": null
 },
-v28 = {
+v27 = {
   "alias": null,
   "args": null,
   "concreteType": "GroupingJoinAction",
@@ -449,21 +430,7 @@ v28 = {
   ],
   "storageKey": null
 },
-v29 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "uid",
-  "storageKey": null
-},
-v30 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "nickname",
-  "storageKey": null
-},
-v31 = {
+v28 = {
   "alias": null,
   "args": null,
   "concreteType": "GroupingLeaveAction",
@@ -471,12 +438,24 @@ v31 = {
   "name": "leaveAction",
   "plural": false,
   "selections": [
-    (v29/*:: as any*/),
-    (v30/*:: as any*/)
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "uid",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "nickname",
+      "storageKey": null
+    }
   ],
   "storageKey": null
 },
-v32 = {
+v29 = {
   "alias": null,
   "args": null,
   "concreteType": "Grouping",
@@ -484,8 +463,31 @@ v32 = {
   "name": "grouping",
   "plural": false,
   "selections": [
-    (v20/*:: as any*/),
+    (v19/*:: as any*/),
     (v10/*:: as any*/),
+    (v20/*:: as any*/),
+    (v21/*:: as any*/),
+    (v22/*:: as any*/),
+    (v23/*:: as any*/),
+    (v24/*:: as any*/),
+    (v25/*:: as any*/),
+    (v26/*:: as any*/),
+    (v27/*:: as any*/),
+    (v28/*:: as any*/)
+  ],
+  "storageKey": null
+},
+v30 = {
+  "alias": null,
+  "args": null,
+  "concreteType": "Grouping",
+  "kind": "LinkedField",
+  "name": "grouping",
+  "plural": false,
+  "selections": [
+    (v19/*:: as any*/),
+    (v10/*:: as any*/),
+    (v20/*:: as any*/),
     (v21/*:: as any*/),
     (v22/*:: as any*/),
     (v23/*:: as any*/),
@@ -494,29 +496,6 @@ v32 = {
     (v26/*:: as any*/),
     (v27/*:: as any*/),
     (v28/*:: as any*/),
-    (v31/*:: as any*/)
-  ],
-  "storageKey": null
-},
-v33 = {
-  "alias": null,
-  "args": null,
-  "concreteType": "Grouping",
-  "kind": "LinkedField",
-  "name": "grouping",
-  "plural": false,
-  "selections": [
-    (v20/*:: as any*/),
-    (v10/*:: as any*/),
-    (v21/*:: as any*/),
-    (v22/*:: as any*/),
-    (v23/*:: as any*/),
-    (v24/*:: as any*/),
-    (v25/*:: as any*/),
-    (v26/*:: as any*/),
-    (v27/*:: as any*/),
-    (v28/*:: as any*/),
-    (v31/*:: as any*/),
     {
       "alias": null,
       "args": null,
@@ -532,7 +511,6 @@ v33 = {
           "name": "mine",
           "storageKey": null
         },
-        (v30/*:: as any*/),
         {
           "alias": null,
           "args": null,
@@ -554,22 +532,20 @@ v33 = {
           "name": "occupied",
           "storageKey": null
         },
-        (v11/*:: as any*/),
         {
           "alias": null,
           "args": null,
           "kind": "ScalarField",
           "name": "healer",
           "storageKey": null
-        },
-        (v29/*:: as any*/)
+        }
       ],
       "storageKey": null
     }
   ],
   "storageKey": null
 },
-v34 = [
+v31 = [
   {
     "alias": null,
     "args": null,
@@ -749,26 +725,11 @@ v34 = [
                 "name": "inMinutes",
                 "storageKey": null
               },
-              (v11/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "confirmSeat",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
-                "name": "undoSeat",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
-                "name": "pending",
+                "name": "confirmed",
                 "storageKey": null
               },
               {
@@ -790,20 +751,6 @@ v34 = [
                 "args": null,
                 "kind": "ScalarField",
                 "name": "recruit",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
-                "name": "remind",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
-                "name": "attendRequest",
                 "storageKey": null
               },
               {
@@ -999,13 +946,6 @@ v34 = [
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "noPending",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
                 "name": "openSeats",
                 "storageKey": null
               },
@@ -1070,7 +1010,7 @@ v34 = [
                     "name": "fromUtc",
                     "variableName": "from"
                   },
-                  (v12/*:: as any*/),
+                  (v11/*:: as any*/),
                   {
                     "kind": "Variable",
                     "name": "minFree",
@@ -1087,13 +1027,13 @@ v34 = [
                 "name": "findCars",
                 "plural": true,
                 "selections": [
+                  (v12/*:: as any*/),
                   (v13/*:: as any*/),
                   (v14/*:: as any*/),
                   (v15/*:: as any*/),
                   (v16/*:: as any*/),
                   (v17/*:: as any*/),
                   (v18/*:: as any*/),
-                  (v19/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1101,7 +1041,7 @@ v34 = [
                     "name": "conflictTitle",
                     "storageKey": null
                   },
-                  (v32/*:: as any*/)
+                  (v29/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -1119,13 +1059,13 @@ v34 = [
                 "name": "myCars",
                 "plural": true,
                 "selections": [
+                  (v12/*:: as any*/),
                   (v13/*:: as any*/),
                   (v14/*:: as any*/),
                   (v15/*:: as any*/),
                   (v16/*:: as any*/),
                   (v17/*:: as any*/),
                   (v18/*:: as any*/),
-                  (v19/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1133,7 +1073,7 @@ v34 = [
                     "name": "reminderMinutes",
                     "storageKey": null
                   },
-                  (v33/*:: as any*/)
+                  (v30/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -1151,14 +1091,14 @@ v34 = [
                 "name": "leadingCars",
                 "plural": true,
                 "selections": [
+                  (v12/*:: as any*/),
                   (v13/*:: as any*/),
                   (v14/*:: as any*/),
                   (v15/*:: as any*/),
                   (v16/*:: as any*/),
                   (v17/*:: as any*/),
                   (v18/*:: as any*/),
-                  (v19/*:: as any*/),
-                  (v33/*:: as any*/)
+                  (v30/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -1184,8 +1124,8 @@ v34 = [
                     "name": "groupingId",
                     "storageKey": null
                   },
+                  (v12/*:: as any*/),
                   (v13/*:: as any*/),
-                  (v14/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1200,7 +1140,7 @@ v34 = [
                     "name": "bossName",
                     "storageKey": null
                   },
-                  (v15/*:: as any*/),
+                  (v14/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1240,20 +1180,20 @@ v34 = [
                     "name": "after",
                     "variableName": "reserved"
                   },
-                  (v12/*:: as any*/)
+                  (v11/*:: as any*/)
                 ],
                 "concreteType": "PersonalHomeCar",
                 "kind": "LinkedField",
                 "name": "reservedCars",
                 "plural": true,
                 "selections": [
+                  (v12/*:: as any*/),
                   (v13/*:: as any*/),
                   (v14/*:: as any*/),
                   (v15/*:: as any*/),
                   (v16/*:: as any*/),
                   (v17/*:: as any*/),
                   (v18/*:: as any*/),
-                  (v19/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1282,7 +1222,7 @@ v34 = [
                     "name": "cancelReservedHint",
                     "storageKey": null
                   },
-                  (v32/*:: as any*/)
+                  (v29/*:: as any*/)
                 ],
                 "storageKey": null
               }
@@ -1312,7 +1252,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "documentsPersonalHomeQuery",
-    "selections": (v34/*:: as any*/),
+    "selections": (v31/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -1332,19 +1272,19 @@ return {
     ],
     "kind": "Operation",
     "name": "documentsPersonalHomeQuery",
-    "selections": (v34/*:: as any*/)
+    "selections": (v31/*:: as any*/)
   },
   "params": {
-    "cacheID": "be9b3bf0c104084df33e4939d53ded2d",
+    "cacheID": "097728af74ffd4be6027ca6622854d98",
     "id": null,
     "metadata": {},
     "name": "documentsPersonalHomeQuery",
     "operationKind": "query",
-    "text": "query documentsPersonalHomeQuery(\n  $mine: String\n  $find: String\n  $reserved: String\n  $leading: String\n  $guild: String\n  $from: Int\n  $until: Int\n  $dungeon: String\n  $free: Int\n  $seriesOnly: Boolean!\n) {\n  viewer {\n    commonUnknownErrorText\n    personalHome {\n      title\n      subtitle\n      findTitle\n      findSubtitle\n      findEmptyText\n      myCarsTitle\n      myCarsSubtitle\n      myCarsEmptyText\n      reservedTitle\n      reservedSubtitle\n      reservedEmptyText\n      logsTitle\n      logsSubtitle\n      logsEmptyText\n      guildsTitle\n      guildsSubtitle\n      viewCarLabel\n      gearLabel\n      dexLabel\n      page {\n        upcoming\n        departed\n        inMinutes\n        confirmed\n        confirmSeat\n        undoSeat\n        pending\n        leading\n        needHealer\n        recruit\n        remind\n        attendRequest\n        reservedNext\n        planned\n        noReminder\n        pushOff\n        pushRetry\n        pushOn\n        calendar\n        conflict\n        allDays\n        today\n        tomorrow\n        thisWeek\n        allGuilds\n        twoSeats\n        dungeonSearch\n        clearFilters\n        previousPage\n        nextPage\n        stale\n        leaveSeat\n        keepSeat\n        joinAgain\n        verifySeat\n        retryHome\n        findNow\n        joinGuild\n        editSeat\n        noPending\n        openSeats\n        seatToastJoined\n        joinLabel\n        leaveLabel\n        confirmOkLabel\n        confirmCancelLabel\n      }\n      findCars(after: $find, guildSlug: $guild, fromUtc: $from, untilUtc: $until, dungeon: $dungeon, minFree: $free) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        conflictTitle\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      myCars(after: $mine) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        reminderMinutes\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n          seats {\n            mine\n            nickname\n            weapon\n            role\n            occupied\n            confirmed\n            healer\n            uid\n          }\n        }\n      }\n      leadingCars(after: $leading) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n          seats {\n            mine\n            nickname\n            weapon\n            role\n            occupied\n            confirmed\n            healer\n            uid\n          }\n        }\n      }\n      pastLogs @skip(if: $seriesOnly) {\n        encounterId\n        groupingId\n        guildSlug\n        guildName\n        guildAvatarUrl\n        bossName\n        metaText\n        startedAtText\n        durationText\n        resultText\n      }\n      reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        seriesStateText\n        cancelReservedKind\n        cancelReservedLabel\n        cancelReservedHint\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsPersonalHomeQuery(\n  $mine: String\n  $find: String\n  $reserved: String\n  $leading: String\n  $guild: String\n  $from: Int\n  $until: Int\n  $dungeon: String\n  $free: Int\n  $seriesOnly: Boolean!\n) {\n  viewer {\n    commonUnknownErrorText\n    personalHome {\n      title\n      subtitle\n      findTitle\n      findSubtitle\n      findEmptyText\n      myCarsTitle\n      myCarsSubtitle\n      myCarsEmptyText\n      reservedTitle\n      reservedSubtitle\n      reservedEmptyText\n      logsTitle\n      logsSubtitle\n      logsEmptyText\n      guildsTitle\n      guildsSubtitle\n      viewCarLabel\n      gearLabel\n      dexLabel\n      page {\n        upcoming\n        departed\n        inMinutes\n        confirmed\n        leading\n        needHealer\n        recruit\n        reservedNext\n        planned\n        noReminder\n        pushOff\n        pushRetry\n        pushOn\n        calendar\n        conflict\n        allDays\n        today\n        tomorrow\n        thisWeek\n        allGuilds\n        twoSeats\n        dungeonSearch\n        clearFilters\n        previousPage\n        nextPage\n        stale\n        leaveSeat\n        keepSeat\n        joinAgain\n        verifySeat\n        retryHome\n        findNow\n        joinGuild\n        editSeat\n        openSeats\n        seatToastJoined\n        joinLabel\n        leaveLabel\n        confirmOkLabel\n        confirmCancelLabel\n      }\n      findCars(after: $find, guildSlug: $guild, fromUtc: $from, untilUtc: $until, dungeon: $dungeon, minFree: $free) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        conflictTitle\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n      myCars(after: $mine) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        reminderMinutes\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n          seats {\n            mine\n            weapon\n            role\n            occupied\n            healer\n          }\n        }\n      }\n      leadingCars(after: $leading) @skip(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n          seats {\n            mine\n            weapon\n            role\n            occupied\n            healer\n          }\n        }\n      }\n      pastLogs @skip(if: $seriesOnly) {\n        encounterId\n        groupingId\n        guildSlug\n        guildName\n        guildAvatarUrl\n        bossName\n        metaText\n        startedAtText\n        durationText\n        resultText\n      }\n      reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {\n        guildSlug\n        guildName\n        metaText\n        seatsText\n        nextCursor\n        dungeonText\n        autoEnrolled\n        seriesStateText\n        cancelReservedKind\n        cancelReservedLabel\n        cancelReservedHint\n        grouping {\n          id\n          title\n          startsAt\n          startClockText\n          startWeekdayText\n          startDateText\n          occupiedCount\n          maxSlots\n          status\n          joinAction {\n            seatIndex\n            defaultWeapon\n          }\n          leaveAction {\n            uid\n            nickname\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "8c7439c07dd7063a506690fe14d58f92";
+(node as any).hash = "d7ddeef0e5343a853fb9ffe5601c94dd";
 
 export default node;

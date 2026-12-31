@@ -1,9 +1,7 @@
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
-import type { documentsAttendanceMutation } from './__generated__/documentsAttendanceMutation.graphql';
 import { relayEnvironment } from './relay';
 import {
-  AttendanceMutation,
   CompleteGroupingMutation,
   CreateGroupingMutation,
   CreateGroupingTemplateMutation,
@@ -366,10 +364,6 @@ export async function fetchPersonalHome(options: HomeOptions = {}): Promise<Pers
     leadingCars: home.leadingCars ?? [], reservedCars: home.reservedCars ?? [], pastLogs: home.pastLogs ?? [] };
 }
 
-export async function confirmAttendance(groupingId: string, uid: string, confirmed: boolean) {
-  const data = await commit<documentsAttendanceMutation>(AttendanceMutation, { groupingId, uid, confirmed });
-  return data.confirmAttendance;
-}
 
 function commit<T extends MutationParameters>(mutation: GraphQLTaggedNode, variables: T['variables']): Promise<T['response']> {
   return new Promise<T['response']>((resolve, reject) => {

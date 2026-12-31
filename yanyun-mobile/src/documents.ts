@@ -138,14 +138,9 @@ export const PersonalHomeQuery = graphql`
           departed
           inMinutes
           confirmed
-          confirmSeat
-          undoSeat
-          pending
           leading
           needHealer
           recruit
-          remind
-          attendRequest
           reservedNext
           planned
           noReminder
@@ -173,7 +168,6 @@ export const PersonalHomeQuery = graphql`
           findNow
           joinGuild
           editSeat
-          noPending
           openSeats
           seatToastJoined
           joinLabel
@@ -197,7 +191,7 @@ export const PersonalHomeQuery = graphql`
             id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
-            seats { mine nickname weapon role occupied confirmed healer uid }
+            seats { mine weapon role occupied healer }
           }
         }
         leadingCars(after: $leading) @skip(if: $seriesOnly) {
@@ -206,7 +200,7 @@ export const PersonalHomeQuery = graphql`
             id title startsAt startClockText startWeekdayText startDateText occupiedCount maxSlots status
             joinAction { seatIndex defaultWeapon }
             leaveAction { uid nickname }
-            seats { mine nickname weapon role occupied confirmed healer uid }
+            seats { mine weapon role occupied healer }
           }
         }
         reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {
@@ -441,12 +435,6 @@ export const GuildAlliesRespondMutation = graphql`
 export const GuildAlliesJoinMutation = graphql`
   mutation documentsGuildAlliesJoinMutation($slug: String!, $groupingId: ID!, $weapon: String!) {
     joinAllyGrouping(slug: $slug, groupingId: $groupingId, weapon: $weapon) { ok error errorCode }
-  }
-`;
-
-export const AttendanceMutation = graphql`
-  mutation documentsAttendanceMutation($groupingId: ID!, $uid: String!, $confirmed: Boolean!) {
-    confirmAttendance(groupingId: $groupingId, uid: $uid, confirmed: $confirmed) { ok error errorCode }
   }
 `;
 
