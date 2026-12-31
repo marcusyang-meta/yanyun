@@ -167,6 +167,7 @@ export async function getSignupCapacityStats(
 export type GuardedSignupOutcome =
   | { outcome: 'inserted'; signupId: number }
   | { outcome: 'full' }
+  | { outcome: 'alreadySeated' }
   | { outcome: 'needsHealer' };
 
 export async function insertSignupWithCapacityGuard(
@@ -192,7 +193,10 @@ export async function insertSignupWithCapacityGuard(
     SELECT ${sql.join(cols.map((c) => sql`${values[c]}`), sql`, `)}
     WHERE (SELECT COUNT(*) FROM ${signups} WHERE ${col('event_id')} = ${eventId})
         < (SELECT ${col('max_slots')} FROM ${events} WHERE ${col('id')} = ${eventId} AND ${col('status')} = 'open')
-    ${healerGuard}`);
+    ${healerGuard}
+    ${row.discord_id ? sql`AND NOT EXISTS (
+      SELECT 1 FROM ${signups} WHERE event_id = ${eventId} AND discord_id = ${row.discord_id}
+    )` : sql``}`);
   const landed = sql`EXISTS (SELECT 1 FROM ${signups} WHERE id = ${signupId})`;
   const dependent = answers.map(a => db.run(sql`
     INSERT INTO ${schema.signupAnswers} (event_id, signup_uid, field_id, value)
@@ -222,6 +226,9 @@ export async function insertSignupWithCapacityGuard(
     return d1.prepare(query.sql).bind(...query.params);
   })))[0] : await insert;
   if (!metaOf(result).changes) {
+    if (row.discord_id && await findSeatByEventAndDiscord(d1, Number(eventId), String(row.discord_id))) {
+      return { outcome: 'alreadySeated' };
+    }
     const stats = await getSignupCapacityStats(d1, Number(eventId));
     if (stats?.m && stats.c === stats.m - 1 && stats.h === 0) return { outcome: 'needsHealer' };
     return { outcome: 'full' };

@@ -387,3 +387,15 @@ describe('atomic booking', () => {
     expect(await seatsOf(eventId)).toHaveLength(1);
   });
 });
+
+describe('seat identity', () => {
+  it('prevents retrying the same identity with another UID', async () => {
+    const { eventId } = await seriesCar({ title: 'Retry', startsAtUtc: T0 + 75 * WEEK });
+    const { insertSignupWithCapacityGuard } = await import('../src/domains/groupings/signups.ts');
+    const row = { event_id: eventId, discord_id: memberB.discordId, nickname: 'Test', weapon: '裂石·威', role: '输出' };
+    const attempts = await Promise.all(['first', 'retry'].map(uid =>
+      insertSignupWithCapacityGuard(db, { ...row, uid })));
+    expect(attempts.map(a => a.outcome).sort()).toEqual(['alreadySeated', 'inserted']);
+    expect(await seatsOf(eventId)).toHaveLength(1);
+  });
+});
