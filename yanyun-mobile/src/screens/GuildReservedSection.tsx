@@ -27,9 +27,10 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
+  const [pages, setPages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const { home, load, failed, pending } = useHomeData({});
+  const { home, load, failed, pending } = useHomeData({ seriesOnly: true, guild: slug, reserved: pages.at(-1) });
   const changeSeries = async (car: PersonalHomeCar) => {
     if (lock.current) return;
     lock.current = true;
@@ -39,7 +40,8 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
         ? await stopGroupingRecurrence(car.grouping.id)
         : await setGroupingAutoSignup(car.grouping.id, false);
       if (!result.ok) Alert.alert(car.cancelReservedLabel ?? '', result.error || text.commonUnknownErrorText || '');
-      await load();
+      if (pages.length) setPages([]);
+      else await load();
     } catch {
       Alert.alert('', copy('Check seat status'));
       await load();
@@ -121,6 +123,10 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
           ) : (
             <Text style={s.emptyText}>{home.reservedEmptyText}</Text>
           )}
+          <View style={s.cardFoot}>
+            {pages.length > 0 && <Pressable disabled={pending} style={{ padding: 14 }} onPress={() => setPages(pages.slice(0,-1))}><Text style={s.cardMeta}>{home.page.previousPage}</Text></Pressable>}
+            {cars.at(-1)?.nextCursor && <Pressable disabled={pending} style={{ padding: 14 }} onPress={() => setPages([...pages, cars.at(-1)!.nextCursor!])}><Text style={s.cardMeta}>{home.page.nextPage}</Text></Pressable>}
+          </View>
         </View>
       )}
     </ScrollView>

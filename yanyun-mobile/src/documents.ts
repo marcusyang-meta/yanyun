@@ -107,7 +107,9 @@ export const ViewerQuery = graphql`
 // rows carry join/leave actions (permission as shape); the page
 // copy bundle names the card actions.
 export const PersonalHomeQuery = graphql`
-  query documentsPersonalHomeQuery {
+  query documentsPersonalHomeQuery(
+    $mine: String, $find: String, $reserved: String, $guild: String, $seriesOnly: Boolean!
+  ) {
     viewer {
       commonUnknownErrorText
       personalHome {
@@ -135,8 +137,10 @@ export const PersonalHomeQuery = graphql`
           leaveLabel
           confirmCancelLabel
           confirmOkLabel
+          previousPage nextPage findNow
         }
-        findCars {
+        findCars(after: $find) @skip(if: $seriesOnly) {
+          nextCursor
           guildSlug
           guildName
           guildAvatarUrl
@@ -155,7 +159,8 @@ export const PersonalHomeQuery = graphql`
             leaveAction { uid nickname }
           }
         }
-        myCars {
+        myCars(after: $mine) @skip(if: $seriesOnly) {
+          nextCursor
           guildSlug
           guildName
           guildAvatarUrl
@@ -174,7 +179,8 @@ export const PersonalHomeQuery = graphql`
             leaveAction { uid nickname }
           }
         }
-        reservedCars {
+        reservedCars(after: $reserved, guildSlug: $guild) @include(if: $seriesOnly) {
+          nextCursor
           guildSlug
           guildName
           guildAvatarUrl
@@ -197,7 +203,7 @@ export const PersonalHomeQuery = graphql`
             leaveAction { uid nickname }
           }
         }
-        pastLogs {
+        pastLogs @skip(if: $seriesOnly) {
           encounterId
           groupingId
           guildSlug
