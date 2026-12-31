@@ -24,7 +24,7 @@ import { useTheme, useStyles } from '../appearance';
 // module must degrade to blur, never crash). Reduce Transparency
 // resolves to classic inside useChrome, so no glass layer renders
 // then at all.
-export const TAB_BAR_HEIGHT = 54;
+export const TAB_BAR_HEIGHT = 62;
 // Bottom clearance a scroll view needs so its last card can scroll
 // fully out from behind the capsule: float gap + capsule height + a
 // breathing margin, on top of the safe-area inset the caller adds.
@@ -122,7 +122,7 @@ export function GuildTabBar({
                       app's one personal entry. */}
                   <Ionicons
                     name={iconName}
-                    size={21}
+                    size={24}
                     color={entry.active ? theme.accentText : theme.textSecondary}
                   />
                   {entry.label ? (
@@ -144,22 +144,33 @@ export function GuildTabBar({
 }
 
 const createStyles = (theme: Palette) => StyleSheet.create({
-  wrap: { position: 'absolute', left: 16, right: 16, zIndex: 20 },
+  // Apple-style floating tab bar: inset from the screen edges,
+  // fully rounded, soft shadow, hairline border, glass material
+  // where available. Entries split the width equally — with two
+  // options each fills half.
+  wrap: { position: 'absolute', left: 20, right: 20, zIndex: 20 },
   shadow: {
     borderRadius: 999,
-    shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
+    shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
-  capsule: { borderRadius: 999, borderWidth: 1, overflow: 'hidden', height: TAB_BAR_HEIGHT },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  entry: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
-  label: { color: theme.textSecondary, fontSize: 10.5, fontWeight: '600', lineHeight: 13 },
-  labelActive: { color: theme.accentText, fontWeight: '700' },
-  // Selected-state lens: an accent-muted pill behind the active
-  // icon in both materials.
+  capsule: {
+    borderRadius: 999, borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden', height: TAB_BAR_HEIGHT,
+  },
+  row: { flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 5 },
+  entry: {
+    flex: 1, alignItems: 'center', justifyContent: 'center',
+    gap: 3, paddingHorizontal: 2, borderRadius: 999,
+  },
+  label: { color: theme.textSecondary, fontSize: 11, fontWeight: '500', lineHeight: 13 },
+  labelActive: { color: theme.accentText, fontWeight: '600' },
+  // Selected-state lens fills the whole entry (half the bar with
+  // two options), inset by the row padding — never a fixed pill
+  // floating inside a wider slot.
   lens: {
-    position: 'absolute', width: 52, height: 44, borderRadius: 999, overflow: 'hidden',
-    borderWidth: 1, borderColor: theme.borderControl,
+    position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+    borderRadius: 999, overflow: 'hidden',
   },
   lensGlass: { backgroundColor: theme.accentMuted },
 });
