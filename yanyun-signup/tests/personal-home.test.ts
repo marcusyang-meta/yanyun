@@ -234,7 +234,7 @@ const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel
   title findTitle logsTitle
   findCars { guildSlug metaText seatsText grouping { id title joinAction { seatIndex } } }
   myCars { guildSlug seatsText grouping { id title leaveAction { nickname } } }
-  reservedCars { guildSlug grouping { id title } }
+  reservedCars { guildSlug metaText grouping { id title joinAction { seatIndex } } }
   pastLogs { encounterId groupingId guildSlug bossName carTitle resultText sourceText metaText }
   page { joinLabel }
 } } }`;
@@ -252,14 +252,20 @@ describe('personal home', () => {
     const r: any = await gql(HOME_Q, ME);
     const home = r.data?.viewer?.personalHome;
     eq('title carries viewer name', home?.title, '我 的主页');
-    eq('find cars soonest first, full/closed/stale/non-member excluded',
-      (home?.findCars || []).map((c: any) => c.grouping.title), ['找车乙', '我带的车', '找车甲']);
-    eq('find car guilds', (home?.findCars || []).map((c: any) => c.guildSlug), ['beta', 'alpha', 'alpha']);
+    // One instance, one section: my fixed-series car lives in
+    // reserved only, not duplicated into find.
+    eq('find cars soonest first, full/closed/stale/non-member/reserved excluded',
+      (home?.findCars || []).map((c: any) => c.grouping.title), ['找车乙', '找车甲']);
+    eq('find car guilds', (home?.findCars || []).map((c: any) => c.guildSlug), ['beta', 'alpha']);
     eq('find car join action composed', home?.findCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     // Created but not signed up is joinable, not mine.
     eq('my cars seated only', (home?.myCars || []).map((c: any) => c.grouping.title), ['我的报名车']);
-    eq('reserved cars are the fixed series next instance',
+    eq('reserved cars are the fixed series next instance, not yet seated',
       (home?.reservedCars || []).map((c: any) => c.grouping.title), ['我带的车']);
+    eq('reserved meta names the series relationship',
+      (home?.reservedCars?.[0]?.metaText || '').startsWith('预约 / 固定车队'), true);
+    eq('reserved car still joinable in place',
+      home?.reservedCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     eq('seated car leave action composed',
       (home?.myCars || []).find((c: any) => c.grouping.title === '我的报名车')?.grouping?.leaveAction?.nickname, '我');
     eq('past logs: only entitled-guild uploaded log survives',
