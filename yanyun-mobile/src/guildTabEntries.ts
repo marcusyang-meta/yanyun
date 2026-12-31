@@ -47,12 +47,12 @@ export function buildGuildTabEntries(args: {
 // guild mode (marcus 2026-12-31: navigation method unified,
 // content differentiated). Labels are server-served personal nav
 // labels; a missing label drops that entry, never fabricated.
-export type PersonalTabKey = 'home' | 'my' | 'find' | 'reserved' | 'sect' | 'dex';
+export type PersonalTabKey = 'my' | 'find' | 'reserved' | 'logs' | 'sect' | 'dex';
 export function buildPersonalTabEntries(args: {
   tab: string;
   labels: Partial<Record<PersonalTabKey, string | null | undefined>>;
 }): GuildTabEntry[] {
-  const order: PersonalTabKey[] = ['home', 'my', 'find', 'reserved', 'sect', 'dex'];
+  const order: PersonalTabKey[] = ['my', 'find', 'reserved', 'logs', 'sect', 'dex'];
   return order
     .filter((key) => !!args.labels[key])
     .map((key) => ({

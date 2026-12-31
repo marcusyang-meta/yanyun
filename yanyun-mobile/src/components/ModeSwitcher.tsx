@@ -92,7 +92,7 @@ export function ModeSwitcher({ mode, guildSlug }: {
                 onPress={() => { setOpen(false); router.replace('/'); }}
               >
                 <View style={s.rowMain}>
-                  <Text style={s.rowLabel}>{text.personalHomeNavLabel ?? ''}</Text>
+                  <Text style={s.rowLabel}>{text.personalNavMyCarsLabel ?? ''}</Text>
                   <Text style={s.rowDesc}>{user.name}</Text>
                 </View>
                 {mode === 'personal' ? <Text style={s.check}>✓</Text> : null}
@@ -127,7 +127,10 @@ export function ModeSwitcher({ mode, guildSlug }: {
               <View style={s.divider} />
               <Pressable
                 style={s.row}
-                onPress={() => { setOpen(false); router.replace('/'); }}
+                onPress={() => {
+                  setOpen(false);
+                  router.replace({ pathname: '/', params: { tab: 'find' } });
+                }}
               >
                 <Text style={s.rowLabel}>{text.pickerJoinOtherGuildLabel ?? ''}</Text>
               </Pressable>
