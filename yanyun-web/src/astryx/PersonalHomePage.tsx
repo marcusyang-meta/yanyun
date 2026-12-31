@@ -56,7 +56,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const rawTab = new URLSearchParams(location.search).get('tab');
   const tab = reservedGuildSlug
     ? 'reserved'
-    : rawTab && ['find', 'logs', 'gear', 'dex', 'guilds'].includes(rawTab)
+    : rawTab && ['find', 'logs', 'dex', 'guilds'].includes(rawTab)
       ? rawTab
       : 'my-cars';
   const showSection = (key: string) => tab === key;

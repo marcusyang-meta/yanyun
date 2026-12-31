@@ -414,7 +414,7 @@ describe('Astryx shell', () => {
       .toBe('personal');
     for (const label of [
       'NavMyCarsLabel', 'NavFindLabel', 'NavLogsLabel',
-      'NavGearLabel', 'NavDexLabel',
+      'NavDexLabel',
     ]) {
       expect(sidebar).toContain(label);
     }

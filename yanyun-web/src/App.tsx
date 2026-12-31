@@ -27,7 +27,7 @@ import {
   ArrowRightOnRectangleIcon, BookOpenIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
   ComputerDesktopIcon, DocumentTextIcon, LinkIcon,
-  MagnifyingGlassIcon, MoonIcon, SparklesIcon, SunIcon,
+  MagnifyingGlassIcon, MoonIcon, SunIcon,
   UserCircleIcon, UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
@@ -441,7 +441,7 @@ function Shell() {
     { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
     { key: 'find', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('find') },
     { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
-    { key: 'gear', label: viewer.personalNavGearLabel, icon: SparklesIcon, go: () => goPersonal('gear') },
+    // Gear/graduation nav temporarily hidden (marcus 2026-12-31).
     { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
   ];
   const activePersonal = activePersonalKey(path, location.search);

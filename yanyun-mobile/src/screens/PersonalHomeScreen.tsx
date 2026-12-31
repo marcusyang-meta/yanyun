@@ -26,7 +26,6 @@ import {
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
-import SectView from './SectView';
 import DexView from './DexView';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildPersonalTabEntries } from '../guildTabEntries';
@@ -45,7 +44,7 @@ export default function PersonalHomeScreen() {
   // Default my cars; ?tab=find is how join-other-guild lands.
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['find', 'logs', 'sect', 'dex'].includes(params.tab)
+    params.tab && ['find', 'logs', 'dex'].includes(params.tab)
       ? params.tab
       : 'my',
   );
@@ -202,7 +201,6 @@ export default function PersonalHomeScreen() {
               {show('find')
                 ? section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)
                 : null}
-              {tab === 'sect' ? <SectView /> : null}
               {tab === 'dex' ? <DexView /> : null}
 
               {tab === 'logs' ? (
@@ -264,7 +262,6 @@ export default function PersonalHomeScreen() {
             logs: text.personalNavLogsLabel,
             my: text.personalNavMyCarsLabel,
             find: text.personalNavFindLabel,
-            sect: text.personalNavGearLabel,
             dex: text.personalNavDexLabel,
             profile: text.userBarSettingsLabel,
           },
