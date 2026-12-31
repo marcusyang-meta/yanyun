@@ -78,11 +78,15 @@ function makeDb() {
     ev(109, GID.alpha, '打过的车', { status: 'completed', starts_at_utc: NOW - 3600 }),
     ev(110, GID.beta, '参加过的车', { status: 'completed', starts_at_utc: NOW - 7200 }),
     ev(111, GID.gamma, '丙业打过的车', { status: 'completed', starts_at_utc: NOW - 3600 }),
+    ev(112, GID.alpha, '我已报名的固定车', {
+      creator_user_id: ME.userId, recurrence_id: 1802, starts_at_utc: NOW + 2 * 86400,
+    }),
   ];
   const signups = [
     { id: 1, event_id: 102, nickname: '别人', uid: 's1', weapon: '破竹·樽', discord_id: 'UOTHER', created_by_discord_id: 'UOTHER' },
     { id: 2, event_id: 103, nickname: '我', uid: 's2', weapon: '牵丝·玉', discord_id: 'UME', created_by_discord_id: 'UME' },
     { id: 3, event_id: 110, nickname: '我', uid: 's3', weapon: '牵丝·玉', discord_id: 'UME', created_by_discord_id: 'UME' },
+    { id: 4, event_id: 112, nickname: '我', uid: 's4', weapon: '牵丝·玉', discord_id: 'UME', created_by_discord_id: 'UME' },
   ];
   const enc = (id: number, tenant: number, eventId: number, extra: any = {}) => ({
     id, tenant, event_id: eventId, uploader_user_id: 2030100099,
@@ -132,7 +136,7 @@ function makeDb() {
           ...e,
           signup_count: signups.filter((s) => s.event_id === e.id).length,
           viewer_seated: signups.some((s) => s.event_id === e.id && s.discord_id === discordId) ? 1 : 0,
-          viewer_reserved: e.recurrence_id === 1801 ? 1 : 0,
+          viewer_reserved: e.recurrence_id === 1801 || e.recurrence_id === 1802 ? 1 : 0,
         }));
       return all(rows);
     }
@@ -259,9 +263,13 @@ describe('personal home', () => {
     eq('find car guilds', (home?.findCars || []).map((c: any) => c.guildSlug), ['beta', 'alpha']);
     eq('find car join action composed', home?.findCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     // Created but not signed up is joinable, not mine.
-    eq('my cars seated only', (home?.myCars || []).map((c: any) => c.grouping.title), ['我的报名车']);
-    eq('reserved cars are the fixed series next instance, not yet seated',
-      (home?.reservedCars || []).map((c: any) => c.grouping.title), ['我带的车']);
+    eq('my cars seated only', (home?.myCars || []).map((c: any) => c.grouping.title),
+      ['我的报名车', '我已报名的固定车']);
+    // Reserved is the series view: every fixed series I lead,
+    // seated or not — excluding seated ones left a single car.
+    eq('reserved cars are every fixed series next instance',
+      (home?.reservedCars || []).map((c: any) => c.grouping.title),
+      ['我带的车', '我已报名的固定车']);
     eq('reserved meta names the series relationship',
       (home?.reservedCars?.[0]?.metaText || '').startsWith('预约 / 固定车队'), true);
     eq('reserved car still joinable in place',
