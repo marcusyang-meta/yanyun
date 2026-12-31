@@ -102,8 +102,14 @@ export class PersonalHomeCarShell extends ShellBase {
     return null;
   }
   genCancelReservedLabel(){
-    return this.genCancelReservedKind()
-      ? this.t('personalHome_reservedCancelLabel') : null;
+    const kind = this.genCancelReservedKind();
+    if (kind === 'stop') return this.t('groupingDetail_recurrenceStopButton');
+    return kind === 'auto' ? this.t('personalHome_disableAuto') : null;
+  }
+  genCancelReservedHint(){
+    const kind = this.genCancelReservedKind();
+    if (kind === 'stop') return this.t('groupingDetail_recurrenceConfirmMessage', { title: this.ev.title });
+    return kind === 'auto' ? this.t('personalHome_disableAutoHint') : null;
   }
   genSeatsText(){
     const occupied = Number(this.ev.signup_count || 0);
@@ -341,6 +347,7 @@ export const personalHomeTypes = {
     metaText: (p: PersonalHomeCarShell) => p.genMetaText(),
     seatsText: (p: PersonalHomeCarShell) => p.genSeatsText(),
     seriesStateText: (p: PersonalHomeCarShell) => p.genSeriesStateText(),
+    cancelReservedHint: (p: PersonalHomeCarShell) => p.genCancelReservedHint(),
     cancelReservedKind: (p: PersonalHomeCarShell) => p.genCancelReservedKind(),
     cancelReservedLabel: (p: PersonalHomeCarShell) => p.genCancelReservedLabel(),
   },

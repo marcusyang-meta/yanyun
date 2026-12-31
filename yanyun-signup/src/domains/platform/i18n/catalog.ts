@@ -9202,6 +9202,14 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "你带队或开了自动报名的每周固定车，下一期在这里。",
       "en": "The next instance of weekly fixed squads you lead or auto-sign-up for."
     },
+    "disableAuto": {
+      "zh-CN": "关闭我的自动报名",
+      "en": "Turn off my auto-signup"
+    },
+    "disableAutoHint": {
+      "zh-CN": "下周起不再为你自动报名，本期座位不变。",
+      "en": "You will no longer be enrolled automatically. Your current seat stays booked."
+    },
     "reservedCancelLabel": {
       "zh-CN": "取消预订",
       "en": "Cancel reservation"

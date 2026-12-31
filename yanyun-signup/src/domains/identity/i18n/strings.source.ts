@@ -218,6 +218,8 @@ export abstract class PersonalHomeFbtUtils {
   static myCarsEmpty(fbs: FbsAPI) { return fbs("还没有报名的车。", "Empty-state text for the personal home page, used when the member has no upcoming signed-up squad."); }
   static reservedTitle(fbs: FbsAPI) { return fbs("预约 / 固定车队", "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for."); }
   static reservedSubtitle(fbs: FbsAPI) { return fbs("你带队或开了自动报名的每周固定车，下一期在这里。", "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for."); }
+  static disableAuto(fbs: FbsAPI) { return fbs("关闭我的自动报名", "Action on a weekly series that turns off only the viewer's automatic signup."); }
+  static disableAutoHint(fbs: FbsAPI) { return fbs("下周起不再为你自动报名，本期座位不变。", "Confirm disabling future automatic signups without giving up the current seat."); }
   static reservedCancelLabel(fbs: FbsAPI) { return fbs("取消预订", "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader."); }
   static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
   static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }

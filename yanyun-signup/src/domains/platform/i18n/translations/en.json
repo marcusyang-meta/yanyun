@@ -19906,6 +19906,30 @@
         }
       ],
       "types": []
+    },
+    "fPDTV2xAdjMoSdXmjOh80A==": {
+      "description": "Action on a weekly series that turns off only the viewer's automatic signup.",
+      "id": "identity/personalHome_disableAuto",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Turn off my auto-signup",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "sijZuWdfHgTrRe/JOLaaIg==": {
+      "description": "Confirm disabling future automatic signups without giving up the current seat.",
+      "id": "identity/personalHome_disableAutoHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "You will no longer be enrolled automatically. Your current seat stays booked.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
