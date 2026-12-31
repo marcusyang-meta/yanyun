@@ -32,13 +32,23 @@ export function useHomeData(options: HomeOptions) {
       if (request === generation.current) setPending(false);
     }
   }, [key, refresh]);
+  // Mutations can finish after the user switches filters. Route their
+  // refresh through the focused query, never the initiating render.
+  const focusedLoad = useRef<typeof load | null>(null);
+  const reload = useCallback(async () => focusedLoad.current?.(), []);
   useFocusEffect(useCallback(() => {
+    focusedLoad.current = load;
     void load();
     const listener = AppState.addEventListener('change', state => {
       if (state === 'active') void load();
     });
     const unsubscribe = onLocaleChanged(() => { void load(); });
-    return () => { generation.current++; listener.remove(); unsubscribe(); };
+    return () => {
+      focusedLoad.current = null;
+      generation.current++;
+      listener.remove();
+      unsubscribe();
+    };
   }, [load]));
-  return { home, synced, failed, pending, load };
+  return { home, synced, failed, pending, load: reload };
 }
