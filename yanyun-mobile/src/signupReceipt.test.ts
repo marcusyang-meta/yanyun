@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { readSeat, receiptLine } from './signupReceipt';
+import { checkSeat, readSeat, receiptLine } from './signupReceipt';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,8 +20,8 @@ it('rechecks the exact seat after a lost response without retrying the mutation'
     .mockRejectedValueOnce(new Error('offline'));
   vi.stubGlobal('fetch', fetch);
   expect(await readSeat('guild', car.id)).toMatchObject({ ...car, label: 'Joined' });
-  expect(await readSeat('guild', car.id)).toBeNull();
-  expect(await readSeat('guild', car.id)).toBeNull();
+  expect(await checkSeat('guild', car.id)).toBe(false);
+  expect(await checkSeat('guild', car.id)).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(3);
   for (const [, request] of fetch.mock.calls) {
     expect(JSON.parse(request.body)).toMatchObject({

@@ -8,8 +8,8 @@
 // car cards join/leave in place with the nickname of that car's
 // guild server, and open the car detail on tap. Past logs open
 // their car (mobile has no report screen yet).
-import { readSeat, receiptLine } from '../signupReceipt';
-import React, { useState } from 'react';
+import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
@@ -56,6 +56,24 @@ export default function PersonalHomeScreen() {
   const page = home?.page;
   const resetFind = () => setPages(current => ({...current, find: []}));
   const [receipt, setReceipt] = useState<{ slug: string; id: string; message: string }>();
+  const [verified, setVerified] = useState<{ at?: Date; id: string; seated: boolean }>();
+  const matchesReceipt = (car: PersonalHomeCar) =>
+    car.guildSlug === receipt?.slug && car.grouping.id === receipt.id;
+  const booked = home?.myCars.some(matchesReceipt);
+  const available = home?.findCars.some(car => matchesReceipt(car) && !!car.grouping.joinAction);
+  useEffect(() => {
+    if (!receipt || booked || available || pending || failed) return;
+    // Missing from the current page does not imply cancellation.
+    let active = true;
+    void checkSeat(receipt.slug, receipt.id).then(result => {
+      if (active && result !== null) setVerified({ at: synced, id: receipt.id, seated: !!result });
+    });
+    return () => { active = false; };
+  }, [receipt, booked, available, pending, failed, synced]);
+  const seated = booked ? true : available ? false
+    : verified && verified.at === synced && verified.id === receipt?.id ? verified.seated : undefined;
+  const receiptText = failed || pending || seated == null ? page?.verifySeat
+    : seated ? receipt?.message : copy('You no longer have this seat');
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
@@ -89,6 +107,7 @@ export default function PersonalHomeScreen() {
     }
     setBusyId(g.id);
     setReceipt(undefined);
+    setVerified(undefined);
     const showReceipt = (weapon?: string | null) => {
       setReceipt({ slug: car.guildSlug, id: g.id, message: page.seatToastJoined + ' · ' + receiptLine(g, weapon) });
       setPages(current => ({ ...current, mine: [] }));
@@ -259,7 +278,7 @@ export default function PersonalHomeScreen() {
               {show('my') && <>
                 {receipt && <Pressable accessibilityRole="button" style={s.receipt}
                   onPress={() => { setReceipt(undefined); openCar(receipt.slug, receipt.id); }}>
-                  <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receipt.message} · {home.viewCarLabel} ›</Text>
+                  <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receiptText} · {home.viewCarLabel} ›</Text>
                 </Pressable>}
                 {next && bookingCard(next, true)}
                 {(!next || remaining.length > 0) && section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
