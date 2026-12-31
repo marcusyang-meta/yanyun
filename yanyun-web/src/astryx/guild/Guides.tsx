@@ -476,8 +476,8 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
         <SegmentedControlItem value="affix" label={text.sectTabAffixLabel} />
         <SegmentedControlItem value="rot" label={text.sectTabRotationLabel} />
         <SegmentedControlItem value="rate" label={text.sectTabRatesLabel} />
-        <SegmentedControlItem value="tiaolv" label={text.sectTabTiaolvLabel} />
-        <SegmentedControlItem value="grad" label={text.sectTabGradLabel} />
+        {/* 调律/武库 temporarily hidden (marcus 2026-12-31);
+            panels stay, entries return by uncommenting. */}
       </SegmentedControl>
 
       {tab === 'bis' ? (
