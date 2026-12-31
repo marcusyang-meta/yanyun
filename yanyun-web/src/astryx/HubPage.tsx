@@ -82,7 +82,10 @@ function Landing({ viewer }: { viewer: Viewer }) {
   return (
     <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
       <LoginCard viewer={viewer} returnTo="/" />
-      <Button href="/?tab=lobby" label={viewer.personalNavFindLabel} variant="secondary" />
+      <List>
+        <ListItem href="/?tab=lobby" label={<Text weight="semibold">{viewer.personalNavFindLabel}</Text>}
+          endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />} />
+      </List>
       <VStack gap={4}>
         <SectionTitle title={viewer.landingFeaturesTitle} />
         <Grid columns={{ minWidth: 220, max: 4 }} gap={3}>
