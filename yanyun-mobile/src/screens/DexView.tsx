@@ -64,12 +64,18 @@ export default function DexView() {
             </Suspense>
           </AsyncBoundary>
         ) : (
-          <DexList
-            dungeonId={dungeonId}
-            setDungeonId={setDungeonId}
-            onBoss={setBossId}
-            notify={notify}
-          />
+          // Suspense here, not at the root: an unwrapped lazy
+          // query blanked the whole screen black on open.
+          <AsyncBoundary onRetry={() => setDungeonId(null)}>
+            <Suspense fallback={<LoadingView />}>
+              <DexList
+                dungeonId={dungeonId}
+                setDungeonId={setDungeonId}
+                onBoss={setBossId}
+                notify={notify}
+              />
+            </Suspense>
+          </AsyncBoundary>
         )}
       </ScrollView>
       {toastMsg && (
