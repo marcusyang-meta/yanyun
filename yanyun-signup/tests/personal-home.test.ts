@@ -249,7 +249,7 @@ describe('personal home', () => {
     eq('anonymous personalHome null', r.data?.viewer?.personalHome, null);
     eq('nav label still served', r.data?.viewer?.personalHomeNavLabel, '主页');
     eq('mode labels served', [r.data?.viewer?.personalModeLabel, r.data?.viewer?.guildModeLabel], ['个人', '百业']);
-    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavReservedLabel, r.data?.viewer?.personalNavLogsLabel], ['找车队', '预约 / 固定车队', '过去的战斗记录']);
+    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavReservedLabel, r.data?.viewer?.personalNavLogsLabel], ['组队大厅', '预约 / 固定车队', '过去的战斗记录']);
   });
 
   it('member composition: find / my / logs across member guilds only', async () => {

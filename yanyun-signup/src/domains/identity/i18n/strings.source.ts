@@ -210,8 +210,8 @@ export abstract class PersonalHomeFbtUtils {
   static navLabel(fbs: FbsAPI) { return fbs("主页", "Navigation label for the personal home, used in the shell sidebar and mobile tab bar to return to the member's own home page."); }
   static titleTemplate(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("name", pv(p, "name")), " 的主页"], "Title text for the personal home page, used as the page heading, where {name} is the signed-in member's display name."); }
   static subtitle(fbs: FbsAPI) { return fbs("找车队、看过去的战斗记录；百业在下面。", "Subtitle text for the personal home page, used under the heading to state that finding squads and past combat logs come first and guilds follow."); }
-  static findTitle(fbs: FbsAPI) { return fbs("找车队", "Section title for the personal home page, used above open squads with free seats across the member's guilds."); }
-  static findSubtitle(fbs: FbsAPI) { return fbs("你所在百业里还有空位的车，按发车时间排。", "Section subtitle for the personal home page, used under the find-squads heading to explain the list is open squads with free seats in the member's guilds, ordered by departure time."); }
+  static findTitle(fbs: FbsAPI) { return fbs("组队大厅", "Section title for the personal home page, used above open squads with free seats across the member's guilds."); }
+  static findSubtitle(fbs: FbsAPI) { return fbs("临时组队：还有空位的车，按发车时间排。", "Section subtitle for the personal home page, used under the find-squads heading to explain the list is open squads with free seats in the member's guilds, ordered by departure time."); }
   static findEmpty(fbs: FbsAPI) { return fbs("现在没有可报名的车。", "Empty-state text for the personal home page, used when no open squad with a free seat exists in the member's guilds."); }
   static myCarsTitle(fbs: FbsAPI) { return fbs("我的车队", "Section title for the personal home page, used above squads the member has signed up for."); }
   static myCarsSubtitle(fbs: FbsAPI) { return fbs("你已报名的车，按发车时间排。", "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined, ordered by departure time."); }
