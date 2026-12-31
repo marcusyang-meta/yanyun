@@ -270,9 +270,13 @@ export default function PersonalHomeScreen() {
             reserved: text.personalNavReservedLabel,
             sect: text.personalNavGearLabel,
             dex: text.personalNavDexLabel,
+            profile: text.userBarSettingsLabel,
           },
         })}
-        onSelect={(entry) => setTab(entry.key)}
+        onSelect={(entry) => {
+          if (entry.key === 'profile') router.push('/profile');
+          else setTab(entry.key);
+        }}
       />
     </View>
   );

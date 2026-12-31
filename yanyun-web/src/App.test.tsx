@@ -520,7 +520,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team', 'profile']);
+    expect(values).toEqual(['team']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
@@ -540,9 +540,9 @@ describe('Astryx shell', () => {
     await renderAt('/', USER);
     const tab = container.querySelector('[data-tab-value="profile"]');
     expect(tab).not.toBeNull();
-    // Yourself in the tab bar: avatar + backend profile label,
-    // backend settings label as the accessible name.
-    expect(tab?.textContent).toContain('ProfileLabel');
+    // Yourself in the tab bar: avatar + backend settings label,
+    // personal mode only (profile is not a guild destination).
+    expect(tab?.textContent).toContain('SettingsLabel');
     expect(tab?.getAttribute('aria-label')).toContain('SettingsLabel');
     const settingsQueries = () => (lastFetch?.mock.calls ?? [])
       .filter(([, init]) => (init as { body: string }).body.includes('SettingsDialogQuery'));

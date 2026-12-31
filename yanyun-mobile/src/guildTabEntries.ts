@@ -3,7 +3,7 @@
 // unit-testable; GuildTabBar renders whatever this returns.
 //
 // Same names, same order as the web sidebar (UI unify): 组队 /
-// 盟友 / 洞察, then 我的 last. Guides are personal-only. Labels are the
+// 盟友 / 洞察. Guides and profile are personal-only. Labels are the
 // shell's homeTab*Label fields composed per guild by the backend
 // (allies/insights labels are null when the surface does not exist
 // for this guild — paygate verdict — and no entry renders then);
@@ -26,9 +26,8 @@ const SECTION_ORDER: readonly GuildTabIcon[] = ['team', 'allies', 'insights'];
 export function buildGuildTabEntries(args: {
   sectionLabels: GuildSectionLabels | null;
   section: string;
-  profileLabel?: string | null;
 }): GuildTabEntry[] | null {
-  const { sectionLabels, section, profileLabel } = args;
+  const { sectionLabels, section } = args;
   // The shell labels are the gate: without them there is no
   // composed section set to mirror, and the screen keeps its
   // single-surface form (no capsule).
@@ -39,7 +38,6 @@ export function buildGuildTabEntries(args: {
     const label = byKey.get(key);
     if (label) entries.push({ key, label, icon: key, active: section === key });
   }
-  entries.push({ key: 'profile', label: profileLabel ?? '', icon: 'profile', active: false });
   return entries;
 }
 
@@ -47,12 +45,12 @@ export function buildGuildTabEntries(args: {
 // guild mode (marcus 2026-12-31: navigation method unified,
 // content differentiated). Labels are server-served personal nav
 // labels; a missing label drops that entry, never fabricated.
-export type PersonalTabKey = 'my' | 'find' | 'reserved' | 'logs' | 'sect' | 'dex';
+export type PersonalTabKey = 'my' | 'find' | 'reserved' | 'logs' | 'sect' | 'dex' | 'profile';
 export function buildPersonalTabEntries(args: {
   tab: string;
   labels: Partial<Record<PersonalTabKey, string | null | undefined>>;
 }): GuildTabEntry[] {
-  const order: PersonalTabKey[] = ['my', 'find', 'reserved', 'logs', 'sect', 'dex'];
+  const order: PersonalTabKey[] = ['my', 'find', 'reserved', 'logs', 'sect', 'dex', 'profile'];
   return order
     .filter((key) => !!args.labels[key])
     .map((key) => ({
