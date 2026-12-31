@@ -66,3 +66,8 @@ export async function exportLobbyUser(d1: D1Database, user: number) {
     .from(guests).innerJoin(rides, eq(guests.ride, rides.code)).where(eq(guests.userId, user));
   return { hosted, joined };
 }
+
+export async function lobbyDeparture(d1: D1Database, code: string) {
+  const row = await createDb(d1).select({ departure: rides.departure }).from(rides).where(eq(rides.code, code)).get();
+  return row?.departure;
+}

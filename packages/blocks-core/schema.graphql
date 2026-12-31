@@ -129,6 +129,7 @@ type Query {
   myGraduationPlans: [GraduationPlan!]!
   sharedBuild(code: String!): SharedBuildPage!
   platformAnnouncements: PlatformAnnouncementFeed!
+  lobbyRides(mine: Boolean = false, after: String): [LobbyRide!]!
 }
 
 type HubPage {
@@ -2207,6 +2208,7 @@ type Mutation {
   postPlatformAnnouncement(title: String!, body: String!, level: String): PlatformAnnouncementPayload!
   deletePlatformAnnouncement(id: ID!): PlatformAnnouncementPayload!
   combatAiReview(slug: String!, encounterId: ID!): CombatAiReviewPayload!
+  updateLobby(input: LobbyRequest!): LobbyResult!
 }
 
 input GraduationInput {
@@ -5066,4 +5068,41 @@ type CombatAiReviewPayload {
   error: String
   errorCode: String
   review: CombatAiReview
+}
+
+type LobbyRide {
+  code: ID!
+  title: String!
+  host: String!
+  departure: Int!
+  capacity: Int!
+  occupied: Int!
+  hosting: Boolean!
+  joined: Boolean!
+  guestNames: [String!]!
+  next: String
+}
+
+enum LobbyAction {
+  PUBLISH
+  JOIN
+  LEAVE
+  CANCEL
+}
+
+input LobbyRequest {
+  action: LobbyAction!
+  code: ID
+  title: String
+  nickname: String
+  departure: Int
+  capacity: Int
+  confirmWeekDuplicate: Boolean
+}
+
+type LobbyResult {
+  ok: Boolean!
+  code: ID
+  errorCode: String
+  conflict: String
 }

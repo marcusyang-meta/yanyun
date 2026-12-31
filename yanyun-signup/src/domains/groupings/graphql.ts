@@ -1,3 +1,4 @@
+import { publicRides, updateLobby } from './lobby-graphql.ts';
 import type { Context } from '../platform/context.ts';
 import { vcOf } from '../platform/context.ts';
 import { loadersOf, pairKey, liveNicksForTenant } from '../platform/loaders.ts';
@@ -1888,6 +1889,7 @@ export const DETAIL_TEXT_RESOLVERS = {
 export const groupingsResolvers = {
   Query: {
     ...combatResolvers.Query,
+    lobbyRides: publicRides,
     groupingListPage: async (_: any, { slug, tab }: any, ctx: Context) => {
       const db = ctx.env.DB;
       // Tenant must exist; bound guilds are members-only (enforced server-side — non-members get no data).
@@ -1930,6 +1932,7 @@ export const groupingsResolvers = {
     // ===== Viewer hierarchy (root = user) =====
   },
   Mutation: {
+    updateLobby,
     ...schedulingAdviceResolvers.Mutation,
     ...recapResolvers.Mutation,
     ...combatResolvers.Mutation,
@@ -2876,7 +2879,7 @@ export const groupingsResolvers = {
       if (!forId && input.confirmWeekDuplicate !== true) {
         const targetEpoch = startsAtEpoch(ev);
         if (targetEpoch != null) {
-          const dup = await findWeekDuplicateCar(db, stamp!, gid, targetEpoch);
+          const dup = await findWeekDuplicateCar(db, stamp!, ctx.user!.userId, gid, targetEpoch);
           if (dup) return weekDuplicateFail(ctx, dup);
         }
       }

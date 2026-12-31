@@ -6210,3 +6210,41 @@ extend type Mutation {
   deletePlatformAnnouncement(id: ID!): PlatformAnnouncementPayload!
   combatAiReview(slug: String!, encounterId: ID!): CombatAiReviewPayload!
 }
+
+# Explicit public listings. No guild data or platform account identifiers.
+type LobbyRide {
+  code: ID!
+  title: String!
+  host: String!
+  departure: Int!
+  capacity: Int!
+  occupied: Int!
+  hosting: Boolean!
+  joined: Boolean!
+  guestNames: [String!]!
+  next: String
+}
+
+extend type Query {
+  lobbyRides(mine: Boolean = false, after: String): [LobbyRide!]!
+}
+
+enum LobbyAction { PUBLISH JOIN LEAVE CANCEL }
+input LobbyRequest {
+  action: LobbyAction!
+  code: ID
+  title: String
+  nickname: String
+  departure: Int
+  capacity: Int
+  confirmWeekDuplicate: Boolean
+}
+type LobbyResult {
+  ok: Boolean!
+  code: ID
+  errorCode: String
+  conflict: String
+}
+extend type Mutation {
+  updateLobby(input: LobbyRequest!): LobbyResult!
+}

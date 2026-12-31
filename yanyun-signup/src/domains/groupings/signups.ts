@@ -549,14 +549,22 @@ export interface BookedCarRow {
  * listCalendarSeatsByDiscordId; this repo only reads. Disbanded cars
  * have no rows at all (the disband cascade deletes them), so they can
  * never appear here. */
-export async function listBookedCarsByDiscordId(d1: D1Database, discordId: string): Promise<BookedCarRow[]> {
+// Negative keys distinguish public rows from guild IDs inside this check only.
+export async function listBookedCarsByDiscordId(d1: D1Database, discordId: string, userId: number): Promise<BookedCarRow[]> {
   const db = createDb(d1);
   const rows = await db.all<BookedCarRow>(
     sql`SELECT ${events.id} AS event_id, ${events.title} AS event_title,
                ${events.status} AS event_status, ${events.startsAt} AS starts_at,
                ${events.startsAtUtc} AS starts_at_utc
         FROM ${signups} JOIN ${events} ON ${events.id} = ${signups.eventId}
-        WHERE ${signups.discordId} = ${discordId} ORDER BY ${events.id} ASC`,
+        WHERE ${signups.discordId} = ${discordId}
+        UNION ALL
+        SELECT -r.rowid, r.title, 'open', NULL, r.departure
+        FROM ${schema.lobbyRides} r
+        WHERE r.owner_id = ${userId}
+          OR r.code IN (SELECT ride FROM ${schema.lobbyGuests}
+            WHERE user_id = ${userId})
+        ORDER BY event_id ASC`,
   );
   return rows || [];
 }
