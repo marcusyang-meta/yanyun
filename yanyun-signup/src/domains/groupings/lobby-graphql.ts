@@ -1,3 +1,4 @@
+import { notifyLobby } from './seathub.ts';
 import type { Context } from '../platform/context.ts';
 import { rateLimitGql } from '../platform/graphql-base.ts';
 import { lobbyPage, publishRide, lobbyDeparture, joinRide, exitRide } from './lobby.ts';
@@ -23,6 +24,17 @@ export function publicRides(_: unknown, args: { mine?: boolean; after?: string }
 }
 
 export async function updateLobby(_: unknown, { input }: { input: Request }, ctx: Context) {
+  const result = await applyChange(input, ctx);
+  if (result.ok) {
+    // A transient push failure must not turn a committed write into a retry.
+    const push = notifyLobby(ctx.env).catch(() => {});
+    if (ctx.executionCtx) ctx.executionCtx.waitUntil(push);
+    else await push;
+  }
+  return result;
+}
+
+async function applyChange(input: Request, ctx: Context) {
   if (!ctx.user) return fail('loginRequired');
   const { userId, discordId } = ctx.user;
   const db = ctx.env.DB;
