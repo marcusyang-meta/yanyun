@@ -25,6 +25,10 @@ import {
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
+import SectView from './SectView';
+import DexView from './DexView';
+import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
+import { buildPersonalTabEntries } from '../guildTabEntries';
 import { useStyles } from '../appearance';
 
 export default function PersonalHomeScreen() {
@@ -36,6 +40,9 @@ export default function PersonalHomeScreen() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Same section-tab method as guild mode's bottom capsule.
+  const [tab, setTab] = useState('home');
+  const show = (key: string) => tab === 'home' || tab === key;
 
   const load = useCallback(async () => {
     try {
@@ -162,7 +169,7 @@ export default function PersonalHomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: 12 + insets.top, paddingBottom: 40 + insets.bottom,
+          paddingTop: 12 + insets.top, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
         }}
         refreshControl={(
           <RefreshControl
@@ -186,23 +193,30 @@ export default function PersonalHomeScreen() {
               <Text style={s.subtitle}>{home.subtitle}</Text>
               {/* Sect/dex are personal: never a guild context. */}
               <View style={s.shortcutRow}>
-                <Pressable style={s.shortcut} onPress={() => router.push('/sect')}>
+                <Pressable style={s.shortcut} onPress={() => setTab('sect')}>
                   <Text style={s.shortcutText}>{home.gearLabel}</Text>
                 </Pressable>
-                <Pressable style={s.shortcut} onPress={() => router.push('/dex')}>
+                <Pressable style={s.shortcut} onPress={() => setTab('dex')}>
                   <Text style={s.shortcutText}>{home.dexLabel}</Text>
                 </Pressable>
               </View>
 
-              {home.myCars.length > 0
+              {show('my') && (tab !== 'home' || home.myCars.length > 0)
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}
-              {section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)}
-              {section(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, home.reservedCars)}
-              {home.myCars.length === 0
+              {show('find')
+                ? section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)
+                : null}
+              {show('reserved')
+                ? section(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, home.reservedCars)
+                : null}
+              {tab === 'home' && home.myCars.length === 0
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}
+              {tab === 'sect' ? <SectView /> : null}
+              {tab === 'dex' ? <DexView /> : null}
 
+              {tab === 'home' ? (<>
               <View style={s.section}>
                 <Text style={s.sectionTitle}>{home.logsTitle}</Text>
                 <Text style={s.sectionSub}>{home.logsSubtitle}</Text>
@@ -282,10 +296,25 @@ export default function PersonalHomeScreen() {
               </View>
 
               <HomeRecruitSection section={homeRecruit} />
+              </>) : null}
             </>
           )}
         </View>
       </ScrollView>
+      <GuildTabBar
+        entries={buildPersonalTabEntries({
+          tab,
+          labels: {
+            home: text.personalHomeNavLabel,
+            my: text.personalNavMyCarsLabel,
+            find: text.personalNavFindLabel,
+            reserved: text.personalNavReservedLabel,
+            sect: text.personalNavGearLabel,
+            dex: text.personalNavDexLabel,
+          },
+        })}
+        onSelect={(entry) => setTab(entry.key)}
+      />
     </View>
   );
 }

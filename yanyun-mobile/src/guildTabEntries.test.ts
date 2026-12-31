@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGuildTabEntries } from './guildTabEntries';
+import { buildGuildTabEntries, buildPersonalTabEntries } from './guildTabEntries';
 
 const FULL_LABELS = [
   ['team', '组队'],
@@ -57,5 +57,20 @@ describe('buildGuildTabEntries', () => {
   it('never marks the profile entry active (it routes, it is not a section)', () => {
     const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'profile' });
     expect(entries?.find((e) => e.key === 'profile')?.active).toBe(false);
+  });
+});
+
+describe('buildPersonalTabEntries', () => {
+  it('same capsule method as guild: ordered sections, one active', () => {
+    const entries = buildPersonalTabEntries({
+      tab: 'reserved',
+      labels: { home: 'Home', my: 'My', find: 'Find', reserved: 'Reserved', sect: 'Sect', dex: 'Dex' },
+    });
+    expect(entries.map((e) => e.key)).toEqual(['home', 'my', 'find', 'reserved', 'sect', 'dex']);
+    expect(entries.filter((e) => e.active).map((e) => e.key)).toEqual(['reserved']);
+  });
+  it('drops entries whose server label is missing', () => {
+    const entries = buildPersonalTabEntries({ tab: 'home', labels: { home: 'Home', sect: null } });
+    expect(entries.map((e) => e.key)).toEqual(['home']);
   });
 });
