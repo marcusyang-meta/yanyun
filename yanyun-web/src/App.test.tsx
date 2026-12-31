@@ -480,9 +480,12 @@ describe('Astryx shell', () => {
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('guild');
-    for (const label of ['TeamTab', 'DexTab', 'SectTab', 'AdminLabel']) {
+    for (const label of ['TeamTab', 'AdminLabel']) {
       expect(sidebar).toContain(label);
     }
+    // Guides are personal-only, never guild sections.
+    expect(sidebar).not.toContain('DexTab');
+    expect(sidebar).not.toContain('SectTab');
     // Guild mode rail has no personal destinations mixed in.
     expect(sidebar).not.toContain('HomeNavLabel');
     expect(sidebar).not.toContain('NavFindLabel');
@@ -515,7 +518,7 @@ describe('Astryx shell', () => {
     // legal in the footer/settings (shell audit 2026-12-27).
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['team', 'dex', 'sect', 'profile']);
+    expect(values).toEqual(['team', 'profile']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('Alpha Guild');
   });
