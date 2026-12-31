@@ -9171,12 +9171,12 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Find squads and past combat logs; guilds are below."
     },
     "findTitle": {
-      "zh-CN": "找车队",
-      "en": "Find a squad"
+      "zh-CN": "组队大厅",
+      "en": "Team hall"
     },
     "findSubtitle": {
-      "zh-CN": "你所在百业里还有空位的车，按发车时间排。",
-      "en": "Open squads with free seats in your guilds, by departure time."
+      "zh-CN": "临时组队：还有空位的车，按发车时间排。",
+      "en": "Ad-hoc teams: open squads with free seats, by departure time."
     },
     "findEmpty": {
       "zh-CN": "现在没有可报名的车。",

@@ -19547,25 +19547,25 @@
       ],
       "types": []
     },
-    "Q2BYkfI9271DiuEgclopMw==": {
+    "Ur84DWWl3fu6bwMZMl/H6A==": {
       "description": "Section title for the personal home page, used above open squads with free seats across the member's guilds.",
       "id": "identity/personalHome_findTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Find a squad",
+          "translation": "Team hall",
           "variations": {}
         }
       ],
       "types": []
     },
-    "MM5VXwiclIkvtBAURPxWpA==": {
+    "vmVEReM5kD7PQ1soNlw55A==": {
       "description": "Section subtitle for the personal home page, used under the find-squads heading to explain the list is open squads with free seats in the member's guilds, ordered by departure time.",
       "id": "identity/personalHome_findSubtitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Open squads with free seats in your guilds, by departure time.",
+          "translation": "Ad-hoc teams: open squads with free seats, by departure time.",
           "variations": {}
         }
       ],

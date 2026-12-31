@@ -5058,10 +5058,10 @@ export abstract class PersonalHomeFbtUtils {
 		return fbs._("找车队、看过去的战斗记录；百业在下面。", null, { hk: "3MdMXM" });
 	}
 	static findTitle(fbs: FbsRuntime) {
-		return fbs._("找车队", null, { hk: "1rrT4u" });
+		return fbs._("组队大厅", null, { hk: "fzRmO" });
 	}
 	static findSubtitle(fbs: FbsRuntime) {
-		return fbs._("你所在百业里还有空位的车，按发车时间排。", null, { hk: "3t2NGG" });
+		return fbs._("临时组队：还有空位的车，按发车时间排。", null, { hk: "2zA6Lv" });
 	}
 	static findEmpty(fbs: FbsRuntime) {
 		return fbs._("现在没有可报名的车。", null, { hk: "3mh2An" });
