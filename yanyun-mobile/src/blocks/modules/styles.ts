@@ -42,10 +42,12 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   cardMeta: { color: theme.textSecondary, fontSize: 12.5, flexShrink: 1 },
   timeBlock: {
     backgroundColor: theme.accentMuted, borderRadius: 12,
-    paddingVertical: 7, paddingHorizontal: 6, alignItems: 'center', width: 58,
+    paddingVertical: 7, paddingHorizontal: 6, alignItems: 'center',
+    // Fixed, never shrinking: 58 clipped the clock to an ellipsis.
+    width: 68, flexShrink: 0,
   },
   timeWeekday: { color: theme.accentText, fontSize: 11.5, fontWeight: '600' },
-  timeClock: { color: theme.accentText, fontSize: 18, fontWeight: '700', lineHeight: 23 },
+  timeClock: { color: theme.accentText, fontSize: 17, fontWeight: '700', lineHeight: 22, flexShrink: 0 },
   timeDate: { color: theme.accentText, fontSize: 11 },
   timeUndated: { color: theme.accentText, fontSize: 12.5, fontWeight: '600', paddingVertical: 8, textAlign: 'center' },
   seatLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
