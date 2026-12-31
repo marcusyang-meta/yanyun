@@ -287,6 +287,9 @@ export type PersonalHomeCar = {
   guildAvatarUrl?: string | null;
   metaText: string;
   seatsText: string;
+  seriesStateText?: string | null;
+  cancelReservedKind?: string | null;
+  cancelReservedLabel?: string | null;
   grouping: {
     id: string;
     title: string;

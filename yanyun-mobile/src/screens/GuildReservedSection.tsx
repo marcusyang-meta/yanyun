@@ -15,7 +15,8 @@ import { type Palette } from '../theme';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { useSession } from '../session';
 import {
-  fetchPersonalHome, type PersonalHomeData,
+  fetchPersonalHome, setGroupingAutoSignup, stopGroupingRecurrence,
+  type PersonalHomeData,
 } from '../api';
 import { useStyles } from '../appearance';
 
@@ -80,9 +81,23 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
                     </View>
                     <View style={s.cardMain}>
                       <Text style={s.cardTitle} numberOfLines={1}>{g.title}</Text>
-                      <Text style={s.cardMeta} numberOfLines={1}>{car.metaText}</Text>
+                      <Text style={s.cardMeta} numberOfLines={1}>{car.seriesStateText ?? car.metaText}</Text>
                       <Text style={s.cardMeta} numberOfLines={1}>{car.seatsText}</Text>
                     </View>
+                    {car.cancelReservedLabel ? (
+                      <Pressable
+                        style={s.cancelBtn}
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          void (car.cancelReservedKind === 'stop'
+                            ? stopGroupingRecurrence(g.id)
+                            : setGroupingAutoSignup(g.id, false)
+                          ).then(() => load()).catch(() => {});
+                        }}
+                      >
+                        <Text style={s.cancelText}>{car.cancelReservedLabel}</Text>
+                      </Pressable>
+                    ) : null}
                   </Pressable>
                 );
               })}
@@ -116,4 +131,9 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   cardTitle: { color: theme.text, fontSize: 16, fontWeight: '600' },
   cardMeta: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
   emptyText: { color: theme.textSecondary, fontSize: 14 },
+  cancelBtn: {
+    borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14,
+    backgroundColor: theme.mutedBg, flexShrink: 0,
+  },
+  cancelText: { color: theme.text, fontSize: 14, fontWeight: '600' },
 });
