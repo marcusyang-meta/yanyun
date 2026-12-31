@@ -4,9 +4,11 @@ import { useSession } from '../session';
 import { useTheme } from '../appearance';
 
 import LoginScreen from '../screens/LoginScreen';
-import GuildsScreen from '../screens/GuildsScreen';
+import PersonalHomeScreen from '../screens/PersonalHomeScreen';
 
-// Entry gate: with a session -> guild list; without -> Discord login.
+// Entry gate: with a session -> personal home (personal mode);
+// without -> Discord login. Guild mode is reached through the
+// top-left mode switcher.
 // (SessionProvider re-validates the session against the backend viewer; an invalid session is cleared automatically.)
 export default function Home() {
   const theme = useTheme();
@@ -18,5 +20,5 @@ export default function Home() {
       </View>
     );
   }
-  return user ? <GuildsScreen /> : <LoginScreen />;
+  return user ? <PersonalHomeScreen /> : <LoginScreen />;
 }

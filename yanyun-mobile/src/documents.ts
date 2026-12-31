@@ -32,6 +32,16 @@ export const ViewerQuery = graphql`
       pickerEmptyBody
       pickerCreateGuildLabel
       pickerCreateGuildMoreLabel
+      pickerJoinOtherGuildLabel
+      personalHomeNavLabel
+      personalModeLabel
+      guildModeLabel
+      personalNavMyCarsLabel
+      personalNavFindLabel
+      personalNavLogsLabel
+      personalNavGearLabel
+      personalNavDexLabel
+      personalNavGuildsLabel
       user {
         name
         discordId
@@ -94,6 +104,90 @@ export const ViewerQuery = graphql`
             progressText
             items { key label hint done }
           }
+        }
+      }
+    }
+  }
+`;
+
+// Personal home (personal mode): my cars / find cars / past logs
+// across my guilds, composed server-side like the web home. Car
+// rows carry join/leave actions (permission as shape); the page
+// copy bundle names the card actions.
+export const PersonalHomeQuery = graphql`
+  query documentsPersonalHomeQuery {
+    viewer {
+      commonUnknownErrorText
+      personalHome {
+        title
+        subtitle
+        findTitle
+        findSubtitle
+        findEmptyText
+        myCarsTitle
+        myCarsSubtitle
+        myCarsEmptyText
+        logsTitle
+        logsSubtitle
+        logsEmptyText
+        guildsTitle
+        guildsSubtitle
+        viewCarLabel
+        gearLabel
+        dexLabel
+        page {
+          joinLabel
+          leaveLabel
+        }
+        findCars {
+          guildSlug
+          guildName
+          guildAvatarUrl
+          metaText
+          seatsText
+          grouping {
+            id
+            title
+            startClockText
+            startWeekdayText
+            startDateText
+            occupiedCount
+            maxSlots
+            status
+            joinAction { seatIndex defaultWeapon }
+            leaveAction { uid nickname }
+          }
+        }
+        myCars {
+          guildSlug
+          guildName
+          guildAvatarUrl
+          metaText
+          seatsText
+          grouping {
+            id
+            title
+            startClockText
+            startWeekdayText
+            startDateText
+            occupiedCount
+            maxSlots
+            status
+            joinAction { seatIndex defaultWeapon }
+            leaveAction { uid nickname }
+          }
+        }
+        pastLogs {
+          encounterId
+          groupingId
+          guildSlug
+          guildName
+          guildAvatarUrl
+          bossName
+          metaText
+          startedAtText
+          durationText
+          resultText
         }
       }
     }
