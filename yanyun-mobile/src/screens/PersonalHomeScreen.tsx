@@ -1,7 +1,8 @@
-// Personal mode home (marcus rulings 2026-12-31): the signed-in
-// entry is the member's own page — my cars, find cars across my
-// guilds, past combat logs — with guilds secondary below and the
-// recruit directory last. The top-left ModeSwitcher switches to
+// Personal mode (marcus rulings 2026-12-31): the signed-in entry
+// is my cars; one section tab at a time (my / find / reserved /
+// logs / sect / dex). The old overview duplicated every section
+// and was deleted; guilds live in the switcher, the recruit
+// directory rides under find. The top-left ModeSwitcher switches to
 // guild mode; guild sections never mix into this screen. Copy and
 // composition are server-served (Viewer.personalHome, same as web);
 // car cards join/leave in place with the nickname of that car's
@@ -12,7 +13,7 @@ import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
@@ -41,8 +42,14 @@ export default function PersonalHomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
-  const [tab, setTab] = useState('home');
-  const show = (key: string) => tab === 'home' || tab === key;
+  // Default my cars; ?tab=find is how join-other-guild lands.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState(
+    params.tab && ['find', 'reserved', 'logs', 'sect', 'dex'].includes(params.tab)
+      ? params.tab
+      : 'my',
+  );
+  const show = (key: string) => tab === key;
 
   const load = useCallback(async () => {
     try {
@@ -189,19 +196,7 @@ export default function PersonalHomeScreen() {
               : <ActivityIndicator style={s.loading} />
           ) : (
             <>
-              <Text style={s.title}>{home.title}</Text>
-              <Text style={s.subtitle}>{home.subtitle}</Text>
-              {/* Sect/dex are personal: never a guild context. */}
-              <View style={s.shortcutRow}>
-                <Pressable style={s.shortcut} onPress={() => setTab('sect')}>
-                  <Text style={s.shortcutText}>{home.gearLabel}</Text>
-                </Pressable>
-                <Pressable style={s.shortcut} onPress={() => setTab('dex')}>
-                  <Text style={s.shortcutText}>{home.dexLabel}</Text>
-                </Pressable>
-              </View>
-
-              {show('my') && (tab !== 'home' || home.myCars.length > 0)
+              {show('my')
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}
               {show('find')
@@ -210,13 +205,10 @@ export default function PersonalHomeScreen() {
               {show('reserved')
                 ? section(home.reservedTitle, home.reservedSubtitle, home.reservedEmptyText, home.reservedCars)
                 : null}
-              {tab === 'home' && home.myCars.length === 0
-                ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
-                : null}
               {tab === 'sect' ? <SectView /> : null}
               {tab === 'dex' ? <DexView /> : null}
 
-              {tab === 'home' ? (<>
+              {tab === 'logs' ? (
               <View style={s.section}>
                 <Text style={s.sectionTitle}>{home.logsTitle}</Text>
                 <Text style={s.sectionSub}>{home.logsSubtitle}</Text>
@@ -247,55 +239,22 @@ export default function PersonalHomeScreen() {
                   <Text style={s.emptyText}>{home.logsEmptyText}</Text>
                 )}
               </View>
+              ) : null}
 
+              {(tab === 'my' && guilds.length === 0) || tab === 'find' ? (<>
+              {guilds.length === 0 ? (
               <View style={s.section}>
-                <Text style={s.sectionTitle}>{home.guildsTitle}</Text>
-                <Text style={s.sectionSub}>{home.guildsSubtitle}</Text>
-                {guilds.length > 0 ? (
-                  <View style={s.cards}>
-                    {guilds.map((g) => {
-                      const mine = myNameInGuild(g, user?.name ?? '');
-                      return (
-                        <Pressable
-                          key={g.slug}
-                          style={s.card}
-                          onPress={() => openGuild(g.slug)}
-                        >
-                          {g.avatarUrl ? (
-                            <Image source={{ uri: g.avatarUrl }} style={s.logAvatar} />
-                          ) : (
-                            <GuildMark char={(g.name || g.slug).slice(0, 1)} size={40} />
-                          )}
-                          <View style={s.cardMain}>
-                            <Text style={s.cardTitle} numberOfLines={1}>{g.name || g.slug}</Text>
-                            {!!g.slogan && (
-                              <Text style={s.cardMeta} numberOfLines={1}>{g.slogan}</Text>
-                            )}
-                            {mine !== user?.name ? (
-                              <Text style={s.cardMeta} numberOfLines={1}>{mine}</Text>
-                            ) : null}
-                          </View>
-                          <Text style={s.arrow}>›</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  <View style={s.emptyCard}>
-                    <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? ''}</Text>
-                    <Text style={s.emptyBody}>{text.pickerEmptyBody ?? ''}</Text>
-                    <Pressable style={s.createBtn} onPress={() => router.push('/create')}>
-                      <AccentFill />
-                      <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? ''}</Text>
-                    </Pressable>
-                  </View>
-                )}
-                <Pressable style={s.moreWrap} onPress={() => router.push('/create')}>
-                  <Text style={s.moreText}>{text.pickerCreateGuildMoreLabel ?? ''}</Text>
-                </Pressable>
+                <View style={s.emptyCard}>
+                  <Text style={s.emptyTitle}>{text.pickerEmptyTitle ?? ''}</Text>
+                  <Text style={s.emptyBody}>{text.pickerEmptyBody ?? ''}</Text>
+                  <Pressable style={s.createBtn} onPress={() => router.push('/create')}>
+                    <AccentFill />
+                    <Text style={s.createBtnText}>{text.pickerCreateGuildLabel ?? ''}</Text>
+                  </Pressable>
+                </View>
               </View>
-
-              <HomeRecruitSection section={homeRecruit} />
+              ) : null}
+              {tab === 'find' ? <HomeRecruitSection section={homeRecruit} /> : null}
               </>) : null}
             </>
           )}
@@ -305,7 +264,7 @@ export default function PersonalHomeScreen() {
         entries={buildPersonalTabEntries({
           tab,
           labels: {
-            home: text.personalHomeNavLabel,
+            logs: text.personalNavLogsLabel,
             my: text.personalNavMyCarsLabel,
             find: text.personalNavFindLabel,
             reserved: text.personalNavReservedLabel,
@@ -323,14 +282,6 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   body: { paddingHorizontal: 20 },
   loading: { marginTop: 48 },
-  title: { color: theme.text, fontSize: 28, fontWeight: '700', marginTop: 18 },
-  subtitle: { color: theme.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 6 },
-  shortcutRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  shortcut: {
-    backgroundColor: theme.mutedBg, borderRadius: 999,
-    paddingVertical: 8, paddingHorizontal: 14,
-  },
-  shortcutText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
   sectionSub: { color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
