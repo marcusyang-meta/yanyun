@@ -3,7 +3,7 @@
 // unit-testable; GuildTabBar renders whatever this returns.
 //
 // Same names, same order as the web sidebar (UI unify): 组队 /
-// 攻略 / 流派攻略 / 盟友 / 洞察, then 我的 last. Labels are the
+// 盟友 / 洞察, then 我的 last. Guides are personal-only. Labels are the
 // shell's homeTab*Label fields composed per guild by the backend
 // (allies/insights labels are null when the surface does not exist
 // for this guild — paygate verdict — and no entry renders then);
@@ -21,7 +21,7 @@ export type GuildTabEntry = {
 
 export type GuildSectionLabels = readonly (readonly [string, string])[];
 
-const SECTION_ORDER: readonly GuildTabIcon[] = ['team', 'dex', 'sect', 'allies', 'insights'];
+const SECTION_ORDER: readonly GuildTabIcon[] = ['team', 'allies', 'insights'];
 
 export function buildGuildTabEntries(args: {
   sectionLabels: GuildSectionLabels | null;

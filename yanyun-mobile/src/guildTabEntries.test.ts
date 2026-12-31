@@ -3,8 +3,6 @@ import { buildGuildTabEntries, buildPersonalTabEntries } from './guildTabEntries
 
 const FULL_LABELS = [
   ['team', '组队'],
-  ['dex', '攻略'],
-  ['sect', '流派攻略'],
   ['allies', '盟友'],
   ['insights', '洞察'],
 ] as const;
@@ -16,27 +14,27 @@ describe('buildGuildTabEntries', () => {
 
   it('mirrors the web sidebar names and order, profile last', () => {
     const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'team', profileLabel: '个人设置' });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'dex', 'sect', 'allies', 'insights', 'profile']);
-    expect(entries?.map((e) => e.label)).toEqual(['组队', '攻略', '流派攻略', '盟友', '洞察', '个人设置']);
-    expect(entries?.map((e) => e.icon)).toEqual(['team', 'dex', 'sect', 'allies', 'insights', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
+    expect(entries?.map((e) => e.label)).toEqual(['组队', '盟友', '洞察', '个人设置']);
+    expect(entries?.map((e) => e.icon)).toEqual(['team', 'allies', 'insights', 'profile']);
   });
 
-  it('gives sect its own entry instead of folding it into dex', () => {
-    const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'sect' });
-    expect(entries?.find((e) => e.key === 'sect')?.active).toBe(true);
-    expect(entries?.find((e) => e.key === 'dex')?.active).toBe(false);
+  it('guides are personal-only: dex/sect labels never enter guild nav', () => {
+    const entries = buildGuildTabEntries({
+      sectionLabels: [...FULL_LABELS, ['dex', '攻略'], ['sect', '流派攻略']] as const,
+      section: 'team',
+    });
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
   });
 
   it('omits gated sections whose labels the shell did not carry', () => {
     const entries = buildGuildTabEntries({
       sectionLabels: [
         ['team', '组队'],
-        ['dex', '攻略'],
-        ['sect', '流派攻略'],
       ],
-      section: 'dex',
+      section: 'team',
     });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'dex', 'sect', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'profile']);
   });
 
   it('orders entries by the canonical section order, not label order', () => {
@@ -45,12 +43,10 @@ describe('buildGuildTabEntries', () => {
         ['insights', '洞察'],
         ['team', '组队'],
         ['allies', '盟友'],
-        ['sect', '流派攻略'],
-        ['dex', '攻略'],
       ],
       section: 'allies',
     });
-    expect(entries?.map((e) => e.key)).toEqual(['team', 'dex', 'sect', 'allies', 'insights', 'profile']);
+    expect(entries?.map((e) => e.key)).toEqual(['team', 'allies', 'insights', 'profile']);
     expect(entries?.find((e) => e.key === 'allies')?.active).toBe(true);
   });
 

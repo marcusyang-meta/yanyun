@@ -726,8 +726,6 @@ function activePersonalKey(path: string, search: string): string {
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
 const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   team: UserGroupIcon,
-  dex: BookOpenIcon,
-  sect: SparklesIcon,
   allies: LinkIcon,
   insights: ChartBarIcon,
 };

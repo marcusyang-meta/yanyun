@@ -522,10 +522,11 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('JoinedToast');
   });
 
-  it('?tab=dex deep-links the dex section', async () => {
+  it('stale guild ?tab=dex falls back to team (guides are personal)', async () => {
     installFetch({ guild: guildPayload(), joinResults: [] });
     await renderGuild('/alpha?tab=dex');
-    expect(container.textContent).toContain('DexEmptyText');
+    expect(container.textContent).not.toContain('DexEmptyText');
+    expect(container.textContent).toContain('NoCarsText');
   });
 
   it('join flow sends the seat input and refetches the detail', async () => {

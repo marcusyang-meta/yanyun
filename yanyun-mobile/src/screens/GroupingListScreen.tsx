@@ -16,8 +16,6 @@ import type { documentsCreateGroupingFormQuery } from '../__generated__/document
 import { FormNode1View } from '../blocks/modules/FormBlockView';
 import { prefillForm } from '../blocks/formContext';
 import { registerDialogPage } from '../infra/dialog';
-import DexView from './DexView';
-import SectView from './SectView';
 import GuildInsightsSection from './GuildInsightsSection';
 import GuildAlliesSection from './GuildAlliesSection';
 import { useSession } from '../session';
@@ -62,7 +60,7 @@ type Props = {
   gameVersion?: string; avatarUrl?: string; initialSection?: string;
 };
 
-type SectionKey = 'team' | 'dex' | 'sect' | 'allies' | 'insights';
+type SectionKey = 'team' | 'allies' | 'insights';
 
 export default function GroupingListScreen({
   slug, name, nick, gameVersion, avatarUrl, initialSection,
@@ -72,8 +70,7 @@ export default function GroupingListScreen({
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
   const [section, setSection] = useState<SectionKey>(
-    initialSection === 'dex' || initialSection === 'sect'
-      || initialSection === 'allies' || initialSection === 'insights'
+    initialSection === 'allies' || initialSection === 'insights'
       ? initialSection
       : 'team',
   );
@@ -121,7 +118,7 @@ export default function GroupingListScreen({
 
   // Section labels: the shell labels for this guild in the session
   // (same fields and order as the web sidebar); tabs render only
-  // when the primary three are present (never fake them) --
+  // when the team label is present (never fake it) --
   // otherwise only the grouping surface shows. Allies/insights
   // labels are null when the surface does not exist for this
   // guild (paygate verdict), and no entry renders then.
@@ -130,11 +127,9 @@ export default function GroupingListScreen({
     ? (guildItem.homeTabInsightsLabel ?? guildItem.homeInsightsRaceTitle)
     : null;
   const sectionLabels: [SectionKey, string][] | null =
-    guildItem?.homeTabTeamLabel && guildItem?.homeTabDexLabel && guildItem?.homeTabSectLabel
+    guildItem?.homeTabTeamLabel
       ? [
         ['team', guildItem.homeTabTeamLabel],
-        ['dex', guildItem.homeTabDexLabel],
-        ['sect', guildItem.homeTabSectLabel],
         ...(guildItem.homeTabAlliesLabel
           ? [['allies', guildItem.homeTabAlliesLabel] as [SectionKey, string]]
           : []),
@@ -190,21 +185,7 @@ export default function GroupingListScreen({
         </AsyncBoundary>
       )}
 
-      {section === 'dex' && (
-        <AsyncBoundary key={`dex:${epoch}`} onRetry={retry}>
-          <Suspense fallback={<LoadingView />}>
-            <DexView />
-          </Suspense>
-        </AsyncBoundary>
-      )}
 
-      {section === 'sect' && (
-        <AsyncBoundary key={`sect:${epoch}`} onRetry={retry}>
-          <Suspense fallback={<LoadingView />}>
-            <SectView />
-          </Suspense>
-        </AsyncBoundary>
-      )}
 
       {section === 'allies' && (
         <AsyncBoundary key={`allies:${epoch}`} onRetry={retry}>
