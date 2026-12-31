@@ -1436,15 +1436,10 @@ export class GroupingDetailPageShell extends ShellBase {
       // header (genBlocks), so the detail no longer opens with a
       // wall of buttons. Below v7 the previous chrome is unchanged.
       if (v >= 7) {
-        return substituteForVersion([
-          new RowBlockShell(this.ctx, {
-            align: 'start', gap: 'sm',
-            children: [new ActionButtonBlockShell(this.ctx, {
-              label: this.t('groupingDetail_backToList'), style: 'compact',
-              action: new NavigateRouteActionShell(this.ctx, { route: 'back' }),
-            })],
-          }),
-        ], v, () => new FallbackBlockShell(this.ctx));
+        // No chrome back entry: the native header chevron is the
+        // one back affordance; a second back-to-list button
+        // below it duplicated it (marcus 2026-12-31).
+        return [];
       }
       const [templateSave, merge, clone, recurrence, nudge, shareUrl, shareImageUrl] =
         await Promise.all([
