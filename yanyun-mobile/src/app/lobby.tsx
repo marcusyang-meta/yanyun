@@ -1,0 +1,92 @@
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fetchLobby } from '../api';
+import { useStyles } from '../appearance';
+import { copy } from '../copy';
+import { useSession } from '../session';
+import type { Palette } from '../theme';
+
+export default function Lobby() {
+  const { user } = useSession();
+  const params = useLocalSearchParams<{ mine?: string }>();
+  const mine = !!user && params.mine === '1';
+  return <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user} />;
+}
+
+function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const s = useStyles(styles);
+  const [rides, setRides] = useState<Awaited<ReturnType<typeof fetchLobby>>>([]);
+  const [history, setHistory] = useState<string[]>([]);
+  const [request, setRequest] = useState<string[]>([]);
+  const [pending, setPending] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setPending(true);
+    setFailed(false);
+    fetchLobby(mine, request.at(-1)).then(rows => {
+      if (!active) return;
+      setRides(rows);
+      setHistory(request);
+    }).catch(() => { if (active) setFailed(true); })
+      .finally(() => { if (active) setPending(false); });
+    return () => { active = false; };
+  }, [mine, request]));
+  const next = rides.at(-1)?.next;
+  const back = () => router.canGoBack() ? router.back() : router.replace('/');
+  const button = (label: string, press: () => void) => (
+    <Pressable accessibilityRole="button" style={s.button} onPress={press}>
+      <Text style={s.link}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <ScrollView style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
+      <View style={s.line}>
+        {button('‹ ' + copy('Back'), back)}
+        {button(copy('Refresh'), () => setRequest([...history]))}
+      </View>
+      <Text style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
+      <Text style={s.meta}>{copy('Times shown in your local time')}</Text>
+      {!signedIn && button(copy('Sign in to join or host'), () => router.replace('/'))}
+      {pending ? <ActivityIndicator /> : failed
+        ? button(copy('Unable to load') + ' · ' + copy('Retry'), () => setRequest([...request]))
+        : <>
+          {!rides.length && <Text style={s.meta}>{copy('No upcoming public squads')}</Text>}
+          {rides.map(ride => (
+            <View key={ride.code} style={s.card}>
+              <View style={s.line}>
+                <Text style={s.title}>{ride.title}</Text>
+                <Text style={s.link}>{ride.occupied}/{ride.capacity}</Text>
+              </View>
+              <Text style={s.time}>{new Date(ride.departure * 1000).toLocaleString([], {
+                month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
+              })}</Text>
+              <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
+              {ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
+              {ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
+            </View>
+          ))}
+          <View style={s.line}>
+            {!!history.length && button(copy('Previous page'), () => setRequest(history.slice(0, -1)))}
+            {!!next && button(copy('Next page'), () => setRequest([...history, next]))}
+          </View>
+        </>}
+    </ScrollView>
+  );
+}
+
+const styles = (t: Palette) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  heading: { fontSize: 24, fontWeight: '700', color: t.text },
+  title: { fontSize: 18, fontWeight: '700', color: t.text, flexShrink: 1 },
+  time: { fontSize: 16, color: t.text },
+  link: { fontSize: 15, fontWeight: '600', color: t.accentText },
+  meta: { fontSize: 14, color: t.textSecondary },
+  button: { minHeight: 44, justifyContent: 'center' },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  card: { padding: 16, gap: 8, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border },
+});

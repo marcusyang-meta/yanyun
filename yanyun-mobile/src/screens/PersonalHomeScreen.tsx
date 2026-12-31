@@ -287,6 +287,7 @@ export default function PersonalHomeScreen() {
                   {next && !failed && bookingCard(next, true)}
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
+                  {row(copy('Public squads'), () => router.push('/lobby'))}
                   {row(copy('Guild recruitment'), recruit)}
                 </>}
                 {tab === 'tools' && <>
@@ -304,6 +305,7 @@ export default function PersonalHomeScreen() {
                   {row(copy('Guild recruitment'), recruit)}
                 </>}
                 {tab === 'account' && <>
+                  {row(copy('My public squads'), () => router.push('/lobby?mine=1'))}
                   {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
                   {row(copy('My gear'), () => setGearOpen(true))}
                   {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}

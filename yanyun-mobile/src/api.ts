@@ -1,7 +1,9 @@
+import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
 import { relayEnvironment } from './relay';
 import {
+  LobbyQuery,
   CompleteGroupingMutation,
   CreateGroupingMutation,
   CreateGroupingTemplateMutation,
@@ -760,4 +762,12 @@ export async function respondAlliance(slug: string, allianceId: string, accept: 
 export async function joinAllyGrouping(slug: string, groupingId: string, weapon: string): Promise<AlliancePayload> {
   const r = await commit<documentsGuildAlliesJoinMutation>(GuildAlliesJoinMutation, { slug, groupingId, weapon });
   return r.joinAllyGrouping;
+}
+
+export async function fetchLobby(mine: boolean, after?: string) {
+  const data = await fetchQuery<documentsLobbyQuery>(
+    relayEnvironment, LobbyQuery, { mine, after }, { fetchPolicy: 'network-only' },
+  ).toPromise();
+  if (!data) throw new Error('Lobby unavailable');
+  return data.lobbyRides;
 }
