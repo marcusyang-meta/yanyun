@@ -336,7 +336,9 @@ export class GroupingShell extends ShellBase {
         : null;
       return {
         seatIndex: rows.length,
-        defaultWeapon,
+        // Do not offer a one-click booking if answers are required.
+        defaultWeapon: defaultWeapon && !(await this.genCustomFields()).some((f) => f.required)
+          ? defaultWeapon : null,
         autoSignup: await composeAutoSignupControl(this, this.ev),
       };
     });
@@ -2869,6 +2871,7 @@ export const groupingsResolvers = {
           recurrenceId: rule.id, userId: ctx.user!.userId, tenant: ev.tenant, enabled: input.autoSignupNext === true,
         } : undefined);
         if (r.outcome === 'full') return sFail(ctx, 'groupingFull');
+        if (r.outcome === 'alreadySeated') return sFail(ctx, 'alreadyJoined');
         if (r.outcome === 'needsHealer') return sFail(ctx, 'lastSeatHealer');
       } catch (e) {
         if (String((e as any).message).includes('UNIQUE')) return sFail(ctx, 'alreadyJoined');

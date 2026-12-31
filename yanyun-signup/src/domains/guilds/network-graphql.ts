@@ -444,6 +444,7 @@ export const networkMutations = {
       created_by_discord_id: String(user.discordId), is_visitor: 1,
     });
     if (outcome.outcome === 'full') return nFail(ctx, 'groupingFull');
+    if (outcome.outcome === 'alreadySeated') return nFail(ctx, 'alreadyJoined');
     if (outcome.outcome === 'needsHealer') return nFail(ctx, 'lastSeatHealer');
     // Visitor seat written: same-request seat reads must see it.
     loadersOf(ctx).seatsByEvent.clear(ev.id);
