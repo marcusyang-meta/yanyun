@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { fetchViewer, type DiscordUser, type GuildItem, type HomeRecruitData, type SiteText } from './api';
 import { getToken, setToken } from './storage';
 import { logout as authLogout } from './auth';
-import { startPushSession, unregisterCurrentPushToken } from './push';
+import { invalidatePushSession, startPushSession, unregisterCurrentPushToken } from './push';
 import { emitLocaleChanged, initLocaleMirror, onLocaleChanged, readPrefMirror, writePrefMirror } from './locale';
 import { resolveThemeVariant, type ThemeVariant } from './theme';
 import { isUpdateRequiredError } from './updateRequired';
@@ -51,6 +51,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setFailure(null);
       setText(v.text);
       if (!token || !v.user) {
+        invalidatePushSession();
         if (token) await setToken(null);
         if (generation.current !== request) return;
         setUser(null); setGuilds([]); setHomeRecruit(null);
@@ -62,7 +63,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       // the truth (same pattern as localePref below).
       setThemePrefState(resolveThemeVariant(v.themePref));
       // Valid session -> silently sync the app push token (skips internally when permission/platform is unsupported)
-      void startPushSession();
+      void startPushSession(v.user.discordId);
       // Locale reconciliation: server storage is the truth; when the local
       // mirror differs, align to the server and trigger one full-tree refetch
       // (the relay layer subscribes to the same event).
