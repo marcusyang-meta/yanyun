@@ -27,7 +27,7 @@ import {
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
 import { dateRange, departure, type DateFilter } from '../homeSchedule';
-import { NextDeparture, LeaderCard } from './SquadDashboard';
+import { BookingCard, LeaderCard } from './SquadDashboard';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
@@ -140,7 +140,13 @@ export default function PersonalHomeScreen() {
       { text: page.leaveLabel, style: 'destructive', onPress: () => { void act(car); } },
     ]);
   };
+  const bookingCard = (car: PersonalHomeCar, featured = false) => page && (
+    <BookingCard key={car.grouping.id} car={car} page={page} featured={featured}
+      refresh={load} disabled={pending || failed || !!busyId}
+      leave={() => confirmLeave(car)} open={() => openCar(car.guildSlug, car.grouping.id)} />
+  );
   const carCard = (car: PersonalHomeCar) => {
+    if (car.grouping.seats?.some(seat => seat.mine)) return bookingCard(car);
     const g = car.grouping;
     const actionLabel = g.leaveAction
       ? home?.page.leaveLabel
@@ -255,9 +261,7 @@ export default function PersonalHomeScreen() {
                   onPress={() => { setReceipt(undefined); openCar(receipt.slug, receipt.id); }}>
                   <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receipt.message} · {home.viewCarLabel} ›</Text>
                 </Pressable>}
-                {next && <NextDeparture car={next} page={page} refresh={load}
-                  disabled={pending || failed || !!busyId} leave={() => confirmLeave(next)}
-                  open={() => openCar(next.guildSlug,next.grouping.id)} />}
+                {next && bookingCard(next, true)}
                 {(!next || remaining.length > 0) && section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
                 {pager('mine',home.myCars)}
                 {!home.myCars.length && !pages.mine?.length && guilds.length > 0 && <>
