@@ -178,6 +178,28 @@ export type IdentityStringKey =
   | 'personalHome_verifySeat'
   | 'personalHome_retryHome'
   | 'personalHome_joinGuild'
+  | 'personalHome_upcoming'
+  | 'personalHome_departed'
+  | 'personalHome_inMinutes'
+  | 'personalHome_confirmed'
+  | 'personalHome_confirmSeat'
+  | 'personalHome_undoSeat'
+  | 'personalHome_pending'
+  | 'personalHome_leading'
+  | 'personalHome_needHealer'
+  | 'personalHome_recruit'
+  | 'personalHome_remind'
+  | 'personalHome_attendRequest'
+  | 'personalHome_reservedNext'
+  | 'personalHome_planned'
+  | 'personalHome_noReminder'
+  | 'personalHome_pushOff'
+  | 'personalHome_pushRetry'
+  | 'personalHome_pushOn'
+  | 'personalHome_calendar'
+  | 'personalHome_editSeat'
+  | 'personalHome_noPending'
+  | 'personalHome_openSeats'
   | 'personalHome_reservedCancelLabel'
   | 'personalHome_reservedAutoState'
   | 'personalHome_reservedLeaderState'
@@ -376,6 +398,28 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'personalHome_verifySeat',
   'personalHome_retryHome',
   'personalHome_joinGuild',
+  'personalHome_upcoming',
+  'personalHome_departed',
+  'personalHome_inMinutes',
+  'personalHome_confirmed',
+  'personalHome_confirmSeat',
+  'personalHome_undoSeat',
+  'personalHome_pending',
+  'personalHome_leading',
+  'personalHome_needHealer',
+  'personalHome_recruit',
+  'personalHome_remind',
+  'personalHome_attendRequest',
+  'personalHome_reservedNext',
+  'personalHome_planned',
+  'personalHome_noReminder',
+  'personalHome_pushOff',
+  'personalHome_pushRetry',
+  'personalHome_pushOn',
+  'personalHome_calendar',
+  'personalHome_editSeat',
+  'personalHome_noPending',
+  'personalHome_openSeats',
   'personalHome_reservedCancelLabel',
   'personalHome_reservedAutoState',
   'personalHome_reservedLeaderState',

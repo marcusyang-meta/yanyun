@@ -239,6 +239,28 @@ export abstract class PersonalHomeFbtUtils {
   static verifySeat(fbs: FbsAPI) { return fbs("暂未确认结果，请刷新查看座位", "Personal squad dashboard: Result unknown. Refresh to check your seat.."); }
   static retryHome(fbs: FbsAPI) { return fbs("重新加载", "Personal squad dashboard: Retry."); }
   static joinGuild(fbs: FbsAPI) { return fbs("查看招募，加入百业", "Personal squad dashboard: Explore guilds to join."); }
+  static upcoming(fbs: FbsAPI) { return fbs("下一次出发", "Personal squad dashboard: Next departure."); }
+  static departed(fbs: FbsAPI) { return fbs("已发车", "Personal squad dashboard: Departed."); }
+  static inMinutes(fbs: FbsAPI) { return fbs("距发车（分钟）", "Personal squad dashboard: Minutes until departure."); }
+  static confirmed(fbs: FbsAPI) { return fbs("已确认出席", "Personal squad dashboard: Attendance confirmed."); }
+  static confirmSeat(fbs: FbsAPI) { return fbs("确认出席", "Personal squad dashboard: Confirm attendance."); }
+  static undoSeat(fbs: FbsAPI) { return fbs("撤回确认", "Personal squad dashboard: Undo confirmation."); }
+  static pending(fbs: FbsAPI) { return fbs("待确认", "Personal squad dashboard: Awaiting confirmation."); }
+  static leading(fbs: FbsAPI) { return fbs("我带队的车", "Personal squad dashboard: Squads I lead."); }
+  static needHealer(fbs: FbsAPI) { return fbs("缺治疗", "Personal squad dashboard: Healer needed."); }
+  static recruit(fbs: FbsAPI) { return fbs("邀请补位", "Personal squad dashboard: Invite teammates."); }
+  static remind(fbs: FbsAPI) { return fbs("提醒未确认成员", "Personal squad dashboard: Remind pending members."); }
+  static attendRequest(fbs: FbsAPI) { return fbs("请在我的车队确认出席", "Personal squad dashboard: Please confirm attendance in My squads."); }
+  static reservedNext(fbs: FbsAPI) { return fbs("已开启下周自动报名", "Personal squad dashboard: Auto-signup enabled for next week."); }
+  static planned(fbs: FbsAPI) { return fbs("预计提醒", "Personal squad dashboard: Planned reminder."); }
+  static noReminder(fbs: FbsAPI) { return fbs("未安排发车提醒", "Personal squad dashboard: No departure reminder scheduled."); }
+  static pushOff(fbs: FbsAPI) { return fbs("通知未授权 · 打开设置", "Personal squad dashboard: Notifications off · Open settings."); }
+  static pushRetry(fbs: FbsAPI) { return fbs("重试注册提醒", "Personal squad dashboard: Retry notification registration."); }
+  static pushOn(fbs: FbsAPI) { return fbs("本机已注册", "Personal squad dashboard: Device registered."); }
+  static calendar(fbs: FbsAPI) { return fbs("订阅日历", "Personal squad dashboard: Subscribe to calendar."); }
+  static editSeat(fbs: FbsAPI) { return fbs("查看座位与流派", "Personal squad dashboard: View seat and school."); }
+  static noPending(fbs: FbsAPI) { return fbs("所有成员已确认", "Personal squad dashboard: All teammates confirmed."); }
+  static openSeats(fbs: FbsAPI) { return fbs("剩余席位", "Personal squad dashboard: Open seats."); }
   static reservedCancelLabel(fbs: FbsAPI) { return fbs("取消预订", "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader."); }
   static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
   static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }

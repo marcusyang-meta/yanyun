@@ -3833,6 +3833,7 @@ type PersonalHome {
   gearLabel: String!
   dexLabel: String!
   findCars(after: String, guildSlug: String, fromUtc: Int, untilUtc: Int, dungeon: String, minFree: Int): [PersonalHomeCar!]!
+  leadingCars(after: String): [PersonalHomeCar!]!
   myCars(after: String): [PersonalHomeCar!]!
   # Next instance of weekly series the viewer leads or opted into
   # auto-signup for (reserved / fixed cars), seated or not.
@@ -3848,6 +3849,7 @@ type PersonalHome {
 # proxyAction, 权限即形状) + 所属百业标识。关系 (找车 / 我的车)
 # 由所在区块表达, 不下发任何权限 flag。
 type PersonalHomeCar {
+  reminderMinutes: Int
   dungeonText: String
   autoEnrolled: Boolean!
   conflictTitle: String
@@ -3885,6 +3887,28 @@ type PersonalHomeLog {
 # 个人主页车队卡动作的文案包: 字段与百业车队列表页 copy 同名,
 # 供一键报名 / 取消报名 / 代报名对话框共用渲染。
 type PersonalHomePageCopy {
+  upcoming: String!
+  departed: String!
+  inMinutes: String!
+  confirmed: String!
+  confirmSeat: String!
+  undoSeat: String!
+  pending: String!
+  leading: String!
+  needHealer: String!
+  recruit: String!
+  remind: String!
+  attendRequest: String!
+  reservedNext: String!
+  planned: String!
+  noReminder: String!
+  pushOff: String!
+  pushRetry: String!
+  pushOn: String!
+  calendar: String!
+  editSeat: String!
+  noPending: String!
+  openSeats: String!
   conflict: String!
   allDays: String!
   today: String!

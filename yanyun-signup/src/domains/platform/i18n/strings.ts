@@ -5144,6 +5144,72 @@ export abstract class PersonalHomeFbtUtils {
 	static joinGuild(fbs: FbsRuntime) {
 		return fbs._("查看招募，加入百业", null, { hk: "3PPjGC" });
 	}
+	static upcoming(fbs: FbsRuntime) {
+		return fbs._("下一次出发", null, { hk: "biB3Y" });
+	}
+	static departed(fbs: FbsRuntime) {
+		return fbs._("已发车", null, { hk: "1Tar0z" });
+	}
+	static inMinutes(fbs: FbsRuntime) {
+		return fbs._("距发车（分钟）", null, { hk: "4nmVh7" });
+	}
+	static confirmed(fbs: FbsRuntime) {
+		return fbs._("已确认出席", null, { hk: "3NIVLr" });
+	}
+	static confirmSeat(fbs: FbsRuntime) {
+		return fbs._("确认出席", null, { hk: "X0Ppb" });
+	}
+	static undoSeat(fbs: FbsRuntime) {
+		return fbs._("撤回确认", null, { hk: "2SqhHI" });
+	}
+	static pending(fbs: FbsRuntime) {
+		return fbs._("待确认", null, { hk: "2fZX22" });
+	}
+	static leading(fbs: FbsRuntime) {
+		return fbs._("我带队的车", null, { hk: "4C9NqC" });
+	}
+	static needHealer(fbs: FbsRuntime) {
+		return fbs._("缺治疗", null, { hk: "QBvJL" });
+	}
+	static recruit(fbs: FbsRuntime) {
+		return fbs._("邀请补位", null, { hk: "3zdb2L" });
+	}
+	static remind(fbs: FbsRuntime) {
+		return fbs._("提醒未确认成员", null, { hk: "5mD5t" });
+	}
+	static attendRequest(fbs: FbsRuntime) {
+		return fbs._("请在我的车队确认出席", null, { hk: "14wY2B" });
+	}
+	static reservedNext(fbs: FbsRuntime) {
+		return fbs._("已开启下周自动报名", null, { hk: "2iEECg" });
+	}
+	static planned(fbs: FbsRuntime) {
+		return fbs._("预计提醒", null, { hk: "1NP8y3" });
+	}
+	static noReminder(fbs: FbsRuntime) {
+		return fbs._("未安排发车提醒", null, { hk: "4d8Eeq" });
+	}
+	static pushOff(fbs: FbsRuntime) {
+		return fbs._("通知未授权 · 打开设置", null, { hk: "3cCbGO" });
+	}
+	static pushRetry(fbs: FbsRuntime) {
+		return fbs._("重试注册提醒", null, { hk: "32Jei1" });
+	}
+	static pushOn(fbs: FbsRuntime) {
+		return fbs._("本机已注册", null, { hk: "cilkR" });
+	}
+	static calendar(fbs: FbsRuntime) {
+		return fbs._("订阅日历", null, { hk: "1oZELP" });
+	}
+	static editSeat(fbs: FbsRuntime) {
+		return fbs._("查看座位与流派", null, { hk: "22yFda" });
+	}
+	static noPending(fbs: FbsRuntime) {
+		return fbs._("所有成员已确认", null, { hk: "v3pCj" });
+	}
+	static openSeats(fbs: FbsRuntime) {
+		return fbs._("剩余席位", null, { hk: "bJNWe" });
+	}
 	static reservedCancelLabel(fbs: FbsRuntime) {
 		return fbs._("取消预订", null, { hk: "3fuo8" });
 	}
@@ -6862,6 +6928,28 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_verifySeat": PersonalHomeFbtUtils.verifySeat,
 	"personalHome_retryHome": PersonalHomeFbtUtils.retryHome,
 	"personalHome_joinGuild": PersonalHomeFbtUtils.joinGuild,
+	"personalHome_upcoming": PersonalHomeFbtUtils.upcoming,
+	"personalHome_departed": PersonalHomeFbtUtils.departed,
+	"personalHome_inMinutes": PersonalHomeFbtUtils.inMinutes,
+	"personalHome_confirmed": PersonalHomeFbtUtils.confirmed,
+	"personalHome_confirmSeat": PersonalHomeFbtUtils.confirmSeat,
+	"personalHome_undoSeat": PersonalHomeFbtUtils.undoSeat,
+	"personalHome_pending": PersonalHomeFbtUtils.pending,
+	"personalHome_leading": PersonalHomeFbtUtils.leading,
+	"personalHome_needHealer": PersonalHomeFbtUtils.needHealer,
+	"personalHome_recruit": PersonalHomeFbtUtils.recruit,
+	"personalHome_remind": PersonalHomeFbtUtils.remind,
+	"personalHome_attendRequest": PersonalHomeFbtUtils.attendRequest,
+	"personalHome_reservedNext": PersonalHomeFbtUtils.reservedNext,
+	"personalHome_planned": PersonalHomeFbtUtils.planned,
+	"personalHome_noReminder": PersonalHomeFbtUtils.noReminder,
+	"personalHome_pushOff": PersonalHomeFbtUtils.pushOff,
+	"personalHome_pushRetry": PersonalHomeFbtUtils.pushRetry,
+	"personalHome_pushOn": PersonalHomeFbtUtils.pushOn,
+	"personalHome_calendar": PersonalHomeFbtUtils.calendar,
+	"personalHome_editSeat": PersonalHomeFbtUtils.editSeat,
+	"personalHome_noPending": PersonalHomeFbtUtils.noPending,
+	"personalHome_openSeats": PersonalHomeFbtUtils.openSeats,
 	"personalHome_reservedCancelLabel": PersonalHomeFbtUtils.reservedCancelLabel,
 	"personalHome_reservedAutoState": PersonalHomeFbtUtils.reservedAutoState,
 	"personalHome_reservedLeaderState": PersonalHomeFbtUtils.reservedLeaderState,
