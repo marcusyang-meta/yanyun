@@ -29,7 +29,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../../lib/graphql';
-import { fill, getWeekRange, parseStartsAt } from '../../lib/format';
+import { fill, getWeekRange, parseStartsAt, weekRangeLabel } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import { ErrorBanner, LoadingRows, useCompact } from '../shared';
 import { CarForm } from './CarForm';
@@ -138,8 +138,11 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           ))}
         </SegmentedControl>
         <StackItem size="fill" />
-        <Button label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w - 1)} />
-        <Button label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w + 1)} />
+        {/* Week nav shows the concrete date range, never relative
+            week copy; chevrons carry the server labels as names. */}
+        <Button label="‹" aria-label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w - 1)} />
+        <Text color="secondary">{weekRangeLabel(weekOffset)}</Text>
+        <Button label="›" aria-label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w + 1)} />
         <Button
           label={page.newCarLabel}
           variant="secondary"
@@ -164,7 +167,19 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
       ) : null}
 
       {eventCount === 0 ? (
-        <EmptyState title={page.emptyInteractiveText} />
+        <EmptyState
+          title={page.emptyInteractiveText}
+          description={weekRangeLabel(weekOffset)}
+          actions={(
+            <Button
+              label={page.newCarLabel}
+              variant="secondary"
+              size="md"
+              icon={<Icon icon={PlusIcon} size="sm" />}
+              onClick={() => setShowForm(true)}
+            />
+          )}
+        />
       ) : sections.map((sec) => (
         <section key={sec.key} className="car-group">
           <div className="car-group-head">
