@@ -59,7 +59,8 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     loadPage([]);
   };
   const next = rides.at(-1)?.next;
-  const back = () => router.canGoBack() ? router.back() : router.replace('/');
+  const back = () => router.canGoBack() ? router.back()
+    : router.replace(mine ? { pathname: '/', params: { tab: 'my' } } : '/');
   const button = (label: string, press: () => void) => (
     <Pressable accessibilityRole="button" style={s.button} onPress={press}>
       <Text style={s.link}>{label}</Text>

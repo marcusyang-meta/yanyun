@@ -44,8 +44,9 @@ export function buildGuildTabEntries(args: {
 const personalTabs = ['home', 'tools', 'guilds', 'account'] as const;
 type PersonalTabKey = typeof personalTabs[number];
 
-export function personalRoot(tab: string): PersonalTabKey {
+export function personalRoot(tab: string, recruitOrigin: 'home' | 'guilds' = 'home'): PersonalTabKey {
   switch (tab) {
+    case 'recruit': return recruitOrigin;
     case 'tools': case 'dex': return 'tools';
     case 'guilds': case 'find': return 'guilds';
     case 'account': case 'my': case 'logs': case 'profile': return 'account';
@@ -55,12 +56,13 @@ export function personalRoot(tab: string): PersonalTabKey {
 
 export function buildPersonalTabEntries(args: {
   tab: string;
+  recruitOrigin?: 'home' | 'guilds';
   labels: Record<PersonalTabKey, string>;
 }): GuildTabEntry[] {
   const icons: Record<PersonalTabKey, GuildTabIcon> = {
     home: 'home', tools: 'sect', guilds: 'guilds', account: 'profile',
   };
   return personalTabs.map(key => ({
-    key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab) === key,
+    key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab, args.recruitOrigin) === key,
   }));
 }

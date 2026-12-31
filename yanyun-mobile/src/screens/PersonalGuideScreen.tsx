@@ -2,14 +2,14 @@
 // data in personal mode — clicking sect must never land in a
 // guild (previously the shortcut borrowed the first guild's tab,
 // so its name showed). Same guild-agnostic views the guild page
-// embeds, under the personal mode switcher.
+// embeds, with a direct route back to Tools.
 import React, { Suspense, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { PageBackdrop } from '../components/ui';
-import { ModeSwitcher } from '../components/ModeSwitcher';
+import { copy } from '../copy';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { useSession } from '../session';
 import { useStyles } from '../appearance';
@@ -29,9 +29,9 @@ export default function PersonalGuideScreen({ kind }: { kind: 'sect' | 'dex' }) 
     <View style={s.root}>
       <PageBackdrop />
       <View style={[s.head, { paddingTop: 12 + insets.top }]}>
-        <ModeSwitcher mode="personal" />
         <View style={s.titleRow}>
-          <Pressable onPress={() => router.back()} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy('Back')} hitSlop={10}
+            onPress={() => router.canGoBack() ? router.back() : router.replace({ pathname: '/', params: { tab: 'tools' } })}>
             <Text style={s.back}>‹</Text>
           </Pressable>
           <Text style={s.title}>{title}</Text>
