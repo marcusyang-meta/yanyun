@@ -92,7 +92,7 @@ export default function PersonalHomeScreen() {
       const payload = g.leaveAction
         ? await leaveGrouping(g.id, g.leaveAction.uid)
         : g.joinAction
-          ? await joinGrouping(
+          ? await joinGrouping('home',
             g.id,
             myNameInGuild(guildOf(car.guildSlug), user?.name ?? ''),
             g.joinAction.defaultWeapon || '',
