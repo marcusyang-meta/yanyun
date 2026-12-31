@@ -114,14 +114,14 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
       if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
-        { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: 2100000000 },
+        { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
       ] } };
       if (query.includes('query PersonalHomeQuery')) {
         const car = (id: string, title: string, guildSlug: string, extra: object) => ({
           guildSlug, guildName: guildSlug === 'alpha' ? 'Alpha Guild' : 'Beta Guild',
           guildAvatarUrl: null, metaText: 'MetaText', seatsText: 'SeatsText',
           grouping: {
-            id, title, type: 'ACTIVITY', startsAt: '1893456000',
+            id, title, type: 'ACTIVITY', startsAt: String(Math.floor(Date.now() / 1000) + 3600),
             startClockText: '20:00', startWeekdayText: 'Weekday',
             startDateText: '1/1', seatedMembers: [], customFields: [],
             occupiedCount: 3, maxSlots: 10, status: 'open', ...extra,
@@ -408,12 +408,10 @@ describe('Astryx shell', () => {
     expect(text).toContain('BodyText1');
   });
 
-  it('logged-in / defaults to my cars, no overview tab', async () => {
+  it('logged-in / shows the earliest booking and official links', async () => {
     const text = await renderAt('/', USER, [ALPHA, BETA]);
     expect(window.location.pathname).toBe('/');
-    // Bare / is my cars only: the overview duplicated every
-    // section and was deleted (marcus ruling 2026-12-31).
-    for (const label of ['MyCarsTitle', 'MyCarTitle', 'LogoutLabel']) {
+    for (const label of ['Twitch Drops', 'MyCarTitle', 'LogoutLabel', 'NavFindLabel']) {
       expect(text).toContain(label);
     }
     for (const label of [
@@ -428,15 +426,10 @@ describe('Astryx shell', () => {
     const sidebar = container.querySelector('.sidebar-nav')?.textContent ?? '';
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('personal');
-    for (const label of [
-      'NavMyCarsLabel', 'NavFindLabel', 'NavLogsLabel',
-      'NavDexLabel',
-    ]) {
-      expect(sidebar).toContain(label);
-    }
-    expect(sidebar).not.toContain('HomeNavLabel');
-    // Guilds live in the switcher, not a personal tab.
-    expect(sidebar).not.toContain('NavGuildsLabel');
+    expect(sidebar).toMatch(/首页|Home/);
+    expect(sidebar).toMatch(/工具|Tools/);
+    expect(sidebar).toMatch(/百业|Guilds/);
+    expect(sidebar).toMatch(/我的|Me/);
     expect(sidebar).not.toContain('TeamTab');
     const trigger = container.querySelector('.guild-switcher');
     expect(trigger?.getAttribute('data-mode')).toBe('personal');
@@ -444,11 +437,11 @@ describe('Astryx shell', () => {
     expect(trigger?.textContent).toContain('Member Name');
   });
 
-  it('logged-in / stays my cars even with a last selected guild', async () => {
+  it('logged-in / stays personal even with a last selected guild', async () => {
     window.localStorage.setItem('yy_last_guild', 'beta');
     const text = await renderAt('/', USER, [ALPHA, BETA]);
     expect(window.location.pathname).toBe('/');
-    expect(text).toContain('MyCarsTitle');
+    expect(text).toContain('Twitch Drops');
     expect(text).not.toContain('PersonalTitle');
   });
 
@@ -457,8 +450,8 @@ describe('Astryx shell', () => {
     expect(window.localStorage.getItem('yy_last_guild')).toBe('beta');
   });
 
-  it('logged-in with no guilds / renders personal home, no newcomer onboarding', async () => {
-    const text = await renderAt('/', USER, []);
+  it('guilds offers creation to members without guilds', async () => {
+    const text = await renderAt('/?tab=guilds', USER, []);
     expect(window.location.pathname).toBe('/');
     expect(text).toContain('EmptyTitle');
     expect(text).toContain('EmptyBody');
@@ -541,25 +534,34 @@ describe('Astryx shell', () => {
       ?.textContent).toContain('Alpha Guild');
   });
 
-  it('mobile tab bar in personal mode is personal destinations plus profile', async () => {
+  it('mobile tab bar in personal mode is four personal destinations', async () => {
     setMobileViewport(true);
     await renderAt('/', USER, [ALPHA, BETA]);
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['my-cars', 'lobby', 'logs', 'profile']);
+    expect(values).toEqual(['home', 'tools', 'guilds', 'account']);
     expect(container.querySelector('.mobile-switcher-bar .guild-switcher')
       ?.textContent).toContain('PersonalModeLabel');
   });
 
-  it('mobile tab bar carries the personal entry that opens the settings dialog', async () => {
+  it('keeps public and private bookings accessible via the schedule', async () => {
+    const text = await renderAt('/?tab=my-cars', USER);
+    expect(text).toContain('MyCarTitle');
+    expect(text).toContain('Open raid');
+    expect(text).not.toContain('FindCarTitle');
+  });
+
+  it('keeps guild discovery separate from public squads', async () => {
+    const text = await renderAt('/?tab=find', USER);
+    expect(text).toContain('FindCarTitle');
+    expect(text).not.toContain('Open raid');
+  });
+
+  it('opens settings from the account destination', async () => {
     setMobileViewport(true);
-    await renderAt('/', USER);
-    const tab = container.querySelector('[data-tab-value="profile"]');
-    expect(tab).not.toBeNull();
-    // Yourself in the tab bar: avatar + backend settings label,
-    // personal mode only (profile is not a guild destination).
-    expect(tab?.textContent).toContain('SettingsLabel');
-    expect(tab?.getAttribute('aria-label')).toContain('SettingsLabel');
+    await renderAt('/?tab=account', USER);
+    const tab = [...container.querySelectorAll('button')].find(el => el.textContent === 'SettingsLabel');
+    expect(tab).toBeTruthy();
     const settingsQueries = () => (lastFetch?.mock.calls ?? [])
       .filter(([, init]) => (init as { body: string }).body.includes('SettingsDialogQuery'));
     expect(settingsQueries()).toHaveLength(0);
@@ -569,11 +571,8 @@ describe('Astryx shell', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
-    // The dialog mounted and issued its query; the tab itself is a
-    // dialog entry, not a route, so it never becomes selected.
     expect(settingsQueries().length).toBeGreaterThanOrEqual(1);
-    expect(tab?.getAttribute('aria-current')).toBeNull();
-    // / is the personal home before the tap.
+    expect(window.location.search).toBe('?tab=account');
     expect(window.location.pathname).toBe('/');
   });
 
@@ -615,8 +614,7 @@ describe('Astryx shell', () => {
     // naming me by that server's nick), then join/create.
     expect(menu?.textContent).toContain('PersonalModeLabel');
     expect(menu?.textContent).toContain('GuildModeLabel');
-    expect(menu?.textContent).toContain('NavMyCarsLabel');
-    expect(menu?.textContent).not.toContain('HomeNavLabel');
+    expect(menu?.textContent).toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('Alpha Guild');
     expect(menu?.textContent).toContain('AlphaNick');
     expect(menu?.textContent).toContain('JoinOtherLabel');
@@ -638,8 +636,7 @@ describe('Astryx shell', () => {
     });
     const menu = document.querySelector('[role="menu"]');
     expect(menu?.textContent).toContain('PersonalModeLabel');
-    expect(menu?.textContent).toContain('NavMyCarsLabel');
-    expect(menu?.textContent).not.toContain('HomeNavLabel');
+    expect(menu?.textContent).toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('JoinOtherLabel');
     expect(menu?.textContent).toContain('CreateGuildLabel');
     expect(menu?.textContent).not.toContain('MyGuildsLabel');

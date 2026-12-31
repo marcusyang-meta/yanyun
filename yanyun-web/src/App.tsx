@@ -1,3 +1,4 @@
+import { PersonalIndex, personalLabels } from './astryx/PersonalIndex';
 // Astryx app shell + routing. AppViewerQuery is the shell fetch:
 // viewer.user null means the login gate (landing at /, login card on
 // member routes), exactly the disposition of the Relay AppRoot this
@@ -24,10 +25,10 @@ import { Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Theme } from '@astryxdesign/core/theme';
 import {
-  ArrowRightOnRectangleIcon, BookOpenIcon,
+  ArrowRightOnRectangleIcon, HomeIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, DocumentTextIcon, LinkIcon,
-  MagnifyingGlassIcon, MoonIcon, SunIcon,
+  ComputerDesktopIcon, WrenchIcon, LinkIcon,
+  MoonIcon, SunIcon,
   UserCircleIcon, UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
 import { executeRawQuery, useOperationQuery } from './lib/graphql';
@@ -327,6 +328,7 @@ function Shell() {
     : null;
 
   const params = new URLSearchParams(location.search);
+  const tab = params.get('tab');
   const mine = !!user && params.get('mine') === '1';
   const routes = (
     <Routes>
@@ -337,7 +339,9 @@ function Shell() {
           : params.get('tab') === 'lobby'
             ? <LobbyPage key={JSON.stringify([user?.discordId, mine])} viewer={viewer} mine={mine} />
           : user
-            ? <PersonalHomePage viewer={viewer} />
+            ? tab && ['find','logs','dex','gear','my-cars','guilds'].includes(tab)
+              ? <PersonalHomePage key={JSON.stringify([user.discordId, tab])} viewer={viewer} />
+              : <PersonalIndex key={user.discordId} viewer={viewer} tab={tab === 'tools' || tab === 'account' ? tab : 'home'} />
             : <HubPage viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (
@@ -437,18 +441,13 @@ function Shell() {
   // guild destinations are that
   // guild's sections. Switching modes is the corner dropdown.
   const mode = user ? shellMode(path, hostSlug) : 'guild';
-  const goPersonal = (key: string) => {
-    navigate(key === 'my-cars' ? '/' : `/?tab=${key}`);
-  };
-  // No overview/home tab (marcus ruling 2026-12-31): it duplicated
-  // every section below it. Bare / defaults to my cars.
+  const labels = personalLabels();
   const personalNav = [
-    { key: 'my-cars', label: viewer.personalNavMyCarsLabel, icon: UsersIcon, go: () => goPersonal('my-cars') },
-    { key: 'lobby', label: viewer.personalNavFindLabel, icon: MagnifyingGlassIcon, go: () => goPersonal('lobby') },
-    { key: 'logs', label: viewer.personalNavLogsLabel, icon: DocumentTextIcon, go: () => goPersonal('logs') },
-    // Gear/graduation nav temporarily hidden (marcus 2026-12-31).
-    { key: 'dex', label: viewer.personalNavDexLabel, icon: BookOpenIcon, go: () => goPersonal('dex') },
-  ];
+    { key: 'home', label: labels.home, icon: HomeIcon },
+    { key: 'tools', label: labels.tools, icon: WrenchIcon },
+    { key: 'guilds', label: labels.guilds, icon: UserGroupIcon },
+    { key: 'account', label: labels.account, icon: UserCircleIcon },
+  ].map(item => ({ ...item, go: () => navigate(item.key === 'home' ? '/' : '/?tab=' + item.key) }));
   const activePersonal = activePersonalKey(path, location.search);
 
   const shell = (
@@ -562,9 +561,6 @@ function Shell() {
                       onClick={item.go}
                     />
                   ))}
-                  {/* Profile is personal (marcus 2026-12-31), not a
-                      guild destination. */}
-                  <PersonalProfileNavItem label={viewer.userBarSettingsLabel} />
                 </div>
               ) : navGuild && navSections.length > 0 ? (
                 <div className="sidebar-guild-nav">
@@ -626,16 +622,6 @@ function Shell() {
                   <TabList
                     value={activeSection}
                     onChange={(value) => {
-                      // 'profile' never reaches here: ProfileTab
-                      // opens the dialog from its own onClick and
-                      // stops the selection — settings is a dialog,
-                      // not a route, so the tab is never selected.
-                      // Tab bar: personal home + guild sections +
-                      // profile (personal-first ruling 2026-12-31;
-                      // no home tab on a guild subdomain, where /
-                      // is the guild). Create lives in the switcher
-                      // dropdown, legal in the footer/settings,
-                      // guild switching in the top switcher bar.
                       const personal = personalNav.find((item) => item.key === value);
                       if (mode === 'personal' && personal) personal.go();
                       else if (isSectionKey(value)) goSection(value);
@@ -646,7 +632,6 @@ function Shell() {
                   >
                     {mode === 'personal'
                       ? personalNav
-                        .filter((item) => ['my-cars', 'lobby', 'logs'].includes(item.key))
                         .map((item) => (
                           <Tab
                             key={item.key}
@@ -669,13 +654,6 @@ function Shell() {
                             )}
                           />
                         ))}
-                    {mode === 'personal' ? (
-                      <ProfileTab
-                        user={user}
-                        label={viewer.userBarSettingsLabel}
-                        ariaLabel={viewer.userBarSettingsLabel}
-                      />
-                    ) : null}
                   </TabList>
                 </VStack>
               </>
@@ -727,13 +705,14 @@ function Shell() {
   );
 }
 
-// Personal-mode active destination: the ?tab= section, my cars
-// at bare / — same method as guild sections. Off home, unselected.
-const PERSONAL_TABS = ['my-cars', 'lobby', 'find', 'reserved', 'logs', 'gear', 'dex', 'guilds'];
 function activePersonalKey(path: string, search: string): string {
   if (path !== '/') return '';
   const tab = new URLSearchParams(search).get('tab');
-  return tab && PERSONAL_TABS.includes(tab) ? tab : 'my-cars';
+  if (tab === 'gear' || tab === 'dex' || tab === 'tools') return 'tools';
+  if (tab === 'guilds' || tab === 'find') return 'guilds';
+  if (tab === 'account' || tab === 'logs' || tab === 'my-cars' ||
+      (tab === 'lobby' && new URLSearchParams(search).get('mine') === '1')) return 'account';
+  return 'home';
 }
 
 // Section glyphs for the shell nav (sidebar + mobile tab bar).
@@ -743,18 +722,6 @@ const SECTION_ICONS: Record<SectionKey, typeof UserGroupIcon> = {
   allies: LinkIcon,
   insights: ChartBarIcon,
 };
-
-function PersonalProfileNavItem({ label }: { label: string }) {
-  const { openSettings } = useSettingsHost();
-  return (
-    <SideNavItem
-      label={label}
-      icon={<Icon icon={UserCircleIcon} size="sm" color="inherit" />}
-      isSelected={false}
-      onClick={() => openSettings()}
-    />
-  );
-}
 
 // Bottom-left personal row (marcus ruling 2026-12-27): avatar +
 // Discord name replaces the settings gear; clicking yourself
@@ -782,39 +749,6 @@ function ProfileButton({ user, label, displayName }: {
       <span className="sidebar-profile-name">{displayName ?? user.name}</span>
       <Icon icon={ChevronRightIcon} size="sm" color="inherit" />
     </button>
-  );
-}
-
-// Mobile tab-bar twin of ProfileButton: yourself (avatar + the
-// backend profile label), not a gear.
-// preventDefault keeps TabList from treating the tap as a tab
-// selection (see the onChange note in Shell).
-function ProfileTab({ user, label, ariaLabel }: {
-  user: ViewerUser;
-  label: string;
-  ariaLabel: string;
-}) {
-  const { openSettings } = useSettingsHost();
-  return (
-    <Tab
-      value="profile"
-      label={label}
-      aria-label={ariaLabel}
-      icon={(
-        <Avatar
-          name={user.name}
-          src={user.avatar ?? undefined}
-          shape="circle"
-          size="xsm"
-          tooltip={false}
-          className={avatarToneClass(user.discordId)}
-        />
-      )}
-      onClick={(event) => {
-        event.preventDefault();
-        openSettings();
-      }}
-    />
   );
 }
 

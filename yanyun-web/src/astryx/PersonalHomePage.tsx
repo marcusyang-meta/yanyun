@@ -1,9 +1,5 @@
-// Personal sections (marcus rulings 2026-12-31): signed-in / is
-// the viewer's own page, one ?tab= section at a time — my cars by
-// default, then find / reserved / logs / gear / dex / guilds. The
-// old overview tab duplicated every section and was deleted. The
-// server composes every section (Viewer.personalHome); this page
-// renders the composition verbatim and holds no copy of its own.
+import { ScheduleLink } from './PersonalIndex';
+import { effectiveLocaleTag } from '../lib/locale';
 // Car cards reuse the guild list's B-card geometry and its
 // one-click join / leave / proxy machinery, fed by the
 // personal-home page copy bundle. Only 报名 is primary; everything
@@ -59,12 +55,11 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
-  // Same navigation method as guild mode: ?tab= selects the one
-  // section shown; bare / (and any stale ?tab=home) is my cars.
+  const guildSquads = effectiveLocaleTag().startsWith('zh') ? '百业内找车' : 'Guild squads';
   const rawTab = new URLSearchParams(location.search).get('tab');
   const tab = reservedGuildSlug
     ? 'reserved'
-    : rawTab && ['find', 'logs', 'dex', 'guilds'].includes(rawTab)
+    : rawTab && ['find', 'logs', 'dex', 'gear', 'guilds'].includes(rawTab)
       ? rawTab
       : 'my-cars';
   const showSection = (key: string) => tab === key;
@@ -210,7 +205,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
     'my-cars': { title: home.myCarsTitle, subtitle: home.myCarsSubtitle },
-    find: { title: home.findTitle, subtitle: home.findSubtitle },
+    find: { title: guildSquads, subtitle: home.findSubtitle },
     reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
     logs: { title: home.logsTitle, subtitle: home.logsSubtitle },
     gear: { title: home.gearLabel },
@@ -225,6 +220,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
     <>
       <NoticeBanner notice={notice} />
 
+      {tab === 'my-cars' && <ScheduleLink schedule viewer={viewer} />}
       {showSection('my-cars')
         ? carSection(home.myCarsEmptyText, myCars, 'my-cars')
         : null}
@@ -340,8 +336,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       </VStack>
 
       ) : null}
-      {showSection('guilds') || (tab === 'my-cars' && viewer.guilds.length === 0) ? (
+      {showSection('guilds') ? (
       <VStack gap={3} id="personal-guilds" className="personal-section">
+        {viewer.guilds.length > 0 && <Button label={guildSquads} onClick={() => navigate('/?tab=find')} />}
         {viewer.guilds.length > 0 ? (
           <Card padding={0} elevation="low">
             <List>
@@ -393,7 +390,8 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
             size="md"
             onClick={() => navigate('/recruit')}
           />
-          {viewer.guilds.length > 0 ? (
+          {viewer.guilds.length > 0 && <Button label={guildSquads} onClick={() => navigate('/?tab=find')} />}
+        {viewer.guilds.length > 0 ? (
             <Button
               label={viewer.pickerCreateGuildLabel}
               variant="secondary"
