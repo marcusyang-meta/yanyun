@@ -126,7 +126,8 @@ function makeDb() {
     // seat facts (the repository SQL shape).
     if (/FROM events e/i.test(sql) && /signup_count/i.test(sql)) {
       const discordId = String(b[0]);
-      const tenantIds = b.slice(3, -2).map(Number);
+      const find = /max_slots > signup_count/i.test(sql);
+      const tenantIds = b.slice(5, -2).map(Number);
       const fromUtc = Number(b[b.length - 2]);
       const rows = events
         .filter((e) => tenantIds.includes(e.tenant) && e.status === 'open'
@@ -140,7 +141,8 @@ function makeDb() {
           viewer_auto_signup: e.recurrence_id === 1802 ? 1 : 0,
           viewer_series_leader: e.recurrence_id === 1801 ? 1 : 0,
         }));
-      return all(rows);
+      return all(rows.filter(e => find ? !e.viewer_seated && !e.viewer_reserved && e.signup_count < e.max_slots
+        : /viewer_reserved = 1/.test(sql) ? e.viewer_reserved : e.viewer_seated));
     }
     // Personal-home log read: parsed encounters uploaded or seated.
     if (/FROM combat_encounters c/i.test(sql)) {

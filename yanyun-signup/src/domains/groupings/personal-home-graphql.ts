@@ -11,6 +11,7 @@
  * rule holds). No access flags are shipped; the section a car
  * sits in is the relationship.
  */
+import type { HomeLane, HomeFilters } from './events.ts';
 import type { Context } from '../platform/context.ts';
 import { loadersOf } from '../platform/loaders.ts';
 import { ShellBase, ctxMemoOf, defineTextGens, getGuildAccess } from '../platform/graphql-base.ts';
@@ -27,9 +28,7 @@ interface MemberGuild {
   name: string;
 }
 
-const FIND_LIMIT = 12;
-const MY_LIMIT = 12;
-const RESERVED_LIMIT = 12;
+const PAGE_SIZE = 12;
 const LOG_LIMIT = 12;
 
 function memberGuilds(ctx: Context): Promise<MemberGuild[]> {
@@ -170,6 +169,9 @@ export class PersonalHomeLogShell extends ShellBase {
 export class PersonalHomePageCopyShell extends ShellBase {}
 
 const PAGE_COPY_SPEC: [string, string][] = [
+  ['previousPage', 'personalHome_previousPage'],
+  ['nextPage', 'personalHome_nextPage'],
+  ['findNow', 'personalHome_findNow'],
   ['joinLabel', 'groupingList_join'],
   ['leaveLabel', 'seat_leaveConfirmTitle'],
   ['seatProxyTabLabel', 'seat_proxyTab'],
@@ -223,59 +225,23 @@ export class PersonalHomeShell extends ShellBase {
   }
   genPage(){ return new PersonalHomePageCopyShell(this.ctx, {}); }
 
-  private cars(){
-    return this.memo('cars', async () => {
-      const user = this.ctx.user!;
-      // Same lazy backstop as a guild car list: an overdue weekly
-      // series materializes its next instance before we read, so
-      // next week's fixed car shows on the home page without
-      // anyone visiting the guild first.
-      await Promise.all(this.guilds.map((g) => lazyMaterializeSeriesForList(this.ctx, g.id, g.slug)));
-      const rows = await listPersonalHomeEvents(this.db, {
-        tenants: this.guilds.map((g) => g.id),
-        discordId: String(user.discordId),
-        userId: Number(user.userId),
-        // Cars that departed within the last two hours still read
-        // as "mine" / joinable context; older open cars are stale.
-        fromUtc: Math.floor(Date.now() / 1000) - 2 * 3600,
-        limit: 60,
-      });
-      const byTenant = new Map(this.guilds.map((g) => [g.id, g]));
-      const mine: PersonalHomeCarShell[] = [];
-      const find: PersonalHomeCarShell[] = [];
-      const reserved: PersonalHomeCarShell[] = [];
-      for (const ev of rows) {
-        const guild = byTenant.get(Number(ev.tenant));
-        if (!guild) continue;
-        // Tabs, not one page (marcus 2026-12-31): myCars is the
-        // concrete instances I hold a seat in; reserved is the
-        // series view — every next instance of a weekly series I
-        // lead or auto-sign-up for, seated or not. Excluding
-        // seated series cars left reserved showing a single car
-        // while the rest hid in myCars. Find is everything else
-        // joinable. A car I created but never signed up for is
-        // never mine: reserved if it is my fixed series,
-        // otherwise find.
-        if (ev.viewer_seated && mine.length < MY_LIMIT) {
-          mine.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: true }));
-        }
-        if (ev.viewer_reserved) {
-          if (reserved.length < RESERVED_LIMIT) {
-            reserved.push(new PersonalHomeCarShell(this.ctx, {
-              guild, ev, mine: !!ev.viewer_seated, reserved: true,
-            }));
-          }
-        } else if (!ev.viewer_seated
-          && Number(ev.signup_count || 0) < Number(ev.max_slots || 0)) {
-          if (find.length < FIND_LIMIT) find.push(new PersonalHomeCarShell(this.ctx, { guild, ev, mine: false }));
-        }
-      }
-      return { mine, find, reserved };
+  async cars(lane: HomeLane, filters: HomeFilters) {
+    const user = this.ctx.user!;
+    const guilds = this.guilds.filter(g => !filters.guildSlug || g.slug === filters.guildSlug);
+    if (!guilds.length) return [];
+    await Promise.all(guilds.map(g => this.memo('materialize:' + g.id,
+      () => lazyMaterializeSeriesForList(this.ctx, g.id, g.slug))));
+    const rows = await listPersonalHomeEvents(this.db, {
+      tenants: guilds.map(g => g.id), discordId: String(user.discordId), userId: Number(user.userId),
+      fromUtc: Math.floor(Date.now() / 1000) - 7200, lane, filters, limit: PAGE_SIZE + 1,
     });
+    const byTenant = new Map(guilds.map(g => [g.id, g]));
+    return rows.slice(0, PAGE_SIZE).map((ev, index) => new PersonalHomeCarShell(this.ctx, {
+      guild: byTenant.get(Number(ev.tenant)), ev, mine: !!ev.viewer_seated, reserved: lane === 'reserved',
+      nextCursor: index === PAGE_SIZE - 1 && rows.length > PAGE_SIZE
+        ? String(ev.starts_at_utc ?? 9999999999) + ':' + ev.id : null,
+    }));
   }
-  async genFindCars(){ return (await this.cars()).find; }
-  async genMyCars(){ return (await this.cars()).mine; }
-  async genReservedCars(){ return (await this.cars()).reserved; }
 
   genPastLogs(){
     return this.memo('pastLogs', async () => {
@@ -332,9 +298,9 @@ const PERSONAL_HOME_TEXT_SPEC: [string, string][] = [
 export const personalHomeTypes = {
   PersonalHome: {
     title: (p: PersonalHomeShell) => p.genTitle(),
-    findCars: (p: PersonalHomeShell) => p.genFindCars(),
-    myCars: (p: PersonalHomeShell) => p.genMyCars(),
-    reservedCars: (p: PersonalHomeShell) => p.genReservedCars(),
+    findCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('find', args),
+    myCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('mine', args),
+    reservedCars: (p: PersonalHomeShell, args: HomeFilters) => p.cars('reserved', args),
     pastLogs: (p: PersonalHomeShell) => p.genPastLogs(),
     page: (p: PersonalHomeShell) => p.genPage(),
     ...defineTextGens(PersonalHomeShell, PERSONAL_HOME_TEXT_SPEC),
@@ -347,6 +313,7 @@ export const personalHomeTypes = {
     metaText: (p: PersonalHomeCarShell) => p.genMetaText(),
     seatsText: (p: PersonalHomeCarShell) => p.genSeatsText(),
     seriesStateText: (p: PersonalHomeCarShell) => p.genSeriesStateText(),
+    nextCursor: (p: PersonalHomeCarShell) => p.data.nextCursor,
     cancelReservedHint: (p: PersonalHomeCarShell) => p.genCancelReservedHint(),
     cancelReservedKind: (p: PersonalHomeCarShell) => p.genCancelReservedKind(),
     cancelReservedLabel: (p: PersonalHomeCarShell) => p.genCancelReservedLabel(),

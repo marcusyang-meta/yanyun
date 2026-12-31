@@ -3829,11 +3829,11 @@ type PersonalHome {
   viewReportLabel: String!
   gearLabel: String!
   dexLabel: String!
-  findCars: [PersonalHomeCar!]!
-  myCars: [PersonalHomeCar!]!
+  findCars(after: String): [PersonalHomeCar!]!
+  myCars(after: String): [PersonalHomeCar!]!
   # Next instance of weekly series the viewer leads or opted into
   # auto-signup for (reserved / fixed cars), seated or not.
-  reservedCars: [PersonalHomeCar!]!
+  reservedCars(after: String, guildSlug: String): [PersonalHomeCar!]!
   pastLogs: [PersonalHomeLog!]!
   # Car action copy bundle: the home card reuses the guild list's
   # one-click join / leave / proxy machinery, which renders from a
@@ -3845,6 +3845,7 @@ type PersonalHome {
 # proxyAction, 权限即形状) + 所属百业标识。关系 (找车 / 我的车)
 # 由所在区块表达, 不下发任何权限 flag。
 type PersonalHomeCar {
+  nextCursor: String
   cancelReservedHint: String
   guildSlug: String!
   guildName: String!
@@ -3878,6 +3879,9 @@ type PersonalHomeLog {
 # 个人主页车队卡动作的文案包: 字段与百业车队列表页 copy 同名,
 # 供一键报名 / 取消报名 / 代报名对话框共用渲染。
 type PersonalHomePageCopy {
+  previousPage: String!
+  nextPage: String!
+  findNow: String!
   joinLabel: String!
   leaveLabel: String!
   seatProxyTabLabel: String!
