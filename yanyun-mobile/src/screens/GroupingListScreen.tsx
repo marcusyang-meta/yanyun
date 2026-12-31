@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import { type Palette } from '../theme';
-import { PageBackdrop, GuildHeader } from '../components/ui';
+import { PageBackdrop } from '../components/ui';
 import { ModeSwitcher } from '../components/ModeSwitcher';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { buildGuildTabEntries } from '../guildTabEntries';
@@ -167,8 +167,8 @@ export default function GroupingListScreen({
         {/* Guild mode corner: switch back to personal or another
             guild; names me by this guild's server nick. */}
         <ModeSwitcher mode="guild" guildSlug={slug} />
-        <Suspense fallback={<GuildHeader name={name} version={gameVersion} avatarUrl={avatarUrl} />}>
-          <GuildHeaderLive slug={slug} name={name} fallbackVersion={gameVersion} avatarUrl={avatarUrl} />
+        <Suspense fallback={null}>
+          <GuildVersionLive slug={slug} fallbackVersion={gameVersion} />
         </Suspense>
       </View>
 
@@ -230,16 +230,18 @@ export default function GroupingListScreen({
   );
 }
 
-// Guild name + version row: version prefers the list shell's
-// currentVersion (same source as Web GuildHome); route params are only
-// a first-frame fallback.
-function GuildHeaderLive({ slug, name, fallbackVersion, avatarUrl }: { slug: string; name: string; fallbackVersion?: string; avatarUrl?: string }) {
+// Version line only: the switcher above already names the guild
+// (and me in it), so no second guild-name header. Version prefers
+// the list shell's currentVersion; route params are fallback.
+function GuildVersionLive({ slug, fallbackVersion }: { slug: string; fallbackVersion?: string }) {
+  const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsListPageTextQuery>(
     ListPageTextQuery,
     { slug, tab: 'ACTIVITY' },
     { fetchPolicy: 'store-or-network' },
   );
-  return <GuildHeader name={name} version={data.viewer?.guild?.groupings?.currentVersion ?? fallbackVersion} avatarUrl={avatarUrl} />;
+  const version = data.viewer?.guild?.groupings?.currentVersion ?? fallbackVersion;
+  return version ? <Text style={s.versionLine}>{version}</Text> : null;
 }
 
 // Create-car dialogPage content: the FormBlock tree the server
@@ -465,5 +467,6 @@ function ListBlocks({
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 16 },
+  versionLine: { color: theme.textSecondary, fontSize: 12, marginTop: 6, marginLeft: 2 },
   chromeZone: { paddingHorizontal: 16, marginTop: 12, gap: 10 },
 });

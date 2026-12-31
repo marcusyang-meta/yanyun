@@ -8,7 +8,8 @@ import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import { SECTS, type Palette } from '../theme';
-import { PageBackdrop, AccentFill, GuildHeader, SiteChrome } from '../components/ui';
+import { PageBackdrop, AccentFill, UserBar } from '../components/ui';
+import { ModeSwitcher } from '../components/ModeSwitcher';
 import { BLOCKS_VERSION } from '../config';
 import { DetailPageTextQuery, GroupingDetailBlocksQuery, GuildRosterQuery } from '../documents';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
@@ -41,9 +42,7 @@ import { useTheme, useStyles } from '../appearance';
 const groupingDetailScreen = new ScreenQuery<documentsDetailPageTextQuery>('grouping-detail', DetailPageTextQuery);
 const groupingDetailBlocks = new ComponentQuery<documentsGroupingDetailBlocksQuery>('grouping-detail-blocks', GroupingDetailBlocksQuery);
 
-// Page skeleton mirrors the Web detail page: header row (back link +
-// the UserBar slot, empty while signed in) -> guild name + version
-// row -> back-to-list gold link -> block
+// Page skeleton: back + guild-mode switcher corner -> block
 // tree (title/meta/hint/roster/action buttons). The content area is the
 // server-supplied typed block tree (GroupingDetailPage.blocks).
 // Permissions are not rebuilt client-side: only the leader receives the
@@ -51,7 +50,7 @@ const groupingDetailBlocks = new ComponentQuery<documentsGroupingDetailBlocksQue
 // LeaveAction; empty seats carry JoinAction only when writable and the
 // grouping is open. The client only dispatches Action objects by type to
 // known handlers (confirm copy also comes from the action object).
-type Props = { slug: string; id: string; nick: string; guildName?: string; gameVersion?: string; proxySeat?: number };
+type Props = { slug: string; id: string; nick: string; proxySeat?: number };
 
 function fill(template: string, params: Record<string, string | number>): string {
   let out = template;
@@ -59,12 +58,12 @@ function fill(template: string, params: Record<string, string | number>): string
   return out;
 }
 
-export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVersion, proxySeat }: Props) {
+export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Props) {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const env = useRelayEnvironment();
-  const { user, guilds } = useSession();
+  const { user } = useSession();
   const [refreshTick, setRefreshTick] = useState(0);
   const [epoch, setEpoch] = useState(0);
   const refresh = useCallback(() => setRefreshTick((k) => k + 1), []);
@@ -196,8 +195,16 @@ export default function GroupingDetailScreen({ slug, id, nick, guildName, gameVe
     <View style={s.root}>
       <PageBackdrop />
       <View style={[s.headZone, { paddingTop: 12 + insets.top }]}>
-        <SiteChrome backLabel={guilds.find((g) => g.slug === slug)?.pageBackLabel} />
-        {!!guildName && <GuildHeader name={guildName} version={gameVersion} />}
+        {/* Guild-mode corner, same as the list: no stale site
+            header + duplicate guild name above the car. */}
+        <View style={s.headRow}>
+          <Pressable onPress={() => router.back()} hitSlop={10}>
+            <Text style={s.back}>‹</Text>
+          </Pressable>
+          <ModeSwitcher mode="guild" guildSlug={slug} />
+          <View style={{ flex: 1 }} />
+          <UserBar />
+        </View>
       </View>
       <AsyncBoundary key={`${id}:${epoch}`} onRetry={retry}>
         <Suspense fallback={<LoadingView />}>
@@ -1142,6 +1149,8 @@ function DetailBlocks({
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   headZone: { paddingHorizontal: 16 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  back: { color: theme.accent, fontSize: 26, lineHeight: 30, width: 22 },
   chromeZone: { paddingHorizontal: 16, marginTop: 10, marginBottom: 0 },
   // Seat dialog mirrors the Web modal: centered over a dark scrim; panel with ink-2 background, gold border and 2px gold top edge
   overlay: {

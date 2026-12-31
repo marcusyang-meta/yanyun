@@ -59,6 +59,12 @@ const ICONS: Record<GuildTabIcon, [string, string]> = {
   allies: ['link', 'link-outline'],
   insights: ['bar-chart', 'bar-chart-outline'],
   profile: ['person', 'person-outline'],
+  home: ['home', 'home-outline'],
+  my: ['people', 'people-outline'],
+  find: ['search', 'search-outline'],
+  reserved: ['calendar', 'calendar-outline'],
+  logs: ['document-text', 'document-text-outline'],
+  guilds: ['people-circle', 'people-circle-outline'],
 };
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
