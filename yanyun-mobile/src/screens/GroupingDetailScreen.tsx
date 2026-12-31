@@ -1,3 +1,4 @@
+import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Image, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
@@ -50,7 +51,7 @@ const groupingDetailBlocks = new ComponentQuery<documentsGroupingDetailBlocksQue
 // LeaveAction; empty seats carry JoinAction only when writable and the
 // grouping is open. The client only dispatches Action objects by type to
 // known handlers (confirm copy also comes from the action object).
-type Props = { slug: string; id: string; nick: string; proxySeat?: number };
+type Props = { slug: string; id: string; nick: string; joinSeat?: number; proxySeat?: number };
 
 function fill(template: string, params: Record<string, string | number>): string {
   let out = template;
@@ -58,7 +59,7 @@ function fill(template: string, params: Record<string, string | number>): string
   return out;
 }
 
-export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Props) {
+export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSeat }: Props) {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -83,6 +84,7 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Prop
   }, []);
   useEffect(() => {
     if (proxySeat != null) openJoinDialog(proxySeat, 'proxy');
+    else if (joinSeat != null && Number.isInteger(joinSeat) && joinSeat >= 0) openJoinDialog(joinSeat, 'self');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -113,11 +115,14 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Prop
   // seats directly — no dialog. Week-duplicate asks first;
   // auto-signup opt-in is left unchanged (never silently enabled).
   // Anything else opens the join dialog as before.
+  const joiningRef = useRef(false);
   const doOneClickJoin = async (
     a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
     confirmWeekDuplicate = false,
   ) => {
+    if (joiningRef.current) return;
     if (!a.defaultWeapon) { openJoinDialog(a.seatIndex, 'self'); return; }
+    joiningRef.current = true;
     try {
       const d = await fetchQuery<documentsDetailPageTextQuery>(
         env, DetailPageTextQuery, { slug, id }, { fetchPolicy: 'store-or-network' },
@@ -129,6 +134,12 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Prop
         undefined, [], confirmWeekDuplicate,
       );
       if (!r.ok) {
+        if (r.errorCode === 'signupAnswerRequired') {
+          await fetchQuery<documentsDetailPageTextQuery>(env, DetailPageTextQuery, { slug, id },
+            { fetchPolicy: 'network-only' }).toPromise();
+          openJoinDialog(a.seatIndex, 'self');
+          return;
+        }
         if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
           Alert.alert(d?.viewer?.guild?.grouping?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
             { text: d?.viewer?.commonCancelLabel ?? '', style: 'cancel' },
@@ -141,8 +152,11 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat }: Prop
       }
       refresh();
     } catch {
-      openJoinDialog(a.seatIndex, 'self');
-    }
+      const check = await fetchQuery<documentsDetailPageTextQuery>(env, DetailPageTextQuery, { slug, id },
+        { fetchPolicy: 'network-only' }).toPromise().catch(() => null);
+      if (!check?.viewer?.guild?.grouping?.grouping?.viewerSeated) Alert.alert('', copy('Check seat status'));
+      refresh();
+    } finally { joiningRef.current = false; }
   };
 
   const handlers: ActionHandlers = {
@@ -742,6 +756,7 @@ function JoinModal({
     { fetchPolicy: 'store-or-network' },
   );
   const page = data.viewer?.guild?.grouping;
+  const relayEnvironment = useRelayEnvironment();
   const rosterData = useLazyLoadQuery<documentsGuildRosterQuery>(
     GuildRosterQuery,
     { slug },
@@ -793,6 +808,9 @@ function JoinModal({
   const memberRow = (m: RosterMember) => (
     <Pressable
       key={m.discordId}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected?.discordId === m.discordId }}
+      accessibilityLabel={[m.displayName, m.globalName, m.lastWeapon].filter(Boolean).join(' · ')}
       style={[s.memberRow, selected?.discordId === m.discordId && s.memberRowOn]}
       onPress={() => pickMember(m)}
     >
@@ -818,6 +836,8 @@ function JoinModal({
   const doJoin = async (confirmWeekDuplicate = false) => {
     if (!sect) { setNotice(page?.seatToastSect ?? ''); return; }
     if (mode === 'proxy' && !selected) { setNotice(page?.seatProxyPickRequired ?? ''); return; }
+    const missing = customFields.find(f => f.required && !answers[f.id]?.trim());
+    if (missing) { setNotice(missing.label + ' · ' + copy('Required')); return; }
     setJoining(true); setNotice('');
     try {
       const answerInputs = customFields
@@ -844,11 +864,20 @@ function JoinModal({
           ]);
           return;
         }
+        if (r.errorCode === 'signupAnswerRequired' || r.errorCode === 'signupAnswerInvalid') {
+          await fetchQuery<documentsDetailPageTextQuery>(relayEnvironment, DetailPageTextQuery,
+            { slug, id }, { fetchPolicy: 'network-only' }).toPromise();
+        }
         setNotice(joinFailText(r.error)); return;
       }
       onDone();
     } catch {
-      setNotice(joinFailText());
+      if (mode === 'self') {
+        const check = await fetchQuery<documentsDetailPageTextQuery>(relayEnvironment, DetailPageTextQuery,
+          { slug, id }, { fetchPolicy: 'network-only' }).toPromise().catch(() => null);
+        if (check?.viewer?.guild?.grouping?.grouping?.viewerSeated) { onDone(); return; }
+      }
+      setNotice(copy('Check seat status'));
     } finally { setJoining(false); }
   };
 

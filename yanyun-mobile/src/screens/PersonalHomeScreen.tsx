@@ -8,7 +8,9 @@
 // car cards join/leave in place with the nickname of that car's
 // guild server, and open the car detail on tap. Past logs open
 // their car (mobile has no report screen yet).
-import React, { useCallback, useEffect, useState } from 'react';
+import { useHomeData } from '../useHomeData';
+import { copy } from '../copy';
+import React, { useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, View,
@@ -20,8 +22,8 @@ import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
 import { ModeSwitcher } from '../components/ModeSwitcher';
 import { useSession } from '../session';
 import {
-  fetchPersonalHome, joinGrouping, leaveGrouping,
-  type PersonalHomeCar, type PersonalHomeData,
+  joinGrouping, leaveGrouping,
+  type PersonalHomeCar,
 } from '../api';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
@@ -38,8 +40,7 @@ export default function PersonalHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, guilds, homeRecruit, text } = useSession();
-  const [home, setHome] = useState<PersonalHomeData | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { home, failed, load } = useHomeData({});
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Same section-tab method as guild mode's bottom capsule.
@@ -52,42 +53,30 @@ export default function PersonalHomeScreen() {
   );
   const show = (key: string) => tab === key;
 
-  const load = useCallback(async () => {
-    try {
-      setHome(await fetchPersonalHome());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-
   const guildOf = (slug: string) => guilds.find((g) => g.slug === slug);
-  const openCar = (slug: string, groupingId: string) => {
+  const openCar = (slug: string, groupingId: string, joinSeat?: number) => {
     const g = guildOf(slug);
     router.push({
       pathname: '/guild/[slug]/grouping/[id]',
       params: {
-        slug, id: groupingId, name: '',
+        slug, id: groupingId, name: '', ...(joinSeat == null ? {} : { joinSeat: String(joinSeat) }),
         nick: g?.viewerNick || '', version: g?.gameVersion || '',
         guildName: g?.name || slug,
       },
     });
   };
-  const openGuild = (slug: string, section?: string) => {
-    const g = guildOf(slug);
-    router.replace({
-      pathname: '/guild/[slug]',
-      params: {
-        slug, name: g?.name || slug, nick: g?.viewerNick || '',
-        version: g?.gameVersion || '', avatar: g?.avatarUrl || '',
-        ...(section ? { section } : {}),
-      },
-    });
-  };
-
   const act = async (car: PersonalHomeCar, confirmWeekDuplicate = false) => {
     const g = car.grouping;
+    if (!home || busyId) return;
+    const form = () => openCar(car.guildSlug, g.id, g.joinAction?.seatIndex);
+    if (!g.leaveAction && g.joinAction && !g.joinAction.defaultWeapon) { form(); return; }
+    if (g.leaveAction && !confirmWeekDuplicate) {
+      Alert.alert(home.page.leaveLabel, g.title, [
+        { text: home.page.confirmCancelLabel, style: 'cancel' },
+        { text: home.page.confirmOkLabel, style: 'destructive', onPress: () => { void act(car, true); } },
+      ]);
+      return;
+    }
     setBusyId(g.id);
     try {
       const payload = g.leaveAction
@@ -102,10 +91,11 @@ export default function PersonalHomeScreen() {
           )
           : null;
       if (payload && !payload.ok) {
+        if (payload.errorCode === 'signupAnswerRequired') { form(); return; }
         if (isWeekDuplicateRefusal(payload) && !confirmWeekDuplicate) {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '', [
-            { text: '✕', style: 'cancel' },
-            { text: '✓', onPress: () => { void act(car, true); } },
+            { text: home.page.confirmCancelLabel, style: 'cancel' },
+            { text: home.page.confirmOkLabel, onPress: () => { void act(car, true); } },
           ]);
         } else {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '');
@@ -113,7 +103,8 @@ export default function PersonalHomeScreen() {
       }
       await load();
     } catch {
-      Alert.alert('', text.commonUnknownErrorText || '');
+      await load();
+      Alert.alert('', copy('Check seat status'));
     } finally {
       setBusyId(null);
     }
@@ -145,7 +136,7 @@ export default function PersonalHomeScreen() {
         {actionLabel ? (
           <Pressable
             style={[s.actionBtn, g.leaveAction ? s.actionBtnSecondary : null]}
-            disabled={busyId === g.id}
+            disabled={busyId != null}
             onPress={(e) => { e.stopPropagation(); void act(car); }}
           >
             {!g.leaveAction ? <AccentFill /> : null}
@@ -191,9 +182,12 @@ export default function PersonalHomeScreen() {
       >
         <View style={s.body}>
           <ModeSwitcher mode="personal" />
+          {failed && <Pressable accessibilityRole="button" onPress={() => void load()}>
+            <Text style={s.emptyText}>{copy('Unable to load')} · {copy('Retry')}</Text>
+          </Pressable>}
           {!home ? (
             failed
-              ? <Text style={s.emptyText}>{text.commonUnknownErrorText ?? ''}</Text>
+              ? null
               : <ActivityIndicator style={s.loading} />
           ) : (
             <TabContent

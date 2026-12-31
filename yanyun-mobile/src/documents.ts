@@ -653,6 +653,7 @@ export const DetailPageTextQuery = graphql`
         type
         startsAt
         maxSlots
+        viewerSeated
         customFields {
           id
           label
