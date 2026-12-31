@@ -74,30 +74,35 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
                       },
                     })}
                   >
-                    <View style={s.timeBlock}>
-                      {!!g.startWeekdayText && <Text style={s.timeWeekday}>{g.startWeekdayText}</Text>}
-                      {!!g.startClockText && <Text style={s.timeClock}>{g.startClockText}</Text>}
-                      {!!g.startDateText && <Text style={s.timeDate}>{g.startDateText}</Text>}
-                    </View>
-                    <View style={s.cardMain}>
+                    <View style={s.cardHead}>
                       <Text style={s.cardTitle} numberOfLines={1}>{g.title}</Text>
-                      <Text style={s.cardMeta} numberOfLines={1}>{car.seriesStateText ?? car.metaText}</Text>
-                      <Text style={s.cardMeta} numberOfLines={1}>{car.seatsText}</Text>
+                      {car.seriesStateText ? (
+                        <View style={s.statePill}>
+                          <Text style={s.stateText}>{car.seriesStateText}</Text>
+                        </View>
+                      ) : null}
                     </View>
-                    {car.cancelReservedLabel ? (
-                      <Pressable
-                        style={s.cancelBtn}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          void (car.cancelReservedKind === 'stop'
-                            ? stopGroupingRecurrence(g.id)
-                            : setGroupingAutoSignup(g.id, false)
-                          ).then(() => load()).catch(() => {});
-                        }}
-                      >
-                        <Text style={s.cancelText}>{car.cancelReservedLabel}</Text>
-                      </Pressable>
-                    ) : null}
+                    <Text style={s.cardMeta} numberOfLines={1}>
+                      {[g.startDateText, g.startWeekdayText, g.startClockText]
+                        .filter(Boolean).join(' ')}
+                    </Text>
+                    <View style={s.cardFoot}>
+                      <Text style={s.cardMeta}>{car.seatsText}</Text>
+                      {car.cancelReservedLabel ? (
+                        <Pressable
+                          hitSlop={8}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            void (car.cancelReservedKind === 'stop'
+                              ? stopGroupingRecurrence(g.id)
+                              : setGroupingAutoSignup(g.id, false)
+                            ).then(() => load()).catch(() => {});
+                          }}
+                        >
+                          <Text style={s.cancelText}>{car.cancelReservedLabel}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -118,22 +123,21 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   sectionSub: { color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
   cards: { gap: 12 },
   card: {
-    position: 'relative', overflow: 'hidden',
-    flexDirection: 'row', alignItems: 'center', gap: 14,
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
-    borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
+    borderRadius: 16, paddingVertical: 16, paddingHorizontal: 18, gap: 6,
   },
-  timeBlock: { alignItems: 'center', width: 68, flexShrink: 0 },
-  timeWeekday: { color: theme.accentText, fontSize: 12, fontWeight: '600' },
-  timeClock: { color: theme.text, fontSize: 18, fontWeight: '700', lineHeight: 23, flexShrink: 0 },
-  timeDate: { color: theme.textSecondary, fontSize: 12 },
-  cardMain: { flex: 1, minWidth: 0 },
-  cardTitle: { color: theme.text, fontSize: 16, fontWeight: '600' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  statePill: {
+    backgroundColor: theme.accentMuted, borderRadius: 999,
+    paddingVertical: 3, paddingHorizontal: 10, flexShrink: 0,
+  },
+  stateText: { color: theme.accentText, fontSize: 12, fontWeight: '600' },
+  cardFoot: {
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', marginTop: 6,
+  },
+  cardTitle: { color: theme.text, fontSize: 17, fontWeight: '700', flex: 1, minWidth: 0 },
   cardMeta: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
   emptyText: { color: theme.textSecondary, fontSize: 14 },
-  cancelBtn: {
-    borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14,
-    backgroundColor: theme.mutedBg, flexShrink: 0,
-  },
-  cancelText: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  cancelText: { color: theme.danger, fontSize: 14, fontWeight: '600' },
 });
