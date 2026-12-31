@@ -25,10 +25,10 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
   const [history, setHistory] = useState<string[]>([]);
   const [request, setRequest] = useState<string[]>([]);
   const [pending, setPending] = useState(true);
+  const loadPage = (page: string[]) => { setPending(true); setRequest(page); };
   const [failed, setFailed] = useState(false);
   // Background invalidations must not unmount an open signup form.
-  const [revision, setRevision] = useState(0);
-  const refresh = useCallback(() => setRevision(n => n + 1), []);
+  const refresh = useCallback(() => setRequest(page => [...page]), []);
   useLobbyLive(refresh);
   const departure = rides[0]?.departure;
   useEffect(() => {
@@ -38,7 +38,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
   }, [departure, refresh]);
   useFocusEffect(useCallback(() => {
     let active = true;
-    if (request !== history) setPending(true);
+
     setFailed(false);
     fetchLobby(mine, request.at(-1)).then(rows => {
       if (!active) return;
@@ -47,7 +47,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     }).catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
-  }, [mine, request, revision]));
+  }, [mine, request]));
   const [message, setMessage] = useState('');
   useEffect(() => {
     if (!message) return;
@@ -56,7 +56,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
   }, [message, request]);
   const done = (notice: string) => {
     setMessage(notice);
-    setRequest([]);
+    loadPage([]);
   };
   const next = rides.at(-1)?.next;
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
@@ -76,7 +76,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
       {!!message && <Text accessibilityLiveRegion="polite" style={s.link}>{message}</Text>}
       {!signedIn && button(copy('Sign in to join or host'), () => router.replace('/'))}
       {pending ? <ActivityIndicator /> : failed
-        ? button(copy('Unable to load') + ' · ' + copy('Retry'), () => setRequest([...request]))
+        ? button(copy('Unable to load') + ' · ' + copy('Retry'), () => loadPage([...request]))
         : <>
           {!rides.length && <Text style={s.meta}>{copy('No upcoming public squads')}</Text>}
           {rides.map(ride => (
@@ -95,8 +95,8 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
             </View>
           ))}
           <View style={s.line}>
-            {!!history.length && button(copy('Previous page'), () => setRequest(history.slice(0, -1)))}
-            {!!next && button(copy('Next page'), () => setRequest([...history, next]))}
+            {!!history.length && button(copy('Previous page'), () => loadPage(history.slice(0, -1)))}
+            {!!next && button(copy('Next page'), () => loadPage([...history, next]))}
           </View>
         </>}
     </ScrollView>
