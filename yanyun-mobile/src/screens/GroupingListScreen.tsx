@@ -1,5 +1,6 @@
+import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
@@ -268,6 +269,7 @@ function ListBlocks({
   const variables = { slug, tab, weekOffset, blocksVersion: BLOCKS_VERSION };
   const { data, key: blocksKey } = useComponentQuery(groupingListBlocks, variables);
   const pageText = useScreenQuery(groupingListScreen, { slug, tab });
+  const router = useRouter();
   const page = pageText.viewer?.guild?.groupings;
   const blocks = data.viewer?.guild?.groupings?.blocks ?? [];
   const chromeBlocks = data.viewer?.guild?.groupings?.chromeBlocks ?? [];
@@ -293,15 +295,17 @@ function ListBlocks({
     a: { groupingId: string; seatIndex: number; defaultWeapon?: string | null },
     confirmWeekDuplicate = false,
   ) => {
-    if (!a.defaultWeapon) {
-      handlers.navigate({ slug, groupingId: a.groupingId, name: '', nick });
-      return;
-    }
+    const form = () => router.push({
+      pathname: '/guild/[slug]/grouping/[id]',
+      params: { slug, id: a.groupingId, nick, joinSeat: String(a.seatIndex) },
+    });
+    if (!a.defaultWeapon) { form(); return; }
     try {
       const r = await joinGrouping(
         a.groupingId, nick, a.defaultWeapon, a.seatIndex, undefined, [], confirmWeekDuplicate,
       );
       if (!r.ok) {
+        if (r.errorCode === 'signupAnswerRequired') { form(); return; }
         if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
           Alert.alert(page?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
             { text: page?.confirmCancelLabel ?? '', style: 'cancel' },
@@ -314,7 +318,7 @@ function ListBlocks({
       }
       refresh();
     } catch {
-      Alert.alert('', page?.seatToastJoinFailedTemplate ?? '');
+      refresh(); Alert.alert('', copy('Refresh to check your seat'));
     }
   };
   const appliedCustomFields = useRef<
@@ -328,7 +332,7 @@ function ListBlocks({
         const r = await leaveGrouping(a.groupingId, a.uid);
         if (!r.ok) { Alert.alert('', r.error ?? ''); return; }
         refresh();
-      } catch { /* keep current content */ }
+      } catch { refresh(); Alert.alert('', copy('Refresh to check your seat')); }
     },
     // Chrome tree landings: tab/week are screen-local state the
     // server composed as LocalState parameters.
@@ -412,7 +416,7 @@ function ListBlocks({
   // Dialog registry: the chrome tree's create entry opens this
   // dialogPage; its content is the server-composed FormBlock tree.
   const leafHandlersRef = useRef(leafHandlers);
-  useEffect(() => { leafHandlersRef.current = leafHandlers; }, [leafHandlers]);
+  useEffect(() => { leafHandlersRef.current = leafHandlers; });
   useEffect(() => registerDialogPage('grouping-create', () => (
     <Suspense fallback={<LoadingView />}>
       <CreateFormDialogPage

@@ -61,6 +61,7 @@ export function useGuildLive(slug: string | null, onChange: () => void) {
               url, undefined, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
       } catch { schedule(); return; }
       ws.onopen = () => {
+        if (attempt > 0) cbRef.current();
         attempt = 0;
         ping = setInterval(() => {
           try { ws?.send(JSON.stringify({ type: 'ping' })); } catch { /* Already disconnected: go through reconnect */ }
