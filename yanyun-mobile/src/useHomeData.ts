@@ -6,11 +6,17 @@ import { onLocaleChanged } from './locale';
 import { isUpdateRequiredError } from './updateRequired';
 import { useSession } from './session';
 
+type Pages = Partial<Record<'mine' | 'leading' | 'find' | 'reserved', string[]>>;
+
 export function useHomeData(options: HomeOptions) {
   const [home, setHome] = useState<PersonalHomeData | null>(null);
   const [synced, setSynced] = useState<Date>();
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  // Render only committed history. A fresh request object also lets the
+  // same cursor retry after failure without duplicating a history entry.
+  const [pages, setPages] = useState<Pages>({});
+  const [requested, requestPages] = useState<Pages>({});
   const key = JSON.stringify(options);
   const { guild, from, until, free, dungeon } = options;
   const filters = JSON.stringify([guild, from, until, free, dungeon]);
@@ -21,9 +27,14 @@ export function useHomeData(options: HomeOptions) {
     const request = ++generation.current;
     setPending(true);
     try {
-      const data = await fetchPersonalHome(JSON.parse(key));
+      const query: HomeOptions = JSON.parse(key);
+      for (const lane of Object.keys(requested) as (keyof Pages)[]) {
+        query[lane] = requested[lane]?.at(-1);
+      }
+      const data = await fetchPersonalHome(query);
       if (request !== generation.current) return;
       setHome(data);
+      setPages(requested);
       setLoadedFilters(filters);
       setSynced(new Date());
       setFailed(false);
@@ -35,7 +46,7 @@ export function useHomeData(options: HomeOptions) {
     } finally {
       if (request === generation.current) setPending(false);
     }
-  }, [key, filters, refresh]);
+  }, [key, filters, refresh, requested]);
   // Mutations can finish after the user switches filters. Route their
   // refresh through the focused query, never the initiating render.
   const focusedLoad = useRef<typeof load | null>(null);
@@ -54,5 +65,5 @@ export function useHomeData(options: HomeOptions) {
       unsubscribe();
     };
   }, [load]));
-  return { home, synced, failed, pending, load: reload, matchesFilters: filters === loadedFilters };
+  return { home, pages, requestPages, synced, failed, pending, load: reload, matchesFilters: filters === loadedFilters };
 }

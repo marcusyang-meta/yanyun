@@ -48,13 +48,11 @@ export default function PersonalHomeScreen() {
   const [free, setFree] = useState(1);
   const [search, setSearch] = useState('');
   const [dungeon, setDungeon] = useState('');
-  const [pages, setPages] = useState<Record<string, string[]>>({});
-  const { home, load, synced, failed, pending, matchesFilters } = useHomeData({
+  const { home, load, synced, failed, pending, matchesFilters, pages, requestPages } = useHomeData({
     ...dateRange(day), guild, free, dungeon,
-    mine: pages.mine?.at(-1), leading: pages.leading?.at(-1), find: pages.find?.at(-1),
   });
   const page = home?.page;
-  const resetFind = () => setPages(current => ({...current, find: []}));
+  const resetFind = () => requestPages({ ...pages, find: [] });
   const [receipt, setReceipt] = useState<{ slug: string; id: string; message: string }>();
   const [verified, setVerified] = useState<{ at?: Date; id: string; seated: boolean }>();
   const matchesReceipt = (car: PersonalHomeCar) =>
@@ -110,7 +108,7 @@ export default function PersonalHomeScreen() {
     setVerified(undefined);
     const showReceipt = (weapon?: string | null) => {
       setReceipt({ slug: car.guildSlug, id: g.id, message: page.seatToastJoined + ' · ' + receiptLine(g, weapon) });
-      setPages(current => ({ ...current, mine: [] }));
+      requestPages(current => ({ ...current, mine: [] }));
       setTab('my');
     };
     try {
@@ -214,15 +212,15 @@ export default function PersonalHomeScreen() {
 
   const next = pages.mine?.length ? undefined : home?.myCars.find(car => (departure(car.grouping.startsAt) ?? 0) > (synced?.getTime() ?? 0));
   const remaining = home?.myCars.filter(car => car !== next) ?? [];
-  const pager = (lane: string, cars: readonly PersonalHomeCar[]) => {
+  const pager = (lane: keyof typeof pages, cars: readonly PersonalHomeCar[]) => {
     const history = pages[lane] ?? [];
     const cursor = cars.at(-1)?.nextCursor;
     if (!cursor && !history.length) return null;
     return <View style={s.filters}>
-      {history.length > 0 && <Pressable style={s.chip} disabled={pending} onPress={() => setPages({...pages,[lane]:history.slice(0,-1)})}>
+      {history.length > 0 && <Pressable style={s.chip} disabled={pending} onPress={() => requestPages({...pages,[lane]:history.slice(0,-1)})}>
         <Text style={s.actionTextSecondary}>{page?.previousPage}</Text>
       </Pressable>}
-      {cursor && <Pressable style={s.chip} disabled={pending} onPress={() => setPages({...pages,[lane]:[...history,cursor]})}>
+      {cursor && <Pressable style={s.chip} disabled={pending} onPress={() => requestPages({...pages,[lane]:[...history,cursor]})}>
         <Text style={s.actionTextSecondary}>{page?.nextPage}</Text>
       </Pressable>}
     </View>;
