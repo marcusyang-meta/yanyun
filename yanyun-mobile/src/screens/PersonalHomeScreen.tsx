@@ -14,6 +14,7 @@ import {
   joinGrouping, leaveGrouping,
   type PersonalHomeCar,
 } from '../api';
+import { usePublicSchedule } from '../usePublicSchedule';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
 import { dateRange, departure, type DateFilter } from '../homeSchedule';
@@ -42,6 +43,7 @@ export default function PersonalHomeScreen() {
   const { home, load, synced, failed, pending, matchesFilters, pages, requestPages } = useHomeData({
     ...dateRange(day), guild, free, dungeon,
   });
+  const { rides, refresh: refreshPublic } = usePublicSchedule(user?.discordId);
   const page = home?.page;
   const resetFind = () => requestPages({ ...pages, find: [] });
   const [receipt, setReceipt] = useState<{ slug: string; id: string; message: string }>();
@@ -219,6 +221,16 @@ export default function PersonalHomeScreen() {
   };
 
   const next = pages.mine?.length ? undefined : home?.myCars.find(car => (departure(car.grouping.startsAt) ?? 0) > (synced?.getTime() ?? 0));
+  const firstPublic = rides?.[0];
+  const publicFirst = firstPublic && (failed || !next ||
+    firstPublic.departure * 1000 < (departure(next.grouping.startsAt) ?? Infinity));
+  const showPublic = () => router.push('/lobby?mine=1');
+  const publicTitle = firstPublic && [
+    copy('Public squad'), firstPublic.title,
+    new Date(firstPublic.departure * 1000).toLocaleString([], {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    }),
+  ].join(' · ');
   const remaining = home?.myCars.filter(car => car !== next) ?? [];
   const pager = (lane: keyof typeof pages, cars: readonly PersonalHomeCar[]) => {
     const history = pages[lane] ?? [];
@@ -266,6 +278,7 @@ export default function PersonalHomeScreen() {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              refreshPublic();
               void load().finally(() => setRefreshing(false));
             }}
           />
@@ -284,11 +297,15 @@ export default function PersonalHomeScreen() {
                       <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
                     </Pressable>}
                 {tab === 'home' && <>
-                  {next && !failed && bookingCard(next, true)}
+                  {publicFirst && publicTitle ? row(publicTitle, showPublic) : next && !failed && bookingCard(next, true)}
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
                   {row(copy('Public squads'), () => router.push('/lobby'))}
                   {row(copy('Guild recruitment'), recruit)}
+                </>}
+                {tab === 'my' && <>
+                  <Text style={s.sectionTitle}>{copy('My schedule')}</Text>
+                  {row([copy('My public squads'), firstPublic?.title].filter(Boolean).join(' · '), showPublic)}
                 </>}
                 {tab === 'tools' && <>
                   {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
@@ -305,8 +322,7 @@ export default function PersonalHomeScreen() {
                   {row(copy('Guild recruitment'), recruit)}
                 </>}
                 {tab === 'account' && <>
-                  {row(copy('My public squads'), () => router.push('/lobby?mine=1'))}
-                  {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
+                  {row(copy('My schedule'), () => setTab('my'))}
                   {row(copy('My gear'), () => setGearOpen(true))}
                   {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}
                   {row(text.userBarSettingsLabel ?? '', () => setTab('profile'))}
@@ -319,7 +335,7 @@ export default function PersonalHomeScreen() {
                   <Text accessibilityLiveRegion="polite" style={s.receiptText}>{receiptText} · {home.viewCarLabel} ›</Text>
                 </Pressable>}
                 {next && bookingCard(next, true)}
-                {(!next || remaining.length > 0) && section(home.myCarsTitle,home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
+                {(!firstPublic || home.myCars.length > 0) && (!next || remaining.length > 0) && section(copy('Guild bookings'),home.myCarsSubtitle,home.myCarsEmptyText,remaining)}
                 {pager('mine',home.myCars)}
                 {(!!home.leadingCars.length || !!pages.leading?.length) && <>
                   <Text style={[s.sectionTitle,s.section]}>{page.leading}</Text>
