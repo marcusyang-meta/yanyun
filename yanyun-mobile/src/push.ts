@@ -41,8 +41,11 @@ export function usePushStatus() {
   return useSyncExternalStore(subscribe, () => pushStatus, () => 'pushOff' as const);
 }
 let registeredToken: string | null = null;
-let syncing = false;
-let tokenListenerBound = false;
+let generation = 0;
+let syncing: number | undefined;
+let active = false;
+let listener: ReturnType<typeof Notifications.addPushTokenListener> | undefined;
+let registering: Promise<unknown> | undefined;
 
 async function obtainExpoPushToken(): Promise<string | null> {
   const existing = await Notifications.getPermissionsAsync();
@@ -66,40 +69,56 @@ async function obtainExpoPushToken(): Promise<string | null> {
   return res && typeof res.data === 'string' && res.data ? res.data : null;
 }
 
+export function startPushSession() {
+  active = true;
+  return ensurePushRegistration();
+}
+
 // Call when the session is valid (session.tsx triggers it once the viewer yields a user): fetch and register the token.
 // Each token registers once per process; token rotation is handled by the listener re-running this flow.
 export async function ensurePushRegistration(): Promise<void> {
   if (Platform.OS === 'web') return; // Web has no Expo push channel; degrade gracefully
-  if (syncing) return;
-  syncing = true;
+  if (!active || syncing === generation) return;
+  const session = generation;
+  syncing = session;
   try {
     const token = await obtainExpoPushToken();
+    if (generation !== session) return;
     if (!token) { publish('pushOff'); return; }
     if (token !== registeredToken) {
-      const r = await registerPushTokenRemote(token, Platform.OS);
-      if (r && r.ok) registeredToken = token;
+      const request = registerPushTokenRemote(token, Platform.OS);
+      registering = request;
+      const r = await request;
+      if (r?.ok) registeredToken = token;
+      if (generation !== session) return;
     }
     publish(registeredToken === token ? 'pushOn' : 'pushRetry');
-    if (!tokenListenerBound) {
-      tokenListenerBound = true;
+    if (!listener) {
       try {
-        Notifications.addPushTokenListener(() => {
+        listener = Notifications.addPushTokenListener(() => {
+          if (generation !== session) return;
           // Underlying device token changed -> the Expo token may change too; re-run registration
-          registeredToken = null;
           void ensurePushRegistration();
         });
       } catch { /* Ignore in unsupported environments */ }
     }
   } catch {
-    publish('pushRetry');
+    if (generation === session) publish('pushRetry');
   } finally {
-    syncing = false;
+    if (syncing === session) { syncing = undefined; registering = undefined; }
   }
 }
 
 // Call on sign-out (must run before the local session token is cleared; the mutation needs it for auth).
 export async function unregisterCurrentPushToken(): Promise<void> {
+  active = false;
+  generation++;
+  listener?.remove();
+  listener = undefined;
   publish('pending');
+  // Wait only for an in-flight write. Permission prompts must not block logout.
+  await registering?.catch(() => undefined);
+  registering = undefined;
   const token = registeredToken;
   registeredToken = null;
   if (!token || Platform.OS === 'web') return;
