@@ -27,10 +27,11 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const [pages, setPages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const { home, load, failed, pending } = useHomeData({ seriesOnly: true, guild: slug, reserved: pages.at(-1) });
+  const { home, load, failed, pending, pages: { reserved: pages = [] }, requestPages } =
+    useHomeData({ seriesOnly: true, guild: slug });
+  const setPages = (reserved: string[]) => requestPages({ reserved });
   const changeSeries = async (car: PersonalHomeCar) => {
     if (lock.current) return;
     lock.current = true;
