@@ -468,3 +468,19 @@ it('matches reminder preferences to seat holders without sending notifications',
   expect(locales.get(memberC.discordId)).toBe('en');
   expect(locales.has(memberD.discordId)).toBe(false);
 });
+
+it('transfers a device even when the previous logout arrives late', async () => {
+  const { upsertPushToken, deletePushTokenForUser, listPushTokensForUsers } =
+    await import('../src/domains/platform/pushTokens.ts');
+  const a = memberC.userId;
+  const b = memberD.userId;
+  await upsertPushToken(db, a, 'shared', 'ios', NOW);
+  await upsertPushToken(db, a, 'tablet', 'android', NOW);
+  await upsertPushToken(db, b, 'shared', 'ios', NOW + 1);
+  const owners = async (token: string) => (await listPushTokensForUsers(db, [a, b]))
+    .filter(row => row.token === token).map(row => row.user_id);
+  expect(await owners('shared')).toEqual([b]);
+  await deletePushTokenForUser(db, a, 'shared');
+  expect(await owners('shared')).toEqual([b]);
+  expect(await owners('tablet')).toEqual([a]);
+});

@@ -2,7 +2,7 @@
 // operations. Error tolerance stays with the caller (the platform
 // push service), mirroring the legacy behavior of each function it
 // backs.
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { createDb, schema } from '../../db/client.ts';
 import { pushTokens } from './schema.ts';
 
@@ -16,14 +16,12 @@ export async function upsertPushToken(
   updatedAt: number,
 ): Promise<void> {
   const db = createDb(d1);
-  // Column lists / ON CONFLICT targets / SET LHS must use bare column names (SQLite syntax); see settings.ts note.
-  await db.run(
-    sql`INSERT INTO ${pushTokens} (${sql.identifier('user_id')}, ${sql.identifier('token')}, ${sql.identifier('platform')}, ${sql.identifier('updated_at')})
-        VALUES (${userId}, ${token}, ${platform}, ${updatedAt})
-        ON CONFLICT (${sql.identifier('user_id')}, ${sql.identifier('token')})
-        DO UPDATE SET ${sql.identifier('platform')} = excluded.platform,
-          ${sql.identifier('updated_at')} = excluded.updated_at`,
-  );
+  // D1 batches are atomic. Replace every legacy binding for this installation
+  // together, leaving the previous owner's other devices untouched.
+  await db.batch([
+    db.delete(pushTokens).where(eq(pushTokens.token, token)),
+    db.insert(pushTokens).values({ userId, token, platform, updatedAt }),
+  ]);
 }
 
 export async function deletePushTokenForUser(
