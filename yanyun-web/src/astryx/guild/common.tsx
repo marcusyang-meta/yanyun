@@ -258,12 +258,28 @@ export async function shareCardImage(args: {
  * the Relay environment.) */
 
 export function useGuildLiveRefetch(slug: string, refetch: () => void): void {
+  useLiveRefetch(slug || '', refetch);
+}
+
+export function useLobbyLive(refetch: () => void, first?: number) {
+  useLiveRefetch(null, refetch);
+  useEffect(() => {
+    // A departure has no write, so no change event is emitted.
+    const timer = first && window.setTimeout(refetch,
+      Math.min(2147483647, Math.max(1000, first * 1000 - Date.now() + 500)));
+    window.addEventListener('focus', refetch);
+    return () => { window.clearTimeout(timer); window.removeEventListener('focus', refetch); };
+  }, [first, refetch]);
+}
+
+// null selects the public channel. Empty guild slugs stay disabled.
+function useLiveRefetch(slug: string | null, refetch: () => void): void {
   const refetchRef = useRef(refetch);
   useEffect(() => {
     refetchRef.current = refetch;
   }, [refetch]);
   useEffect(() => {
-    if (!slug || typeof WebSocket === 'undefined') return undefined;
+    if (slug === '' || typeof WebSocket === 'undefined') return undefined;
     let closed = false;
     let ws: WebSocket | null = null;
     let attempts = 0;
@@ -275,12 +291,14 @@ export function useGuildLiveRefetch(slug: string, refetch: () => void): void {
       if (closed) return;
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       try {
-        ws = new WebSocket(`${proto}//${window.location.host}/ws/guild/${encodeURIComponent(slug)}`);
+        const route = slug === null ? 'lobby' : 'guild/' + encodeURIComponent(slug);
+        ws = new WebSocket(`${proto}//${window.location.host}/ws/${route}`);
       } catch {
         schedule();
         return;
       }
       ws.addEventListener('open', () => {
+        if (closed) return;
         attempts = 0;
         if (pingTimer) window.clearInterval(pingTimer);
         pingTimer = window.setInterval(() => {
@@ -288,13 +306,15 @@ export function useGuildLiveRefetch(slug: string, refetch: () => void): void {
             if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
           } catch { /* ignore */ }
         }, 30000);
-        if (everOpened) refetchRef.current();
+        if (everOpened || slug === null) refetchRef.current();
         everOpened = true;
       });
       ws.addEventListener('message', (msg) => {
         try {
           const d = JSON.parse(String(msg.data)) as Rec;
-          if (d.type === 'grouping-changed' && d.slug === slug) refetchRef.current();
+          const changed = slug === null ? d.type === 'lobby-changed'
+            : d.type === 'grouping-changed' && d.slug === slug;
+          if (changed && !closed) refetchRef.current();
         } catch { /* ignore malformed messages */ }
       });
       const onDead = () => {

@@ -1,3 +1,4 @@
+import { useLobbyLive } from './guild/common';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -26,6 +27,7 @@ export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean;
   const guild = useOperationQuery<{ viewer: { personalHome: { myCars: Booking[] } } }>(
     'PersonalHomeQuery', {}, !schedule,
   );
+  useLobbyLive(lobby.refetch, lobby.data?.lobbyRides[0]?.departure);
   const now = Date.now();
   const ride = lobby.data?.lobbyRides.find(r => r.departure * 1000 > now);
   const next = guild.data?.viewer.personalHome?.myCars.find(c => +(parseStartsAt(c.grouping.startsAt) ?? 0) > now);

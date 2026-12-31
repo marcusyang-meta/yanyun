@@ -1,6 +1,6 @@
 import { LobbyAction } from './LobbyAction';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLobbyLive } from './guild/common';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -18,7 +18,6 @@ export interface Ride {
 }
 
 export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
-  const navigate = useNavigate();
   const zh = effectiveLocaleTag().startsWith('zh');
   const [history, setHistory] = useState<string[]>([]);
   const { data, loading, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>(
@@ -28,28 +27,24 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const done = (message: string) => { setNotice(message); setHistory([]); refetch(); };
   const rows = data?.lobbyRides ?? [];
   const next = rows.at(-1)?.next;
-  const first = rows[0]?.departure;
+  useLobbyLive(refetch, rows[0]?.departure);
   useEffect(() => {
-    const timer = first && window.setTimeout(refetch,
-      Math.min(2147483647, Math.max(1000, first * 1000 - Date.now() + 500)));
-    window.addEventListener('focus', refetch);
-    return () => { window.clearTimeout(timer); window.removeEventListener('focus', refetch); };
-  }, [first, refetch]);
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const title = mine ? (zh ? '我参与的公开车' : 'My public squads') : viewer.personalNavFindLabel;
   return (
     <Page title={title} contentWidth={760}
       subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
-      showActionOnCompact action={<Button label={zh ? '刷新' : 'Refresh'} isDisabled={loading} onClick={refetch} />}>
-      <HStack gap={2}>
-        <Button label={viewer.personalHomeNavLabel} variant="ghost" onClick={() => navigate('/')} />
-        {viewer.user ? (
-          <Button label={mine ? viewer.personalNavFindLabel : zh ? '我参与的公开车' : 'My public squads'}
-            onClick={() => navigate(mine ? '/?tab=lobby' : '/?tab=lobby&mine=1')} />
-        ) : <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />}
-      </HStack>
-      {viewer.user && !mine && <LobbyAction done={done} />}
+      showActionOnCompact action={!viewer.user
+        ? <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />
+        : !mine && <LobbyAction done={done} />}>
       {notice && <div role="status">{notice}</div>}
-      {loading && !data ? <LoadingRows /> : error ? <ErrorBanner title={viewer.commonUnknownErrorText} /> : <>
+      {loading && !data ? <LoadingRows /> : error ? <>
+        <ErrorBanner title={viewer.commonUnknownErrorText} />
+        <Button label={zh ? '重试' : 'Retry'} onClick={refetch} />
+      </> : <>
         {!rows.length && <Text color="secondary">{zh ? '暂无即将发车的公开车队' : 'No upcoming public squads'}</Text>}
         {rows.map(ride => (
           <Card key={ride.code} padding={4} elevation="low">
