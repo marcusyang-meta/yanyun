@@ -230,6 +230,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   // derivation, no effect writing state back).
   const current = picked !== null && picked !== serverCurrent ? picked : serverCurrent;
 
+  const { appearance, setAppearance } = useAppearance();
   if (!page) return <LoadingView />;
 
   const options: { value: string; label: string }[] = [
@@ -268,7 +269,6 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   // until picked it follows the account theme seed (glass -> dark,
   // classic -> light), the web rule. The picker shows the effective
   // choice so the seed is visible, not hidden state.
-  const { appearance, setAppearance } = useAppearance();
   const currentAppearance: Appearance = appearance ?? appearanceForThemePref(currentTheme);
   const appearanceOptions: { value: Appearance; label: string }[] = [
     { value: 'light', label: page.settingsAppearanceLightLabel },
