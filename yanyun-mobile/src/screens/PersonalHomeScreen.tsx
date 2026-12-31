@@ -28,6 +28,7 @@ import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
 import DexView from './DexView';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
+import { TabContent } from '../components/TabContent';
 import { buildPersonalTabEntries } from '../guildTabEntries';
 import { useStyles } from '../appearance';
 
@@ -194,7 +195,10 @@ export default function PersonalHomeScreen() {
               ? <Text style={s.emptyText}>{text.commonUnknownErrorText ?? ''}</Text>
               : <ActivityIndicator style={s.loading} />
           ) : (
-            <>
+            <TabContent
+              tabKey={tab}
+              index={['my', 'find', 'logs', 'dex'].indexOf(tab)}
+            >
               {show('my')
                 ? section(home.myCarsTitle, home.myCarsSubtitle, home.myCarsEmptyText, home.myCars)
                 : null}
@@ -251,7 +255,7 @@ export default function PersonalHomeScreen() {
               ) : null}
               {tab === 'find' ? <HomeRecruitSection section={homeRecruit} /> : null}
               </>) : null}
-            </>
+            </TabContent>
           )}
         </View>
       </ScrollView>

@@ -18,6 +18,7 @@ import { prefillForm } from '../blocks/formContext';
 import { registerDialogPage } from '../infra/dialog';
 import GuildInsightsSection from './GuildInsightsSection';
 import GuildReservedSection from './GuildReservedSection';
+import { TabContent } from '../components/TabContent';
 import GuildAlliesSection from './GuildAlliesSection';
 import { useSession } from '../session';
 import type { documentsListPageTextQuery } from '../__generated__/documentsListPageTextQuery.graphql';
@@ -163,6 +164,10 @@ export default function GroupingListScreen({
         </Suspense>
       </View>
 
+      <TabContent
+        tabKey={section}
+        index={['team', 'reserved', 'allies', 'insights'].indexOf(section)}
+      >
       {section === 'team' && (
         <AsyncBoundary key={`${tab}:${weekOffset}:${epoch}`} onRetry={retry}>
           <Suspense fallback={<LoadingView />}>
@@ -203,6 +208,7 @@ export default function GroupingListScreen({
         </AsyncBoundary>
       )}
 
+      </TabContent>
       {tabEntries && (
         <GuildTabBar entries={tabEntries} onSelect={onTabSelect} />
       )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
@@ -79,6 +79,26 @@ export function GuildTabBar({
   const insets = useSafeAreaInsets();
   const { chrome, isGlass, mode } = useChrome();
   const Glass = NativeGlassView;
+  // Sliding selected lens (Apple-style): one lens glides between
+  // entries on a spring instead of popping in place.
+  const activeIndex = Math.max(0, entries.findIndex((e) => e.active));
+  const [rowWidth, setRowWidth] = React.useState(0);
+  const entryWidth = entries.length > 0 ? rowWidth / entries.length : 0;
+  const slide = React.useRef(new Animated.Value(0)).current;
+  const placed = React.useRef(false);
+  React.useEffect(() => {
+    if (!entryWidth) return;
+    const target = activeIndex * entryWidth;
+    if (!placed.current) {
+      slide.setValue(target);
+      placed.current = true;
+      return;
+    }
+    Animated.spring(slide, {
+      toValue: target, useNativeDriver: true,
+      stiffness: 320, damping: 30, mass: 0.9,
+    }).start();
+  }, [activeIndex, entryWidth, slide]);
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 8 }]}>
       <View style={s.shadow}>
@@ -94,7 +114,23 @@ export function GuildTabBar({
           ) : (
             <ChromeBackdrop kind="bar" />
           ))}
-          <View style={s.row}>
+          <View
+            style={s.row}
+            onLayout={(e) => setRowWidth(e.nativeEvent.layout.width - 10)}
+          >
+            {entryWidth > 0 ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  s.lens,
+                  { width: entryWidth, transform: [{ translateX: slide }] },
+                ]}
+              >
+                {isGlass
+                  ? <View style={[StyleSheet.absoluteFill, s.lensGlass]} />
+                  : <AccentMutedFill />}
+              </Animated.View>
+            ) : null}
             {entries.map((entry) => {
               const [filled, outline] = ICONS[entry.icon];
               const iconName = (entry.active ? filled : outline) as IoniconName;
@@ -108,13 +144,6 @@ export function GuildTabBar({
                   accessibilityLabel={entry.label || undefined}
                   hitSlop={4}
                 >
-                  {entry.active && (
-                    <View style={s.lens}>
-                      {isGlass
-                        ? <View style={[StyleSheet.absoluteFill, s.lensGlass]} />
-                        : <AccentMutedFill />}
-                    </View>
-                  )}
                   {/* Every entry — profile included — renders its line
                       icon from the one icon system; the capsule never
                       shows the photo avatar. No top bar in the app
@@ -169,7 +198,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   // two options), inset by the row padding — never a fixed pill
   // floating inside a wider slot.
   lens: {
-    position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+    position: 'absolute', left: 5, top: 5, bottom: 5,
     borderRadius: 999, overflow: 'hidden',
   },
   lensGlass: { backgroundColor: theme.accentMuted },
