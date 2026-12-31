@@ -1,5 +1,5 @@
 import { useLobbyLive } from './guild/common';
-import { useNavigate } from 'react-router-dom';
+import { usePersonalLink } from './PersonalNavigation';
 import type { ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -51,7 +51,7 @@ function entry(icon: typeof BookOpenIcon, label: string, action: string | (() =>
 type Booking = { guildSlug: string; grouping: { id: string; title: string; startsAt: string } };
 
 export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean; viewer: Viewer }) {
-  const navigate = useNavigate();
+  const navigate = usePersonalLink();
   const zh = effectiveLocaleTag().startsWith('zh');
   const lobby = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: true });
   const guild = useOperationQuery<{ viewer: { personalHome: { myCars: Booking[] } } }>(
@@ -79,7 +79,7 @@ export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean;
 }
 
 export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'account'; viewer: Viewer }) {
-  const navigate = useNavigate();
+  const navigate = usePersonalLink();
   const { openSettings } = useSettingsHost();
   const zh = effectiveLocaleTag().startsWith('zh');
   return (

@@ -11,7 +11,7 @@
 // ?tab= deep-links the section; a car detail expands in place
 // under the same header.
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useOperationQuery } from '../../lib/graphql';
@@ -34,6 +34,7 @@ export function GuildPage({ viewer, slug, carId }: {
   carId?: string;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const isCompact = useCompact();
   const [section, setSection] = useState<SectionKey>(() => {
@@ -152,7 +153,7 @@ export function GuildPage({ viewer, slug, carId }: {
             carId={carId}
             defaultNickname={defaultNickname}
             unknownErrorText={viewer.commonUnknownErrorText}
-            onBack={() => navigate(base || '/')}
+            onBack={() => location.state?.personalLink ? navigate(-1) : navigate(base || '/')}
           />
         ) : activeSection === 'team' ? (
           <CarList

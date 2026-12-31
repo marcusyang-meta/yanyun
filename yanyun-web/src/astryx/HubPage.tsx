@@ -1,3 +1,4 @@
+import { ParentButton } from './PersonalNavigation';
 // Hub surface: what / renders signed out — the landing page
 // (login card + feature cards + the public recruit directory).
 // Signed in, / is the personal home (PersonalHomePage, marcus
@@ -146,7 +147,7 @@ export function RecruitPage({ viewer, onViewerChanged }: {
   const section = viewer.homeRecruit;
   const empty = !section || (section.guilds ?? []).length === 0;
   return (
-    <Page title={viewer.pickerJoinOtherGuildLabel} contentWidth={960}>
+    <Page titleLeading={<ParentButton fallback={viewer.user ? undefined : '/'} />} title={viewer.pickerJoinOtherGuildLabel} contentWidth={960}>
       {empty && section ? (
         <EmptyState title={section.directoryTitle} description={section.homeBody} />
       ) : (

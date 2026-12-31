@@ -1,3 +1,4 @@
+import { ParentButton } from './PersonalNavigation';
 // Create a guild (self-serve onboarding): name + slug + binding one
 // Discord server the user can manage. The server list is
 // backend-filtered (manageable ones only); slug availability is
@@ -17,7 +18,7 @@ import { CheckIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../lib/graphql';
 import type { Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
-import { BackButton, ErrorBanner, LoadingRows, Page } from './shared';
+import { ErrorBanner, LoadingRows, Page } from './shared';
 
 interface CreateGuildPageData {
   viewer: {
@@ -49,27 +50,23 @@ export function CreateGuildPage({ viewer }: { viewer: Viewer }) {
   const { data, error, loading } = useOperationQuery<CreateGuildPageData>('CreateGuildPageQuery');
   if (loading && !data) {
     return (
-      <Page title={viewer.pickerCreateGuildLabel} contentWidth={640}>
+      <Page titleLeading={<ParentButton />} title={viewer.pickerCreateGuildLabel} contentWidth={640}>
         <LoadingRows />
       </Page>
     );
   }
   if (error || !data) {
     return (
-      <Page title={viewer.pickerCreateGuildLabel} contentWidth={640}>
+      <Page titleLeading={<ParentButton />} title={viewer.pickerCreateGuildLabel} contentWidth={640}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
   }
-  return <CreateForm page={data.viewer} backLabel={viewer.siteTitle} />;
+  return <CreateForm page={data.viewer} />;
 }
 
-function CreateForm({ page, backLabel }: {
+function CreateForm({ page }: {
   page: CreateGuildPageData['viewer'];
-  // The back link is named by the site, not "my guilds": there is
-  // no guild-collection page to return to anymore — / lands in the
-  // member's guild, or back on onboarding when they have none.
-  backLabel: string;
 }) {
   const navigate = useNavigate();
   const servers = page.discordServers ?? [];
@@ -162,8 +159,7 @@ function CreateForm({ page, backLabel }: {
         : page.createSlugNote;
 
   return (
-    <Page title={page.createTitle} subtitle={page.createSubtitle} contentWidth={640}>
-      <BackButton label={backLabel} onClick={() => navigate('/')} />
+    <Page titleLeading={<ParentButton />} title={page.createTitle} subtitle={page.createSubtitle} contentWidth={640}>
       {notice ? <Banner status={notice.status} title={notice.title} /> : null}
       <Card padding={5} elevation="low">
         <VStack gap={4}>

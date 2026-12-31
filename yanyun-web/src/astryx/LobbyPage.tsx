@@ -1,3 +1,4 @@
+import { ParentButton } from './PersonalNavigation';
 import { LobbyAction } from './LobbyAction';
 import { useEffect, useState } from 'react';
 import { useLobbyLive } from './guild/common';
@@ -35,7 +36,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   }, [notice]);
   const title = mine ? (zh ? '我参与的公开车' : 'My public squads') : viewer.personalNavFindLabel;
   return (
-    <Page title={title} contentWidth={960}
+    <Page titleLeading={<ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />} title={title} contentWidth={960}
       subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
       showActionOnCompact action={!viewer.user
         ? <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />
