@@ -27,6 +27,7 @@ import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
 import DexView from './DexView';
+import ProfileScreen from './ProfileScreen';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { TabContent } from '../components/TabContent';
 import { buildPersonalTabEntries } from '../guildTabEntries';
@@ -45,7 +46,7 @@ export default function PersonalHomeScreen() {
   // Default my cars; ?tab=find is how join-other-guild lands.
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['find', 'logs', 'dex'].includes(params.tab)
+    params.tab && ['find', 'logs', 'dex', 'profile'].includes(params.tab)
       ? params.tab
       : 'my',
   );
@@ -206,6 +207,7 @@ export default function PersonalHomeScreen() {
                 ? section(home.findTitle, home.findSubtitle, home.findEmptyText, home.findCars)
                 : null}
               {tab === 'dex' ? <DexView /> : null}
+              {tab === 'profile' ? <ProfileScreen embedded /> : null}
 
               {tab === 'logs' ? (
               <View style={s.section}>
@@ -270,10 +272,7 @@ export default function PersonalHomeScreen() {
             profile: text.userBarSettingsLabel,
           },
         })}
-        onSelect={(entry) => {
-          if (entry.key === 'profile') router.push('/profile');
-          else setTab(entry.key);
-        }}
+        onSelect={(entry) => setTab(entry.key)}
       />
     </View>
   );

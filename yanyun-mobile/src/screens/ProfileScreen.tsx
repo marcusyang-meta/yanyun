@@ -42,7 +42,7 @@ import { useAppearance, useTheme, useStyles } from '../appearance';
 // this page) and the UI switches language in place; once the server
 // value catches up the override is dropped; on failure the override is
 // dropped and the server error is shown.
-export default function ProfileScreen() {
+export default function ProfileScreen({ embedded = false }: { embedded?: boolean }) {
   const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
@@ -50,14 +50,14 @@ export default function ProfileScreen() {
     <View style={s.root}>
       <AsyncBoundary key={epoch} onRetry={() => setEpoch((e) => e + 1)}>
         <Suspense fallback={<LoadingView />}>
-          <ProfileInner topInset={insets.top} bottomInset={insets.bottom} />
+          <ProfileInner topInset={embedded ? 0 : insets.top} bottomInset={insets.bottom} embedded={embedded} />
         </Suspense>
       </AsyncBoundary>
     </View>
   );
 }
 
-function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset: number }) {
+function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: number; bottomInset: number; embedded?: boolean }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { user, signOut, setThemePref } = useSession();
@@ -318,10 +318,12 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
     router.replace('/');
   };
 
+  const Container: any = embedded ? View : ScrollView;
   return (
     <>
-    <ScrollView
+    <Container
       showsVerticalScrollIndicator={false}
+      style={embedded ? { marginHorizontal: -20 } : undefined}
       contentContainerStyle={{
         paddingHorizontal: 20,
         paddingTop: 12 + topInset,
@@ -329,9 +331,11 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
       }}
     >
       <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Text style={s.back}>‹</Text>
-        </Pressable>
+        {embedded ? <View style={{ width: 22 }} /> : (
+          <Pressable onPress={() => router.back()} hitSlop={10}>
+            <Text style={s.back}>‹</Text>
+          </Pressable>
+        )}
         <Text style={s.title}>{page.settingsTitle}</Text>
         <View style={{ width: 22 }} />
       </View>
@@ -560,7 +564,7 @@ function ProfileInner({ topInset, bottomInset }: { topInset: number; bottomInset
           )}
         </View>
       </View>
-    </ScrollView>
+    </Container>
     {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
     </>
   );
