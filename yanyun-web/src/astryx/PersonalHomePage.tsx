@@ -57,7 +57,8 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
   const guildSquads = effectiveLocaleTag().startsWith('zh') ? '百业内找车' : 'Guild squads';
-  const rawTab = new URLSearchParams(location.search).get('tab');
+  const params = new URLSearchParams(location.search);
+  const rawTab = params.get('tab');
   const tab = reservedGuildSlug
     ? 'reserved'
     : rawTab && ['find', 'logs', 'dex', 'gear', 'guilds'].includes(rawTab)
@@ -67,7 +68,11 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const unknown = data?.viewer?.commonUnknownErrorText ?? viewer.commonUnknownErrorText;
   const selfName = viewer.user?.name ?? '';
 
-  const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton />;
+  const dungeon = params.get('dungeon');
+  const guideParent = tab === 'gear' && params.get('sect') ? '/?tab=gear'
+    : tab === 'dex' && params.get('boss') && dungeon ? '/?tab=dex&dungeon=' + encodeURIComponent(dungeon)
+    : tab === 'dex' && (params.get('boss') || dungeon) ? '/?tab=dex' : undefined;
+  const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton fallback={guideParent} />;
   if (!home) {
     return (
       <Page titleLeading={back} title={viewer.personalNavMyCarsLabel} contentWidth={960}>
