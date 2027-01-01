@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { personalInsets } from '../personalLayout';
 import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
 import { useSession } from '../session';
@@ -343,9 +344,7 @@ export default function PersonalHomeScreen() {
           if (y) list.current?.scrollTo({ y, animated: false });
         } : undefined}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: 12 + insets.top, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
-        }}
+        contentContainerStyle={personalInsets(insets, TAB_BAR_CLEARANCE)}
         refreshControl={(
           <RefreshControl
             refreshing={refreshing}
@@ -357,14 +356,14 @@ export default function PersonalHomeScreen() {
           />
         )}
       >
-        <View style={s.body}>
+        <View>
           {needsHome && failed && <Pressable accessibilityRole="button" style={s.chip} onPress={() => void load()}>
             <Text style={s.warning}>{synced && page ? page.stale + ' ' + synced.toLocaleTimeString() : copy('Unable to load')} · {page?.retryHome ?? copy('Retry')}</Text>
           </Pressable>}
           <TabContent tabKey={tab} index={parent}>
-              <View style={[s.section, s.cards]}>
+              <View style={s.cards}>
                 {rootTab === tab
-                  ? <Text style={s.sectionTitle}>{entries[parent].label}</Text>
+                  ? <View style={s.pageTitle}><Text accessibilityRole="header" style={s.heading}>{entries[parent].label}</Text></View>
                   : <Pressable accessibilityRole="button" style={s.chip} onPress={() => setTab(rootTab)}>
                       <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
                     </Pressable>}
@@ -529,7 +528,8 @@ export default function PersonalHomeScreen() {
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
-  body: { paddingHorizontal: 20 },
+  pageTitle: { minHeight: 44, justifyContent: 'center' },
+  heading: { fontSize: 24, fontWeight: '700', color: theme.text },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   guildFilters: { gap: 8, marginTop: 10 },
   search: { minHeight: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.surface, color: theme.text, marginTop: 12 },
@@ -541,7 +541,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   section: { marginTop: 30 },
   tripHeader: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
-    gap: 8, marginBottom: 12,
+    gap: 8,
   },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
   scope: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
