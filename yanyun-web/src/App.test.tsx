@@ -422,7 +422,10 @@ describe('Astryx shell', () => {
   it('offers public squad actions only to signed-in members', async () => {
     const text = await renderAt('/?tab=lobby', USER);
     expect(text.slice(text.lastIndexOf('NavFindLabel'))).not.toMatch(/HomeNavLabel|我参与的公开车|My public squads|刷新|Refresh/);
-    expect(text).toMatch(/公开发车|Publish a squad/);
+    const publish = [...container.querySelectorAll('button')].filter(el => /公开发车|Publish a squad/.test(el.textContent ?? ''));
+    expect(publish).toHaveLength(1);
+    expect(publish[0].querySelector('svg')).not.toBeNull();
+    expect(publish[0].closest('.car-card-grid')).toBeNull();
     expect(text).toMatch(/报名|Join/);
     const cards = container.querySelectorAll('.car-card-grid');
     expect(cards[1].textContent).toMatch(/(已报名|Joined).*Booked raid.*(退出本次|Leave this ride)/);
