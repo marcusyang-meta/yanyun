@@ -394,10 +394,10 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
       ) : null}
       {showSection('guilds') ? (
-      <VStack gap={3} id="personal-guilds" className="personal-section">
+      <VStack gap={4} id="personal-guilds" className="personal-section">
         {viewer.guilds.length > 0 ? (
-          <Card padding={0} elevation="low">
-            <List>
+          <Card padding={1} elevation="none">
+            <List density="spacious" hasDividers>
               {viewer.guilds.map((guild) => (
                 <ListItem
                   key={guild.slug}
@@ -433,24 +433,24 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
               <Button
                 icon={<Icon icon={PlusIcon} size="sm" />} label={viewer.pickerCreateGuildLabel}
                 variant="primary"
-                size="md"
+                size="md" style={{ minHeight: 44 }}
                 onClick={() => navigate('/create')}
               />
             )}
           />
         )}
-        <HStack gap={2}>
+        <HStack gap={3} wrap="wrap">
           <Button
             icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} label={viewer.homeRecruit.directoryTitle}
             variant="secondary"
-            size="md"
+            size="md" style={{ minHeight: 44 }}
             onClick={() => navigate('/recruit')}
           />
           {viewer.guilds.length > 0 ? (
             <Button
               icon={<Icon icon={PlusIcon} size="sm" />} label={viewer.pickerCreateGuildLabel}
               variant="secondary"
-              size="md"
+              size="md" style={{ minHeight: 44 }}
               onClick={() => navigate('/create')}
             />
           ) : null}
