@@ -143,7 +143,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const advice: Rec | null = page.crossCarAdvice ?? null;
 
   return (
-    <VStack gap={4}>
+    <VStack gap={4} id="guild-team">
       <NoticeBanner notice={notice} />
 
       <HStack gap={3} wrap="wrap" vAlign="center" className="car-toolbar">
