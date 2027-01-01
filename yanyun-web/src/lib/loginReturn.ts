@@ -3,12 +3,17 @@
 export function personalLoginReturn(search: string) {
   const input = new URLSearchParams(search);
   const tab = input.get('tab');
-  if (!tab || !['tools', 'gear', 'dex', 'guilds', 'find', 'account', 'my-cars', 'logs'].includes(tab)) return '/';
+  if (!tab || !['tools', 'gear', 'dex', 'guilds', 'find', 'account', 'my-cars', 'logs', 'lobby'].includes(tab)) return '/';
   const target = new URLSearchParams({ tab });
   const keep = (key: string, pattern: RegExp) => {
     const value = input.get(key);
     if (value && pattern.test(value)) target.set(key, value);
   };
+  if (tab === 'lobby' && input.get('mine') === '1') {
+    target.set('mine', '1');
+    keep('ride', /^[0-9a-f-]{36}$/);
+    keep('after', /^\d{10}:[0-9a-f-]{36}$/);
+  }
   if (tab === 'tools') keep('calculator', /^quick$/);
   if (tab === 'gear') {
     keep('sect', /^[A-Za-z0-9_-]{1,80}$/);

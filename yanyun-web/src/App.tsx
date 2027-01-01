@@ -1,4 +1,4 @@
-import { ParentButton, personalRoot } from './astryx/PersonalNavigation';
+import { myPublicSquadsLabel, ParentButton, personalRoot } from './astryx/PersonalNavigation';
 import { PersonalIndex, personalLabels } from './astryx/PersonalIndex';
 // Astryx app shell + routing. AppViewerQuery is the shell fetch:
 // viewer.user null means the login gate (landing at /, login card on
@@ -60,7 +60,7 @@ import {
 } from './astryx/guildNav';
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
-import { privacyLoginReturn } from './lib/loginReturn';
+import { personalLoginReturn, privacyLoginReturn } from './lib/loginReturn';
 import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
 import { LobbyPage } from './astryx/LobbyPage';
 import { PersonalHomePage } from './astryx/PersonalHomePage';
@@ -388,14 +388,16 @@ function Shell() {
 
   const params = new URLSearchParams(location.search);
   const tab = params.get('tab');
-  const mine = !!user && params.get('mine') === '1';
+  const mine = tab === 'lobby' && params.get('mine') === '1';
   const routes = (
     <Routes>
       <Route
         path="/"
         element={hostSlug
           ? guildRoute(hostSlug)
-          : params.get('tab') === 'lobby'
+          : mine && !user
+            ? <LoginGate viewer={viewer} title={myPublicSquadsLabel()} returnTo={personalLoginReturn(location.search)} />
+          : tab === 'lobby'
             ? <LobbyPage key={JSON.stringify([user?.discordId, mine])} viewer={viewer} mine={mine} />
           : user
             ? tab && ['find','logs','dex','gear','my-cars','guilds'].includes(tab)
@@ -471,7 +473,7 @@ function Shell() {
   const path = location.pathname;
   const loginTarget = path === '/privacy'
     ? privacyLoginReturn(location.search, location.hash)
-    : path + location.search;
+    : path === '/' && !hostSlug && mine ? personalLoginReturn(location.search) : path + location.search;
   // An unavailable link must never offer another guild's sections.
   const routeSlug = currentGuildSlug(path, hostSlug);
   const navGuild = viewer.guilds.find((guild) => guild.slug === (routeSlug ?? landingSlug)) ?? null;

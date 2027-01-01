@@ -511,6 +511,20 @@ describe('Astryx shell', () => {
     expect(new URL(card.href).searchParams.get('returnTo')).toBe('/?tab=lobby&ride=one');
   });
 
+  it.each([
+    ['', ''],
+    ['&ride=//outside.invalid&after=invalid', ''],
+    ['&ride=ce4c270e-e189-434e-a148-9d4ae8be6107&after=1888888888:ae798a7c-40f8-46e1-b28b-0f1de7949faf',
+      '&ride=ce4c270e-e189-434e-a148-9d4ae8be6107&after=1888888888%3Aae798a7c-40f8-46e1-b28b-0f1de7949faf'],
+  ])('requires login before reading joined public squads and preserves only safe position %s', async (position, expected) => {
+    const path = '/?tab=lobby&mine=1';
+    const text = await renderAt(path + position + '&action=JOIN&returnTo=//outside.invalid', null);
+    expect(text).toMatch(/我参与的公开车|My public squads/);
+    const login = container.querySelector<HTMLAnchorElement>('a[href^="/auth/discord/login"]')!;
+    expect(new URL(login.href).searchParams.get('returnTo')).toBe(path + expected);
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/LobbyQuery|PersonalHomeQuery|GuildRouteQuery|Mutation/);
+  });
+
   it.each(['one', 'gone'])('only focuses a public squad still listed after sign-in (%s)', async code => {
     await renderAt('/?tab=lobby&ride=' + code, USER);
     expect(document.activeElement?.classList.contains('car-card-grid')).toBe(code === 'one');
