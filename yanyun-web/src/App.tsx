@@ -557,7 +557,14 @@ function Shell() {
     </HStack>
   ) : null;
 
-  const shell = (
+  // Administration owns its back action and section navigation. Keep the
+  // session providers without a second guild sidebar or bottom bar.
+  const adminLayer = user && routeSlug && path.replace(/\/$/, '') === (hostSlug ? '/admin' : `/${routeSlug}/admin`);
+  const shell = adminLayer ? (
+    <div style={{ height: '100dvh', background: 'var(--color-background-body)', boxSizing: 'border-box', paddingBlock: 'env(safe-area-inset-top) env(safe-area-inset-bottom)' }}>
+      {routes}
+    </div>
+  ) : (
       <AppShell
         height={isMobile ? 'fill' : 'auto'}
         contentPadding={0}

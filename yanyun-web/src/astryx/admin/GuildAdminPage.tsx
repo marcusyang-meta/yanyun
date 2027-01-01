@@ -8,8 +8,9 @@
 // Discord bind / reminder / visibility / white-label / custom
 // domain, premium = the billing surface (checkout + ?billing=
 // return toast). Every string is backend copy.
+import { adminNavigation, type AdminPanel } from '../../../../packages/adminNavigation';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -94,18 +95,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
         subtitle={locked.adminLockedBody}
         contentWidth={640}
       >
-        <VStack gap={4}>
-          <NoticeBanner notice={notice} />
-          <Card padding={5} elevation="low">
-            <VStack gap={3} hAlign="center">
-              <Heading level={1} type="display-3">🔒</Heading>
-              <Heading level={2}>{locked.adminLockedTitle ?? slug}</Heading>
-              {locked.adminLockedBody ? (
-                <Text color="secondary" justify="center">{locked.adminLockedBody}</Text>
-              ) : null}
-            </VStack>
-          </Card>
-        </VStack>
+        <NoticeBanner notice={notice} />
       </Page>
     );
   }
@@ -126,9 +116,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
   const governancePage = guildAdmin.governance?.__typename === 'GuildGovernancePage'
     ? guildAdmin.governance : null;
 
-  const allTabs: Array<{
-    key: string; label: string; cap?: string; surface?: boolean;
-  }> = [
+  const allTabs: AdminPanel[] = [
     { key: 'overview', label: text.adminTabProfileLabel, cap: 'profile' },
     { key: 'roster', label: text.adminTabOfficerLabel, cap: 'officer' },
     {
@@ -136,8 +124,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
       surface: guildAdmin.governance != null,
     },
     {
-      key: 'audit', label: governancePage?.auditTitle ?? text.adminTabGovernanceLabel,
-      surface: guildAdmin.governance != null,
+      key: 'audit', label: governancePage?.auditTitle, surface: !!governancePage,
     },
     { key: 'recruit', label: text.adminTabRecruitLabel, cap: 'recruit' },
     { key: 'season', label: text.adminTabSeasonLabel, cap: 'season' },
@@ -146,7 +133,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
       surface: guildAdmin.reliability != null || guildAdmin.participationHeatmap != null
         || guildAdmin.gearBoard != null || guildAdmin.raceSeasonBoard != null,
     },
-    { key: 'events', label: text.adminTabEventsLabel, cap: 'events' },
+    { key: 'events', label: text.adminEventsTitle || text.adminTabEventsLabel, cap: 'events' },
     { key: 'guides', label: text.adminTabGuidesLabel, cap: 'guides' },
     { key: 'stats', label: text.adminTabStatsLabel, cap: 'stats' },
     { key: 'tools', label: text.adminTabToolsLabel, cap: 'tools' },
@@ -156,25 +143,39 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     { key: 'premium', label: text.adminPremiumTitle, surface: guildAdmin.premium != null },
     { key: 'settings', label: text.adminTabDiscordLabel, cap: 'discord' },
   ];
-  const visibleTabs = allTabs.filter((t) => {
-    if (!t.label) return false;
-    if (t.cap && !viewerCaps.includes(t.cap)) return false;
-    return t.surface === undefined || t.surface;
-  });
-  const activeTab = visibleTabs.some((t) => t.key === tab)
-    ? tab : (visibleTabs[0]?.key ?? 'governance');
+  const { groups, group, active: activeTab } = adminNavigation(text, viewerCaps, allTabs, tab);
+  if (!group) {
+    return (
+      <Page titleLeading={back} title={text.adminTitle} contentWidth={640}>
+        <Text color="secondary">{viewer.commonGuildSectionUnavailableText}</Text>
+      </Page>
+    );
+  }
 
+  if (params.has('tab') && tab !== activeTab && !billingNotice) {
+    const next = new URLSearchParams(params);
+    next.set('tab', activeTab);
+    return <Navigate replace to={{ search: next.toString() }} state={state} />;
+  }
   return (
     <Page
+      fixedHeader
       titleLeading={back}
-      title={text.adminTitle ?? guildAdmin.name ?? slug}
+      title={guildAdmin.name || slug}
+      subtitle={text.adminTitle}
       contentWidth={960}
-      toolbar={(
-        <TabList value={activeTab} onChange={setTab} size="md">
-          {visibleTabs.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
+      toolbar={groups.length > 1 ? (
+        <TabList value={group.key} onChange={(key) => {
+          const next = groups.find(item => item.key === key);
+          if (next && next !== group) setTab(next.tabs[0].key);
+        }} size="md">
+          {groups.map(item => <Tab key={item.key} value={item.key} label={item.label} />)}
         </TabList>
-      )}
+      ) : null}
     >
+      <TabList value={activeTab} onChange={setTab} size="md">
+        {group.tabs.map(item => <Tab key={item.key} value={item.key} label={item.label} />)}
+      </TabList>
       <VStack gap={5}>
         <NoticeBanner notice={notice} />
         {activeTab === 'overview' ? <OverviewTab key={slug} ctx={ctx} /> : null}
