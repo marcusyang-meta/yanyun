@@ -11,7 +11,7 @@ import type {
 import { BlockLeafView, BlockNode2View } from '../BlockRenderer';
 import { AsyncController } from '../../infra/AsyncController';
 import { FormEngine, type FormField, type FormValue } from '../../infra/form';
-import { closeDialog } from '../../infra/dialog';
+import { captureDialogVisit, closeDialog } from '../../infra/dialog';
 import {
   FormProvider, registerFormRuntime, registerFormSubmit, submitRegisteredForm,
   type FormRuntime,
@@ -113,7 +113,9 @@ function FormView({ formId, submitLabel, cancelLabel, handlers, descriptors, chi
     setNotice('');
     setBusy(true);
     try {
+      const isCurrent = captureDialogVisit();
       const result = await engine.submit();
+      if (!isCurrent()) return;
       if (result === undefined) {
         // Validation blocked: surface the first field error.
         const firstError = descriptors

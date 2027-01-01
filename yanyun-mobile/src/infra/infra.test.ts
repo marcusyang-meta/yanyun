@@ -10,7 +10,7 @@ import {
 } from './ComponentQuery';
 import {
   openDialogPage, openDialogById, popDialogPage, closeDialog,
-  registerDialogPage, dialogStack,
+  captureDialogVisit, registerDialogPage, dialogStack,
 } from './dialog';
 import { FormEngine } from './form';
 import {
@@ -113,6 +113,21 @@ describe('ComponentQuery registry', () => {
 });
 
 describe('dialog stack', () => {
+  it('keeps a new visit open when an earlier submit finishes', async () => {
+    closeDialog();
+    openDialogById('grouping-create', null);
+    const isCurrent = captureDialogVisit();
+    const pending = Promise.resolve().then(() => { if (isCurrent()) closeDialog(); });
+    closeDialog();
+    openDialogById('grouping-create', null);
+    const reopened = captureDialogVisit();
+    await pending;
+    expect(isCurrent()).toBe(false);
+    expect(reopened()).toBe(true);
+    expect(dialogStack()).toHaveLength(1);
+    closeDialog();
+  });
+
   it('pushes, pops, and closes as one dialog with pages', () => {
     closeDialog();
     openDialogPage({ id: 'a', title: 'A', content: null });
