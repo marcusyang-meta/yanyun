@@ -121,6 +121,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
       if (query.includes('query SectDetailQuery')) return { data: { sectPage: {
+        sectNotRecordedText: 'Missing', sectNoRotationText: 'No rotation',
         sectGuideHint: 'ChooseSectFirst', sectGroups: [{ key: 'melee', label: 'Melee' }],
         sectTabBisLabel: 'BiS', sectTabAffixLabel: 'Builds', sectTabRotationLabel: 'Rotation',
         sectTabRatesLabel: 'Rates', sectNoBisText: 'EmptyBiS',
@@ -1147,6 +1148,15 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('marks the rotation tab before entering an empty guide', async () => {
+    await renderAt('/?tab=gear&sect=blade', USER);
+    const tab = [...container.querySelectorAll<HTMLElement>('[role="radio"]')]
+      .find(el => el.textContent?.includes('Rotation'));
+    expect(tab?.textContent).toContain('Missing');
+    await act(async () => tab!.click());
+    expect(container.textContent).toContain('No rotation');
   });
 
   it('keeps the set and recipe above a collapsed table of affix values', async () => {

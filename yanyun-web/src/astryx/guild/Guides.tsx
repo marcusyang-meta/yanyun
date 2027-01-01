@@ -1,3 +1,4 @@
+import { hasRotation } from '../../../../packages/sectGuide';
 // Guide sections: boss dex (BossDexQuery + BossDexBossQuery), sect
 // detail (SectDetailQuery: bis / affix targets / rotation / rates),
 // and the tiaolv calculator (TiaolvTabTextQuery + calc mutation)
@@ -493,6 +494,7 @@ function SectPage({ sect, text, unknownErrorText }: {
     [text.sectBisHeadBodyLabel, sect.bis.headBody ?? []],
     [text.sectBisLegsWristsLabel, sect.bis.legsWrists ?? []],
   ] : [];
+  const rotationAvailable = hasRotation(sect.rotation);
   const rotItems: Array<[string, string | null]> = sect.rotation ? [
     [text.sectRotGreydustLabel, sect.rotation.greydust ?? null],
     [text.sectRotOpenerLabel, sect.rotation.opener ?? null],
@@ -505,6 +507,7 @@ function SectPage({ sect, text, unknownErrorText }: {
     <VStack gap={4}>
       <SectionTitle title={sect.name} subtitle={`${sect.buildType} · ${sect.weapons}`} />
       <SegmentedControl
+        className="sect-guide-tabs"
         label={text.sectTabBisLabel}
         value={tab}
         onChange={(v) => setTab(v as typeof tab)}
@@ -513,7 +516,8 @@ function SectPage({ sect, text, unknownErrorText }: {
       >
         <SegmentedControlItem value="bis" label={text.sectTabBisLabel} />
         <SegmentedControlItem value="affix" label={text.sectTabAffixLabel} />
-        <SegmentedControlItem value="rot" label={text.sectTabRotationLabel} />
+        <SegmentedControlItem value="rot" label={rotationAvailable
+          ? text.sectTabRotationLabel : `${text.sectTabRotationLabel}\n${text.sectNotRecordedText}`} />
         <SegmentedControlItem value="rate" label={text.sectTabRatesLabel} />
         {/* 调律/武库 temporarily hidden (marcus 2026-12-31);
             panels stay, entries return by uncommenting. */}
@@ -594,10 +598,10 @@ function SectPage({ sect, text, unknownErrorText }: {
 
       {tab === 'rot' ? (
         <VStack gap={3}>
-          {!rotItems.some(([, c]) => c) && !sect.rotation?.videoUrl ? (
+          {!rotationAvailable ? (
             <EmptyState title={text.sectNoRotationText} />
           ) : null}
-          {rotItems.filter(([, c]) => c).map(([title, content]) => (
+          {rotItems.filter(([, c]) => c?.trim()).map(([title, content]) => (
             <Card key={title} padding={4} elevation="low">
               <VStack gap={1}>
                 <Text weight="semibold">{title}</Text>
@@ -605,7 +609,7 @@ function SectPage({ sect, text, unknownErrorText }: {
               </VStack>
             </Card>
           ))}
-          {sect.rotation?.videoUrl ? (
+          {sect.rotation?.videoUrl?.trim() ? (
             <Card padding={4} elevation="low">
               <VStack gap={1}>
                 <Text weight="semibold">{text.sectRotVideoLabel}</Text>
