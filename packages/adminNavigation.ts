@@ -11,7 +11,7 @@ const sections = [
   ['adminGroupMembersLabel', ['roster', 'recruit', 'governance', 'audit']],
   ['adminGroupActivitiesLabel', ['events', 'tools', 'season', 'ops']],
   ['adminGroupDataLabel', ['stats', 'insights', 'guides', 'recaps', 'combat']],
-  ['adminGroupSettingsLabel', ['profile', 'overview', 'discord', 'settings', 'premium']],
+  ['adminGroupSettingsLabel', ['profile', 'overview', 'discord', 'settings', 'reminders', 'premium']],
 ] as const;
 
 type Labels = Partial<Record<typeof sections[number][0], string>>;
