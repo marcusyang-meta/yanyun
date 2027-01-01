@@ -20,5 +20,7 @@ export default function Home() {
       </View>
     );
   }
-  return user ? <PersonalHomeScreen /> : <LoginScreen />;
+  // A verified account can change without an intermediate guest render.
+  // Discard the previous account's private trips, cursors and open sheets.
+  return user ? <PersonalHomeScreen key={user.discordId} /> : <LoginScreen />;
 }
