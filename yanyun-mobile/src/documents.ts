@@ -1008,6 +1008,7 @@ export const ProfilePageQuery = graphql`
     viewer {
       userBarLogoutLabel
       userBarLoggingOutLabel
+      commonCancelLabel
       commonUnknownErrorText
       footerDisclaimerText
       footerTermsLabel
