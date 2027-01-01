@@ -189,6 +189,12 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
           },
         };
       }
+      if (query.includes('query CarSharePageQuery')) {
+        return { data: { sharedGrouping: { exists: false, shareNotFoundTitle: 'MissingCar' } } };
+      }
+      if (query.includes('query BuildSharePageQuery')) {
+        return { data: { sharedBuild: { exists: false, buildShareNotFoundTitle: 'MissingBuild' }, gradPage: {} } };
+      }
       if (query.includes('query LegalPageQuery')) {
         return {
           data: {
@@ -448,6 +454,37 @@ describe('Astryx shell', () => {
     await renderAt('/', null);
     const footer = container.querySelector('.site-footer');
     expect(footer?.closest('.mobile-scroll')).not.toBeNull();
+  });
+
+  it.each([
+    ['/s/expired', 'MissingCar'], ['/b/expired', 'MissingBuild'],
+    ['/privacy', 'LegalTitle'], ['/terms', 'LegalTitle'], ['/create', 'LoginCardTitle'],
+  ])('returns guest deep links from %s to the landing page', async (path, title) => {
+    const text = await renderAt(path, null);
+    expect(text).toContain(title);
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    await act(async () => { button!.click(); });
+    expect(location.pathname + location.search).toBe('/');
+  });
+
+  it('restores the source of a legal page and allows Forward', async () => {
+    await renderAt('/?tab=guilds', USER);
+    const link = [...container.querySelectorAll<HTMLButtonElement>('.site-footer button')]
+      .find((node) => node.textContent === 'PrivacyLabel');
+    await act(async () => { link!.click(); });
+    expect(location.pathname).toBe('/privacy');
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    const traverse = (action: () => void) => act(async () => {
+      const done = new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+      });
+      action();
+      await done;
+    });
+    await traverse(() => button!.click());
+    expect(location.pathname + location.search).toBe('/?tab=guilds');
+    await traverse(() => history.forward());
+    expect(location.pathname).toBe('/privacy');
   });
 
   it('legal page renders backend sections', async () => {

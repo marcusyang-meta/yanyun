@@ -17,7 +17,8 @@ import { browserShareImageDeps, runShareImage, shareImageFileName } from '../lib
 import { fmt1, pct1, ratioPct1 } from './gear/legacy/gearStore';
 import type { Viewer } from '../lib/viewer';
 import { loginHref } from './HubPage';
-import { BackButton, ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from './shared';
+import { ParentButton } from './PersonalNavigation';
+import { ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from './shared';
 
 interface LegalPageData {
   legalPage: {
@@ -30,26 +31,24 @@ interface LegalPageData {
 }
 
 export function LegalPage({ viewer, kind }: { viewer: Viewer; kind: 'TERMS' | 'PRIVACY' }) {
-  const navigate = useNavigate();
   const { data, error, loading } = useOperationQuery<LegalPageData>('LegalPageQuery', { kind });
   if (loading && !data) {
     return (
-      <Page title={kind === 'TERMS' ? viewer.footerTermsLabel : viewer.footerPrivacyLabel} contentWidth={760}>
+      <Page titleLeading={<ParentButton fallback="/" />} title={kind === 'TERMS' ? viewer.footerTermsLabel : viewer.footerPrivacyLabel} contentWidth={760}>
         <LoadingRows />
       </Page>
     );
   }
   if (error || !data) {
     return (
-      <Page title={kind === 'TERMS' ? viewer.footerTermsLabel : viewer.footerPrivacyLabel} contentWidth={760}>
+      <Page titleLeading={<ParentButton fallback="/" />} title={kind === 'TERMS' ? viewer.footerTermsLabel : viewer.footerPrivacyLabel} contentWidth={760}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
   }
   const page = data.legalPage;
   return (
-    <Page title={page.title} subtitle={page.updatedText} contentWidth={760}>
-      <BackButton label={page.backLabel} onClick={() => navigate('/')} />
+    <Page titleLeading={<ParentButton fallback="/" />} title={page.title} subtitle={page.updatedText} contentWidth={760}>
       {page.sections.map((section, index) => (
         <VStack key={index} gap={2}>
           <Heading level={2}>{section.heading}</Heading>
@@ -98,11 +97,11 @@ export function CarSharePage({ viewer }: { viewer: Viewer }) {
   const { data, error, loading } = useOperationQuery<CarShareData>('CarSharePageQuery', { code });
   const [notice, setNotice] = useState<string | null>(null);
   if (loading && !data) {
-    return <Page title={viewer.siteTitle} contentWidth={880}><LoadingRows /></Page>;
+    return <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} contentWidth={880}><LoadingRows /></Page>;
   }
   if (error || !data) {
     return (
-      <Page title={viewer.siteTitle} contentWidth={880}>
+      <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} contentWidth={880}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -136,6 +135,7 @@ export function CarSharePage({ viewer }: { viewer: Viewer }) {
 
   return (
     <Page
+      titleLeading={page.exists ? undefined : <ParentButton fallback="/" />}
       title={page.exists ? page.title : page.shareNotFoundTitle}
       subtitle={page.exists ? page.guildName : page.shareNotFoundBody}
       contentWidth={880}
@@ -231,11 +231,11 @@ export function BuildSharePage({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
   const { data, error, loading } = useOperationQuery<BuildShareData>('BuildSharePageQuery', { code });
   if (loading && !data) {
-    return <Page title={viewer.siteTitle} contentWidth={880}><LoadingRows /></Page>;
+    return <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} contentWidth={880}><LoadingRows /></Page>;
   }
   if (error || !data) {
     return (
-      <Page title={viewer.siteTitle} contentWidth={880}>
+      <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} contentWidth={880}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -246,6 +246,7 @@ export function BuildSharePage({ viewer }: { viewer: Viewer }) {
 
   return (
     <Page
+      titleLeading={page.exists ? undefined : <ParentButton fallback="/" />}
       title={page.exists ? page.name : page.buildShareNotFoundTitle}
       subtitle={page.exists ? page.buildLabel : page.buildShareNotFoundBody}
       contentWidth={880}
@@ -253,12 +254,12 @@ export function BuildSharePage({ viewer }: { viewer: Viewer }) {
       <HStack gap={3} vAlign="center" wrap="wrap">
         <Text type="supporting" color="secondary">{page.buildShareKicker}</Text>
         <StackItem size="fill" />
-        <Button
+        {page.exists && <Button
           label={page.buildShareLoginLabel}
           variant="secondary"
           size="md"
           onClick={() => navigate('/')}
-        />
+        />}
       </HStack>
       {page.exists ? (
         <>
