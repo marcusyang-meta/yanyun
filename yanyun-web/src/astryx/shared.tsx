@@ -30,8 +30,9 @@ export function useCompact(): boolean {
  * (master-detail; dropped by caller on narrow), optional footer.
  * contentWidth is the TOTAL aligned width including the panel.
  */
-export function Page({ title, subtitle, titleLeading, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, headerDivider = true, className, footer, children }: {
+export function Page({ title, fixedHeader, subtitle, titleLeading, action, toolbar, contentWidth = 960, panel, panelLabel, panelWidth = 360, showActionOnCompact = false, headerDivider = true, className, footer, children }: {
   title: string;
+  fixedHeader?: boolean;
   subtitle?: string;
   /** Identity mark rendered left of the title block (guild header). */
   titleLeading?: ReactNode;
@@ -58,7 +59,7 @@ export function Page({ title, subtitle, titleLeading, action, toolbar, contentWi
   const isCompact = useCompact();
   return (
     <Layout
-      height="auto"
+      height={fixedHeader ? 'fill' : 'auto'}
       contentWidth={contentWidth}
       className={className}
       header={

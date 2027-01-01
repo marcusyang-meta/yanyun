@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { GuildAdminPage } from './GuildAdminPage';
 import { InsightsTab } from './AdminTabs';
 import type { AdminCtx } from './shared';
@@ -102,7 +102,9 @@ function RouteProbe() {
 describe('admin navigation', () => {
   it('restores a deep-linked panel and returns to the source after changing panels', async () => {
     installFetch({
-      slug: 'alpha', viewerCapabilities: ['stats', 'recruit'],
+      slug: 'alpha', name: 'Alpha Guild', viewerCapabilities: ['stats', 'recruit'],
+      adminGroupDataLabel: 'DataGroup', adminGroupMembersLabel: 'MemberGroup',
+      adminTabProfileLabel: 'PrivateProfile', adminTabInsightsLabel: 'AbsentInsights',
       adminTabRecruitLabel: 'RecruitPanel', adminTabStatsLabel: 'StatsPanel',
       adminRecruitOpenLabel: 'RecruitOpen',
     });
@@ -115,14 +117,20 @@ describe('admin navigation', () => {
           pathname: '/alpha/admin', search: '?tab=stats', state: { guildLink: true },
         }]}>
           <RouteProbe />
-          <GuildAdminPage viewer={viewer} slug="alpha" />
+          <Routes>
+            <Route path="/alpha/admin" element={<GuildAdminPage viewer={viewer} slug="alpha" />} />
+            <Route path="/alpha" element={<div />} />
+          </Routes>
         </MemoryRouter>,
       );
     });
     await settle();
-    expect(container.querySelector('nav [aria-current="true"]')?.textContent).toContain('StatsPanel');
+    expect(container.textContent).toContain('Alpha Guild');
+    expect(container.textContent).not.toMatch(/PrivateProfile|AbsentInsights/);
+    const current = [...container.querySelectorAll('nav [aria-current="true"]')].map(node => node.textContent);
+    expect(current).toEqual([expect.stringContaining('DataGroup'), expect.stringContaining('StatsPanel')]);
     const recruit = [...container.querySelectorAll<HTMLElement>('nav button')]
-      .find((node) => node.textContent?.includes('RecruitPanel'));
+      .find((node) => node.textContent?.includes('MemberGroup'));
     await act(async () => { recruit!.click(); });
     expect(container.querySelector('output')?.textContent).toBe('/alpha/admin?tab=recruit');
     const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
@@ -132,6 +140,30 @@ describe('admin navigation', () => {
 });
 
 describe('guild admin locked surface', () => {
+  it('keeps a locked extension visible and corrects a missing panel on a restricted account', async () => {
+    installFetch({
+      slug: 'alpha', viewerCapabilities: [], adminGroupMembersLabel: 'MemberGroup',
+      adminTabRecruitLabel: 'PrivateRecruit', adminTabGovernanceLabel: 'GovTab',
+      governance: { __typename: 'GuildGovernanceLocked', lockedTitle: 'LockedGov', lockedBody: 'Reason' },
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/alpha/admin?tab=recruit&src=link']}>
+          <RouteProbe />
+          <GuildAdminPage viewer={viewer} slug="alpha" />
+        </MemoryRouter>,
+      );
+    });
+    await settle();
+    expect(container.querySelector('output')?.textContent).toBe('/alpha/admin?tab=governance&src=link');
+    expect(container.textContent).toContain('LockedGov');
+    expect(container.textContent).not.toContain('PrivateRecruit');
+    expect(container.querySelectorAll('nav button')).toHaveLength(1);
+  });
+
   it('renders only the locked copy for GuildAdminLocked', async () => {
     const calls = installFetch();
     container = document.createElement('div');
@@ -150,7 +182,7 @@ describe('guild admin locked surface', () => {
     expect(calls.find((c) => c.query.includes('GuildAdminRouteQuery'))?.variables)
       .toEqual({ slug: 'alpha' });
     expect(container.textContent).toContain('LockedTitleSentinel');
-    expect(container.textContent).toContain('LockedBodySentinel');
+    expect(container.textContent?.match(/LockedBodySentinel/g)).toHaveLength(1);
     expect(container.querySelector('button[aria-label="Back"],button[aria-label="返回"]')).not.toBeNull();
     // No tabbed admin surface leaks through the locked variant.
     expect(container.querySelector('nav button')).toBeNull();
