@@ -381,6 +381,22 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('InsightsTitle');
   });
 
+  it('keeps the selected week when filtering by activity', async () => {
+    installFetch({ guild: guildPayload(), joinResults: [] });
+    await renderGuild('/alpha');
+    const toolbar = () => container.querySelector('.car-toolbar')!;
+    const next = () => toolbar().querySelector<HTMLElement>('[aria-label="NextWeek"]')!;
+    const week = () => next().previousElementSibling?.textContent;
+    const initial = week();
+    await click(next());
+    const selected = week();
+    expect(selected).toBeTruthy();
+    expect(selected).not.toBe(initial);
+    await click(buttonByText('ExploreTab'));
+    expect(week()).toBe(selected);
+    expect(toolbar().querySelector('[aria-checked="true"]')?.textContent).toBe('ExploreTab');
+  });
+
   it('activity card leads with local clock block, stack and join button', async () => {
     const startsAt = String(Math.floor(Date.now() / 1000) + 3600);
     installFetch({
