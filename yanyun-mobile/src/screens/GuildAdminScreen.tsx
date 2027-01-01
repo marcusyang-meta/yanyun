@@ -1,9 +1,9 @@
 import { returnFromGuildChild } from '../guildReturn';
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useCallback, useState } from 'react';
 import {
-  Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
+  BackHandler, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import * as ImagePicker from 'expo-image-picker';
@@ -53,25 +53,35 @@ export default function GuildAdminScreen({ slug }: { slug: string }) {
   const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [epoch, setEpoch] = useState(0);
+  const router = useRouter();
+  const back = useCallback(() => {
+    returnFromGuildChild(router, slug);
+    return true;
+  }, [router, slug]);
+  useFocusEffect(useCallback(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', back);
+    return () => listener.remove();
+  }, [back]));
   return (
     <View style={s.root}>
       <PageBackdrop />
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <Suspense fallback={<LoadingView />}>
-          <AdminLoader slug={slug} epoch={epoch} refresh={() => setEpoch((e) => e + 1)} />
+          <AdminLoader onBack={back} slug={slug} epoch={epoch} refresh={() => setEpoch((e) => e + 1)} />
         </Suspense>
       </View>
     </View>
   );
 }
 
-function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; refresh: () => void }) {
+function AdminLoader({ slug, epoch, refresh, onBack }: {
+  slug: string; epoch: number; refresh: () => void; onBack: () => void;
+}) {
   const s = useStyles(createStyles);
-  const router = useRouter();
   const data = useLazyLoadQuery<documentsGuildAdminQuery>(
     GuildAdminQuery,
     { slug },
-    { fetchPolicy: 'store-or-network', fetchKey: epoch },
+    { fetchPolicy: epoch ? 'network-only' : 'store-or-network', fetchKey: epoch },
   );
   const ga: any = data.viewer?.guildAdmin;
   const unknownError = data.viewer?.commonUnknownErrorText ?? '';
@@ -80,17 +90,17 @@ function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; re
   if (!ga || ga.__typename === 'GuildAdminLocked') {
     return (
       <View style={s.lockWrap}>
-        <Text style={s.lockTitle}>{ga?.adminLockedTitle ?? ''}</Text>
+        <Text style={s.lockTitle}>{ga?.adminLockedTitle ?? unknownError}</Text>
         <Text style={s.lockBody}>{ga?.adminLockedBody ?? ''}</Text>
-        <Pressable style={s.ghostBtn} onPress={() => returnFromGuildChild(router, slug)}>
-          <Text style={s.ghostBtnText}>{ga?.adminBackLinkLabel ?? ''}</Text>
+        <Pressable style={s.ghostBtn} accessibilityRole="button" onPress={onBack}>
+          <Text style={s.ghostBtnText}>{ga?.adminBackLinkLabel ?? `‹ ${slug}`}</Text>
         </Pressable>
       </View>
     );
   }
   return (
     <ConfirmCtx.Provider value={confirmLabel}>
-      <AdminMain key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} onBack={() => returnFromGuildChild(router, slug)} />
+      <AdminMain key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} onBack={onBack} />
     </ConfirmCtx.Provider>
   );
 }
@@ -99,7 +109,8 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
   admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; onBack: () => void;
 }) {
   const s = useStyles(createStyles);
-  const [tab, setTab] = useState<'profile' | 'discord' | 'events' | 'guides' | 'stats' | 'insights' | 'tools' | 'season' | 'recruit'>('profile');
+  const router = useRouter();
+  const { tab: requested } = useLocalSearchParams<{ tab?: string }>();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -111,7 +122,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
       else setError(r.error || unknownError);
     } catch { setError(unknownError); }
   };
-  const tabs: { key: typeof tab; label: string }[] = [
+  const tabs = [
     { key: 'profile', label: admin.adminTabProfileLabel },
     { key: 'discord', label: admin.adminTabDiscordLabel },
     { key: 'events', label: admin.adminTabEventsLabel },
@@ -127,13 +138,16 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
    * paygate is OFF — the surface does not exist) the tab is not
    * offered at all. A Locked variant counts as present. */
   const visibleTabs = tabs.filter((t) => t.key !== 'insights' || (admin as any).reliability != null);
+  // The form remounts after a save. Keep the current panel in the route
+  // and re-check availability against the refreshed response.
+  const tab = visibleTabs.find((t) => t.key === requested)?.key ?? 'profile';
   const premium: any = (admin as any).premium ?? null;
   const premiumLocked = premium?.__typename === 'GuildAdminPremiumLocked' ? premium : null;
   const premiumActive = premium?.__typename === 'GuildAdminPremiumActive' ? premium : null;
   return (
     <ScrollView contentContainerStyle={s.content}>
       <View style={s.head}>
-        <Pressable onPress={onBack} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={admin.adminBackLinkLabel} onPress={onBack} hitSlop={8}>
           <Text style={s.back}>‹</Text>
         </Pressable>
         <Text style={s.title}>{admin.adminTitle}</Text>
@@ -141,7 +155,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
       </View>
       <View style={s.tabs}>
         {visibleTabs.map((t) => (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]}>
+          <Pressable key={t.key} onPress={() => router.setParams({ tab: t.key })} style={[s.tab, tab === t.key && s.tabOn]}>
             <Text style={[s.tabText, tab === t.key && s.tabTextOn]}>{t.label}</Text>
           </Pressable>
         ))}
