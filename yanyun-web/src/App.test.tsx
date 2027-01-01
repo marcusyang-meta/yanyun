@@ -120,6 +120,12 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
+      if (query.includes('query SectDetailQuery')) return { data: { sectPage: {
+        sectGuideHint: 'ChooseSectFirst', sectGroups: [{ key: 'melee', label: 'Melee' }],
+        sectTabBisLabel: 'BiS', sectTabAffixLabel: 'Builds', sectTabRotationLabel: 'Rotation',
+        sectTabRatesLabel: 'Rates', sectNoBisText: 'EmptyBiS',
+        sects: [{ slug: 'blade', groupKey: 'melee', name: 'Blade guide', buildType: 'Attack', weapons: 'Sword' }],
+      } } };
       if (query.includes('query ToolLinksQuery')) return { data: {
         gradPage: { gearQuickTitle: 'Rate calculator' },
         sectPage: { sects: [{ slug: 'blade', name: 'Blade guide' }] },
@@ -1123,6 +1129,17 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('shows the equipment guide hint before selecting a sect and hides it on detail', async () => {
+    const text = await renderAt('/?tab=gear', USER);
+    expect(text).toContain('ChooseSectFirst');
+    expect(text.indexOf('ChooseSectFirst')).toBeLessThan(text.indexOf('Melee'));
+    const row = [...container.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === 'Blade guide');
+    await act(async () => row!.click());
+    expect(location.search).toBe('?tab=gear&sect=blade');
+    expect(container.textContent).not.toContain('ChooseSectFirst');
+    expect(container.textContent).toContain('EmptyBiS');
   });
 
   it('resolves only a current sect belonging to the signed-in player on Tools', async () => {
