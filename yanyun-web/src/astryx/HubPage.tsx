@@ -58,7 +58,7 @@ export function LoginCard({ viewer, returnTo }: { viewer: Viewer; returnTo: stri
 /** Login gate for member routes when viewer.user is null. */
 export function LoginGate({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
   return (
-    <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={640}>
+    <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={640}>
       <LoginCard viewer={viewer} returnTo={returnTo} />
     </Page>
   );

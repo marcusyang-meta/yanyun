@@ -430,6 +430,7 @@ function Shell() {
     </Routes>
   );
 
+  const openLegal = (path: string) => navigate(path, { state: { personalLink: true } });
   const footer = viewer.footerDisclaimerText ? (
     <VStack gap={2} hAlign="center" className="site-footer">
       <Text type="supporting" color="secondary" justify="center">
@@ -440,13 +441,13 @@ function Shell() {
           label={viewer.footerTermsLabel}
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/terms')}
+          onClick={() => { if (location.pathname !== '/terms') openLegal('/terms'); }}
         />
         <Button
           label={viewer.footerPrivacyLabel}
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/privacy')}
+          onClick={() => { if (location.pathname !== '/privacy') openLegal('/privacy'); }}
         />
       </HStack>
     </VStack>
@@ -726,7 +727,7 @@ function Shell() {
           onLogout={() => { void logout(); }}
           termsLabel={viewer.footerTermsLabel}
           privacyLabel={viewer.footerPrivacyLabel}
-          onOpenLegal={(legalPath) => navigate(legalPath)}
+          onOpenLegal={openLegal}
           serverTheme={serverTheme}
           onAppearanceChange={changeAppearance}
           onThemeConfirmed={refetch}
