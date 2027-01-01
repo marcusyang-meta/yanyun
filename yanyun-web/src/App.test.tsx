@@ -424,6 +424,29 @@ describe('Astryx shell', () => {
     },
   );
 
+  it.each([/^(公开发车|Publish a squad)$/, /^(报名|Join)$/])(
+    'shows localized field errors before sending %s', async label => {
+      await renderAt('/?tab=lobby', USER);
+      const button = [...container.querySelectorAll('button')].find(el => label.test(el.textContent ?? ''));
+      await act(async () => { button!.click(); });
+      const form = container.querySelector<HTMLFormElement>('.lobby-form')!;
+      const capacity = form.querySelector<HTMLInputElement>('input[name=capacity]');
+      if (capacity) capacity.value = '2.5';
+      await act(async () => { form.requestSubmit(); });
+      expect(form.noValidate).toBe(true);
+      expect(form.querySelector('input[name=nickname]')?.getAttribute('aria-required')).toBe('true');
+      expect(form.textContent).not.toContain('Required');
+      expect(form.textContent).toMatch(/请填写游戏昵称|Enter your game name/);
+      expect(form.querySelectorAll('input[aria-invalid=true]')).toHaveLength(capacity ? 4 : 1);
+      if (capacity) expect(container.textContent).toMatch(/所有人可见|Everyone can see/);
+      else {
+        expect(form.textContent).toMatch(/报名即确认出席|Joining confirms attendance/);
+        expect(form.textContent).not.toMatch(/\d+:\d+:\d+/);
+      }
+      expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('LobbyMutation');
+    },
+  );
+
   it('updates public availability on a lobby notification without navigating', async () => {
     const socket = new EventTarget();
     vi.stubGlobal('WebSocket', class { constructor() { return socket; } });
