@@ -6,6 +6,7 @@
 // server-side and refetches this query. Section copy is
 // backend-served; raw field keys label the intern form inputs.
 import { useState } from 'react';
+import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -19,7 +20,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useOperationQuery, type OperationName } from '../../lib/graphql';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import {
-  ConfirmDialog, MultilineText, NoticeBanner, SelectField,
+  MultilineText, NoticeBanner, SelectField,
   runMutation, useNotice, type Rec,
 } from '../guild/common';
 
@@ -63,6 +64,7 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
     }
   };
 
+  const deleteTarget = (a.tenants as Rec[] | undefined)?.find(t => t.slug === deleteSlug);
   const billing: Rec = a.billing ?? { plans: [], tenants: [] };
   const section = (title: string, children: React.ReactNode) => (
     <VStack gap={3}>
@@ -351,20 +353,21 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
         </VStack>
       ))}
 
-      <ConfirmDialog
-        isOpen={deleteSlug !== null}
+      <AlertDialog
+        data-delete-tenant="true"
+        isOpen={!!deleteTarget}
         title={a.deleteTenantLabel}
-        message={deleteSlug ?? ''}
-        okLabel={a.deleteTenantLabel}
-        cancelLabel={a.saveLabel}
-        onOk={() => {
-          const slug = deleteSlug;
+        description={deleteTarget?.guildName
+          ? `${deleteTarget.guildName} (${deleteTarget.slug})`
+          : deleteSlug ?? ''}
+        actionLabel={a.deleteTenantLabel}
+        cancelLabel={data?.viewer.commonCancelLabel}
+        onOpenChange={open => { if (!open) setDeleteSlug(null); }}
+        onAction={() => {
+          if (!deleteTarget) return;
           setDeleteSlug(null);
-          if (slug) {
-            void run('PlatformAdminPageDeleteTenantMutation', { slug }, 'platformAdminDeleteTenant');
-          }
+          void run('PlatformAdminPageDeleteTenantMutation', { slug: deleteTarget.slug }, 'platformAdminDeleteTenant');
         }}
-        onCancel={() => setDeleteSlug(null)}
       />
     </VStack>
   );
