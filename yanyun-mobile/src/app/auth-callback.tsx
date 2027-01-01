@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { takeLobbyReturn } from '../lobbyReturn';
+import { saveLoginReturn, takeLoginReturn } from '../loginReturn';
 import { setToken } from '../storage';
 import { useSession } from '../session';
 import { useTheme } from '../appearance';
@@ -10,7 +10,7 @@ import { useTheme } from '../appearance';
 // Fallback landing for OAuth deep links: normally openAuthSessionAsync
 // intercepts yanyun://auth-callback inside the browser session and hands
 // the URL back to loginWithDiscord; if a deep link cold-starts the app,
-// this route resumes a pending public lobby visit or returns home.
+// this route resumes an allowlisted pending visit or returns home.
 export default function AuthCallback() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ token?: string }>();
@@ -32,9 +32,9 @@ export default function AuthCallback() {
       if (typeof params.token === 'string' && params.token) {
         await setToken(params.token);
         await refresh();
-        const position = await takeLobbyReturn();
-        if (position) return router.replace({ pathname: '/lobby', params: position });
-      }
+        const destination = await takeLoginReturn();
+        if (destination) return router.replace(destination);
+      } else await saveLoginReturn(null);
       router.replace('/');
     })();
   }, [params.token, ready, user, refresh, router]);

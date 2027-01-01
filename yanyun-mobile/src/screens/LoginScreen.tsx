@@ -1,7 +1,10 @@
-import { useRouter } from 'expo-router';
+import { returnFromAccountPage } from '../accountReturn';
+import { returnFromGuildChild } from '../guildReturn';
+import { saveLoginReturn, type LoginPage } from '../loginReturn';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { copy } from '../copy';
-import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { LoadingView } from '../components/AsyncBoundary';
@@ -13,16 +16,32 @@ import { useTheme, useStyles } from '../appearance';
 
 // Stay on the requested URL through sign-in. Do not mount member queries
 // or subscriptions while the session is unresolved or signed out.
-export function GuildLoginGate({ children }: { children: React.ReactNode }) {
+export function LoginGate({ page, children }: { page: LoginPage; children: React.ReactNode }) {
   const { ready, user } = useSession();
+  const router = useRouter();
+  const { slug } = useLocalSearchParams<{ slug?: string }>();
+  useFocusEffect(useCallback(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (router.canGoBack()) return false;
+      if (!user) router.replace('/');
+      else if (page === 'feedback' || page === 'profile') returnFromAccountPage(router, page);
+      else if (page === 'guild') router.replace({ pathname: '/', params: { tab: 'guilds' } });
+      else if ((page === 'admin' || page === 'grouping') && slug) returnFromGuildChild(router, slug);
+      else return false;
+      return true;
+    });
+    return () => listener.remove();
+  }, [page, router, slug, user]));
   if (!ready) return <LoadingView />;
-  return user ? <>{children}</> : <LoginScreen guild />;
+  return user ? <>{children}</> : <LoginScreen page={page} />;
 }
 
 // Login page in the modern register: flat page ground, heading +
 // subtitle, and a raised popover card with the primary login
 // button — same composition as the web modern login.
-export default function LoginScreen({ guild = false }: { guild?: boolean }) {
+export default function LoginScreen({ page }: { page?: LoginPage }) {
+  const guild = page === 'guild' || page === 'admin' || page === 'grouping';
+  const { slug, id, section } = useLocalSearchParams<{ slug?: string; id?: string; section?: string }>();
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { refresh, text } = useSession();
@@ -41,11 +60,12 @@ export default function LoginScreen({ guild = false }: { guild?: boolean }) {
   const onLogin = async () => {
     setBusy(true); setError('');
     try {
+      await saveLoginReturn(page ? { page, slug, id, section } : null);
       await loginWithDiscord();
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : '登录失败，请重试');
-    } finally { setBusy(false); }
+    } finally { await saveLoginReturn(null); setBusy(false); }
   };
 
   return (
@@ -70,7 +90,7 @@ export default function LoginScreen({ guild = false }: { guild?: boolean }) {
                 ? <ActivityIndicator color={theme.onAccent} />
                 : <Text style={s.btnText}>{text.loginButtonLabel ?? '使用 Discord 登录'}</Text>}
             </Pressable>
-            {guild && <Pressable accessibilityRole="button" onPress={() => router.replace('/')}
+            {page && <Pressable accessibilityRole="button" onPress={() => router.replace('/')}
               style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: theme.accentText, textAlign: 'center' }}>{text.commonBackToHubLabel}</Text>
             </Pressable>}
