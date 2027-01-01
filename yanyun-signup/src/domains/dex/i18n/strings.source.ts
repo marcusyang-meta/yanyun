@@ -79,6 +79,7 @@ export abstract class BossFbtUtils {
 }
 
 export abstract class SectFbtUtils {
+  static guideHint(fbs: FbsAPI) { return fbs("先选流派，查看毕业词条、毕业词缀、输出轴和属性目标。三率速算器可在「工具」中直接使用。", "Hint for the equipment guide, used before choosing a sect to preview the guide and locate the standalone rate calculator."); }
   static empty(fbs: FbsAPI) { return fbs("暂无流派", "Empty-state text for the sect list, used when no sects exist yet."); }
   static back(fbs: FbsAPI) { return fbs("返回流派", "Back link for sect detail pages, used at the top of the page to return to the sect list."); }
   static tabBis(fbs: FbsAPI) { return fbs("毕业词条", "Tab label for sect detail pages, used to switch to the best-in-slot affixes tab."); }

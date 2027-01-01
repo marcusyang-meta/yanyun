@@ -9432,6 +9432,18 @@
         }
       ],
       "types": []
+    },
+    "c1+g4czTVuxyLv7VLIXOhA==": {
+      "description": "Hint for the equipment guide, used before choosing a sect to preview the guide and locate the standalone rate calculator.",
+      "id": "dex/sect_guideHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Elige una escuela para ver los afijos BiS y de graduación, la rotación y los objetivos de estadísticas. La calculadora rápida de tasas está en Herramientas.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

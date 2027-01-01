@@ -20494,6 +20494,18 @@
         }
       ],
       "types": []
+    },
+    "c1+g4czTVuxyLv7VLIXOhA==": {
+      "description": "Hint for the equipment guide, used before choosing a sect to preview the guide and locate the standalone rate calculator.",
+      "id": "dex/sect_guideHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Choose a sect to see BiS affixes, graduation affixes, rotations and stat targets. Open the rate quick calculator directly from Tools.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

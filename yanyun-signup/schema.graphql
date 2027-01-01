@@ -1821,6 +1821,7 @@ type SectPage {
   sects: [Sect!]!
   sectGroups: [SectGroup!]!  # 实际出现的门派分组 (规范顺序, 索引页分组渲染用)
   # UI 文案 (shell gen 方法按请求 locale 生成)
+  sectGuideHint: String!
   sectEmptyText: String!
   sectBackLabel: String!
   sectTabBisLabel: String!
