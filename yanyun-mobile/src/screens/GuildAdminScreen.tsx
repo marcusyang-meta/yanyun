@@ -16,6 +16,7 @@ import { PageBackdrop } from '../components/ui';
 import { LoadingView } from '../components/AsyncBoundary';
 import { GuildAdminQuery, SectOptionsQuery } from '../documents';
 import {
+  adminExecuteSeasonRollover,
   adminAddResult, adminCreateEvent, adminDeleteAvatar,
   adminDeleteEvent, adminDeleteResult, adminRemoveSignup,
   adminSetAvatar, adminUpdateDiscord, adminUpdateEvent, adminUpdateGuide,
@@ -888,6 +889,14 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
   const s = useStyles(createStyles);
   const slug = admin.slug;
   const confirmLabel = React.useContext(ConfirmCtx);
+  const migration = admin.seasonRollover;
+  const plan = migration?.rollover;
+  const [copying, setCopying] = useState(false);
+  const copy = () => {
+    if (copying || !migration?.canExecute || !plan?.pendingCount) return;
+    setCopying(true);
+    run(adminExecuteSeasonRollover(slug).finally(() => setCopying(false)));
+  };
   const checklist: any = (admin as any).seasonChecklist ?? null;
   const roster: any = (admin as any).roster ?? null;
   const [busy, setBusy] = useState(false);
@@ -947,7 +956,7 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
               done: checklist.doneCount, total: checklist.totalCount,
             })].filter(Boolean).join(' · ')}
           </Text>
-          <Text style={s.muted}>{checklist.versionLabel}</Text>
+          {checklist.versionLabel !== checklist.seasonLabel && <Text style={s.muted}>{checklist.versionLabel}</Text>}
           <Text style={s.muted}>{checklist.hint}</Text>
           {pendingFirst(checklist.items ?? []).map((it: any) => (
             <Pressable
@@ -967,6 +976,22 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
           ))}
         </View>
       )}
+      {migration?.canExecute && plan && (
+        <View key={slug} style={[s.card, { marginVertical: 16, gap: 8 }]}>
+          <Text accessibilityRole="header" style={s.sectionTitle}>{migration.title}</Text>
+          <Text style={s.muted}>{migration.hint}</Text>
+          <Text style={s.eventTitle}>{admin.name} · {plan.seasonText}</Text>
+          <Text style={s.eventTitle}>{plan.previewText}</Text>
+          {plan.pendingNames.length > 0 && <Text style={s.muted}>{plan.pendingNames.join(', ')}</Text>}
+          <Text style={s.muted}>{plan.gearNoteText}</Text>
+          <Text style={s.muted}>{plan.thresholdNoteText}</Text>
+          {!!plan.lastText && <Text style={s.muted}>{plan.lastText}</Text>}
+          {plan.pendingCount > 0 && !copying && (
+            <ConfirmBtn label={migration.executeLabel} confirmLabel={confirmLabel} onConfirm={copy} />
+          )}
+        </View>
+      )}
+
       {!!roster && (
         <View>
           <Text style={s.sectionTitle}>{roster.rosterTitle}</Text>
