@@ -110,10 +110,10 @@ export abstract class SettingsFbtUtils {
 		return fbs._("语言", null, { hk: "3AUEqn" });
 	}
 	static languageHint(fbs: FbsRuntime) {
-		return fbs._("界面语言。选择「自动」时跟随浏览器语言；手动选择后保存在你的账号里，压过浏览器语言。", null, { hk: "yZK0b" });
+		return fbs._("选择「自动」时，App 跟随系统语言，网页版跟随浏览器语言。手动选择的语言会保存到账号，在两端生效。", null, { hk: "1IDyHK" });
 	}
 	static autoLabel(fbs: FbsRuntime) {
-		return fbs._("自动（跟随浏览器）", null, { hk: "9jzwW" });
+		return fbs._("自动", null, { hk: "32baER" });
 	}
 	static langZhCn(fbs: FbsRuntime) {
 		return fbs._("简体中文", null, { hk: "15TeYN" });

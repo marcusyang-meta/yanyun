@@ -208,18 +208,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "語言"
     },
     "languageHint": {
-      "zh-CN": "界面语言。选择「自动」时跟随浏览器语言；手动选择后保存在你的账号里，压过浏览器语言。",
-      "en": "Interface language. With \"Auto\", the app follows your browser language; a manual choice is saved to your account and overrides the browser.",
-      "es": "Idioma de la interfaz. Con «Automático», la app sigue el idioma de tu navegador; una elección manual se guarda en tu cuenta y tiene prioridad.",
-      "fr": "Langue de l’interface. Avec « Automatique », l’application suit la langue de votre navigateur ; un choix manuel est enregistré sur votre compte et a priorité.",
-      "zh-TW": "介面語言。選擇「自動」時跟隨瀏覽器語言；手動選擇後會保存在你的帳號裡，優先於瀏覽器語言。"
+      "zh-CN": "选择「自动」时，App 跟随系统语言，网页版跟随浏览器语言。手动选择的语言会保存到账号，在两端生效。",
+      "en": "In automatic mode, the app uses your system language and the website uses your browser language. A manual choice is saved to your account and applies to both.",
+      "es": "En modo automático, la aplicación usa el idioma del sistema y la web usa el del navegador. Si eliges un idioma, se guarda en tu cuenta y se aplica en ambos.",
+      "fr": "En mode automatique, l’application suit la langue du système et le site suit celle du navigateur. Si vous choisissez une langue, elle est enregistrée dans votre compte et s’applique aux deux.",
+      "zh-TW": "選擇「自動」時，App 會跟隨系統語言，網頁版會跟隨瀏覽器語言。手動選擇的語言會儲存到帳號，同時套用到 App 和網頁版。"
     },
     "autoLabel": {
-      "zh-CN": "自动（跟随浏览器）",
-      "en": "Auto (follow browser)",
-      "es": "Automático (seguir el navegador)",
-      "fr": "Automatique (suivre le navigateur)",
-      "zh-TW": "自動（跟隨瀏覽器）"
+      "zh-CN": "自动",
+      "en": "Automatic",
+      "es": "Automático",
+      "fr": "Automatique",
+      "zh-TW": "自動"
     },
     "langZhCn": {
       "zh-CN": "简体中文",
