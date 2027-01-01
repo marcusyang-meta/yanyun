@@ -20,7 +20,8 @@ button, input, textarea, select { font: inherit; }
 /* Let linked Astryx buttons keep their themed foreground on accent fills. */
 a:where(:not(.astryx-button)) { color: inherit; }
 
-/* Only the safe action in the platform's guild deletion alert. */
+/* Only the safe action in platform deletion alerts. */
+[data-delete-boss] button[data-autofocus],
 [data-delete-tenant] button[data-autofocus] {
   border: 1px solid var(--color-border);
 }

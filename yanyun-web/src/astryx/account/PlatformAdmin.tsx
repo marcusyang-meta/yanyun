@@ -206,7 +206,7 @@ export function PlatformAdmin(props: { unknownErrorText: string }) {
       {section(a.bossesTitle, (
         <VStack gap={3}>
           {(a.bosses ?? []).length === 0 ? <EmptyState title={a.bossesEmpty} /> : null}
-          {(a.bosses as Rec[]).map((b) => <BossRow key={b.id} b={b} a={a} run={run} />)}
+          {(a.bosses as Rec[]).map((b) => <BossRow key={b.id} b={b} a={a} run={run} cancelLabel={data?.viewer.commonCancelLabel} />)}
           <HStack gap={2} wrap="wrap" vAlign="end">
             <StackItem size="fill">
               <TextInput label="name" value={bossName} width="100%" onChange={setBossName} />
@@ -456,7 +456,8 @@ function BillingTenantRow({ t, a, run }: { t: Rec; a: Rec; run: RunFn }) {
   );
 }
 
-function BossRow({ b, a, run }: { b: Rec; a: Rec; run: RunFn }) {
+function BossRow({ b, a, run, cancelLabel }: { b: Rec; a: Rec; run: RunFn; cancelLabel: string }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [f, setF] = useState<Rec | null>(null);
   const v: Rec = f ?? {
     name: b.name, talent: b.talent, source: b.source, note: b.note,
@@ -495,13 +496,26 @@ function BossRow({ b, a, run }: { b: Rec; a: Rec; run: RunFn }) {
             }}
           />
           <Button
-            label={a.deleteTenantLabel}
+            label={a.deleteBossLabel}
             variant="ghost"
             size="md"
-            onClick={() => {
-              void run('PlatformAdminPageDeleteBossMutation', { id: b.id }, 'platformAdminDeleteBoss');
-            }}
+            onClick={() => setConfirmDelete(true)}
           />
+          {confirmDelete && (
+            <AlertDialog
+              data-delete-boss="true"
+              isOpen
+              title={a.deleteBossLabel}
+              description={[b.dungeon, b.name, b.id].filter(Boolean).join(' · ')}
+              actionLabel={a.deleteBossLabel}
+              cancelLabel={cancelLabel}
+              onOpenChange={setConfirmDelete}
+              onAction={() => {
+                setConfirmDelete(false);
+                void run('PlatformAdminPageDeleteBossMutation', { id: b.id }, 'platformAdminDeleteBoss');
+              }}
+            />
+          )}
           <Tags items={[b.dungeon].filter(Boolean)} />
         </HStack>
       </VStack>

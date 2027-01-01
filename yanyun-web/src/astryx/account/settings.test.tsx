@@ -120,6 +120,7 @@ function platformPayload() {
         runLabel: 'RunLabel',
         dryRunLabel: 'DryRunLabel',
         deleteTenantLabel: 'DeleteTenantLabel',
+        deleteBossLabel: 'DeleteBossLabel',
         grantLabel: 'GrantLabel',
         revokeLabel: 'RevokeLabel',
         subdomainLabel: 'SubdomainLabel',
@@ -160,7 +161,10 @@ function platformPayload() {
         auditEntries: { total: 0, entries: [] },
         feedbackEntries: { total: 0, entries: [] },
         settings: { gameVersion: 'V1', gameNotice: '', gameVersionCode: '1' },
-        bosses: [],
+        bosses: [{
+          id: '77', name: 'Boss Alpha', dungeon: 'River Cave',
+          talent: '', source: '', note: '', sortOrder: 1, guide: '',
+        }],
         dungeons: [],
         reminders: [],
         heirlooms: [],
@@ -209,6 +213,9 @@ function installFetch(platformTypename = 'PlatformAdminLocked') {
             },
           },
         };
+      }
+      if (q.includes('mutation PlatformAdminPageDeleteBossMutation')) {
+        return { data: { platformAdminDeleteBoss: { ok: true } } };
       }
       if (q.includes('mutation PlatformAdminPageSetPaygateMutation')) {
         return { data: { platformAdminSetPaygate: { ok: true, error: null, errorCode: null } } };
@@ -513,6 +520,29 @@ describe('platform admin', () => {
     const reopened = await open();
     await click(reopened.find(b => b.textContent === 'DeleteTenantLabel')!);
     expect(deletes().map(c => c.variables)).toEqual([{ slug: 'river' }]);
+  });
+
+  it('confirms the selected boss separately from deleting a guild', async () => {
+    const calls = await renderPlatform();
+    const deletes = () => calls.filter(c => c.query.includes('mutation PlatformAdminPageDelete'));
+    const open = async () => {
+      const trigger = buttonByText('DeleteBossLabel');
+      trigger.focus();
+      await click(trigger);
+      const dialog = document.querySelector('[role="alertdialog"]')!;
+      expect(dialog.textContent).toContain('River Cave · Boss Alpha · 77');
+      expect(dialog.textContent).not.toContain('DeleteTenantLabel');
+      return [...dialog.querySelectorAll('button')];
+    };
+    const buttons = await open();
+    const cancel = buttons.find(b => b.textContent === 'CancelLabel')!;
+    expect(document.activeElement).toBe(cancel);
+    await click(cancel);
+    expect(deletes()).toHaveLength(0);
+    const reopened = await open();
+    await click(reopened.find(b => b.textContent === 'DeleteBossLabel')!);
+    expect(deletes().map(c => c.variables)).toEqual([{ id: '77' }]);
+    expect(deletes()[0].query).toContain('mutation PlatformAdminPageDeleteBossMutation');
   });
 
   it('toggles paygate with exactly {enabled} and refetches', async () => {
