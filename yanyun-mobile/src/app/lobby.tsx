@@ -133,6 +133,8 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
           {!rides.length && <Text style={s.meta}>{copy('No upcoming public squads')}</Text>}
           {rides.map(ride => {
             const active = position.ride === ride.code;
+            const badge = !signedIn ? null : ride.hosting ? copy('Hosting') : ride.joined ? copy('Joined') : null;
+            const action = signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />;
             return (
               <Card key={ride.code} style={[s.card, active && s.selected]}
                 {...(!signedIn && { disabled: busy, accessibilityRole: 'link' as const,
@@ -143,16 +145,22 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
                   list.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - insets.top - 12), animated: false });
                 } : undefined}>
                 <View style={s.line}>
-                  <Text style={s.title}>{ride.title}</Text>
-                  <Text style={s.link}>{ride.occupied}/{ride.capacity}</Text>
+                  {badge && <Text style={[s.link, s.badge]}>{badge}</Text>}
+                  <Text style={s.time}>{new Date(ride.departure * 1000).toLocaleString([], {
+                    month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
+                  })}</Text>
                 </View>
-                <Text style={s.time}>{new Date(ride.departure * 1000).toLocaleString([], {
-                  month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
-                })}</Text>
-                <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
-                {signedIn && ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
-                {signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />}
-                {signedIn && ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
+                <View style={s.line}>
+                  <Text style={s.title}>{ride.title}</Text>
+                  <Text style={s.meta}>{ride.occupied}/{ride.capacity}</Text>
+                </View>
+                {signedIn && ride.hosting && ride.guestNames.length > 0 &&
+                  <Text style={s.meta}>{ride.guestNames.join(' · ')}</Text>}
+                <View style={s.line}>
+                  <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
+                  {badge && action}
+                </View>
+                {!badge && action}
               </Card>
             );
           })}
@@ -169,7 +177,8 @@ const styles = (t: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: t.bg },
   heading: { fontSize: 24, fontWeight: '700', color: t.text },
   title: { fontSize: 18, fontWeight: '700', color: t.text, flexShrink: 1 },
-  time: { fontSize: 16, color: t.text },
+  time: { fontSize: 16, fontWeight: '600', color: t.text },
+  badge: { backgroundColor: t.accentMuted, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
   link: { fontSize: 15, fontWeight: '600', color: t.accentText },
   meta: { fontSize: 14, color: t.textSecondary },
   button: { minHeight: 44, justifyContent: 'center' },
