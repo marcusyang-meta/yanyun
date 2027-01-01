@@ -15,6 +15,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ParentButton, useParentAction } from '../PersonalNavigation';
 import { VStack } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useOperationQuery } from '../../lib/graphql';
 import { hostGuildSlug } from '../../lib/hostGuild';
@@ -57,6 +58,16 @@ export function GuildPage({ viewer, slug, carId }: {
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
+  }
+  const unavailableCar = (
+    <VStack gap={4}>
+      <Text color="secondary">{data?.viewer?.commonCarAccessText}</Text>
+      <Button label={data?.viewer?.commonCarBackLabel} variant="secondary" onClick={() =>
+        location.state?.guildLink ? returnFromCar() : navigate(guildBase(slug) || '/', { replace: true })} />
+    </VStack>
+  );
+  if (!guild && carId) {
+    return <Page title={viewer.guildModeLabel} titleLeading={back} contentWidth={640}>{unavailableCar}</Page>;
   }
   if (!guild) {
     return (
@@ -148,6 +159,7 @@ export function GuildPage({ viewer, slug, carId }: {
             carId={carId}
             defaultNickname={defaultNickname}
             unknownErrorText={viewer.commonUnknownErrorText}
+            unavailable={unavailableCar}
             onBack={returnFromCar}
           />
         ) : activeSection === 'team' ? (
