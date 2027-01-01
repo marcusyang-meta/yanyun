@@ -5,7 +5,7 @@ import type { Href } from 'expo-router';
 // upgrading during a browser round trip can still resume the public list.
 const key = 'yy_lobby_return';
 export type LobbyPosition = { ride?: string; after?: string };
-export type LoginPage = 'feedback' | 'profile' | 'create' | 'guild' | 'grouping' | 'admin' | 'recruit' | 'mine';
+export type LoginPage = 'feedback' | 'profile' | 'create' | 'guilds' | 'guild' | 'grouping' | 'admin' | 'recruit' | 'mine';
 type Visit = LobbyPosition & { page: LoginPage; slug?: string; id?: string; section?: string; tab?: string };
 
 // Restore only navigation. GuildAdminScreen checks the fresh response
@@ -15,7 +15,7 @@ const adminTabs = ['profile', 'discord', 'events', 'guides', 'stats', 'insights'
 // Rebuild from an allowlist on both write and read. Never restore a URL,
 // nickname, seat selection, booking action or account-management action.
 function safeVisit({ page, slug, id, section, tab, ride, after }: Visit): Visit | null {
-  if (page === 'feedback' || page === 'profile' || page === 'create') return { page };
+  if (page === 'feedback' || page === 'profile' || page === 'create' || page === 'guilds') return { page };
   if (page === 'mine') return {
     page,
     ...(typeof ride === 'string' && /^[0-9a-f-]{36}$/.test(ride) && { ride }),
@@ -64,6 +64,7 @@ export async function takeLoginReturn(): Promise<Href | null> {
     switch (page) {
       case 'feedback': return '/feedback';
       case 'profile': return '/profile';
+      case 'guilds': return { pathname: '/', params: { tab: 'guilds' } };
       case 'create': return '/create';
       case 'mine': return { pathname: '/lobby', params: {
         mine: '1', ...(visit.ride && { ride: visit.ride }), ...(visit.after && { after: visit.after }),
