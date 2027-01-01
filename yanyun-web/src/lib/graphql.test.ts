@@ -19,6 +19,12 @@ const schema = buildSchema(
 const rules = specifiedRules.filter((rule) => rule.name !== 'NoUnusedFragmentsRule');
 
 describe('documentFor', () => {
+  it('requests the guild access notice and exit label for direct links', () => {
+    const viewer = documentFor('AppViewerQuery');
+    expect(viewer).toContain('commonGuildAccessText');
+    expect(viewer).toContain('commonBackToHubLabel');
+  });
+
   it('assembles all 147 operations into valid executable documents', () => {
     const names = Object.keys(operations) as OperationName[];
     expect(names).toHaveLength(147);

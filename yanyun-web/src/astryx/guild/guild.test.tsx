@@ -16,6 +16,7 @@ const viewer = {
   user: { discordId: '42', name: 'Member Name', avatar: null },
   commonUnknownErrorText: 'UnknownError',
   reportUnavailableTitle: 'UnavailableTitle', reportLoadErrorTitle: 'FailedTitle', reportRetryLabel: 'RetryLabel',
+  commonGuildAccessText: 'MemberNotice', pickerMyGuildsLabel: 'MyGuilds',
 } as never;
 
 function guildPayload() {
@@ -371,14 +372,16 @@ afterEach(async () => {
 });
 
 describe('Astryx guild/car surfaces', () => {
-  it('locked guild (null face) navigates home with no guild data', async () => {
+  it('locked guild explains membership and waits for a return action', async () => {
     installFetch({
       guild: { viewer: { commonLoadingGuildText: 'LoadingGuild', guild: null } },
       joinResults: [],
     });
     await renderGuild('/alpha');
-    expect(container.textContent).toContain('HomeMarker');
+    expect(container.textContent).toContain('MemberNotice');
     expect(container.textContent).not.toContain('TeamTab');
+    await click(buttonByText('MyGuilds'));
+    expect(container.textContent).toContain('HomeMarker');
   });
 
   it('member guild home heads with the section, not the guild name', async () => {

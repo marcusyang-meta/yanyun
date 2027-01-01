@@ -57,6 +57,7 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
       myEffectiveLocale: 'zh-CN',
       myThemePref: 'classic',
       pickerMyGuildsLabel: 'MyGuildsLabel',
+      commonGuildAccessText: 'MemberNotice', commonBackToHubLabel: 'ReturnToHub',
       pickerMyGuildsEnLabel: 'MyGuildsEn',
       pickerEmptyTitle: 'EmptyTitle',
       pickerEmptyBody: 'EmptyBody',
@@ -430,6 +431,11 @@ describe('Astryx shell', () => {
     const login = container.querySelector('a[href^="/auth/discord/login"]');
     expect(login?.getAttribute('href'))
       .toBe('/auth/discord/login?returnTo=%2Falpha%2Fcar%2F9');
+    expect(text).toContain('MemberNotice');
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('GuildRouteQuery');
+    const back = [...container.querySelectorAll('button')].find(el => el.textContent === 'ReturnToHub');
+    await act(async () => { back!.click(); });
+    expect(location.pathname).toBe('/');
   });
 
   it('desktop site footer shares one wrapper with the routed page', async () => {

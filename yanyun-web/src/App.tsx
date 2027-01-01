@@ -354,14 +354,15 @@ function Shell() {
 
   const user = viewer.user;
   const loginGate = <LoginGate viewer={viewer} returnTo={location.pathname + location.search} />;
+  const guildLogin = <LoginGate viewer={viewer} returnTo={location.pathname + location.search} guild />;
   const guildRoute = (slug: string, carId?: string) => (
-    user ? <GuildPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <GuildPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : guildLogin
   );
   const adminRoute = (slug: string) => (
-    user ? <GuildAdminPage key={slug} viewer={viewer} slug={slug} /> : loginGate
+    user ? <GuildAdminPage key={slug} viewer={viewer} slug={slug} /> : guildLogin
   );
   const reportRoute = (slug: string, carId: string) => (
-    user ? <CombatReportPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <CombatReportPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : guildLogin
   );
 
   // Landing guild (last selected, else first): no longer a
@@ -454,14 +455,9 @@ function Shell() {
   ) : null;
 
   const path = location.pathname;
-  // Shell guild nav (sidebar / mobile tab bar) follows the guild
-  // the route selects, falling back to the landing guild on
-  // platform pages so the nav never vanishes mid-session. Labels
-  // ride viewer.guilds; a null label is a gated-away section.
+  // An unavailable link must never offer another guild's sections.
   const routeSlug = currentGuildSlug(path, hostSlug);
-  const navGuild = viewer.guilds.find((guild) => guild.slug === routeSlug)
-    ?? viewer.guilds.find((guild) => guild.slug === landingSlug)
-    ?? null;
+  const navGuild = viewer.guilds.find((guild) => guild.slug === (routeSlug ?? landingSlug)) ?? null;
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
   const activePersonal = personalRoot(path, location.search, location.state?.fromHome);
@@ -652,7 +648,7 @@ function Shell() {
               {routes}
               {footer}
             </StackItem>
-            {user ? (
+            {user && (mode === 'personal' || navSections.length > 0) ? (
               <>
                 <span className="glass-edge glass-edge-bottom" aria-hidden="true" />
                 <VStack gap={0} className="glass-tabbar">

@@ -1,7 +1,7 @@
 // Guild route root: GuildRouteQuery($slug) — presence of the Guild
 // face IS the access verdict (server 3D). A null guild (missing /
-// unbound / non-member) leaves to the platform home, or to the apex
-// home on a guild subdomain instead of looping. The member face
+// non-member) shows the same membership notice regardless of
+// whether the link exists. The member face
 // carries section labels; sections render only when their label was
 // composed. Section navigation lives in the shell (sidebar on
 // desktop, tab bar on mobile, see guildNav.ts); the page header
@@ -11,8 +11,9 @@
 // ?tab= deep-links the section; a car detail expands in place
 // under the same header.
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ParentButton, useParentAction } from '../PersonalNavigation';
+import { Button } from '@astryxdesign/core/Button';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useOperationQuery } from '../../lib/graphql';
@@ -52,16 +53,6 @@ export function GuildPage({ viewer, slug, carId }: {
 
   const { data, error, loading } = useOperationQuery<Rec>('GuildRouteQuery', { slug });
   const guild: Rec | null = data?.viewer?.guild ?? null;
-  const onHost = hostGuildSlug() === slug;
-
-  // Null guild on a guild subdomain: the root IS this page, so leave
-  // to the apex home instead of looping (production disposition).
-  useEffect(() => {
-    if (data && !guild && onHost) {
-      window.location.replace('https://yanyun.app/');
-    }
-  }, [data, guild, onHost]);
-
   const back = carId ? <ParentButton fallback={guildBase(slug) || '/'} /> : undefined;
   if (loading && !data) {
     return (
@@ -78,14 +69,13 @@ export function GuildPage({ viewer, slug, carId }: {
     );
   }
   if (!guild) {
-    if (onHost) {
-      return (
-        <Page title={slug} titleLeading={back} contentWidth={880}>
-          <LoadingRows />
-        </Page>
-      );
-    }
-    return <Navigate to="/" replace />;
+    return (
+      <Page title={viewer.guildModeLabel} subtitle={viewer.commonGuildAccessText} contentWidth={640}>
+        <Button label={viewer.pickerMyGuildsLabel} variant="secondary" onClick={() =>
+          hostGuildSlug() ? window.location.replace('https://yanyun.app/?tab=guilds')
+            : navigate('/?tab=guilds', { replace: true })} />
+      </Page>
+    );
   }
 
   const insights = insightsNodeOf(guild);
