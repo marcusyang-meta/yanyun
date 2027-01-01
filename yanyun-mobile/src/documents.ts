@@ -3,6 +3,12 @@ import { graphql } from 'react-relay';
 // All GraphQL documents live here (operation names carry module prefixes per Relay rules).
 // List/detail content areas query only the typed blocks tree -- UI structure is decided by the server-composed tree.
 
+export const HomeAnnouncementQuery = graphql`
+  query documentsHomeAnnouncementQuery {
+    platformAnnouncements { items { id title body updatedAt } }
+  }
+`;
+
 export const ViewerQuery = graphql`
   query documentsViewerQuery {
     viewer {
