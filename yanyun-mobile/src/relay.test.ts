@@ -231,14 +231,25 @@ describe('relayEnvironment store wiring', () => {
     expect(relayEnvironment.check(operation).status).toBe('available');
   });
 
-  it('reads only the recap action granted by the current car response', async () => {
+  it('reads only the recap and encounter actions granted by the current car response', async () => {
     const actions = {
       generateLabel: 'Generate', generatingLabel: 'Generating', confirmTitle: 'Confirm',
       confirmMessageTemplate: 'Generate {title}?', toastGenerated: 'Done', toastFailedTemplate: '{error}',
     };
+    const deleteAction = {
+      deleteLabel: 'Delete', confirmTitle: 'Confirm', confirmMessageTemplate: 'Delete {boss}?',
+      toastDeleted: 'Deleted', toastDeleteFailedTemplate: '{error}',
+    };
     for (const granted of [true, false]) {
       const grouping = {
         blocks: [], chromeBlocks: [], confirmOkLabel: 'OK', confirmCancelLabel: 'Cancel',
+        combatReport: {
+          __typename: 'GroupingCombatReportReady', title: 'Reports', encountersTitle: 'Fights', failedHint: null,
+          encounters: [{
+            id: 'enc9', bossName: 'Boss', startedAtText: 'Today', durationText: '1m', resultText: 'Win',
+            teamDpsText: '100', uploaderText: 'Uploader', sourceText: 'Test', deleteAction: granted ? deleteAction : null,
+          }],
+        },
         recap: { __typename: 'GroupingRecapEmpty', title: 'Recap', body: '', failedHint: null,
           actions: granted ? actions : null },
       };
@@ -249,6 +260,9 @@ describe('relayEnvironment store wiring', () => {
         relayEnvironment, GroupingDetailBlocksQuery,
         { slug: 'rigtest', id: '9', blocksVersion: 8 }, { fetchPolicy: 'network-only' },
       ).toPromise();
+      const report = data?.viewer.guild?.grouping?.combatReport;
+      expect(report?.__typename === 'GroupingCombatReportReady' && report.encounters[0].deleteAction)
+        .toEqual(granted ? deleteAction : null);
       const recap = data?.viewer.guild?.grouping?.recap;
       expect(recap?.__typename === 'GroupingRecapEmpty' && recap.actions).toEqual(granted ? actions : null);
     }
@@ -283,7 +297,7 @@ describe('relayEnvironment store wiring', () => {
           guild: {
             grouping: {
               chromeBlocks: [],
-              confirmOkLabel: 'OK', confirmCancelLabel: 'Cancel', recap: null,
+              confirmOkLabel: 'OK', confirmCancelLabel: 'Cancel', recap: null, combatReport: null,
               blocks: [
                 {
                   __typename: 'RowBlock',

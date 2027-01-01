@@ -1,3 +1,4 @@
+import type { documentsDeleteCombatEncounterMutation } from './__generated__/documentsDeleteCombatEncounterMutation.graphql';
 import type { documentsGenerateGroupingRecapMutation } from './__generated__/documentsGenerateGroupingRecapMutation.graphql';
 import type { documentsHomeAnnouncementQuery } from './__generated__/documentsHomeAnnouncementQuery.graphql';
 import type { documentsToolLinksQuery } from './__generated__/documentsToolLinksQuery.graphql';
@@ -27,6 +28,7 @@ import {
   MergeGroupingMutation,
   JoinGroupingMutation,
   GenerateGroupingRecapMutation,
+  DeleteCombatEncounterMutation,
   LeaveGroupingMutation,
   RegisterPushTokenMutation,
   SubmitFeedbackMutation,
@@ -460,6 +462,11 @@ export async function joinGrouping(
 export async function generateGroupingRecap(id: string) {
   const result = await commit<documentsGenerateGroupingRecapMutation>(GenerateGroupingRecapMutation, { id });
   return result.generateGroupingRecap;
+}
+
+export async function deleteCombatEncounter(id: string) {
+  const result = await commit<documentsDeleteCombatEncounterMutation>(DeleteCombatEncounterMutation, { id });
+  return result.deleteCombatEncounter;
 }
 
 export async function leaveGrouping(groupingId: string, uid: string): Promise<SeatPayload> {

@@ -291,6 +291,20 @@ export const GroupingDetailBlocksQuery = graphql`
               }
             }
           }
+          combatReport {
+            __typename
+            ... on GroupingCombatReportLocked { title body }
+            ... on GroupingCombatReportEmpty { title body failedHint }
+            ... on GroupingCombatReportReady {
+              title encountersTitle failedHint
+              encounters {
+                id bossName startedAtText durationText resultText teamDpsText uploaderText sourceText
+                deleteAction {
+                  deleteLabel confirmTitle confirmMessageTemplate toastDeleted toastDeleteFailedTemplate
+                }
+              }
+            }
+          }
           blocks(blocksVersion: $blocksVersion) {
             ...fragments_BlockNode1Match
           }
@@ -489,6 +503,12 @@ export const JoinGroupingMutation = graphql`
 export const GenerateGroupingRecapMutation = graphql`
   mutation documentsGenerateGroupingRecapMutation($id: ID!) {
     generateGroupingRecap(id: $id) { ok error }
+  }
+`;
+
+export const DeleteCombatEncounterMutation = graphql`
+  mutation documentsDeleteCombatEncounterMutation($id: ID!) {
+    deleteCombatEncounter(id: $id) { ok error }
   }
 `;
 

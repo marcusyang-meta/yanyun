@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { generateGroupingRecap } from '../api';
+import { deleteCombatEncounter, generateGroupingRecap } from '../api';
 import { useStyles } from '../appearance';
 import type { Palette } from '../theme';
 import type { documentsGroupingDetailBlocksQuery } from '../__generated__/documentsGroupingDetailBlocksQuery.graphql';
@@ -14,8 +14,8 @@ type Context = {
   unknown: string;
 };
 
-function ConfirmReportAction({ grouping, refresh, unknown, label, pendingLabel, title, message, success, failure, submit }: Context & {
-  label: string; pendingLabel?: string; title: string; message: string;
+function ConfirmReportAction({ grouping, refresh, unknown, label, pendingLabel, destructive, title, message, success, failure, submit }: Context & {
+  label: string; pendingLabel?: string; destructive?: boolean; title: string; message: string;
   success: string; failure: string;
   submit: () => Promise<{ ok: boolean; error?: string | null }>;
 }) {
@@ -66,7 +66,7 @@ function ConfirmReportAction({ grouping, refresh, unknown, label, pendingLabel, 
               <Text style={s.text}>{grouping.confirmCancelLabel}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={confirm} style={s.button}>
-              <Text style={s.action}>{grouping.confirmOkLabel}</Text>
+              <Text style={destructive ? s.danger : s.action}>{grouping.confirmOkLabel}</Text>
             </Pressable>
           </View>
         </View>
@@ -78,14 +78,56 @@ function ConfirmReportAction({ grouping, refresh, unknown, label, pendingLabel, 
   return (
     <View>
       <Pressable accessibilityRole="button" style={s.button} onPress={open} disabled={busy} accessibilityState={{ busy }}>
-        <Text style={s.action}>{busy && pendingLabel ? pendingLabel : label}</Text>
+        <Text style={destructive ? s.danger : s.action}>{busy && pendingLabel ? pendingLabel : label}</Text>
       </Pressable>
       {!!notice && <Text accessibilityRole="alert" style={s.text}>{notice}</Text>}
     </View>
   );
 }
 
-export function GroupingReports({ id, title, ...context }: Context & { id: string; title: string }) {
+type Props = Context & { id: string; title: string };
+
+export function GroupingReports(props: Props) {
+  return (
+    <>
+      <Recap {...props} />
+      <CombatReports {...props} />
+    </>
+  );
+}
+
+function CombatReports(context: Context) {
+  const s = useStyles(styles);
+  const report = context.grouping.combatReport;
+  if (!report || report.__typename === '%other') return null;
+  return (
+    <View style={s.card}>
+      <Text accessibilityRole="header" style={s.title}>{report.title}</Text>
+      {report.__typename === 'GroupingCombatReportReady' ? (
+        <View style={s.stack}>
+          <Text style={s.hint}>{report.encountersTitle}</Text>
+          {report.encounters.map(row => (
+            <View style={s.stack} key={row.id}>
+              <Text style={s.text}>{row.bossName} · {row.resultText}</Text>
+              <Text style={s.hint}>{[row.startedAtText, row.durationText, row.teamDpsText].filter(Boolean).join(' · ')}</Text>
+              <Text style={s.hint}>{[row.uploaderText, row.sourceText].filter(Boolean).join(' · ')}</Text>
+              {row.deleteAction && (
+                <ConfirmReportAction {...context} destructive label={row.deleteAction.deleteLabel}
+                  title={row.deleteAction.confirmTitle}
+                  message={row.deleteAction.confirmMessageTemplate.replace('{boss}', () => row.bossName)}
+                  success={row.deleteAction.toastDeleted} failure={row.deleteAction.toastDeleteFailedTemplate}
+                  submit={() => deleteCombatEncounter(row.id)} />
+              )}
+            </View>
+          ))}
+        </View>
+      ) : <Text style={s.hint}>{report.body}</Text>}
+      {'failedHint' in report && !!report.failedHint && <Text style={s.hint}>{report.failedHint}</Text>}
+    </View>
+  );
+}
+
+function Recap({ id, title, ...context }: Props) {
   const s = useStyles(styles);
   const recap = context.grouping.recap;
   if (!recap || recap.__typename === '%other') return null;
@@ -121,5 +163,6 @@ const styles = (theme: Palette) => StyleSheet.create({
   hint: { color: theme.textSecondary, fontSize: 14 },
   text: { color: theme.text, fontSize: 15, lineHeight: 22 },
   button: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 10 },
+  danger: { color: theme.danger, fontWeight: '600', fontSize: 15 },
   action: { color: theme.accentText, fontWeight: '600', fontSize: 15 },
 });
