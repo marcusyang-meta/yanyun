@@ -1,6 +1,6 @@
 import { useLobbyLive } from './guild/common';
 import { usePersonalLink } from './PersonalNavigation';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import {
@@ -48,7 +48,7 @@ function entry(icon: typeof BookOpenIcon, label: string, action: string | (() =>
   );
 }
 
-type Booking = { guildSlug: string; grouping: { id: string; title: string; startsAt: string } };
+type Booking = { guildSlug: string; guildName: string; grouping: { id: string; title: string; startsAt: string } };
 
 export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean; viewer: Viewer }) {
   const navigate = usePersonalLink();
@@ -58,22 +58,42 @@ export function ScheduleLink({ schedule = false, viewer }: { schedule?: boolean;
     'PersonalHomeQuery', {}, !schedule,
   );
   useLobbyLive(lobby.refetch, lobby.data?.lobbyRides[0]?.departure);
-  const now = Date.now();
+  const [now, setNow] = useState(Date.now);
   const ride = lobby.data?.lobbyRides.find(r => r.departure * 1000 > now);
   const next = guild.data?.viewer.personalHome?.myCars.find(c => +(parseStartsAt(c.grouping.startsAt) ?? 0) > now);
   const time = parseStartsAt(next?.grouping.startsAt)?.getTime() ?? Infinity;
   const showGuild = !schedule && next && (!ride || time <= ride.departure * 1000);
   const title = showGuild ? next.grouping.title : ride?.title;
   const start = showGuild ? time : ride && ride.departure * 1000;
-  const when = start && new Date(start).toLocaleString(effectiveLocaleTag(), {
+  // A departure is not a write. Advance the local preview even if the
+  // socket is silent or a background tab has suspended its timers.
+  const minutes = start ? Math.ceil((start - now) / 60000) : 0;
+  useEffect(() => {
+    if (!start) return;
+    const tick = () => setNow(Date.now());
+    const boundary = start - (minutes - 1) * 60000;
+    const timer = window.setTimeout(tick, Math.max(0, boundary - Date.now()));
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [start, minutes]);
+  const locale = effectiveLocaleTag();
+  const when = start && new Date(start).toLocaleString(locale, {
     month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
   });
+  const source = showGuild ? next.guildName || next.guildSlug : viewer.personalNavFindLabel;
+  const countdown = minutes > 0 && !schedule && new Intl.RelativeTimeFormat(locale, { style: 'short' })
+    .format(minutes < 90 ? minutes : Math.round(minutes / 60), minutes < 90 ? 'minute' : 'hour');
   return <>
     {(lobby.error || guild.error) && <ErrorBanner title={viewer.commonUnknownErrorText} />}
     {(schedule || title) && <Entries>
       {entry(CalendarDaysIcon, schedule ? (zh ? '我参与的公开车' : 'My public squads') : title!,
         () => navigate(showGuild ? `/${next.guildSlug}/car/${next.grouping.id}` : '/?tab=lobby&mine=1'),
-        when ? [schedule ? title : zh ? '下一趟行程' : 'Next ride', when].join(' · ') : undefined)}
+        when ? [schedule ? title : source, when, countdown].filter(Boolean).join(' · ') : undefined)}
     </Entries>}
   </>;
 }
