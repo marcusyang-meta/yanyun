@@ -35,6 +35,13 @@ export function dialogStack(): readonly DialogPage[] {
   return stack;
 }
 
+// Every push, pop or close replaces the stack. Even reopening the same
+// form id is a new visit that an earlier request must not dismiss.
+export function captureDialogVisit(): () => boolean {
+  const visit = stack;
+  return () => stack === visit;
+}
+
 export function subscribeDialog(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

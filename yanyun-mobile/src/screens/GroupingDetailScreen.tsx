@@ -5,7 +5,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import {
   Alert, Image, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +34,7 @@ import type { documentsGroupingDetailBlocksQuery } from '../__generated__/docume
 import type { documentsDetailPageTextQuery } from '../__generated__/documentsDetailPageTextQuery.graphql';
 import type { documentsGuildRosterQuery } from '../__generated__/documentsGuildRosterQuery.graphql';
 import { ScreenQuery, useScreenQuery } from '../infra/ScreenQuery';
-import { closeDialog, openDialogById, registerDialogPage } from '../infra/dialog';
+import { captureDialogVisit, closeDialog, openDialogById, registerDialogPage } from '../infra/dialog';
 import { ComponentQuery, useComponentQuery, refetchComponentQueries } from '../infra/ComponentQuery';
 import { useTheme, useStyles } from '../appearance';
 
@@ -73,6 +73,11 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
   const retry = useCallback(() => { setEpoch((e) => e + 1); setRefreshTick((k) => k + 1); }, []);
 
   useGuildLive(slug, refresh);
+  const visit = useRef<{ slug: string; id: string } | null>(null);
+  useFocusEffect(useCallback(() => {
+    visit.current = { slug, id };
+    return () => { visit.current = null; };
+  }, [slug, id]));
 
   // Edit form (opened by the server-supplied EditAction; trees for
   // non-leaders contain no such action, so the entry simply doesn't exist
@@ -180,7 +185,10 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
     disband: (a) => {
       void (async () => {
         try {
+          const started = visit.current;
+          const isCurrent = captureDialogVisit();
           const r = await disbandGrouping(a.groupingId);
+          if (!started || started !== visit.current || !isCurrent()) return;
           if (!r.ok) { Alert.alert(await failText('disband', r.error)); return; }
           returnFromGuildChild(router, slug);
         } catch { Alert.alert(await failText('disband')); }
@@ -367,7 +375,9 @@ function SaveTemplateModal({
   const doSave = async () => {
     setBusy(true); setNotice('');
     try {
+      const isCurrent = captureDialogVisit();
       const r = await saveGroupingTemplate({ groupingId, name: name.trim() || (page.grouping?.title ?? '') });
+      if (!isCurrent()) return;
       if (!r.ok) {
         setNotice(fill(ts.toastFailedTemplate ?? '', { error: r.error || unknownErrorText }));
         return;
@@ -435,7 +445,9 @@ function MergeModal({
     if (!pick) return;
     setBusy(true); setNotice('');
     try {
+      const isCurrent = captureDialogVisit();
       const r = await mergeGrouping(groupingId, pick.id);
+      if (!isCurrent()) return;
       if (!r.ok) {
         setNotice(fill(mg.toastFailedTemplate ?? '', { error: r.error || unknownErrorText }));
         return;
@@ -514,7 +526,9 @@ function StopRecurrenceModal({
   const doStop = async () => {
     setBusy(true); setNotice('');
     try {
+      const isCurrent = captureDialogVisit();
       const r = await stopGroupingRecurrence(groupingId);
+      if (!isCurrent()) return;
       if (!r.ok) {
         setNotice(fill(rc.toastFailedTemplate ?? '', { error: r.error || unknownErrorText }));
         return;
@@ -644,11 +658,13 @@ function CloneGroupingModal({
   const doClone = async () => {
     setBusy(true); setNotice('');
     try {
+      const isCurrent = captureDialogVisit();
       const r = await cloneGrouping({
         groupingId,
         title: title.trim() || (page.grouping?.title ?? ''),
         startsAt: String(Math.floor(echoInstant.getTime() / 1000)),
       });
+      if (!isCurrent()) return;
       if (!r.ok) {
         setNotice(fill(ca.toastFailedTemplate ?? '', { error: r.error || unknownErrorText }));
         return;
@@ -843,6 +859,7 @@ function JoinModal({
     if (mode === 'proxy' && !selected) { setNotice(page?.seatProxyPickRequired ?? ''); return; }
     const missing = customFields.find(f => f.required && !answers[f.id]?.trim());
     if (missing) { setNotice(missing.label + ' · ' + copy('Required')); return; }
+    const isCurrent = captureDialogVisit();
     setJoining(true); setNotice('');
     try {
       const answerInputs = customFields
@@ -854,6 +871,7 @@ function JoinModal({
           id, defaultNickname, sect, seat, undefined, answerInputs, confirmWeekDuplicate,
           autoSignup ? autoSignupNext : undefined,
         );
+      if (!isCurrent()) return;
       if (!r.ok) {
         if (!confirmWeekDuplicate && isWeekDuplicateRefusal(r)) {
           // Already booked into another car this week: ask before
@@ -864,7 +882,7 @@ function JoinModal({
             { text: data.viewer?.commonCancelLabel ?? '', style: 'cancel' },
             {
               text: data.viewer?.commonConfirmLabel ?? '',
-              onPress: () => { void doJoin(true); },
+              onPress: () => { if (isCurrent()) void doJoin(true); },
             },
           ]);
           return;
@@ -879,9 +897,9 @@ function JoinModal({
       Alert.alert(page?.seatToastJoined ?? '', receiptLine(page?.grouping, sect,
         mode === 'proxy' ? selected?.displayName : undefined));
     } catch {
-      if (mode === 'self') {
+      if (mode === 'self' && isCurrent()) {
         const car = await readSeat(slug, id);
-        if (car) {
+        if (car && isCurrent()) {
           onDone();
           Alert.alert(page?.seatToastJoined ?? '', receiptLine(car));
           return;
