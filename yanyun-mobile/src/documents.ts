@@ -27,6 +27,7 @@ export const ViewerQuery = graphql`
       userBarLogoutLabel
       userBarLoggingOutLabel
       commonGuildAccessText
+      commonGuildSectionUnavailableText
       commonBackToHubLabel
       pickerMyGuildsLabel
       pickerMyGuildsEnLabel

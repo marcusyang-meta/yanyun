@@ -61,23 +61,21 @@ const groupingListBlocks = new ComponentQuery<documentsGroupingListBlocksQuery>(
 type TabKey = 'ALL' | 'ACTIVITY' | 'TALENT' | 'RACE' | 'TOWER' | 'EXPLORE';
 type Props = {
   slug: string; name: string; nick: string;
-  gameVersion?: string; avatarUrl?: string; initialSection?: string;
+  gameVersion?: string; avatarUrl?: string; routeSection?: string; unavailable?: string;
 };
 
 type SectionKey = 'team' | 'reserved' | 'allies' | 'insights';
 
 export default function GroupingListScreen({
-  slug, name, nick, gameVersion, avatarUrl, initialSection,
+  slug, name, nick, gameVersion, avatarUrl, routeSection, unavailable,
 }: Props) {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const [requestedSection, setSection] = useState<SectionKey>(
-    initialSection === 'reserved' || initialSection === 'allies' || initialSection === 'insights'
-      ? initialSection
-      : 'team',
-  );
+  const returnToTeam = useCallback(() => {
+    router.setParams({ section: 'team', sectionNotice: routeSection });
+  }, [router, routeSection]);
   const [tab, setTab] = useState<TabKey>('ALL');
   const [weekOffset, setWeekOffset] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -128,7 +126,7 @@ export default function GroupingListScreen({
   // guild (paygate verdict), and no entry renders then.
   const guildItem = guilds.find((g) => g.slug === slug);
   const insightsLabel = guildItem?.raceSeasonBoard?.__typename === 'RaceSeasonBoard'
-    ? (guildItem.homeTabInsightsLabel ?? guildItem.homeInsightsRaceTitle)
+    ? guildItem.homeTabInsightsLabel
     : null;
   const sectionLabels: [SectionKey, string][] | null =
     guildItem?.homeTabTeamLabel
@@ -149,10 +147,15 @@ export default function GroupingListScreen({
   // Floating capsule entries (IG-style main navigation): built from
   // the same shell labels the section pills used; null when the shell
   // composed no section set, in which case no capsule renders.
-  const section = visibleGuildSection(requestedSection, sectionLabels);
-  const tabEntries = buildGuildTabEntries({ sectionLabels, section });
+  const section = visibleGuildSection(routeSection || 'team', sectionLabels);
+  useEffect(() => {
+    if (routeSection && routeSection !== section) returnToTeam();
+  }, [section, routeSection, returnToTeam]);
+  // A newer section response can invalidate the session's cached label.
+  const tabEntries = buildGuildTabEntries({ sectionLabels, section })
+    ?.filter((entry) => section !== 'team' || entry.key === 'team' || entry.key !== unavailable);
   const onTabSelect = (entry: { key: string }) => {
-    setSection(entry.key as SectionKey);
+    router.setParams({ section: entry.key, sectionNotice: undefined });
   };
 
   return (
@@ -168,6 +171,9 @@ export default function GroupingListScreen({
           </Pressable>
           <View style={s.switcher}><ModeSwitcher mode="guild" guildSlug={slug} /></View>
         </View>
+        {unavailable && guildItem && section === 'team' && (
+          <Text accessibilityRole="alert" style={s.sectionNotice}>{text.commonGuildSectionUnavailableText}</Text>
+        )}
         <Suspense fallback={null}>
           <GuildVersionLive slug={slug} fallbackVersion={gameVersion} />
         </Suspense>
@@ -204,7 +210,7 @@ export default function GroupingListScreen({
       {section === 'allies' && (
         <AsyncBoundary key={`allies:${epoch}`} onRetry={retry}>
           <Suspense fallback={<LoadingView />}>
-            <GuildAlliesSection slug={slug} />
+            <GuildAlliesSection slug={slug} onUnavailable={returnToTeam} />
           </Suspense>
         </AsyncBoundary>
       )}
@@ -212,7 +218,7 @@ export default function GroupingListScreen({
       {section === 'insights' && (
         <AsyncBoundary key={`insights:${epoch}`} onRetry={retry}>
           <Suspense fallback={<LoadingView />}>
-            <GuildInsightsSection slug={slug} />
+            <GuildInsightsSection slug={slug} onUnavailable={returnToTeam} />
           </Suspense>
         </AsyncBoundary>
       )}
@@ -505,6 +511,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   chevron: { color: theme.accent, fontSize: 26 },
   switcher: { flex: 1 },
   headZone: { paddingHorizontal: 16 },
+  sectionNotice: { color: theme.textSecondary, fontSize: 14, marginTop: 8 },
   versionLine: { color: theme.textSecondary, fontSize: 12, marginTop: 6, marginLeft: 2 },
   chromeZone: { paddingHorizontal: 16, marginTop: 12, gap: 10 },
 });

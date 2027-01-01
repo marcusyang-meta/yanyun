@@ -150,6 +150,7 @@ export type SiteText = {
   userBarSettingsLabel?: string | null;
   userBarLogoutLabel?: string | null;
   userBarLoggingOutLabel?: string | null;
+  commonGuildSectionUnavailableText?: string | null;
   commonGuildAccessText?: string | null;
   commonBackToHubLabel?: string | null;
   pickerMyGuildsLabel?: string | null;
@@ -263,6 +264,7 @@ export async function fetchViewer(): Promise<ViewerData> {
       userBarSettingsLabel: viewer?.userBarSettingsLabel,
       userBarLogoutLabel: viewer?.userBarLogoutLabel,
       userBarLoggingOutLabel: viewer?.userBarLoggingOutLabel,
+      commonGuildSectionUnavailableText: viewer?.commonGuildSectionUnavailableText,
       commonGuildAccessText: viewer?.commonGuildAccessText,
       commonBackToHubLabel: viewer?.commonBackToHubLabel,
       pickerMyGuildsLabel: viewer?.pickerMyGuildsLabel,
