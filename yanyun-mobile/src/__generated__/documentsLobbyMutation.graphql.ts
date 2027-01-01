@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<10c573d0b4de9a4c11203930ebffc49e>>
+ * @generated SignedSource<<f3fe598c965456befbdc21b0c747aef8>>
  * @lightSyntaxTransform
  */
 
@@ -9,13 +9,16 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type LobbyAction = "CANCEL" | "JOIN" | "LEAVE" | "PUBLISH" | "%future added value";
+export type LobbyRideType = "EXPLORE" | "RACE" | "TALENT" | "%future added value";
 export type LobbyRequest = {
   action: LobbyAction;
   capacity?: number | null | undefined;
   code?: string | null | undefined;
   confirmWeekDuplicate?: boolean | null | undefined;
   departure?: number | null | undefined;
+  dungeonId?: string | null | undefined;
   nickname?: string | null | undefined;
+  rideType?: LobbyRideType | null | undefined;
   title?: string | null | undefined;
 };
 export type documentsLobbyMutation$variables = {
