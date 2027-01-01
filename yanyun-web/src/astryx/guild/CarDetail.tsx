@@ -426,7 +426,8 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
         />
       ) : null}
 
-      <RecapSection page={page} g={g} unknown={unknown} show={show} refetch={refetch} />
+      <RecapSection page={page} g={g} unknown={unknown} show={show} refetch={refetch}
+        confirming={action === 'recap'} onOpen={() => open('recap')} onClose={dialog.close} />
 
       <CombatSection
         page={page}
@@ -1693,11 +1694,11 @@ function SchedulingAdvice({ page, g, seats, unknown, show, refetch }: {
 
 /* ---------- Recap ---------- */
 
-function RecapSection({ page, g, unknown, show, refetch }: {
+function RecapSection({ page, g, unknown, show, refetch, confirming, onOpen, onClose }: {
+  confirming: boolean; onOpen: () => void; onClose: () => void;
   page: Rec; g: Rec; unknown: string; show: Show; refetch: () => void;
 }) {
   const recap: Rec | null = page.recap ?? null;
-  const [confirming, setConfirming] = useState(false);
   const [generating, setGenerating] = useState(false);
   if (!recap) return null;
 
@@ -1705,8 +1706,8 @@ function RecapSection({ page, g, unknown, show, refetch }: {
   const isReady = recap.__typename === 'GroupingRecapReady';
 
   const doGenerate = async () => {
-    if (!actions) return;
-    setConfirming(false);
+    if (!actions || generating) return;
+    onClose();
     setGenerating(true);
     try {
       const res = await runMutation('GuildRecapSectionGenerateMutation',
@@ -1762,21 +1763,21 @@ function RecapSection({ page, g, unknown, show, refetch }: {
               size="md"
               isDisabled={generating}
               isLoading={generating}
-              onClick={() => setConfirming(true)}
+              onClick={onOpen}
             />
           </HStack>
         ) : null}
       </VStack>
-      {actions ? (
+      {actions && confirming ? (
         <ConfirmDialog
-          isOpen={confirming}
+          isOpen
           title={actions.confirmTitle}
           message={fill(actions.confirmMessageTemplate ?? '', { title: g.title })}
           okLabel={page.confirmOkLabel}
           cancelLabel={page.confirmCancelLabel}
           busy={generating}
           onOk={() => { void doGenerate(); }}
-          onCancel={() => setConfirming(false)}
+          onCancel={onClose}
         />
       ) : null}
     </Card>

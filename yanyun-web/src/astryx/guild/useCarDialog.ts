@@ -16,7 +16,7 @@ type Target = Cancellation | { mode: 'create' } | {
   | { mode: 'remove'; slug: string; id: string; seat: number };
 
 export type DetailAction = 'leave' | 'edit' | 'complete' | 'disband'
-  | 'template' | 'merge' | 'clone' | 'recurrence' | 'nudge';
+  | 'template' | 'merge' | 'clone' | 'recurrence' | 'nudge' | 'recap';
 
 // Bind an async result to both the mounted component and history entry.
 // A dismissed clone dialog can unmount while the car stays visible.
