@@ -271,6 +271,9 @@ export type GroupingsStringKey =
   | 'recap_adminStatusReadyText'
   | 'recap_adminStatusFailedText'
   | 'recap_adminParagraphCount'
+  | 'combatReport_retryLabel'
+  | 'combatReport_loadErrorTitle'
+  | 'combatReport_unavailableTitle'
   | 'combatReport_title'
   | 'combatReport_lockedTitle'
   | 'combatReport_lockedBody'
@@ -619,6 +622,9 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'recap_adminStatusReadyText',
   'recap_adminStatusFailedText',
   'recap_adminParagraphCount',
+  'combatReport_retryLabel',
+  'combatReport_loadErrorTitle',
+  'combatReport_unavailableTitle',
   'combatReport_title',
   'combatReport_lockedTitle',
   'combatReport_lockedBody',

@@ -8745,6 +8745,27 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "combatReport": {
+    "retryLabel": {
+      "zh-CN": "重试",
+      "en": "Retry",
+      "es": "Reintentar",
+      "fr": "Réessayer",
+      "zh-TW": "重試"
+    },
+    "loadErrorTitle": {
+      "zh-CN": "战报加载失败",
+      "en": "Could not load the report",
+      "es": "No se pudo cargar el informe",
+      "fr": "Impossible de charger le rapport",
+      "zh-TW": "戰報載入失敗"
+    },
+    "unavailableTitle": {
+      "zh-CN": "战报暂不可用",
+      "en": "Report unavailable",
+      "es": "Informe no disponible",
+      "fr": "Rapport indisponible",
+      "zh-TW": "戰報暫時無法使用"
+    },
     "title": {
       "zh-CN": "战斗报告",
       "en": "Combat Reports"

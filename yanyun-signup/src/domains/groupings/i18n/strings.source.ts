@@ -329,6 +329,9 @@ export abstract class RecapFbtUtils {
 }
 
 export abstract class CombatReportFbtUtils {
+  static retryLabel(fbs: FbsAPI) { return fbs("重试", "Button label for retrying a failed combat report query."); }
+  static loadErrorTitle(fbs: FbsAPI) { return fbs("战报加载失败", "Error heading on the combat report page when a request fails."); }
+  static unavailableTitle(fbs: FbsAPI) { return fbs("战报暂不可用", "Title for a combat report link when no report surface is available."); }
   static title(fbs: FbsAPI) { return fbs("战斗报告", "Title text for the combat report section on the squad detail page and the combat report page, used as the heading above one squad's encounter reports."); }
   static lockedTitle(fbs: FbsAPI) { return fbs("战斗报告 · 订阅专属", "Title text for the locked combat report section on the squad detail page, used when the guild is below the premium tier that includes combat reports."); }
   static lockedBody(fbs: FbsAPI) { return fbs("战斗报告是进阶订阅档（执事起）功能：导入一场的战斗事件文件后，生成技能构成、增益覆盖时间轴与 rDPS 归因表，帮全车看清每一份伤害的来历。", "Body text for the locked combat report section on the squad detail page, used to explain what the combat report feature does for guilds that have not unlocked it."); }
