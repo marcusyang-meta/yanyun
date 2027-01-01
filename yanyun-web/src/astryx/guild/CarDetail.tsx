@@ -231,6 +231,15 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
     });
   };
 
+  const moreActions = [
+    ...(page.templateSave ? [{ id: 'template', label: page.templateSave.buttonLabel, onClick: () => open('template') }] : []),
+    ...(page.merge ? [{ id: 'merge', label: page.merge.buttonLabel, onClick: () => open('merge') }] : []),
+    ...(page.cloneAction ? [{ id: 'clone', label: page.cloneAction.buttonLabel, onClick: () => open('clone') }] : []),
+    ...(page.recurrence ? [{ id: 'recurrence', label: page.recurrence.buttonLabel, onClick: () => open('recurrence') }] : []),
+    ...(page.nudgeCopy ? [{ id: 'nudge', label: page.nudgeCopy.buttonLabel, onClick: () => open('nudge') }] : []),
+    ...(ma && !completed ? [{ id: 'complete', label: busy ? ma.completingLabel : ma.completeLabel, isDisabled: busy, onClick: () => open('complete') }] : []),
+    ...(ma && completed ? [{ id: 'restore', label: ma.restoreLabel, isDisabled: busy, onClick: () => { void act(runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'), page.detailToastRestored, page.detailToastRestoreFailedTemplate); } }] : []),
+  ];
   return frame(
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
@@ -278,14 +287,6 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
             onClick={() => open('leave')}
           />
         ) : null}
-        {g.proxyAction ? (
-          <Button
-            label={page.seatProxyTabLabel}
-            variant="secondary"
-            size="md"
-            onClick={() => dialog.open({ mode: 'proxy', slug, id: g.id, seat: g.proxyAction.seatIndex })}
-          />
-        ) : null}
         <Button
           label={page.detailShareLabel}
           variant="secondary"
@@ -300,23 +301,6 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
             onClick={() => { void shareImage(); }}
           />
         ) : null}
-        {ma && !completed ? (
-          <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => open('edit')} />
-        ) : null}
-        <MoreMenu
-          label={page.detailMoreActionsLabel}
-          size="md"
-          items={[
-            ...(page.templateSave ? [{ id: 'template', label: page.templateSave.buttonLabel, onClick: () => open('template') }] : []),
-            ...(page.merge ? [{ id: 'merge', label: page.merge.buttonLabel, onClick: () => open('merge') }] : []),
-            ...(page.cloneAction ? [{ id: 'clone', label: page.cloneAction.buttonLabel, onClick: () => open('clone') }] : []),
-            ...(page.recurrence ? [{ id: 'recurrence', label: page.recurrence.buttonLabel, onClick: () => open('recurrence') }] : []),
-            ...(page.nudgeCopy ? [{ id: 'nudge', label: page.nudgeCopy.buttonLabel, onClick: () => open('nudge') }] : []),
-            ...(ma && !completed ? [{ id: 'complete', label: busy ? ma.completingLabel : ma.completeLabel, isDisabled: busy, onClick: () => open('complete') }] : []),
-            ...(ma && completed ? [{ id: 'restore', label: ma.restoreLabel, isDisabled: busy, onClick: () => { void act(runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'), page.detailToastRestored, page.detailToastRestoreFailedTemplate); } }] : []),
-            ...(ma && !completed ? [{ id: 'disband', label: busy ? ma.disbandingLabel : ma.disbandLabel, variant: 'destructive' as const, isDisabled: busy, onClick: () => open('disband') }] : []),
-          ]}
-        />
       </HStack>
       {action === 'template' && page.templateSave ? (
         <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} startOpen onClosed={dialog.close} />
@@ -398,7 +382,24 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
         show={show}
         refetch={refetch}
         joinAction={g.joinAction ?? null}
-        proxyAction={g.proxyAction ?? null}
+        actions={(
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            {g.proxyAction ? (
+              <Button
+                label={page.seatProxyTabLabel}
+                variant="secondary"
+                size="md"
+                onClick={() => dialog.open({ mode: 'proxy', slug, id: g.id, seat: g.proxyAction.seatIndex })}
+              />
+            ) : null}
+            {ma && !completed ? (
+              <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => open('edit')} />
+            ) : null}
+            {moreActions.length > 0 && (
+              <MoreMenu label={page.detailMoreActionsLabel} size="md" items={moreActions} />
+            )}
+          </HStack>
+        )}
         oneClick={oneClick}
       />
 
@@ -458,6 +459,13 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
           </List>
         </VStack>
       ) : null}
+
+      {ma && !completed && (
+        <Card padding={3} elevation="none">
+          <Button variant="destructive" label={busy ? ma.disbandingLabel : ma.disbandLabel}
+            isDisabled={busy} onClick={() => open('disband')} />
+        </Card>
+      )}
 
       {ma && !completed && action === 'disband' ? (
         <ConfirmDialog
@@ -1013,7 +1021,7 @@ function AutoSignupControl({ page, g, unknown, show, refetch }: {
 
 /* ---------- Seat grid + join ---------- */
 
-function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, unknown, show, refetch, joinAction, proxyAction, oneClick }: {
+function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, unknown, show, refetch, joinAction, actions, oneClick }: {
   slug: string;
   car: Rec;
   seats: Rec[];
@@ -1025,7 +1033,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
   show: Show;
   refetch: () => void;
   joinAction?: Rec | null;
-  proxyAction?: Rec | null;
+  actions: React.ReactNode;
   oneClick?: ReturnType<typeof useOneClickJoin>;
 }) {
   const dialog = useCarDialog();
@@ -1079,7 +1087,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
     <VStack gap={3}>
       <Card padding={isCompact ? 2 : 3} elevation="low">
         <VStack gap={1}>
-          <HStack gap={3} vAlign="center">
+          <HStack gap={3} vAlign="center" wrap="wrap">
             <Text weight="semibold" hasTabularNumbers textWrap="nowrap">{peopleText}</Text>
             <div style={{ width: 96, flexShrink: 0 }}>
               <ProgressBar
@@ -1090,6 +1098,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
                 variant="neutral"
               />
             </div>
+            {actions}
           </HStack>
           <List density="compact" hasDividers edge="flush">
             {occupied.map((seat) => (
@@ -1159,17 +1168,6 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
                     {fill(page.seatEmptyInviteTemplate ?? page.seatEmptyJoinLabel ?? '', { n: emptyCount })}
                   </Text>
                 )}
-                endContent={proxyAction ? (
-                  <Button
-                    label={page.seatProxyTabLabel}
-                    variant="secondary"
-                    size="sm"
-                    onClick={(ev: { stopPropagation: () => void }) => {
-                      ev.stopPropagation();
-                      dialog.open({ mode: 'proxy', slug, id: groupingId, seat: proxyAction.seatIndex });
-                    }}
-                  />
-                ) : undefined}
               />
             ) : null}
           </List>
