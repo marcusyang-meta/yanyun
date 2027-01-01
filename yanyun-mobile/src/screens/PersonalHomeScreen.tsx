@@ -194,7 +194,7 @@ export default function PersonalHomeScreen() {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '', [
             { text: page.keepSeat, style: 'cancel' },
             { text: page.joinAgain, onPress: () => { void act(car, true); } },
-          ]);
+          ], { cancelable: true });
         } else {
           Alert.alert('', payload.error || text.commonUnknownErrorText || '');
         }
