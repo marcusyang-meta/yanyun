@@ -7741,18 +7741,6 @@
       ],
       "types": []
     },
-    "MsfEJmu8ypCJMZSsStKg1w==": {
-      "description": "Hint text for the guides tab, used to explain the per-sect fields, the JSON conventions for BiS and rotation data and the fallback to built-in data while empty.",
-      "id": "guilds/guildAdmin_guidesHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "按流派填寫：build 名稱、屬性行、佔比行、BiS（JSON）與循環（JSON）。保存後流派頁即時生效。",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "EdJoljahVUBMHzZ45kyuYw==": {
       "description": "Field label for the guide data editor, used for the sect selector.",
       "id": "guilds/guildAdmin_guideSchoolLabel",
@@ -12668,6 +12656,42 @@
       "translations": [
         {
           "translation": "每週明細與排行",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1jEA2YZg/1wk67WnPuHqyQ==": {
+      "description": "Hint explaining that saved guide changes affect all guilds.",
+      "id": "guilds/guildAdmin_guidesHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "儲存前請核對輸出軸預覽。修改會影響所有百業。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mtJJg3l5KY9wiVWZV2LHjg==": {
+      "description": "Heading for the publication preview in the guild guide editor.",
+      "id": "guilds/guildAdmin_guidePreviewLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "發布預覽",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NNG7+9ihaCn0mmyrdPxspA==": {
+      "description": "Validation message for malformed guide JSON or a non-container root.",
+      "id": "guilds/guildAdmin_guideInvalidText",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "請檢查 JSON 格式，需要物件或陣列。",
           "variations": {}
         }
       ],

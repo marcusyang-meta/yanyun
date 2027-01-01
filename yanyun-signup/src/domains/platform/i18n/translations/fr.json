@@ -7777,18 +7777,6 @@
       ],
       "types": []
     },
-    "MsfEJmu8ypCJMZSsStKg1w==": {
-      "description": "Hint text for the guides tab, used to explain the per-sect fields, the JSON conventions for BiS and rotation data and the fallback to built-in data while empty.",
-      "id": "guilds/guildAdmin_guidesHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Renseignez par secte : nom de la build, ligne d’attributs, ligne de répartition, BiS (JSON) et rotation (JSON). Les pages de secte sont mises à jour dès l’enregistrement.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "EdJoljahVUBMHzZ45kyuYw==": {
       "description": "Field label for the guide data editor, used for the sect selector.",
       "id": "guilds/guildAdmin_guideSchoolLabel",
@@ -9740,6 +9728,42 @@
       "translations": [
         {
           "translation": "Détails et classements par semaine",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1jEA2YZg/1wk67WnPuHqyQ==": {
+      "description": "Hint explaining that saved guide changes affect all guilds.",
+      "id": "guilds/guildAdmin_guidesHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Vérifiez l’aperçu de la rotation avant d’enregistrer. Les modifications concernent toutes les guildes.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mtJJg3l5KY9wiVWZV2LHjg==": {
+      "description": "Heading for the publication preview in the guild guide editor.",
+      "id": "guilds/guildAdmin_guidePreviewLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aperçu de la publication",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NNG7+9ihaCn0mmyrdPxspA==": {
+      "description": "Validation message for malformed guide JSON or a non-container root.",
+      "id": "guilds/guildAdmin_guideInvalidText",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Vérifiez le format JSON. Saisissez un objet ou un tableau.",
           "variations": {}
         }
       ],

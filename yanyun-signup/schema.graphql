@@ -3587,6 +3587,8 @@ type GuildAdmin {
   adminResultNoteLabel: String!
   adminGuidesTitle: String!
   adminGuidesHint: String!
+  adminGuidePreviewLabel: String!
+  adminGuideInvalidText: String!
   adminGuideSchoolLabel: String!
   adminGuideBuildLabel: String!
   adminGuideAttrLabel: String!

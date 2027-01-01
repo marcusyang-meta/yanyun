@@ -5908,11 +5908,25 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "流派攻略數據（BiS / 循環）"
     },
     "guidesHint": {
-      "zh-CN": "按流派填写：build 名称、属性行、占比行、BiS（JSON）与循环（JSON）。保存后流派页即时生效。",
-      "en": "Fill in per sect: build name, attribute line, share line, BiS (JSON) and rotation (JSON). Sect pages update as soon as you save.",
-      "es": "Completa por secta: nombre de la build, línea de atributos, línea de porcentajes, BiS (JSON) y rotación (JSON). Las páginas de secta se actualizan al guardar.",
-      "fr": "Renseignez par secte : nom de la build, ligne d’attributs, ligne de répartition, BiS (JSON) et rotation (JSON). Les pages de secte sont mises à jour dès l’enregistrement.",
-      "zh-TW": "按流派填寫：build 名稱、屬性行、佔比行、BiS（JSON）與循環（JSON）。保存後流派頁即時生效。"
+      "zh-CN": "保存前请核对输出轴预览。修改会影响所有百业。",
+      "en": "Check the rotation preview before saving. Changes affect all guilds.",
+      "es": "Revisa la vista previa de la rotación antes de guardar. Los cambios afectan a todos los gremios.",
+      "fr": "Vérifiez l’aperçu de la rotation avant d’enregistrer. Les modifications concernent toutes les guildes.",
+      "zh-TW": "儲存前請核對輸出軸預覽。修改會影響所有百業。"
+    },
+    "guidePreviewLabel": {
+      "zh-CN": "发布预览",
+      "en": "Publication preview",
+      "es": "Vista previa de publicación",
+      "fr": "Aperçu de la publication",
+      "zh-TW": "發布預覽"
+    },
+    "guideInvalidText": {
+      "zh-CN": "请检查 JSON 格式，需要对象或数组。",
+      "en": "Check the JSON format. Enter an object or array.",
+      "es": "Revisa el formato JSON. Introduce un objeto o una matriz.",
+      "fr": "Vérifiez le format JSON. Saisissez un objet ou un tableau.",
+      "zh-TW": "請檢查 JSON 格式，需要物件或陣列。"
     },
     "guideSchoolLabel": {
       "zh-CN": "流派",

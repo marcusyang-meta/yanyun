@@ -585,6 +585,8 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminResultNoteLabel', 'guildAdmin_resultNoteLabel'],
   ['adminGuidesTitle', 'guildAdmin_guidesTitle'],
   ['adminGuidesHint', 'guildAdmin_guidesHint'],
+  ['adminGuidePreviewLabel', 'guildAdmin_guidePreviewLabel'],
+  ['adminGuideInvalidText', 'guildAdmin_guideInvalidText'],
   ['adminGuideSchoolLabel', 'guildAdmin_guideSchoolLabel'],
   ['adminGuideBuildLabel', 'guildAdmin_guideBuildLabel'],
   ['adminGuideAttrLabel', 'guildAdmin_guideAttrLabel'],

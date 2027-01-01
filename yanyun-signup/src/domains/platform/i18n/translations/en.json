@@ -8053,18 +8053,6 @@
       ],
       "types": []
     },
-    "MsfEJmu8ypCJMZSsStKg1w==": {
-      "description": "Hint text for the guides tab, used to explain the per-sect fields, the JSON conventions for BiS and rotation data and the fallback to built-in data while empty.",
-      "id": "guilds/guildAdmin_guidesHint",
-      "tokens": [],
-      "translations": [
-        {
-          "translation": "Fill in per sect: build name, attribute line, share line, BiS (JSON) and rotation (JSON). Sect pages update as soon as you save.",
-          "variations": {}
-        }
-      ],
-      "types": []
-    },
     "EdJoljahVUBMHzZ45kyuYw==": {
       "description": "Field label for the guide data editor, used for the sect selector.",
       "id": "guilds/guildAdmin_guideSchoolLabel",
@@ -20670,6 +20658,42 @@
       "translations": [
         {
           "translation": "Weekly details and rankings",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1jEA2YZg/1wk67WnPuHqyQ==": {
+      "description": "Hint explaining that saved guide changes affect all guilds.",
+      "id": "guilds/guildAdmin_guidesHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Check the rotation preview before saving. Changes affect all guilds.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mtJJg3l5KY9wiVWZV2LHjg==": {
+      "description": "Heading for the publication preview in the guild guide editor.",
+      "id": "guilds/guildAdmin_guidePreviewLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Publication preview",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NNG7+9ihaCn0mmyrdPxspA==": {
+      "description": "Validation message for malformed guide JSON or a non-container root.",
+      "id": "guilds/guildAdmin_guideInvalidText",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Check the JSON format. Enter an object or array.",
           "variations": {}
         }
       ],
