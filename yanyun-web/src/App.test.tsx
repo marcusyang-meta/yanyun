@@ -121,12 +121,15 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
       if (query.includes('query SectDetailQuery')) return { data: { sectPage: {
+        sectStatsLabel: 'Stats reference', sectRateAccuracyLabel: 'Accuracy',
+        sectRateCritLabel: 'Crit', sectRateCritDamageLabel: 'Damage',
         sectNotRecordedText: 'Missing', sectNoRotationText: 'No rotation',
         sectGuideHint: 'ChooseSectFirst', sectGroups: [{ key: 'melee', label: 'Melee' }],
         sectTabBisLabel: 'BiS', sectTabAffixLabel: 'Builds', sectTabRotationLabel: 'Rotation',
         sectTabRatesLabel: 'Rates', sectNoBisText: 'EmptyBiS',
         sectAffixSetLabel: 'Set', sectAffixColAffixLabel: 'Affix',
         sects: [{ slug: 'blade', groupKey: 'melee', name: 'Blade guide', buildType: 'Attack', weapons: 'Sword',
+          rateTargets: { note: 'Reference only' },
           gradBuilds: [{ name: 'Build', setName: 'Frost', recipe: 'Recipe', totalBars: 40,
             targets: [{ label: 'Power', count: 2, maxValue: 3.85, unit: '%', cyValue: null }] }],
         }],
@@ -1148,6 +1151,13 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('distinguishes a stat target note from recorded values', async () => {
+    const text = await renderAt('/?tab=gear&sect=blade&section=rate', USER);
+    expect(text).toContain('Stats reference');
+    expect(text).toContain('Reference only');
+    for (const label of ['Accuracy', 'Crit', 'Damage']) expect(text).toContain(label + 'Missing');
   });
 
   it('marks the rotation tab before entering an empty guide', async () => {

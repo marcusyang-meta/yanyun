@@ -1,4 +1,4 @@
-import { hasRotation } from '../../../../packages/sectGuide';
+import { guideRates, hasRotation } from '../../../../packages/sectGuide';
 // Guide sections: boss dex (BossDexQuery + BossDexBossQuery), sect
 // detail (SectDetailQuery: bis / affix targets / rotation / rates),
 // and the tiaolv calculator (TiaolvTabTextQuery + calc mutation)
@@ -494,6 +494,7 @@ function SectPage({ sect, text, unknownErrorText }: {
     [text.sectBisHeadBodyLabel, sect.bis.headBody ?? []],
     [text.sectBisLegsWristsLabel, sect.bis.legsWrists ?? []],
   ] : [];
+  const rates = guideRates(sect.rateTargets, text);
   const rotationAvailable = hasRotation(sect.rotation);
   const rotItems: Array<[string, string | null]> = sect.rotation ? [
     [text.sectRotGreydustLabel, sect.rotation.greydust ?? null],
@@ -518,7 +519,7 @@ function SectPage({ sect, text, unknownErrorText }: {
         <SegmentedControlItem value="affix" label={text.sectTabAffixLabel} />
         <SegmentedControlItem value="rot" label={rotationAvailable
           ? text.sectTabRotationLabel : `${text.sectTabRotationLabel}\n${text.sectNotRecordedText}`} />
-        <SegmentedControlItem value="rate" label={text.sectTabRatesLabel} />
+        <SegmentedControlItem value="rate" label={rates.title} />
         {/* 调律/武库 temporarily hidden (marcus 2026-12-31);
             panels stay, entries return by uncommenting. */}
       </SegmentedControl>
@@ -626,35 +627,19 @@ function SectPage({ sect, text, unknownErrorText }: {
       ) : null}
 
       {tab === 'rate' ? (
-        !sect.rateTargets ? (
-          <EmptyState title={text.sectNoRatesText} />
-        ) : (
-          <Card padding={4} elevation="low">
-            <VStack gap={2}>
-              {sect.rateTargets.accuracy ? (
-                <HStack gap={3}>
-                  <StackItem size="fill"><Text color="secondary">{text.sectRateAccuracyLabel}</Text></StackItem>
-                  <Text weight="semibold" hasTabularNumbers>{sect.rateTargets.accuracy}</Text>
-                </HStack>
-              ) : null}
-              {sect.rateTargets.crit ? (
-                <HStack gap={3}>
-                  <StackItem size="fill"><Text color="secondary">{text.sectRateCritLabel}</Text></StackItem>
-                  <Text weight="semibold" hasTabularNumbers>{sect.rateTargets.crit}</Text>
-                </HStack>
-              ) : null}
-              {sect.rateTargets.critDamage ? (
-                <HStack gap={3}>
-                  <StackItem size="fill"><Text color="secondary">{text.sectRateCritDamageLabel}</Text></StackItem>
-                  <Text weight="semibold" hasTabularNumbers>{sect.rateTargets.critDamage}</Text>
-                </HStack>
-              ) : null}
-              {sect.rateTargets.note ? (
-                <MultilineText text={sect.rateTargets.note} color="secondary" />
-              ) : null}
-            </VStack>
-          </Card>
-        )
+        <Card padding={4} elevation="low">
+          <VStack gap={3}>
+            {rates.note && <MultilineText text={rates.note} />}
+            {rates.rows.map(({ label, value }) => (
+              <HStack gap={3} key={label}>
+                <StackItem size="fill"><Text color="secondary">{label}</Text></StackItem>
+                {value
+                  ? <Text weight="semibold" hasTabularNumbers>{value}</Text>
+                  : <Text color="secondary">{text.sectNotRecordedText}</Text>}
+              </HStack>
+            ))}
+          </VStack>
+        </Card>
       ) : null}
 
       {tab === 'tiaolv' ? (
