@@ -67,6 +67,7 @@ import {
   DeleteEventResultAdminMutation,
   UpdateSchoolGuideAdminMutation,
   SetSeasonChecklistItemAdminMutation,
+  SeasonRolloverMutation,
   PreviewRosterImportAdminMutation,
   ConfirmRosterImportAdminMutation,
   DeleteGuildRosterEntryAdminMutation,
@@ -765,6 +766,7 @@ export const adminAddResult = (slug: string, eventId: string, input: any) => adm
 export const adminDeleteResult = (slug: string, resultId: string) => adminRun(DeleteEventResultAdminMutation, { slug, resultId }, 'deleteEventResult');
 export const adminUpdateGuide = (slug: string, input: any) => adminRun(UpdateSchoolGuideAdminMutation, { slug, input }, 'updateSchoolGuide');
 
+export const adminExecuteSeasonRollover = (slug: string) => adminRun(SeasonRolloverMutation, { slug }, 'executeSeasonRollover');
 export const adminSetSeasonChecklistItem = (slug: string, itemKey: string, checked: boolean) => adminRun(SetSeasonChecklistItemAdminMutation, { slug, itemKey, checked }, 'setSeasonChecklistItem');
 export const adminDeleteRosterEntry = (slug: string, entryId: string) => adminRun(DeleteGuildRosterEntryAdminMutation, { slug, entryId }, 'deleteGuildRosterEntry');
 

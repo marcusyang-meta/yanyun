@@ -2559,6 +2559,12 @@ export const GuildAdminQuery = graphql`
             ... on GuildInsightsLocked { premiumTitle premiumBody }
           }
           adminTabSeasonLabel
+          seasonRollover {
+            canExecute title hint executeLabel
+            rollover {
+              pendingCount pendingNames previewText seasonText gearNoteText thresholdNoteText lastText
+            }
+          }
           seasonChecklist {
             seasonKey
             versionLabel
@@ -2716,6 +2722,12 @@ export const DeleteEventResultAdminMutation = graphql`
 export const UpdateSchoolGuideAdminMutation = graphql`
   mutation documentsUpdateSchoolGuideAdminMutation($slug: String!, $input: UpdateSchoolGuideInput!) {
     updateSchoolGuide(slug: $slug, input: $input) { ok error }
+  }
+`;
+
+export const SeasonRolloverMutation = graphql`
+  mutation documentsSeasonRolloverMutation($slug: String!) {
+    executeSeasonRollover(slug: $slug) { ok error }
   }
 `;
 
