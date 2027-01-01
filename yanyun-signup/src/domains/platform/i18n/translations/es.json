@@ -9372,6 +9372,18 @@
         }
       ],
       "types": []
+    },
+    "+fBUPnxzLCcrvqXRv4GwAg==": {
+      "description": "Notice for a guild section link, used when an unavailable section redirects a member to the squad list.",
+      "id": "platform/common_guildSectionUnavailable",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Esta sección no está disponible. Has vuelto a la lista de equipos.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

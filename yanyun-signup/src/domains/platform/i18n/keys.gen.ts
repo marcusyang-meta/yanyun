@@ -9,6 +9,7 @@ export type PlatformStringKey =
   | 'common_updateRequiredAction'
   | 'common_updateRequiredUnavailable'
   | 'common_backToHub'
+  | 'common_guildSectionUnavailable'
   | 'common_loadingGuild'
   | 'common_close'
   | 'appBlocks_rosterTitle'
@@ -316,6 +317,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'common_updateRequiredAction',
   'common_updateRequiredUnavailable',
   'common_backToHub',
+  'common_guildSectionUnavailable',
   'common_loadingGuild',
   'common_close',
   'appBlocks_rosterTitle',

@@ -62,6 +62,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Retour au rassemblement",
       "zh-TW": "返回百業集結"
     },
+    "guildSectionUnavailable": {
+      "zh-CN": "该分区暂不可用，已返回组队。",
+      "en": "This section is unavailable. You’re back on the squad list.",
+      "es": "Esta sección no está disponible. Has vuelto a la lista de equipos.",
+      "fr": "Cette section est indisponible. Vous êtes de retour sur la liste des équipes.",
+      "zh-TW": "此分區暫時無法使用，已返回組隊。"
+    },
     "loadingGuild": {
       "zh-CN": "正在展开百业…",
       "en": "Opening guild…",

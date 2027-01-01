@@ -39,6 +39,7 @@ export abstract class CommonFbtUtils {
   static updateRequiredAction(fbs: FbsAPI) { return fbs("立即更新", "Button label for the update-required screen, used to check for and apply the latest app update when the installed version is too old to talk to the server."); }
   static updateRequiredUnavailable(fbs: FbsAPI) { return fbs("暂时没有可用的更新，请关闭 App 后重新打开，或稍后再试。", "Hint text for the update-required screen, used when checking for an update finds none available yet and the user should restart the app or retry later."); }
   static backToHub(fbs: FbsAPI) { return fbs("返回百业集结", "Link label for error and empty states, used to return the user to the guild hub."); }
+  static guildSectionUnavailable(fbs: FbsAPI) { return fbs("该分区暂不可用，已返回组队。", "Notice for a guild section link, used when an unavailable section redirects a member to the squad list."); }
   static loadingGuild(fbs: FbsAPI) { return fbs("正在展开百业…", "Loading text for guild pages, used as a placeholder while a guild page is being loaded."); }
   static close(fbs: FbsAPI) { return fbs("关闭", "Button label for dialogs and dismissible panels, used to close the current surface."); }
 }
