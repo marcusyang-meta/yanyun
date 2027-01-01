@@ -469,7 +469,8 @@ function Shell() {
           { ...navGuild, homeTabReservedLabel: viewer.personalNavReservedLabel }, key,
         ),
       }))
-      .filter((t): t is { key: SectionKey; label: string } => !!t.label)
+      .filter((t): t is { key: SectionKey; label: string } =>
+        !!t.label && t.key !== location.state?.guildSectionUnavailable)
     : [];
   const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
     ? activePersonal

@@ -10,10 +10,10 @@
 // on mobile, where the tab bar carries only the primary four.
 // ?tab= deep-links the section; a car detail expands in place
 // under the same header.
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ParentButton, useParentAction } from '../PersonalNavigation';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ParentButton, useParentAction } from '../PersonalNavigation';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useOperationQuery } from '../../lib/graphql';
@@ -36,21 +36,11 @@ export function GuildPage({ viewer, slug, carId }: {
   carId?: string;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const returnFromCar = useParentAction(guildBase(slug) || '/');
   const [searchParams, setSearchParams] = useSearchParams();
   const isCompact = useCompact();
-  const [section, setSection] = useState<SectionKey>(() => {
-    const t = searchParams.get('tab');
-    return isSectionKey(t) ? t : 'team';
-  });
-  // Keep the section in sync with ?tab= when shell navigation lands
-  // here (same component instance, new search params); no tab param
-  // is the team section, so sidebar/tab-bar taps always land right.
-  const tabParam = searchParams.get('tab');
-  useEffect(() => {
-    if (!carId) setSection(isSectionKey(tabParam) ? tabParam : 'team');
-  }, [tabParam, carId]);
-
+  const requested = carId ? null : searchParams.get('tab');
   const { data, error, loading } = useOperationQuery<Rec>('GuildRouteQuery', { slug });
   const guild: Rec | null = data?.viewer?.guild ?? null;
   const back = carId ? <ParentButton fallback={guildBase(slug) || '/'} /> : undefined;
@@ -87,7 +77,17 @@ export function GuildPage({ viewer, slug, carId }: {
       ),
     }))
     .filter((t): t is { key: SectionKey; label: string } => !!t.label);
-  const activeSection = tabs.some((t) => t.key === section) ? section : 'team';
+  // A shell label may outlive a board or an alliance permission.
+  // Correct the current entry without dropping filters or the return path.
+  const team = new URLSearchParams(searchParams);
+  team.delete('tab');
+  const unavailable = <Navigate replace to={{ pathname: location.pathname, search: team.toString(), hash: location.hash }}
+    state={{ ...location.state, guildSectionUnavailable: requested }} />;
+  if (requested && requested !== 'team' && (
+    !isSectionKey(requested) || !tabs.some((t) => t.key === requested)
+    || (requested === 'insights' && !insights)
+  )) return unavailable;
+  const activeSection = isSectionKey(requested) ? requested : 'team';
   const activeLabel = tabs.find((t) => t.key === activeSection)?.label
     ?? sectionLabel(guild, 'team') ?? slug;
   // Secondary sections have no mobile tab-bar slot; their tab row
@@ -107,8 +107,8 @@ export function GuildPage({ viewer, slug, carId }: {
       // route, so navigate there carrying the intended section.
       navigate(`${base || '/'}?tab=${key}`);
     } else {
-      setSection(key as SectionKey);
-      setSearchParams(key === 'team' ? {} : { tab: key }, { replace: true });
+      if (key !== 'team') team.set('tab', key);
+      setSearchParams(team, { replace: true, state: { ...location.state, guildSectionUnavailable: false } });
     }
   };
 
@@ -138,7 +138,9 @@ export function GuildPage({ viewer, slug, carId }: {
       ) : undefined}
     >
       <VStack gap={4}>
-
+        {!carId && !requested && location.state?.guildSectionUnavailable && (
+          <Banner status="info" title={viewer.commonGuildSectionUnavailableText} />
+        )}
         {carId ? (
           <CarDetail
             key={carId}
@@ -158,7 +160,7 @@ export function GuildPage({ viewer, slug, carId }: {
         ) : activeSection === 'reserved' ? (
           <PersonalHomePage key={slug} viewer={viewer} reservedGuildSlug={slug} />
         ) : activeSection === 'allies' ? (
-          <AlliesSection key={slug} slug={slug} unknownErrorText={viewer.commonUnknownErrorText} />
+          <AlliesSection key={slug} slug={slug} unavailable={unavailable} unknownErrorText={viewer.commonUnknownErrorText} />
         ) : insights ? (
           <InsightsSection guild={guild} />
         ) : null}

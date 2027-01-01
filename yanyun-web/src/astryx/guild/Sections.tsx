@@ -19,7 +19,8 @@ import {
 
 /* ================= Allies ================= */
 
-export function AlliesSection({ slug, unknownErrorText }: {
+export function AlliesSection({ slug, unknownErrorText, unavailable }: {
+  unavailable: ReactNode;
   slug: string;
   unknownErrorText: string;
 }) {
@@ -33,9 +34,8 @@ export function AlliesSection({ slug, unknownErrorText }: {
 
   if (loading && !data) return <LoadingRows />;
   if (error) return <ErrorBanner title={unknown} />;
-  // Null allies field = surface does not exist for this guild
-  // (unentitled while the paygate is OFF): render nothing.
-  if (!page) return null;
+  // A null section supersedes a previously visible navigation label.
+  if (!page) return unavailable;
   if (page.__typename === 'GuildAlliesLocked' || !page.alliesTitle) {
     return <LockedCard title={page.lockedTitle} body={page.lockedBody} />;
   }

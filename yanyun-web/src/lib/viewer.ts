@@ -107,6 +107,7 @@ export interface Viewer {
   myLocalePref: string | null;
   myEffectiveLocale: string;
   myThemePref: string;
+  commonGuildSectionUnavailableText: string;
   commonGuildAccessText: string;
   commonBackToHubLabel: string;
   pickerMyGuildsLabel: string;
