@@ -140,6 +140,41 @@ describe('admin navigation', () => {
 });
 
 describe('guild admin locked surface', () => {
+  it('puts member search first and filters notes and goals without exporting', async () => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['officer'], adminTabOfficerLabel: 'ManageMembers',
+      adminGroupMembersLabel: 'Members', officer: {
+        memberSearchLabel: 'Search roster', notesTitle: 'Notes', goalsTitle: 'Goals',
+        noMatchesText: 'No matches', exportLabel: 'Export all', exportTitle: 'Export section',
+        members: [
+          { discordId: '1', displayName: 'Alpha', notes: [{ id: '5', body: 'Note A' }] },
+          { discordId: '2', displayName: 'Beta', goals: [{ id: '6', title: 'Goal B' }] },
+        ],
+      },
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/alpha/admin?tab=roster']}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>);
+    });
+    await settle();
+    const input = container.querySelector('input')!;
+    const search = async (value: string) => act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent!.indexOf('Export all')).toBeGreaterThan(container.textContent!.indexOf('Goal B'));
+    await search('ＢＥＴＡ');
+    expect(container.textContent).toContain('Goal B');
+    expect(container.textContent).not.toContain('Note A');
+    await search('nobody');
+    expect(container.textContent).toContain('No matches');
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('keeps a locked extension visible and corrects a missing panel on a restricted account', async () => {
     installFetch({
       slug: 'alpha', viewerCapabilities: [], adminGroupMembersLabel: 'MemberGroup',

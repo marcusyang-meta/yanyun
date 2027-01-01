@@ -4,6 +4,7 @@
 // roster OCR import) and insights. Behavior and variable shapes
 // mirror the production components under guild/components/; every
 // string is backend copy from the GuildAdmin payload.
+import { searchMembers } from '../../../../packages/members';
 import { Fragment, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -31,7 +32,8 @@ export function RosterTab({ ctx }: { ctx: AdminCtx }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
-  const members: Rec[] = officer.members ?? [];
+  const [search, setSearch] = useState('');
+  const members = searchMembers<Rec & { displayName: string }>(officer.members ?? [], search);
   const membersWithGoals = members.filter((m) => (m.goals ?? []).length > 0);
 
   const doExport = async () => {
@@ -53,21 +55,9 @@ export function RosterTab({ ctx }: { ctx: AdminCtx }) {
 
   return (
     <VStack gap={5}>
-      <AdminSection title={officer.exportTitle} subtitle={officer.exportHint}>
-        <HStack gap={0} hAlign="start">
-          <Button
-            label={officer.exportLabel}
-            variant="primary"
-            size="md"
-            isDisabled={exportBusy}
-            isLoading={exportBusy}
-            onClick={() => { void doExport(); }}
-          />
-        </HStack>
-      </AdminSection>
-
+      <TextInput label={officer.memberSearchLabel} value={search} onChange={setSearch} width="100%" />
       <AdminSection title={officer.notesTitle} subtitle={officer.notesHint}>
-        {members.length === 0 ? <EmptyState title={officer.notesEmptyText} /> : null}
+        {members.length === 0 ? <EmptyState title={search.trim() ? officer.noMatchesText : officer.notesEmptyText} /> : null}
         {members.map((m) => (
           <VStack key={m.discordId} gap={2}>
             <Text weight="semibold">{m.displayName}</Text>
@@ -154,8 +144,8 @@ export function RosterTab({ ctx }: { ctx: AdminCtx }) {
         ))}
       </AdminSection>
 
-      <AdminSection title={officer.goalsTitle} subtitle={officer.goalsHint}>
-        {!officer.hasGoals ? <EmptyState title={officer.goalsEmptyText} /> : null}
+      {members.length > 0 && <AdminSection title={officer.goalsTitle} subtitle={officer.goalsHint}>
+        {membersWithGoals.length === 0 ? <EmptyState title={officer.goalsEmptyText} /> : null}
         {membersWithGoals.map((m) => (
           <VStack key={m.discordId} gap={1}>
             <Text weight="semibold">{m.displayName}</Text>
@@ -174,6 +164,19 @@ export function RosterTab({ ctx }: { ctx: AdminCtx }) {
             ))}
           </VStack>
         ))}
+      </AdminSection>}
+
+      <AdminSection title={officer.exportTitle} subtitle={officer.exportHint}>
+        <HStack gap={0} hAlign="start">
+          <Button
+            label={officer.exportLabel}
+            variant="secondary"
+            size="md"
+            isDisabled={exportBusy}
+            isLoading={exportBusy}
+            onClick={() => { void doExport(); }}
+          />
+        </HStack>
       </AdminSection>
     </VStack>
   );
