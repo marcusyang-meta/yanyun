@@ -2054,6 +2054,15 @@ export const GearSectRecipesQuery = graphql`
 
 export const SectOptionsQuery = graphql`
   query documentsSectOptionsQuery {
+    sectPage {
+      sectTabRotationLabel
+      sectRotGreydustLabel
+      sectRotOpenerLabel
+      sectRotLoopLabel
+      sectRotKeyPointsLabel
+      sectRotInnerSkillsLabel
+      sectRotVideoLabel
+    }
     dexPage {
       sectOptions { slug name }
     }
@@ -2319,6 +2328,8 @@ export const GuildAdminQuery = graphql`
           adminResultNoteLabel
           adminGuidesTitle
           adminGuidesHint
+          adminGuidePreviewLabel
+          adminGuideInvalidText
           adminGuideSchoolLabel
           adminGuideBuildLabel
           adminGuideAttrLabel
