@@ -93,7 +93,7 @@ const storeOptions = {
   getDataID,
 } as StoreOptions & { getDataID: typeof getDataID };
 
-export const relayEnvironment = new Environment({
+const environmentConfig = {
   network: Network.create(fetchFn),
   getDataID,
   // Server 3D: split operations for @match/@module are resolved by the
@@ -113,11 +113,10 @@ export const relayEnvironment = new Environment({
   // wiring (see its comment above), hence storeOptions. Same trap as
   // Web relay.ts, which carries both; this file previously carried only
   // getDataID.
-  store: new Store(new RecordSource(), storeOptions),
-});
+};
 
 /* Executed-query registry (for locale-switch refetch; same mechanism as Web relay.ts)
- * The environment is a module singleton and the store is never cleared:
+ * Within an account session the environment stays stable:
  * on a locale switch, component re-renders alone would hit old-locale
  * records via store-or-network and send no request. So every executed
  * query is registered at the execute layer, and on a locale change each
@@ -140,16 +139,42 @@ function registerDescriptor(descriptor: unknown) {
   if (!executedQueries.has(key)) executedQueries.set(key, { node, variables });
 }
 
-const originalExecute = relayEnvironment.execute.bind(relayEnvironment);
-(relayEnvironment as any).execute = (args: any) => {
-  registerDescriptor(args?.operation);
-  return originalExecute(args);
-};
-const originalExecuteWithSource = relayEnvironment.executeWithSource.bind(relayEnvironment);
-(relayEnvironment as any).executeWithSource = (args: any) => {
-  registerDescriptor(args?.operation);
-  return originalExecuteWithSource(args);
-};
+export function createRelayEnvironment() {
+  return new Environment({
+    ...environmentConfig,
+    store: new Store(new RecordSource(), storeOptions),
+  });
+}
+
+function createSessionEnvironment() {
+  const environment = createRelayEnvironment();
+  const execute = environment.execute.bind(environment);
+  environment.execute = args => {
+    if (environment === relayEnvironment) registerDescriptor(args.operation);
+    return execute(args);
+  };
+  const executeWithSource = environment.executeWithSource.bind(environment);
+  environment.executeWithSource = args => {
+    if (environment === relayEnvironment) registerDescriptor(args.operation);
+    return executeWithSource(args);
+  };
+  return environment;
+}
+
+// Both imperative fetches and the React provider must use the same store.
+// Replace it instead of invalidating records so late responses and Relay's
+// in-flight query deduplication stay with the previous account.
+export let relayEnvironment = createSessionEnvironment();
+let activeViewer: string | null = null;
+
+export function setRelayViewer(discordId: string | null) {
+  if (activeViewer !== discordId) {
+    activeViewer = discordId;
+    executedQueries.clear();
+    relayEnvironment = createSessionEnvironment();
+  }
+  return relayEnvironment;
+}
 
 export async function refetchQueriesAfterLocaleChange(): Promise<void> {
   const jobs: Promise<unknown>[] = [];

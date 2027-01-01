@@ -1,13 +1,11 @@
 import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { RelayEnvironmentProvider } from 'react-relay';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Pressable, Text, View } from 'react-native';
 import { UpdateRequiredView } from '../components/AsyncBoundary';
 import { copy } from '../copy';
 import { SessionProvider, useSession } from '../session';
-import { relayEnvironment } from '../relay';
 import { AppearanceProvider, useAppearance, useTheme } from '../appearance';
 import { useNotificationObserver } from '../push';
 import DialogHost from '../infra/DialogHost';
@@ -54,13 +52,11 @@ export default function RootLayout() {
   useNotificationObserver();
   return (
     <SafeAreaProvider>
-      <RelayEnvironmentProvider environment={relayEnvironment}>
-        <SessionProvider>
-          <AppearanceProvider>
-            <Shell />
-          </AppearanceProvider>
-        </SessionProvider>
-      </RelayEnvironmentProvider>
+      <SessionProvider>
+        <AppearanceProvider>
+          <Shell />
+        </AppearanceProvider>
+      </SessionProvider>
     </SafeAreaProvider>
   );
 }

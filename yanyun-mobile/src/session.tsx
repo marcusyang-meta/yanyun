@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { RelayEnvironmentProvider } from 'react-relay';
+import { relayEnvironment, setRelayViewer } from './relay';
 import { fetchViewer, type DiscordUser, type GuildItem, type HomeRecruitData, type SiteText } from './api';
 import { getToken, setToken } from './storage';
 import { logout as authLogout } from './auth';
@@ -32,6 +34,7 @@ const Ctx = createContext<SessionState>({
 export function useSession() { return useContext(Ctx); }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [environment, setEnvironment] = useState(relayEnvironment);
   const [failure, setFailure] = useState<SessionState['failure']>(null);
   const generation = React.useRef(0);
   const [ready, setReady] = useState(false);
@@ -54,10 +57,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         invalidatePushSession();
         if (token) await setToken(null);
         if (generation.current !== request) return;
+        setEnvironment(setRelayViewer(null));
         setUser(null); setGuilds([]); setHomeRecruit(null);
         setThemePrefState('classic');
         return;
       }
+      setEnvironment(setRelayViewer(v.user.discordId));
       setUser(v.user); setGuilds(v.guilds); setHomeRecruit(v.homeRecruit);
       // Theme reconciliation: the server-stored account preference is
       // the truth (same pattern as localePref below).
@@ -95,6 +100,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setFailure(null);
     await unregisterCurrentPushToken();
     await authLogout();
+    setEnvironment(setRelayViewer(null));
     setUser(null); setGuilds([]); setHomeRecruit(null);
     // Signed out = anonymous, whose effective theme is classic.
     setThemePrefState('classic');
@@ -104,5 +110,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     () => ({ failure, ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut }),
     [failure, ready, user, guilds, homeRecruit, text, themePref, setThemePref, refresh, signOut],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      <RelayEnvironmentProvider environment={environment}>{children}</RelayEnvironmentProvider>
+    </Ctx.Provider>
+  );
 }

@@ -2,7 +2,7 @@ import type { documentsLobbyMutation, LobbyRequest } from './__generated__/docum
 import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
-import { relayEnvironment } from './relay';
+import { createRelayEnvironment, relayEnvironment } from './relay';
 import {
   LobbyQuery,
   LobbyMutation,
@@ -234,7 +234,9 @@ export type ViewerData = {
 };
 
 export async function fetchViewer(): Promise<ViewerData> {
-  const data = await fetchQuery<documentsViewerQuery>(relayEnvironment, ViewerQuery, {}).toPromise();
+  // Identical viewer queries can overlap a token change. A separate store
+  // keeps Relay from deduplicating the new check against an older identity.
+  const data = await fetchQuery<documentsViewerQuery>(createRelayEnvironment(), ViewerQuery, {}).toPromise();
   const viewer = data?.viewer;
   if (!viewer) throw new Error("Viewer unavailable");
   return {
