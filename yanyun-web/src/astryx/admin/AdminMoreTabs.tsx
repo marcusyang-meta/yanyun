@@ -5,6 +5,7 @@
 // weekly stats board. Variable shapes mirror guild/components/;
 // every string is backend copy.
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { DateTimeInput } from '@astryxdesign/core/DateTimeInput';
@@ -19,7 +20,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { StatTiles, Tags } from '../shared';
-import { LockedCard, SelectField, runMutation } from '../guild/common';
+import { FormDialog, LockedCard, SelectField, runMutation } from '../guild/common';
 import {
   AdminSection, ConfirmButton, SaveButton, downloadText, runAdmin, type AdminCtx, type Rec,
 } from './shared';
@@ -115,7 +116,7 @@ function EventForm({ ctx, initial, submitLabel, onSubmit }: {
   );
 }
 
-function EventCard({ ctx, ev }: { ctx: AdminCtx; ev: Rec }) {
+function EventCard({ ctx, ev, onMenu }: { ctx: AdminCtx; ev: Rec; onMenu: () => void }) {
   const text = ctx.text;
   const [open, setOpen] = useState(false);
   const [rTeam, setRTeam] = useState('');
@@ -135,28 +136,18 @@ function EventCard({ ctx, ev }: { ctx: AdminCtx; ev: Rec }) {
       action={(
         <HStack gap={2} wrap="wrap">
           <Button
-            label={text.adminExportCsvLabel}
-            variant="secondary"
-            size="md"
-            onClick={() => downloadText(
-              `${ev.title || 'event'}_${text.adminSignupCsvSuffix}.csv`,
-              ev.signupsCsv ?? '',
-              'text/csv; charset=utf-8',
-            )}
-          />
-          <Button
             label={text.adminEditLabel}
             variant="secondary"
             size="md"
             onClick={() => setOpen(!open)}
           />
-          <ConfirmButton
-            label={text.adminDeleteLabel}
-            confirmLabel={ctx.confirmLabel}
-            onConfirm={() => {
-              void runAdmin(ctx, 'GuildAdminEventsDeleteMutation',
-                { slug: ctx.slug, eventId: ev.id }, 'deleteAdminEvent');
-            }}
+          <Button
+            label="⋯"
+            aria-label={[ev.title, text.adminExportCsvLabel, text.adminDeleteLabel].join(' · ')}
+            aria-haspopup="dialog"
+            variant="ghost"
+            size="md"
+            onClick={onMenu}
           />
         </HStack>
       )}
@@ -250,22 +241,57 @@ function EventCard({ ctx, ev }: { ctx: AdminCtx; ev: Rec }) {
 
 export function EventsTab({ ctx }: { ctx: AdminCtx }) {
   const events: Rec[] = ctx.data.events ?? [];
+  const { text } = ctx;
+  const [adding, setAdding] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Restore only the selected row on Forward, never an armed delete.
+  const selected = events.find(ev => ev.id === location.state?.adminEventMenu);
+  const close = () => navigate(-1);
   return (
     <VStack gap={5}>
-      <Heading level={2}>{ctx.text.adminEventsTitle}</Heading>
-      {events.length === 0 ? <EmptyState title={ctx.text.adminEventEmptyText} /> : null}
-      {events.map((ev) => <EventCard key={ev.id} ctx={ctx} ev={ev} />)}
-      <AdminSection title={ctx.text.adminAddLabel}>
-        <EventForm
-          ctx={ctx}
-          initial={{}}
-          submitLabel={ctx.text.adminAddLabel}
-          onSubmit={(input) => {
-            void runAdmin(ctx, 'GuildAdminEventsCreateMutation',
-              { slug: ctx.slug, input }, 'createAdminEvent');
-          }}
-        />
-      </AdminSection>
+      <HStack vAlign="center" gap={3}>
+        <StackItem size="fill"><Heading level={2}>{text.adminEventsTitle}</Heading></StackItem>
+        <Button label={adding ? ctx.cancelLabel : text.adminAddLabel} variant={adding ? 'secondary' : 'primary'}
+          aria-expanded={adding} onClick={() => setAdding(!adding)} />
+      </HStack>
+      {adding && (
+        <AdminSection title={text.adminAddLabel}>
+          <EventForm
+            ctx={ctx}
+            initial={{}}
+            submitLabel={text.adminAddLabel}
+            onSubmit={async (input) => {
+              const result = await runAdmin(ctx, 'GuildAdminEventsCreateMutation',
+                { slug: ctx.slug, input }, 'createAdminEvent');
+              if (result.ok) setAdding(false);
+            }}
+          />
+        </AdminSection>
+      )}
+      {events.length === 0 && !adding ? <EmptyState title={text.adminEventEmptyText} /> : null}
+      {events.map(ev => (
+        <EventCard key={ev.id} ctx={ctx} ev={ev} onMenu={() => navigate(location, {
+          state: { ...location.state, adminEventMenu: ev.id },
+        })} />
+      ))}
+      {selected && (
+        <FormDialog isOpen title={selected.title} onClose={close} width={400}>
+          <VStack gap={3}>
+            <Button label={text.adminExportCsvLabel} variant="secondary" onClick={() => {
+              downloadText(`${selected.title || 'event'}_${text.adminSignupCsvSuffix}.csv`,
+                selected.signupsCsv ?? '', 'text/csv; charset=utf-8');
+              close();
+            }} />
+            <ConfirmButton label={text.adminDeleteLabel} confirmLabel={ctx.confirmLabel} onConfirm={() => {
+              close();
+              void runAdmin(ctx, 'GuildAdminEventsDeleteMutation',
+                { slug: ctx.slug, eventId: selected.id }, 'deleteAdminEvent');
+            }} />
+            <Button label={ctx.cancelLabel} variant="ghost" onClick={close} />
+          </VStack>
+        </FormDialog>
+      )}
     </VStack>
   );
 }
