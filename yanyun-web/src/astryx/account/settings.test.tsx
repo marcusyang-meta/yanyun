@@ -56,7 +56,7 @@ function settingsPayload(platformTypename: string) {
       accountDeleteHint: 'DeleteHint',
       accountReauthHint: 'ReauthHint',
       freshAuthAt: Math.floor(Date.now() / 1000),
-      seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', goals: [] },
+      seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', hint: 'GoalIntro', goals: [] },
       accountPendingDeletion: null,
       calendarFeed: {
         calendarSectionTitle: 'Calendar', calendarHintText: 'Resetting invalidates the old link.',
@@ -424,6 +424,16 @@ describe('settings dialog', () => {
     await click(buttonByText('AgentEntry'));
     expect(container.textContent).toContain('NoActionNeeded');
     expect(container.textContent).not.toContain('AccessHint');
+  });
+
+  it('shows the goal introduction on the first visit only', async () => {
+    installFetch();
+    await renderSettings();
+    await click(buttonByText('GoalsEntry'));
+    expect(container.textContent).toContain('GoalIntro');
+    await click(buttonByText('BrowserBack'));
+    await click(buttonByText('GoalsEntry'));
+    expect(container.textContent).not.toContain('GoalIntro');
   });
 
   it('gives each settings destination a single focusable, named row', async () => {

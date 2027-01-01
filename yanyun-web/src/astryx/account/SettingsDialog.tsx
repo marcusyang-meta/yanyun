@@ -417,7 +417,7 @@ function SettingsPages(props: SettingsHostProps & {
   }
   if (view === 'goals') {
     return (
-      <GoalsPage page={page} unknown={unknown} show={show} notice={notice} refetch={refetch} />
+      <GoalsPage owner={props.user.discordId} page={page} unknown={unknown} show={show} notice={notice} refetch={refetch} />
     );
   }
   if (view === 'agent') {
@@ -714,11 +714,20 @@ function FeedbackPage({ page, unknown, show, notice }: {
   );
 }
 
-function GoalsPage({ page, unknown, show, notice, refetch }: {
+function GoalsPage({ owner, page, unknown, show, notice, refetch }: {
+  owner: string;
   page: Rec; unknown: string; show: ShowFn;
   notice: ReturnType<typeof useNotice>['notice']; refetch: () => void;
 }) {
   const goalsPage: Rec = page.seasonGoals ?? {};
+  const storageKey = 'yy_goal_intro.' + owner;
+  const [firstVisit] = useState(() => {
+    try { return !localStorage.getItem(storageKey); } catch { return true; }
+  });
+  useEffect(() => {
+    if (!goalsPage.hint || !owner) return;
+    try { localStorage.setItem(storageKey, '1'); } catch { /* Storage is optional. */ }
+  }, [storageKey, goalsPage.hint, owner]);
   const [busy, setBusy] = useState(false);
   const [newGuild, setNewGuild] = useState('');
   const [newTitle, setNewTitle] = useState('');
@@ -783,7 +792,7 @@ function GoalsPage({ page, unknown, show, notice, refetch }: {
   return (
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
-      <Text color="secondary">{goalsPage.hint}</Text>
+      {firstVisit && <Text color="secondary">{goalsPage.hint}</Text>}
       {(goalsPage.goals ?? []).length === 0
         ? <EmptyState title={goalsPage.emptyText} /> : null}
       {(goalsPage.goals as Rec[]).map((g) => (
