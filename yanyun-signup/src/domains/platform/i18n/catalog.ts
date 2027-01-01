@@ -2024,6 +2024,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "sect": {
+    "notRecorded": {
+      "zh-CN": "未收录",
+      "en": "Not recorded",
+      "es": "Sin datos",
+      "fr": "Non renseigné",
+      "zh-TW": "未收錄"
+    },
     "guideHint": {
       "zh-CN": "先选流派，查看毕业词条、毕业词缀、输出轴和属性目标。三率速算器可在「工具」中直接使用。",
       "en": "Choose a sect to see BiS affixes, graduation affixes, rotations and stat targets. Open the rate quick calculator directly from Tools.",

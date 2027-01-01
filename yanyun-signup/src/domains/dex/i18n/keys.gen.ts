@@ -43,6 +43,7 @@ export type DexStringKey =
   | 'boss_dangerKey'
   | 'boss_dangerNormal'
   | 'boss_sourceNoteLabel'
+  | 'sect_notRecorded'
   | 'sect_guideHint'
   | 'sect_empty'
   | 'sect_back'
@@ -122,6 +123,7 @@ export const DEX_STRING_KEYS: readonly DexStringKey[] = [
   'boss_dangerKey',
   'boss_dangerNormal',
   'boss_sourceNoteLabel',
+  'sect_notRecorded',
   'sect_guideHint',
   'sect_empty',
   'sect_back',
