@@ -6,7 +6,7 @@
 // sentinels proving text comes from the payload.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, useNavigate } from 'react-router-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { SettingsHost, useSettingsHost } from './SettingsDialog';
 import { PlatformAdmin } from './PlatformAdmin';
@@ -246,14 +246,16 @@ function OpenButton() {
   </>;
 }
 
-async function renderSettings() {
+async function renderSettings(landing?: string) {
+  const Router = landing ? BrowserRouter : MemoryRouter;
+  if (landing) window.history.replaceState(null, '', landing);
   const appearances: string[] = [];
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root.render(
-      <MemoryRouter><SettingsHost
+      <Router><SettingsHost
         user={{ discordId: '42', name: 'Member Name', avatar: null }}
         unknownErrorText="UnknownError"
         termsLabel="TermsLabel"
@@ -268,11 +270,11 @@ async function renderSettings() {
         onThemeConfirmed={() => {}}
       >
         <OpenButton />
-      </SettingsHost></MemoryRouter>,
+      </SettingsHost></Router>,
     );
   });
   await settle();
-  await click(buttonByText('OpenSettingsMarker'));
+  if (!landing) await click(buttonByText('OpenSettingsMarker'));
   return appearances;
 }
 
@@ -302,12 +304,30 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
   // The session-confirmed theme anchor is module state; do not let a
   // confirmed save in one case guard the next case's server value.
   clearSessionConfirmedTheme();
 });
 
 describe('settings dialog', () => {
+  it.each(['/?tab=account', '/settings', '/alpha/car/9'])(
+    'requires an explicit export after an account return to %s', async path => {
+      const calls = installFetch();
+      const exports = () => calls.filter(c => c.query.includes('mutation SettingsDialogExportMutation'));
+      await renderSettings(path + (path.includes('?') ? '&' : '?') + 'accountflow=export');
+      expect(location.pathname + location.search).toBe(path);
+      expect(document.activeElement?.textContent).toBe('AccountSection');
+      expect(exports()).toHaveLength(0);
+      await click(buttonByText('BrowserBack'));
+      expect(container.querySelector('.dialog-shell')).toBeNull();
+      await click(buttonByText('BrowserForward'));
+      expect(exports()).toHaveLength(0);
+      await click(buttonByText('ExportLabel'));
+      expect(exports()).toHaveLength(1);
+    },
+  );
+
   it('checks the current role before restoring an internal entry', async () => {
     const calls = installFetch();
     await renderSettings();

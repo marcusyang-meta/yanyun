@@ -92,8 +92,8 @@ export function SettingsHost(props: SettingsHostProps) {
     });
   }, [navigate, location]);
 
-  // Fresh OAuth actions stay in memory for this visit only. Back and
-  // Forward can reopen the dialog but never replay an export or deletion.
+  // The return parameter selects a view. It is not authorization to
+  // perform an action, even when the session was just refreshed.
   useEffect(() => {
     if (!current) setAccountFlow(null);
   }, [current]);
@@ -330,13 +330,16 @@ function SettingsPages(props: SettingsHostProps & {
       show('error', res.error || unknown);
     }
   };
+  const accountHeading = useRef<HTMLHeadingElement>(null);
   const flowResumed = useRef(false);
   useEffect(() => {
     if (flowResumed.current || !props.initialFlow) return;
     flowResumed.current = true;
-    if (props.initialFlow === 'export') void doExport();
-    else setAcctView('confirm');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (props.initialFlow === 'delete') setAcctView('confirm');
+    // Return to My Data without focusing a destructive or export button.
+    // Only an explicit click may request the export.
+    accountHeading.current?.focus({ preventScroll: true });
+    accountHeading.current?.scrollIntoView?.({ block: 'start' });
   }, [props.initialFlow]);
 
   /* ---- calendar feed ---- */
@@ -495,7 +498,7 @@ function SettingsPages(props: SettingsHostProps & {
       ) : null}
 
       <VStack gap={3}>
-        <Heading level={3}>{page.accountSectionTitle}</Heading>
+        <Heading level={3} ref={accountHeading} tabIndex={-1}>{page.accountSectionTitle}</Heading>
         {pending ? (
           <Card padding={4} elevation="low">
             <VStack gap={2}>
