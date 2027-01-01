@@ -1,6 +1,8 @@
+import { loginWithDiscord } from '../auth';
+import { saveLobbyReturn, type LobbyPosition } from '../lobbyReturn';
 import { useLobbyLive } from '../live';
 import LobbyAction from '../components/LobbyAction';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,13 +13,38 @@ import { useSession } from '../session';
 import type { Palette } from '../theme';
 
 export default function Lobby() {
-  const { user } = useSession();
-  const params = useLocalSearchParams<{ mine?: string }>();
+  const { user, refresh } = useSession();
+  const params = useLocalSearchParams<LobbyPosition & { mine?: string }>();
   const mine = !!user && params.mine === '1';
-  return <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user} />;
+  const [position, setPosition] = useState<LobbyPosition>(params);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function login(target: LobbyPosition) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await saveLobbyReturn(target);
+      await loginWithDiscord();
+      setPosition(target);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : copy('Could not connect. Check your connection.'));
+    } finally {
+      await saveLobbyReturn(null);
+      setBusy(false);
+    }
+  }
+  return <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
+    position={user && !mine ? position : {}} login={login} busy={busy} error={error} />;
 }
 
-function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
+function Directory({ mine, signedIn, position, login, busy, error }: {
+  mine: boolean; signedIn: boolean; position: LobbyPosition;
+  login: (target: LobbyPosition) => void; busy: boolean; error: string;
+}) {
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const located = useRef(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const s = useStyles(styles);
@@ -36,7 +63,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     return () => listener.remove();
   }, [editor, dismiss]));
   const [history, setHistory] = useState<string[]>([]);
-  const [request, setRequest] = useState<string[]>([]);
+  const [request, setRequest] = useState<string[]>(() => position.after ? [position.after] : []);
   const [pending, setPending] = useState(true);
   const loadPage = (page: string[]) => { dismiss(); setPending(true); setRequest(page); };
   const [failed, setFailed] = useState(false);
@@ -75,6 +102,8 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     loadPage([]);
   };
   const next = rides.at(-1)?.next;
+  const Card = signedIn ? View : Pressable;
+  const signIn = (ride?: string) => login({ ride, after: history.at(-1) });
   const editorProps = (id: string) => ({
     open: editor === id,
     setOpen: (open: boolean) => setEditor(open ? id : null),
@@ -88,7 +117,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     </Pressable>
   );
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
+    <ScrollView ref={list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
       <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
       </View>
@@ -96,26 +125,37 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
       <Text style={s.meta}>{copy('Times shown in your local time')}</Text>
       {signedIn && !mine && <LobbyAction {...editorProps('publish')} />}
       {!!message && <Text accessibilityLiveRegion="polite" style={s.link}>{message}</Text>}
-      {!signedIn && button(copy('Sign in to join or host'), () => router.replace('/'))}
+      {!signedIn && (busy ? <ActivityIndicator /> : button(copy('Sign in to join or host'), () => signIn()))}
+      {!signedIn && !!error && <Text accessibilityRole="alert" style={s.meta}>{error}</Text>}
       {pending ? <ActivityIndicator /> : failed
         ? button(copy('Unable to load') + ' · ' + copy('Retry'), () => loadPage([...request]))
         : <>
           {!rides.length && <Text style={s.meta}>{copy('No upcoming public squads')}</Text>}
-          {rides.map(ride => (
-            <View key={ride.code} style={s.card}>
-              <View style={s.line}>
-                <Text style={s.title}>{ride.title}</Text>
-                <Text style={s.link}>{ride.occupied}/{ride.capacity}</Text>
-              </View>
-              <Text style={s.time}>{new Date(ride.departure * 1000).toLocaleString([], {
-                month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
-              })}</Text>
-              <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
-              {ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
-              {signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />}
-              {ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
-            </View>
-          ))}
+          {rides.map(ride => {
+            const active = position.ride === ride.code;
+            return (
+              <Card key={ride.code} style={[s.card, active && s.selected]}
+                {...(!signedIn && { disabled: busy, accessibilityRole: 'link' as const,
+                  accessibilityHint: copy('Sign in to join or host'), onPress: () => signIn(ride.code) })}
+                onLayout={active ? event => {
+                  if (located.current) return;
+                  located.current = true;
+                  list.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - insets.top - 12), animated: false });
+                } : undefined}>
+                <View style={s.line}>
+                  <Text style={s.title}>{ride.title}</Text>
+                  <Text style={s.link}>{ride.occupied}/{ride.capacity}</Text>
+                </View>
+                <Text style={s.time}>{new Date(ride.departure * 1000).toLocaleString([], {
+                  month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
+                })}</Text>
+                <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
+                {signedIn && ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
+                {signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />}
+                {signedIn && ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
+              </Card>
+            );
+          })}
           <View style={s.line}>
             {!!history.length && button(copy('Previous page'), () => loadPage(history.slice(0, -1)))}
             {!!next && button(copy('Next page'), () => loadPage([...history, next]))}
@@ -134,5 +174,6 @@ const styles = (t: Palette) => StyleSheet.create({
   meta: { fontSize: 14, color: t.textSecondary },
   button: { minHeight: 44, justifyContent: 'center' },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  selected: { borderColor: t.accent },
   card: { padding: 16, gap: 8, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border },
 });
