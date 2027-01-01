@@ -24,7 +24,7 @@ export function ModeSwitcher({ mode, guildSlug }: {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, guilds, text } = useSession();
+  const { user, guilds, text, homeRecruit } = useSession();
   const [open, setOpen] = useState(false);
   if (!user) return null;
 
@@ -132,7 +132,7 @@ export function ModeSwitcher({ mode, guildSlug }: {
                   router.replace({ pathname: '/', params: { tab: 'recruit' } });
                 }}
               >
-                <Text style={s.rowLabel}>{text.pickerJoinOtherGuildLabel ?? ''}</Text>
+                <Text style={s.rowLabel}>{homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? ''}</Text>
               </Pressable>
               <Pressable
                 style={s.row}
