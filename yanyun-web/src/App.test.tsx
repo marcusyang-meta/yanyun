@@ -113,6 +113,15 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
+      if (query.includes('query BossDexQuery')) return { data: { dexPage: {
+        categories: [{ category: 'Raid', dungeons: [{ id: '12', name: 'Mountain', bosses: [
+          { id: '3', name: 'Tiger' }, { id: '4', name: 'Dragon' },
+        ] }] }],
+      } } };
+      if (query.includes('query BossDexBossQuery')) return { data: { bossPage: {
+        boss: { name: 'Tiger', dungeon: { name: 'Mountain' } },
+        bossTabMechanicsLabel: 'Mechanics', bossTabTalentsLabel: 'Talents',
+      } } };
       if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
         { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
       ] } };
@@ -728,6 +737,8 @@ describe('Astryx shell', () => {
   it.each([
     ['/?tab=lobby', '/'], ['/?tab=lobby&mine=1', '/?tab=my-cars'],
     ['/?tab=my-cars', '/?tab=account'], ['/?tab=find', '/?tab=guilds'],
+    ['/?tab=dex&dungeon=12&boss=3', '/?tab=dex&dungeon=12'],
+    ['/?tab=dex&boss=3', '/?tab=dex'], ['/?tab=gear&sect=test', '/?tab=gear'],
     ['/create', '/?tab=guilds'], ['/recruit', '/?tab=guilds'], ['/alpha', '/?tab=guilds'],
   ])('provides a safe parent for a direct visit to %s', async (path, parent) => {
     setMobileViewport(true);
@@ -756,6 +767,31 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('restores the selected boss section after navigating back and forward', async () => {
+    setMobileViewport(true);
+    await renderAt('/?tab=dex', USER);
+    const clickText = async (text: string) => {
+      const node = [...container.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === text);
+      await act(async () => { node!.click(); });
+    };
+    const move = async (delta: number) => act(async () => {
+      const changed = new Promise<void>(resolve => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+      });
+      history.go(delta);
+      await changed;
+    });
+    await clickText('Mountain');
+    await clickText('Tiger');
+    await clickText('Talents');
+    expect(location.search).toBe('?tab=dex&dungeon=12&boss=3&section=talent');
+    await move(-1);
+    expect(container.textContent).toContain('Dragon');
+    await move(1);
+    expect(location.search).toBe('?tab=dex&dungeon=12&boss=3&section=talent');
+    expect(container.textContent).not.toContain('Dragon');
   });
 
   it('restores the directory scroll offset on history return', async () => {

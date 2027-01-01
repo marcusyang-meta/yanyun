@@ -5,6 +5,7 @@
 // tab (GradCalc + gear bench) and per-sect recipes. All copy is
 // backend-served; inputs are controlled.
 import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -21,20 +22,40 @@ import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
-import { BackButton, ErrorBanner, LoadingRows, SectionTitle, Tags } from '../shared';
+import { ErrorBanner, LoadingRows, SectionTitle, Tags } from '../shared';
 import {
   MultilineText, NoticeBanner, SelectField, copyText, useNotice, type Rec,
 } from './common';
 import { GradCalc } from '../gear/GradCalc';
 import { GearSectRecipes } from '../gear/GearQuickRefs';
 
+// Detail screens push a history entry. Subtabs only update that entry so
+// Back returns to the list and Forward restores the selected section.
+function useGuideRoute() {
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  function open(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    next.set(key, value);
+    next.delete('section');
+    setParams(next, { state: { personalLink: true } });
+  }
+  function select(section: string) {
+    const next = new URLSearchParams(params);
+    next.set('section', section);
+    setParams(next, { replace: true, state });
+  }
+  return { params, open, select };
+}
+
 /* ================= Boss dex ================= */
 
 export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
   const { data, error, loading } = useOperationQuery<Rec>('BossDexQuery');
   const { notice, show } = useNotice();
-  const [dungeonId, setDungeonId] = useState<string | null>(null);
-  const [bossId, setBossId] = useState<string | null>(null);
+  const { params, open } = useGuideRoute();
+  const dungeonId = params.get('dungeon');
+  const bossId = params.get('boss');
   const dex: Rec | null = data?.dexPage ?? null;
 
   if (loading && !data) return <LoadingRows />;
@@ -45,7 +66,6 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
       <BossDetail
         bossId={bossId}
         unknownErrorText={unknownErrorText}
-        onBack={() => setBossId(null)}
       />
     );
   }
@@ -55,8 +75,8 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
 
   const openDungeon = (d: Rec) => {
     if ((d.bosses ?? []).length === 0) { show('info', dex.dexNoBossDataText); return; }
-    if (d.bosses.length === 1) setBossId(d.bosses[0].id);
-    else setDungeonId(d.id);
+    if (d.bosses.length === 1) open('boss', d.bosses[0].id);
+    else open('dungeon', d.id);
   };
 
   if (dungeonId) {
@@ -65,7 +85,6 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
       return (
         <VStack gap={4}>
           <NoticeBanner notice={notice} />
-          <BackButton label={dex.dexBackLabel} onClick={() => setDungeonId(null)} />
           <SectionTitle
             title={d.name}
             subtitle={`${d.level ? `Lv.${d.level} · ` : ''}${d.category ?? ''} · ${fill(dex.dexBossesLineTemplate ?? '', { count: (d.bosses ?? []).length })}`}
@@ -75,7 +94,7 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
               <ListItem
                 key={b.id}
                 align="center"
-                onClick={() => setBossId(b.id)}
+                onClick={() => open('boss', b.id)}
                 startContent={(
                   <Avatar
                     name={dex.dexSealBossText}
@@ -172,14 +191,14 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
   );
 }
 
-function BossDetail({ bossId, unknownErrorText, onBack }: {
+function BossDetail({ bossId, unknownErrorText }: {
   bossId: string;
   unknownErrorText: string;
-  onBack: () => void;
 }) {
   const { data, error, loading } = useOperationQuery<Rec>('BossDexBossQuery', { bossId });
   const { notice, show } = useNotice();
-  const [tab, setTab] = useState<'mech' | 'talent'>('mech');
+  const { params, select: setTab } = useGuideRoute();
+  const tab = params.get('section') === 'talent' ? 'talent' : 'mech';
   const page: Rec | null = data?.bossPage ?? null;
 
   if (loading && !data) return <LoadingRows />;
@@ -188,7 +207,6 @@ function BossDetail({ bossId, unknownErrorText, onBack }: {
   if (!boss) {
     return (
       <VStack gap={4}>
-        <BackButton label={page.bossBackLabel} onClick={onBack} />
         <EmptyState title={page.bossNotFoundText} />
       </VStack>
     );
@@ -216,7 +234,6 @@ function BossDetail({ bossId, unknownErrorText, onBack }: {
   return (
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
-      <BackButton label={page.bossBackLabel} onClick={onBack} />
       <SectionTitle
         title={boss.name}
         subtitle={`${boss.dungeon?.name ?? ''}${boss.dungeon?.level ? ` · Lv.${boss.dungeon.level}` : ''}${boss.dungeon?.category ? ` · ${boss.dungeon.category}` : ''}`}
@@ -375,7 +392,8 @@ function MechanicCheatSheet({ page, table }: { page: Rec; table: Rec | null }) {
 
 export function SectSection({ unknownErrorText }: { unknownErrorText: string }) {
   const { data, error, loading } = useOperationQuery<Rec>('SectDetailQuery');
-  const [sectSlug, setSectSlug] = useState<string | null>(null);
+  const { params, open } = useGuideRoute();
+  const sectSlug = params.get('sect');
   const page: Rec | null = data?.sectPage ?? null;
 
   if (loading && !data) return <LoadingRows />;
@@ -389,7 +407,6 @@ export function SectSection({ unknownErrorText }: { unknownErrorText: string }) 
         sect={sect}
         text={page}
         unknownErrorText={unknownErrorText}
-        onBack={() => setSectSlug(null)}
       />
     );
   }
@@ -409,7 +426,7 @@ export function SectSection({ unknownErrorText }: { unknownErrorText: string }) 
               <ListItem
                 key={s.slug}
                 align="center"
-                onClick={() => setSectSlug(s.slug)}
+                onClick={() => open('sect', s.slug)}
                 startContent={(
                   <Avatar
                     name={s.name}
@@ -439,13 +456,14 @@ export function SectSection({ unknownErrorText }: { unknownErrorText: string }) 
 
 const fmtVal = (v: number) => String(Math.round(v * 10) / 10);
 
-function SectPage({ sect, text, unknownErrorText, onBack }: {
+function SectPage({ sect, text, unknownErrorText }: {
   sect: Rec;
   text: Rec;
   unknownErrorText: string;
-  onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
+  const { params, select: setTab } = useGuideRoute();
+  const section = params.get('section');
+  const tab = section && ['affix', 'rot', 'rate', 'tiaolv', 'grad'].includes(section) ? section : 'bis';
   const bisSlots: Array<[string, string[]]> = sect.bis ? [
     [text.sectBisMainWeaponLabel, sect.bis.mainWeapon ?? []],
     [text.sectBisOffWeaponLabel, sect.bis.offWeapon ?? []],
@@ -463,7 +481,6 @@ function SectPage({ sect, text, unknownErrorText, onBack }: {
 
   return (
     <VStack gap={4}>
-      <BackButton label={text.sectBackLabel} onClick={onBack} />
       <SectionTitle title={sect.name} subtitle={`${sect.buildType} · ${sect.weapons}`} />
       <SegmentedControl
         label={text.sectTabBisLabel}
