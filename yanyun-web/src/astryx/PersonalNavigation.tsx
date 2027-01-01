@@ -23,16 +23,25 @@ export function usePersonalLink() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   return (to: string) => navigate(to, { state: { personalLink: pathname === '/',
+    guildLink: pathname !== '/',
     fromHome: personalRoot('/', search) === 'home' } });
 }
 
-export function ParentButton({ fallback }: { fallback?: string }) {
+export function useParentAction(fallback?: string) {
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const root = personalRoot(pathname, search, state?.fromHome);
   const target = fallback ?? (root === 'home' ? '/' : '/?tab=' + root);
+  return () => {
+    if (state?.personalLink || state?.guildLink) navigate(-1);
+    else navigate(target, { replace: true });
+  };
+}
+
+export function ParentButton({ fallback }: { fallback?: string }) {
+  const goBack = useParentAction(fallback);
   return <Button variant="ghost" size="md" isIconOnly
     label={effectiveLocaleTag().startsWith('zh') ? '返回' : 'Back'}
     icon={<Icon icon={ChevronLeftIcon} size="md" />}
-    onClick={() => state?.personalLink ? navigate(-1) : navigate(target, { replace: true })} />;
+    onClick={goBack} />;
 }

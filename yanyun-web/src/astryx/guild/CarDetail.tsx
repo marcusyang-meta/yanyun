@@ -27,7 +27,7 @@ import { executeOperation, useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import {
-  BackButton, ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
+  ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
 import { CarForm } from './CarForm';
 import {
@@ -159,7 +159,6 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   if (error || !page) {
     return (
       <VStack gap={4}>
-        <BackButton label={unknownErrorText} onClick={onBack} />
         <ErrorBanner title={unknown} />
       </VStack>
     );
@@ -170,7 +169,6 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
     return (
       <VStack gap={4}>
         <Text color="secondary">{page.detailNotFoundText}</Text>
-        <BackButton label={page.detailBackToListLabel} onClick={onBack} />
       </VStack>
     );
   }
@@ -228,7 +226,6 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   return (
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
-      <BackButton label={page.detailBackToListLabel} onClick={onBack} />
 
       <VStack gap={2}>
         <HStack gap={2} vAlign="center" wrap="wrap">
@@ -446,6 +443,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
         refetch={refetch}
         onOpenReport={(encounterId) => navigate(
           `${guildBase(slug)}/car/${g.id}/report?encounter=${encounterId}`,
+          { state: { guildLink: true } },
         )}
       />
 

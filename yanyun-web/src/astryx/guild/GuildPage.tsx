@@ -11,7 +11,8 @@
 // ?tab= deep-links the section; a car detail expands in place
 // under the same header.
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ParentButton, useParentAction } from '../PersonalNavigation';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useOperationQuery } from '../../lib/graphql';
@@ -34,7 +35,7 @@ export function GuildPage({ viewer, slug, carId }: {
   carId?: string;
 }) {
   const navigate = useNavigate();
-  const location = useLocation();
+  const returnFromCar = useParentAction(guildBase(slug) || '/');
   const [searchParams, setSearchParams] = useSearchParams();
   const isCompact = useCompact();
   const [section, setSection] = useState<SectionKey>(() => {
@@ -61,16 +62,17 @@ export function GuildPage({ viewer, slug, carId }: {
     }
   }, [data, guild, onHost]);
 
+  const back = carId ? <ParentButton fallback={guildBase(slug) || '/'} /> : undefined;
   if (loading && !data) {
     return (
-      <Page title={slug} contentWidth={880}>
+      <Page title={slug} titleLeading={back} contentWidth={880}>
         <LoadingRows />
       </Page>
     );
   }
   if (error) {
     return (
-      <Page title={slug} contentWidth={880}>
+      <Page title={slug} titleLeading={back} contentWidth={880}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -78,7 +80,7 @@ export function GuildPage({ viewer, slug, carId }: {
   if (!guild) {
     if (onHost) {
       return (
-        <Page title={slug} contentWidth={880}>
+        <Page title={slug} titleLeading={back} contentWidth={880}>
           <LoadingRows />
         </Page>
       );
@@ -123,6 +125,7 @@ export function GuildPage({ viewer, slug, carId }: {
   return (
     <Page
       title={activeLabel}
+      titleLeading={back}
       subtitle={[guild.slogan, guild.gameVersion].filter(Boolean).join(' · ') || undefined}
       contentWidth={880}
       headerDivider={false}
@@ -153,7 +156,7 @@ export function GuildPage({ viewer, slug, carId }: {
             carId={carId}
             defaultNickname={defaultNickname}
             unknownErrorText={viewer.commonUnknownErrorText}
-            onBack={() => location.state?.personalLink ? navigate(-1) : navigate(base || '/')}
+            onBack={returnFromCar}
           />
         ) : activeSection === 'team' ? (
           <CarList

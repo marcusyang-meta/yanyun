@@ -4,7 +4,8 @@
 // title+body; encounter switching rides ?encounter=. All copy and
 // column labels are backend-served; numbers are data.
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ParentButton } from '../PersonalNavigation';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -14,7 +15,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { useOperationQuery } from '../../lib/graphql';
 import type { Viewer } from '../../lib/viewer';
-import { BackButton, ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from '../shared';
+import { ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from '../shared';
 import { LockedCard, guildBase, type Rec } from './common';
 
 const fmtInt = (v: number) => Math.round(v).toLocaleString('en-US');
@@ -25,6 +26,7 @@ export function CombatReportPage({ viewer, slug, carId }: {
   carId: string;
 }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [searchParams] = useSearchParams();
   const encounterId = searchParams.get('encounter');
   const [tab, setTab] = useState('0');
@@ -34,16 +36,18 @@ export function CombatReportPage({ viewer, slug, carId }: {
   const page: Rec | null = data?.combatReportPage ?? null;
   const backPath = `${guildBase(slug)}/car/${carId}`;
 
+  const back = <ParentButton fallback={backPath} />;
+
   if (loading && !data) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page titleLeading={back} title={slug} contentWidth={960}>
         <LoadingRows />
       </Page>
     );
   }
   if (error || !page) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page titleLeading={back} title={slug} contentWidth={960}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -51,8 +55,7 @@ export function CombatReportPage({ viewer, slug, carId }: {
 
   if (page.__typename !== 'GroupingCombatReportReady') {
     return (
-      <Page title={page.title} contentWidth={880}>
-        <BackButton label={page.title} onClick={() => navigate(backPath)} />
+      <Page titleLeading={back} title={page.title} contentWidth={880}>
         <LockedCard title={page.title} body={page.body} />
       </Page>
     );
@@ -72,6 +75,7 @@ export function CombatReportPage({ viewer, slug, carId }: {
 
   return (
     <Page
+      titleLeading={back}
       title={detail?.bossName ?? page.title}
       subtitle={detail
         ? [detail.resultText, detail.durationText, detail.startedAtText, detail.modelVersionText]
@@ -79,7 +83,6 @@ export function CombatReportPage({ viewer, slug, carId }: {
         : page.title}
       contentWidth={960}
     >
-      <BackButton label={page.backLabel} onClick={() => navigate(backPath)} />
 
       {encounters.length > 1 ? (
         <VStack gap={2}>
@@ -91,7 +94,7 @@ export function CombatReportPage({ viewer, slug, carId }: {
                 label={`${row.bossName} · ${row.startedAtText}`}
                 variant={row.id === selectedId ? 'primary' : 'secondary'}
                 size="sm"
-                onClick={() => navigate(`${backPath}/report?encounter=${row.id}`)}
+                onClick={() => navigate(`${backPath}/report?encounter=${row.id}`, { replace: true, state })}
               />
             ))}
           </HStack>

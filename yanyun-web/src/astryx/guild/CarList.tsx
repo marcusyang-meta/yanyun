@@ -18,7 +18,7 @@
 // with theme tokens. Data: ViewerGuildGroupingsQuery($slug,
 // $tab); live push refetches. All copy is backend-served.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -49,8 +49,15 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
 }) {
   const navigate = useNavigate();
   const isCompact = useCompact();
-  const [tab, setTab] = useState<TabKey>('ALL');
-  const [weekOffset, setWeekOffset] = useState(0);
+  // Store filters on this history entry so Back restores the list without
+  // adding a history step for every change of week or activity.
+  const location = useLocation();
+  const filters = location.state?.carFilters;
+  const tab: TabKey = TABS.includes(filters?.tab) ? filters.tab : 'ALL';
+  const weekOffset: number = Number.isSafeInteger(filters?.weekOffset) ? filters.weekOffset : 0;
+  const setFilters = (tab: TabKey, weekOffset: number) => navigate(location, {
+    replace: true, state: { ...location.state, carFilters: { tab, weekOffset } },
+  });
   const [showForm, setShowForm] = useState(false);
   const [joiningCar, setJoiningCar] = useState<Rec | null>(null);
   const [proxyCar, setProxyCar] = useState<Rec | null>(null);
@@ -144,7 +151,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           <SegmentedControl
             label={tabLabel.ALL}
             value={tab}
-            onChange={(v) => setTab(v as TabKey)}
+            onChange={(v) => setFilters(v as TabKey, weekOffset)}
             size={isCompact ? 'lg' : 'md'}
             layout="hug"
           >
@@ -156,9 +163,9 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
         <StackItem size="fill" />
         {/* Week nav shows the concrete date range, never relative
             week copy; chevrons carry the server labels as names. */}
-        <Button label="‹" aria-label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w - 1)} />
+        <Button label="‹" aria-label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setFilters(tab, weekOffset - 1)} />
         <Text color="secondary">{weekRangeLabel(weekOffset)}</Text>
-        <Button label="›" aria-label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setWeekOffset((w) => w + 1)} />
+        <Button label="›" aria-label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setFilters(tab, weekOffset + 1)} />
         <Button
           label={page.newCarLabel}
           variant="secondary"
@@ -220,7 +227,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                   <button
                     type="button"
                     className="car-card-main"
-                    onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`)}
+                    onClick={() => navigate(`${guildBase(slug)}/car/${e.id}`, { state: { guildLink: true } })}
                   >
                     <span className="car-time-block">
                       {e.startClockText ? (
