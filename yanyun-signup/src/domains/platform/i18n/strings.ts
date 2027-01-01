@@ -41,6 +41,9 @@ export abstract class CommonFbtUtils {
 	static backToHub(fbs: FbsRuntime) {
 		return fbs._("返回百业集结", null, { hk: "3vlM85" });
 	}
+	static guildSectionUnavailable(fbs: FbsRuntime) {
+		return fbs._("该分区暂不可用，已返回组队。", null, { hk: "34SK9C" });
+	}
 	static loadingGuild(fbs: FbsRuntime) {
 		return fbs._("正在展开百业…", null, { hk: "13XtSs" });
 	}
@@ -5289,6 +5292,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"common_updateRequiredAction": CommonFbtUtils.updateRequiredAction,
 	"common_updateRequiredUnavailable": CommonFbtUtils.updateRequiredUnavailable,
 	"common_backToHub": CommonFbtUtils.backToHub,
+	"common_guildSectionUnavailable": CommonFbtUtils.guildSectionUnavailable,
 	"common_loadingGuild": CommonFbtUtils.loadingGuild,
 	"common_close": CommonFbtUtils.close,
 	"site_title": SiteFbtUtils.title,

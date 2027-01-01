@@ -3331,6 +3331,7 @@ type Viewer {
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
   commonGuildAccessText: String!
+  commonGuildSectionUnavailableText: String!
 }
 
 extend type Query {
