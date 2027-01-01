@@ -1,3 +1,4 @@
+import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { LoginGate } from '../screens/LoginScreen';
 import { loginWithDiscord } from '../auth';
 import { saveLobbyReturn, type LobbyPosition } from '../loginReturn';
@@ -14,11 +15,11 @@ import { copy } from '../copy';
 import { useSession } from '../session';
 import type { Palette } from '../theme';
 
-export default function Lobby() {
+export default function Lobby({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, refresh } = useSession();
   const params = useLocalSearchParams<LobbyPosition & { mine?: string }>();
-  const mine = params.mine === '1';
-  const [position, setPosition] = useState<LobbyPosition>(params);
+  const mine = !embedded && params.mine === '1';
+  const [position, setPosition] = useState<LobbyPosition>(embedded ? {} : params);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function login(target: LobbyPosition) {
@@ -37,13 +38,13 @@ export default function Lobby() {
       setBusy(false);
     }
   }
-  const directory = <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
+  const directory = <Directory embedded={embedded} key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
     position={user ? position : {}} login={login} busy={busy} error={error} />;
   return mine ? <LoginGate page="mine">{directory}</LoginGate> : directory;
 }
 
-function Directory({ mine, signedIn, position, login, busy, error }: {
-  mine: boolean; signedIn: boolean; position: LobbyPosition;
+function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
+  embedded: boolean; mine: boolean; signedIn: boolean; position: LobbyPosition;
   login: (target: LobbyPosition) => void; busy: boolean; error: string;
 }) {
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -58,10 +59,11 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
   const dismiss = useCallback(() => setEditor(null), []);
   usePreventRemove(editor !== null, dismiss);
   useFocusEffect(useCallback(() => {
+    if (embedded && !editor) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () =>
       returnFromLobby(router, mine, editor === null ? null : dismiss, 'hardware'));
     return () => listener.remove();
-  }, [router, mine, editor, dismiss]));
+  }, [router, mine, editor, dismiss, embedded]));
   const [history, setHistory] = useState<string[]>([]);
   const [request, setRequest] = useState<string[]>(() => position.after ? [position.after] : []);
   const [pending, setPending] = useState(true);
@@ -118,10 +120,10 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
     </Pressable>
   );
   return (
-    <ScrollView ref={list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 12 }}>
-      <View style={s.line}>
+    <ScrollView ref={list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (embedded ? TAB_BAR_CLEARANCE : 20), paddingHorizontal: 20, gap: 12 }}>
+      {!embedded && <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
-      </View>
+      </View>}
       <View style={s.headingGroup}>
         <View style={publishing ? s.editor : s.header}>
           <Text accessibilityRole="header" style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>

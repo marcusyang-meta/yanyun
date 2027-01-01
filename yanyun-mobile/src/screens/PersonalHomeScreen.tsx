@@ -4,7 +4,7 @@ import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Pressable, RefreshControl,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,24 +12,20 @@ import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
 import { useSession } from '../session';
 import {
-  fetchToolLinks, fetchHomeAnnouncement, joinGrouping, leaveGrouping,
+  fetchHomeAnnouncement, joinGrouping, leaveGrouping,
   type PersonalHomeCar,
 } from '../api';
 import { Ionicons } from '@expo/vector-icons';
-import { recentSect } from '../recentSect';
-import GearQuick from '../gear/GearQuick';
-import { GearToastHost } from '../gear/bits';
-import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
+import Lobby from '../app/lobby';
 import { usePublicSchedule } from '../usePublicSchedule';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
 import { effectiveLocaleTag } from '../locale';
-import { dateRange, departure, type DateFilter } from '../homeSchedule';
+import { departure } from '../homeSchedule';
 import { BookingCard, LeaderCard } from './SquadDashboard';
 import { myNameInGuild } from '../modeSwitch';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import HomeRecruitSection from './HomeRecruitSection';
-import GearLibraryDialog from './GearLibraryDialog';
 import DexView from './DexView';
 import ProfileScreen from './ProfileScreen';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
@@ -71,54 +67,17 @@ function HomeAnnouncement() {
   );
 }
 
-function ToolLinks({ userId, onQuick }: { userId: string; onQuick: () => void }) {
-  const s = useStyles(createStyles);
-  const router = useRouter();
-  const [links, setLinks] = useState<{ quick?: string; last?: { name: string; slug: string } }>({});
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    void Promise.all([recentSect(userId), fetchToolLinks()]).then(([slug, data]) => {
-      if (active) setLinks({
-        quick: data?.gradPage.gearQuickTitle,
-        last: data?.sectPage.sects.find(sect => sect.slug === slug),
-      });
-    }).catch(() => { if (active) setLinks({}); });
-    return () => { active = false; };
-  }, [userId]));
-  const { quick, last } = links;
-  return <>
-    {last && <Pressable accessibilityRole="button" style={s.card}
-      onPress={() => router.push({ pathname: '/sect', params: { sect: last.slug } })}>
-      <Ionicons name="time-outline" size={20} color={s.actionTextSecondary.color} />
-      <Text style={[s.cardTitle, s.cardMain]}>{last.name}</Text>
-      <Text style={s.actionTextSecondary}>›</Text>
-    </Pressable>}
-    {quick && <Pressable accessibilityRole="button" style={s.card} onPress={onQuick}>
-      <Text style={[s.cardTitle, s.cardMain]}>{quick}</Text>
-      <Text style={s.actionTextSecondary}>›</Text>
-    </Pressable>}
-  </>;
-}
-
 export default function PersonalHomeScreen() {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, guilds, homeRecruit, text } = useSession();
-  const [day, setDay] = useState<DateFilter>('allDays');
-  const [guild, setGuild] = useState<string>();
-  const [free, setFree] = useState(1);
-  const [search, setSearch] = useState('');
-  const [dungeon, setDungeon] = useState('');
-  const { home, load, synced, failed, pending, matchesFilters, pages, requestPages } = useHomeData({
-    ...dateRange(day), guild, free, dungeon,
-  });
+  const { home, load, synced, failed, pending, pages, requestPages } = useHomeData({});
   const position = itineraryPage(pages.mine?.at(-1));
   const { rides, failed: publicFailed, refresh: refreshPublic } = usePublicSchedule({ account: user?.discordId }, position.lobby);
   const trips = itinerary(home?.myCars ?? [], rides ?? [], position,
     car => departure(car.grouping.startsAt), home?.myCars.at(-1)?.nextCursor);
   const page = home?.page;
-  const resetFind = () => requestPages({ ...pages, find: [] });
   const [receipt, setReceipt] = useState<{ slug: string; id: string; message: string }>();
   const [verified, setVerified] = useState<{ at?: Date; id: string; seated: boolean }>();
   const matchesReceipt = (car: PersonalHomeCar) =>
@@ -142,31 +101,31 @@ export default function PersonalHomeScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['my', 'find', 'logs', 'dex', 'profile', 'tools', 'quick', 'guilds', 'account', 'recruit'].includes(params.tab)
+    params.tab === 'find' ? 'guilds' : params.tab && ['my', 'lobby', 'logs', 'dex', 'profile', 'tools', 'guilds', 'account', 'recruit'].includes(params.tab)
       ? params.tab : 'home',
   );
   useEffect(() => {
     if (tab !== 'my' && pages.mine?.length) requestPages(current => ({ ...current, mine: [] }));
   }, [tab, pages.mine, requestPages]);
-  const [gearOpen, setGearOpen] = useState(false);
-  const [quickEpoch, setQuickEpoch] = useState(0);
-  const needsHome = ['my', 'find', 'logs'].includes(tab);
+  const needsHome = ['my', 'logs'].includes(tab);
   const [recruitOrigin, setRecruitOrigin] = useState<'home' | 'guilds'>(params.tab === 'recruit' ? 'guilds' : 'home');
-  const rootTab = personalRoot(tab, recruitOrigin);
+  const [tripOrigin, setTripOrigin] = useState<'home' | 'account'>('account');
+  const rootTab = personalRoot(tab, recruitOrigin, tripOrigin);
   useFocusEffect(useCallback(() => {
-    if (tab === rootTab || gearOpen) return;
+    if (tab === rootTab) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       setTab(rootTab);
       return true;
     });
     return () => listener.remove();
-  }, [tab, rootTab, gearOpen, setTab]));
+  }, [tab, rootTab, setTab]));
   const entries = buildPersonalTabEntries({
-    tab, recruitOrigin, labels: { home: copy('Home'), tools: copy('Tools'), guilds: copy('Guilds'), account: copy('Me') },
+    tab, recruitOrigin, tripOrigin, labels: { home: copy('Home'), tools: copy('Guides'), lobby: copy('Public squads'), guilds: copy('Guilds'), account: copy('Me') },
   });
   const parent = entries.findIndex(entry => entry.active);
-  const row = (label: string, press: () => void, key = label) => (
+  const row = (label: string, press: () => void, key = label, icon?: React.ComponentProps<typeof Ionicons>['name']) => (
     <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} style={s.card} onPress={press}>
+      {icon && <Ionicons name={icon} size={20} color={s.actionTextSecondary.color} />}
       <Text style={[s.cardTitle, s.cardMain]}>{label}</Text>
       <Text style={s.actionTextSecondary}>›</Text>
     </Pressable>
@@ -175,8 +134,9 @@ export default function PersonalHomeScreen() {
     <Pressable accessibilityRole="link" accessibilityLabel={label} style={s.card}
       onPress={() => void Linking.openURL('https://www.wherewindsmeetgame.com/' + path)
         .catch(() => Alert.alert(copy('Could not open link'), label))}>
+      <Ionicons name={path === 'news/' ? 'newspaper-outline' : 'gift-outline'} size={20} color={s.actionTextSecondary.color} />
       <Text style={[s.cardTitle, s.cardMain]}>{label}</Text>
-      <Text style={s.actionTextSecondary}>{copy('Official site')} ›</Text>
+      <Ionicons name="open-outline" size={18} color={s.actionTextSecondary.color} />
     </Pressable>
   );
   const recruit = () => {
@@ -209,6 +169,7 @@ export default function PersonalHomeScreen() {
     const showReceipt = (weapon?: string | null) => {
       setReceipt({ slug: car.guildSlug, id: g.id, message: page.seatToastJoined + ' · ' + receiptLine(g, weapon) });
       requestPages(current => ({ ...current, mine: [] }));
+      setTripOrigin('account');
       setTab('my');
     };
     try {
@@ -326,7 +287,8 @@ export default function PersonalHomeScreen() {
   );
   const showPublic = () => router.push('/lobby?mine=1');
   const preview = publicAt < guildAt && firstPublic
-    ? { title: firstPublic.title, source: text.personalNavFindLabel, open: showPublic }
+    ? { title: firstPublic.title, source: text.personalNavFindLabel,
+      open: () => router.push({ pathname: '/lobby', params: { mine: '1', ride: firstPublic.code } }) }
     : next && !failed && { title: next.grouping.title, source: next.guildName || next.guildSlug,
       open: () => openCar(next.guildSlug, next.grouping.id) };
 
@@ -358,31 +320,24 @@ export default function PersonalHomeScreen() {
       </Pressable>}
     </View>;
   };
-  const filter = (label: string, selected: boolean, press: () => void, key = label) => (
-    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected }}
-      style={[s.chip,selected && s.chipOn]} onPress={() => { resetFind(); press(); }}>
-      <Text style={selected ? s.timeWeekday : s.actionTextSecondary}>{label}</Text>
-    </Pressable>
-  );
-
   // Tab changes remount the scroller. Restore each list once its rows
   // have a height, before the first scroll event can overwrite its offset.
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const offsets = useRef<Record<string, number>>({});
   const restore = useRef(false);
-  const remember = tab === 'guilds' || tab === 'find';
+  const remember = tab === 'guilds';
   React.useLayoutEffect(() => { restore.current = remember; }, [tab, remember]);
 
   return (
     <View style={s.root}>
       <PageBackdrop />
-      <ScrollView key={tab} ref={list}
+      {tab === 'lobby' ? <Lobby embedded /> : <ScrollView key={tab} ref={list}
         scrollEventThrottle={64}
         onScroll={remember ? event => {
           if (!restore.current) offsets.current[tab] = event.nativeEvent.contentOffset.y;
         } : undefined}
         onContentSizeChange={remember ? () => {
-          if (!restore.current || (tab === 'find' && !matchesFilters)) return;
+          if (!restore.current) return;
           restore.current = false;
           const y = offsets.current[tab];
           if (y) list.current?.scrollTo({ y, animated: false });
@@ -414,7 +369,15 @@ export default function PersonalHomeScreen() {
                       <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
                     </Pressable>}
                 {tab === 'home' && <>
+                  <View style={s.tripHeader}>
+                    <Text style={s.cardTitle}>{copy('Up next')}</Text>
+                    <Pressable accessibilityRole="button" style={s.chip} onPress={() => { setTripOrigin('home'); setTab('my'); }}>
+                      <Text style={s.actionTextSecondary}>{text.personalNavMyCarsLabel} ›</Text>
+                    </Pressable>
+                  </View>
+                  {!preview && !failed && !publicFailed && !pending && rides && <Text style={s.cardMeta}>{copy('No upcoming trips')}</Text>}
                   {preview && <Pressable accessibilityRole="button" style={s.card} onPress={preview.open}>
+                    <Ionicons name="calendar-outline" size={22} color={s.actionTextSecondary.color} />
                     <View style={s.cardMain}>
                       <Text style={s.cardTitle}>{preview.title}</Text>
                       <Text style={s.cardMeta}>{[preview.source, new Date(start).toLocaleString(locale, {
@@ -426,8 +389,6 @@ export default function PersonalHomeScreen() {
                   <HomeAnnouncement />
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
-                  {row(copy('Public squads'), () => router.push('/lobby'))}
-                  {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
                 </>}
                 {tab === 'my' && <View style={s.tripHeader}>
                   <Text accessibilityRole="header" style={s.sectionTitle}>{text.personalNavMyCarsLabel ?? ''}</Text>
@@ -436,24 +397,16 @@ export default function PersonalHomeScreen() {
                   </Pressable>
                 </View>}
                 {tab === 'tools' && <>
-                  {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
-                  {row(text.personalNavGearLabel ?? '', () => router.push('/sect'))}
-                  {user && <ToolLinks key={user.discordId} userId={user.discordId} onQuick={() => setTab('quick')} />}
+                  {row(text.personalNavDexLabel ?? '', () => router.push('/dex'), 'dex', 'book-outline')}
                 </>}
-                {tab === 'quick' && <AsyncBoundary key={quickEpoch} onRetry={() => setQuickEpoch(n => n + 1)}>
-                  <React.Suspense fallback={<LoadingView />}>
-                    <GearQuick whites={null} standalone />
-                  </React.Suspense>
-                </AsyncBoundary>}
                 {tab === 'guilds' && <>
                   {guilds.map(g => row(g.name || g.slug, () => router.push({
                     pathname: '/guild/[slug]', params: {
                       slug: g.slug, name: g.name || g.slug, nick: g.viewerNick || '',
                       version: g.gameVersion || '', avatar: g.avatarUrl || '',
                     },
-                  }), g.slug))}
-                  {!!guilds.length && row(copy('Guild squads'), () => setTab('find'))}
-                  {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
+                  }), g.slug, 'people-outline'))}
+                  {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit, 'recruit', 'search-outline')}
                 </>}
                 {tab === 'account' && user && <>
                   <View style={s.card}>
@@ -469,12 +422,11 @@ export default function PersonalHomeScreen() {
                       ))}
                     </View>
                   </View>
-                  {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
-                  {row(copy('My gear'), () => setGearOpen(true))}
-                  {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}
+                  {row(text.personalNavMyCarsLabel ?? '', () => { setTripOrigin('account'); setTab('my'); }, 'my', 'calendar-outline')}
+                  {row(text.personalNavLogsLabel ?? '', () => setTab('logs'), 'logs', 'document-text-outline')}
                   <View style={s.accountGap} />
-                  {row(text.userBarSettingsLabel ?? '', () => setTab('profile'))}
-                  {text.feedbackEntryLabel && row(text.feedbackEntryLabel, () => router.push('/feedback'))}
+                  {row(text.userBarSettingsLabel ?? '', () => setTab('profile'), 'profile', 'settings-outline')}
+                  {text.feedbackEntryLabel && row(text.feedbackEntryLabel, () => router.push('/feedback'), 'feedback', 'chatbox-outline')}
                 </>}
               </View>
               {needsHome && pending && <ActivityIndicator />}
@@ -515,32 +467,6 @@ export default function PersonalHomeScreen() {
                   {home.leadingCars.map(car => <LeaderCard key={car.grouping.id} car={car} page={page} open={() => openCar(car.guildSlug,car.grouping.id)} />)}
                   {pager('leading',home.leadingCars)}
                 </>}
-              </>}
-              {tab === 'find' && home && page && <>
-                <Text accessibilityRole="header" style={s.sectionTitle}>{copy('Guild squads')}</Text>
-                <Text style={s.scope}>{copy('Open seats in your guilds only, earliest departure first.')}</Text>
-                <View style={s.filters}>
-                  {(['allDays','today','tomorrow','thisWeek'] as const).map(value =>
-                    filter(page[value], day === value, () => setDay(value)))}
-                  {filter(page.twoSeats,free > 1,() => setFree(free === 1 ? 2 : 1))}
-                </View>
-                {guilds.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.guildFilters}>
-                  {filter(page.allGuilds,!guild,() => setGuild(undefined))}
-                  {guilds.map(g => filter(g.name || g.slug,guild === g.slug,() => setGuild(g.slug),g.slug))}
-                </ScrollView>}
-                <TextInput accessibilityLabel={page.dungeonSearch} placeholder={page.dungeonSearch} value={search}
-                  style={s.search} returnKeyType="search" onChangeText={setSearch}
-                  onSubmitEditing={() => { resetFind(); setDungeon(search.trim()); }} />
-                <View style={s.filters}>
-                  {filter(copy('Search'),false,() => setDungeon(search.trim()))}
-                  {filter(page.clearFilters,false,() => { setSearch(''); setDungeon(''); setGuild(undefined); setFree(1); setDay('allDays'); })}
-                </View>
-                {matchesFilters && <View style={s.section}>
-                  {home.findCars.length > 0
-                    ? <View style={s.cards}>{home.findCars.map(carCard)}</View>
-                    : <Text style={s.emptyText}>{home.findEmptyText}</Text>}
-                </View>}
-                {matchesFilters && pager('find',home.findCars)}
               </>}
               {tab === 'dex' ? <DexView /> : null}
               {tab === 'profile' ? <ProfileScreen embedded /> : null}
@@ -587,7 +513,7 @@ export default function PersonalHomeScreen() {
               </View>}
               {tab === 'guilds' && <Pressable accessibilityRole="button" style={s.createBtn} onPress={() => router.push('/create')}>
                 <AccentFill />
-                <Text style={s.createBtnText}>{text.pickerCreateGuildLabel}</Text>
+                <Text style={s.createBtnText}>＋ {text.pickerCreateGuildLabel}</Text>
               </Pressable>}
               {tab === 'recruit' && <>
                 <HomeRecruitSection section={homeRecruit} />
@@ -595,10 +521,8 @@ export default function PersonalHomeScreen() {
               </>}
           </TabContent>
         </View>
-      </ScrollView>
+      </ScrollView>}
       <GuildTabBar entries={entries} onSelect={entry => setTab(entry.key)} />
-      {tab === 'quick' && <GearToastHost />}
-      {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
     </View>
   );
 }

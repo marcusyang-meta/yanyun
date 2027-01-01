@@ -61,17 +61,21 @@ describe('buildGuildTabEntries', () => {
 });
 
 describe('buildPersonalTabEntries', () => {
-  const labels = { home: 'Home', tools: 'Tools', guilds: 'Guilds', account: 'Me' };
+  const labels = { home: 'Home', tools: 'Guides', lobby: 'Public squads', guilds: 'Guilds', account: 'Me' };
+  it('keeps the home shortcut selected while viewing upcoming trips', () => {
+    const entries = buildPersonalTabEntries({ tab: 'my', tripOrigin: 'home', labels });
+    expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual(['home']);
+  });
   it('returns to the guild directory when recruitment was opened there', () => {
     const entries = buildPersonalTabEntries({ tab: 'recruit', recruitOrigin: 'guilds', labels });
     expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual(['guilds']);
   });
   it.each([
-    ['home', 'home'], ['recruit', 'home'], ['dex', 'tools'], ['quick', 'tools'], ['find', 'guilds'],
+    ['home', 'home'], ['lobby', 'lobby'], ['recruit', 'home'], ['dex', 'tools'], ['quick', 'tools'], ['find', 'guilds'],
     ['my', 'account'], ['logs', 'account'], ['profile', 'account'],
-  ])('keeps four destinations and selects the parent of %s', (tab, parent) => {
+  ])('keeps five destinations and selects the parent of %s', (tab, parent) => {
     const entries = buildPersonalTabEntries({ tab, labels });
-    expect(entries.map(entry => entry.key)).toEqual(['home', 'tools', 'guilds', 'account']);
+    expect(entries.map(entry => entry.key)).toEqual(['home', 'tools', 'lobby', 'guilds', 'account']);
     expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual([parent]);
   });
 });
