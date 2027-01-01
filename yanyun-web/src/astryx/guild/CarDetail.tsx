@@ -355,10 +355,9 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
       {dialog.signup && dialog.matches(slug, g) ? (
         <JoinDialog
           slug={slug}
-          groupingId={g.id}
+          car={g}
           seatIndex={dialog.signup.seat}
           selfName={defaultNickname}
-          customFields={g.customFields ?? []}
           page={page}
           initialMode={dialog.signup.mode}
           autoSignup={dialog.signup.mode === 'self' ? g.joinAction.autoSignup ?? null : undefined}
@@ -394,11 +393,10 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
 
       <SeatGrid
         slug={slug}
-        groupingId={g.id}
+        car={g}
         seats={seats}
         status={g.status}
         maxSlots={g.maxSlots}
-        customFields={g.customFields ?? []}
         defaultNickname={defaultNickname}
         page={page}
         unknown={unknown}
@@ -1011,13 +1009,12 @@ function AutoSignupControl({ page, g, unknown, show, refetch }: {
 
 /* ---------- Seat grid + join ---------- */
 
-function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, defaultNickname, page, unknown, show, refetch, joinAction, proxyAction, oneClick }: {
+function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, unknown, show, refetch, joinAction, proxyAction, oneClick }: {
   slug: string;
-  groupingId: string;
+  car: Rec;
   seats: Rec[];
   status: string;
   maxSlots: number;
-  customFields: Rec[];
   defaultNickname: string;
   page: Rec;
   unknown: string;
@@ -1028,6 +1025,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
   oneClick?: ReturnType<typeof useOneClickJoin>;
 }) {
   const dialog = useCarDialog();
+  const groupingId = car.id;
   const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -1140,7 +1138,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
                 onClick={() => {
                   const handled = oneClick?.tryJoin({
                     page, groupingId, joinAction: joinAction ?? null,
-                    customFields, selfName: defaultNickname,
+                    customFields: car.customFields ?? [], selfName: defaultNickname,
                   });
                   if (!handled) dialog.open({ mode: 'invite', slug, id: groupingId, seat: firstEmpty.index });
                 }}
@@ -1175,10 +1173,9 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
         && status === 'open' && firstEmpty?.index === dialog.target.seat ? (
         <JoinDialog
           slug={slug}
-          groupingId={groupingId}
+          car={car}
           seatIndex={dialog.target.seat}
           selfName={defaultNickname}
-          customFields={customFields}
           page={page}
           unknown={unknown}
           show={show}
@@ -1210,12 +1207,11 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
 // confirm, same auto-signup opt-in. The detail page passes its
 // page object (copy + autoSignup control); the list passes the
 // list page copy plus the car's joinAction.autoSignup override.
-export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields, page, autoSignup: autoSignupOverride, initialMode, unknown, show, onClose, onJoined }: {
+export function JoinDialog({ slug, car, seatIndex, selfName, page, autoSignup: autoSignupOverride, initialMode, unknown, show, onClose, onJoined }: {
   slug: string;
-  groupingId: string;
+  car: Rec;
   seatIndex: number;
   selfName: string;
-  customFields: Rec[];
   page: Rec;
   autoSignup?: Rec | null;
   initialMode?: 'self' | 'proxy';
@@ -1224,6 +1220,9 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
   onClose: () => void;
   onJoined: () => void;
 }) {
+  const groupingId = car.id;
+  const customFields: Rec[] = car.customFields ?? [];
+  const departure = car.startTimeText || [car.startDateText, car.startClockText].filter(Boolean).join(' ');
   const rosterQuery = useOperationQuery<Rec>('SeatGridRosterQuery', { slug });
   const sectQuery = useOperationQuery<Rec>('SeatGridSectOptionsQuery');
   const roster: Rec[] = rosterQuery.data?.viewer?.guild?.memberRoster ?? [];
@@ -1254,6 +1253,7 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
   const rest = roster.filter((m) => !frequentIds.has(m.discordId));
   const [sectTouched, setSectTouched] = useState(false);
   const pickMember = (m: Rec) => {
+    if (joining) return;
     setSelected(m);
     // Prefill the member's usual sect; a sect the signer picked
     // by hand is never overridden.
@@ -1293,6 +1293,11 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
       )}
     />
   );
+
+  const proxy = mode === 'proxy';
+  const submitLabel = proxy && selected
+    ? [page.seatProxyTabLabel, selected.displayName].join(' · ')
+    : page.seatConfirmJoinLabel;
 
   const submitJoin = async (confirmWeekDuplicate = false) => {
     if (!sect) { show('error', page.seatToastSect); return; }
@@ -1344,12 +1349,13 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
         width={520}
         footer={(
           <HStack gap={2} hAlign="end">
-            <Button label={page.seatCancelLabel} variant="ghost" size="md" onClick={onClose} />
+            <Button label={page.seatCancelLabel} variant="ghost" size="md" style={{ flexShrink: 0 }} onClick={onClose} />
             <Button
-              label={joining ? page.seatJoiningLabel : page.seatConfirmJoinLabel}
+              label={joining ? page.seatJoiningLabel : submitLabel}
+              style={{ minWidth: 0 }}
               variant="primary"
               size="md"
-              isDisabled={joining}
+              isDisabled={joining || (proxy && !selected)}
               isLoading={joining}
               onClick={() => { void submitJoin(false); }}
             />
@@ -1357,11 +1363,16 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
         )}
       >
         <VStack gap={4}>
-          <Text color="secondary">{page.seatModalSubtitle}</Text>
+          {proxy ? (
+            <VStack gap={1}>
+              <Text weight="semibold">{[car.title, departure].filter(Boolean).join(' · ')}</Text>
+              {!selected && <Text color="secondary">{page.seatProxyPickRequired}</Text>}
+            </VStack>
+          ) : <Text color="secondary">{page.seatModalSubtitle}</Text>}
           <SegmentedControl
             label={page.seatSelfTabLabel}
             value={mode}
-            onChange={(v) => setMode(v as 'self' | 'proxy')}
+            onChange={(v) => { if (!joining) setMode(v as 'self' | 'proxy'); }}
             size="md"
             layout="fill"
           >
@@ -1419,7 +1430,9 @@ export function JoinDialog({ slug, groupingId, seatIndex, selfName, customFields
                     />
                     <StackItem size="fill">
                       <VStack gap={0}>
-                        <Text weight="semibold" maxLines={1}>{selected.displayName}</Text>
+                        <div style={{ overflowWrap: 'anywhere' }} aria-live="polite">
+                          <Text weight="semibold">{selected.displayName}</Text>
+                        </div>
                         {selected.globalName && selected.globalName !== selected.displayName ? (
                           <Text type="supporting" color="secondary" maxLines={1}>
                             {selected.globalName}

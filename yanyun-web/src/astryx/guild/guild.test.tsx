@@ -552,7 +552,7 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('GuildRide');
     await click(buttonByText('BrowserForward'));
     expect(container.textContent).toContain(marker);
-    if (proxy) await click(buttonByText('ConfirmJoinLabel'));
+    if (proxy) expect(buttonByText('ConfirmJoinLabel').getAttribute('aria-disabled')).toBe('true');
     await click(buttonByText(proxy ? 'SeatCancelLabel' : 'CancelCreate'));
     expect(container.querySelector('.dialog-shell')).toBeNull();
     expect(calls.filter(c => c.query.includes('mutation '))).toHaveLength(0);
@@ -766,8 +766,14 @@ describe('Astryx guild/car surfaces', () => {
     // Pick Leader: sect prefills from lastWeapon, confirm seats them.
     const leaderRow = [...container.querySelectorAll('.picker-scroll li')]
       .find((el) => (el.textContent ?? '').includes('Leader'));
+    const form = container.querySelector('.dialog-shell')!;
+    expect(form.textContent).toContain('CarTitle · DetailStartTimeSentinel');
+    expect(form.textContent).toContain('Seat 2');
+    await click(container.querySelectorAll<HTMLElement>('.picker-scroll li')[1]);
+    expect(buttonByText('ProxyTab · Newbie')).toBeTruthy();
     await click(leaderRow as HTMLElement);
-    await click(buttonByText('ConfirmJoinLabel'));
+    expect(form.textContent).not.toContain('ProxyTab · Newbie');
+    await click(buttonByText('ProxyTab · Leader'));
     const joinCalls = calls.filter((c) => c.query.includes('SeatGridJoinMutation'));
     expect(joinCalls).toHaveLength(1);
     expect(joinCalls[0].variables).toEqual({

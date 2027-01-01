@@ -517,10 +517,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       {selected && dialog.signup ? (
         <JoinDialog
           slug={selected.guildSlug}
-          groupingId={selected.grouping.id}
+          car={selected.grouping}
           seatIndex={dialog.signup.seat}
           selfName={selfName}
-          customFields={selected.grouping.customFields ?? []}
           page={page}
           initialMode={dialog.signup.mode}
           autoSignup={dialog.signup.mode === 'self' ? selected.grouping.joinAction.autoSignup ?? null : undefined}

@@ -373,10 +373,9 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
       {selected && dialog.signup ? (
         <JoinDialog
           slug={slug}
-          groupingId={selected.id}
+          car={selected}
           seatIndex={dialog.signup.seat}
           selfName={defaultNickname}
-          customFields={selected.customFields ?? []}
           page={page}
           initialMode={dialog.signup.mode}
           autoSignup={dialog.signup.mode === 'self' ? selected.joinAction.autoSignup ?? null : undefined}
