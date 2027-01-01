@@ -1,3 +1,4 @@
+import { adminNavigation, type AdminPanel } from '../../../packages/adminNavigation';
 import { returnFromGuildChild } from '../guildReturn';
 import React, { Suspense, useCallback, useState } from 'react';
 import {
@@ -100,12 +101,13 @@ function AdminLoader({ slug, epoch, refresh, onBack }: {
   }
   return (
     <ConfirmCtx.Provider value={confirmLabel}>
-      <AdminMain key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} onBack={onBack} />
+      <AdminMain unavailable={data.viewer.commonGuildSectionUnavailableText} key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} onBack={onBack} />
     </ConfirmCtx.Provider>
   );
 }
 
-function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
+function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavailable }: {
+  unavailable: string;
   admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; onBack: () => void;
 }) {
   const s = useStyles(createStyles);
@@ -122,61 +124,71 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
       else setError(r.error || unknownError);
     } catch { setError(unknownError); }
   };
-  const tabs = [
-    { key: 'profile', label: admin.adminTabProfileLabel },
-    { key: 'discord', label: admin.adminTabDiscordLabel },
-    { key: 'events', label: admin.adminTabEventsLabel },
-    { key: 'guides', label: admin.adminTabGuidesLabel },
-    { key: 'stats', label: admin.adminTabStatsLabel },
-    { key: 'insights', label: (admin as any).adminTabInsightsLabel },
-    { key: 'tools', label: admin.adminTabToolsLabel },
-    { key: 'season', label: admin.adminTabSeasonLabel },
-    { key: 'recruit', label: (admin as any).adminTabRecruitLabel },
+  const tabs: AdminPanel[] = [
+    { key: 'profile', label: admin.adminTabProfileLabel, cap: 'profile' },
+    { key: 'discord', label: admin.adminTabDiscordLabel, cap: 'discord' },
+    { key: 'events', label: admin.adminEventsTitle || admin.adminTabEventsLabel, cap: 'events' },
+    { key: 'guides', label: admin.adminTabGuidesLabel, cap: 'guides' },
+    { key: 'stats', label: admin.adminTabStatsLabel, cap: 'stats' },
+    { key: 'insights', label: admin.adminTabInsightsLabel, surface: admin.reliability != null },
+    { key: 'tools', label: admin.adminTabToolsLabel, cap: 'tools' },
+    { key: 'season', label: admin.adminTabSeasonLabel, cap: 'season' },
+    { key: 'recruit', label: admin.adminTabRecruitLabel, cap: 'recruit' },
   ];
-  /* The insights tab follows surface presence: when the
-   * reliability field resolves null (unentitled guild while the
-   * paygate is OFF — the surface does not exist) the tab is not
-   * offered at all. A Locked variant counts as present. */
-  const visibleTabs = tabs.filter((t) => t.key !== 'insights' || (admin as any).reliability != null);
-  // The form remounts after a save. Keep the current panel in the route
-  // and re-check availability against the refreshed response.
-  const tab = visibleTabs.find((t) => t.key === requested)?.key ?? 'profile';
+  const { groups, group, active: tab } = adminNavigation(admin, admin.viewerCapabilities, tabs, requested);
+  React.useEffect(() => {
+    if (requested && tab && requested !== tab) router.setParams({ tab });
+  }, [requested, router, tab]);
   const premium: any = (admin as any).premium ?? null;
   const premiumLocked = premium?.__typename === 'GuildAdminPremiumLocked' ? premium : null;
   const premiumActive = premium?.__typename === 'GuildAdminPremiumActive' ? premium : null;
   return (
-    <ScrollView contentContainerStyle={s.content}>
+    <View style={s.frame}>
       <View style={s.head}>
         <Pressable accessibilityRole="button" accessibilityLabel={admin.adminBackLinkLabel} onPress={onBack} hitSlop={8}>
           <Text style={s.back}>‹</Text>
         </Pressable>
-        <Text style={s.title}>{admin.adminTitle}</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" numberOfLines={1} style={s.title}>{admin.name || admin.slug}</Text>
+          <Text style={s.muted}>{admin.adminTitle}</Text>
+        </View>
       </View>
-      <View style={s.tabs}>
-        {visibleTabs.map((t) => (
-          <Pressable key={t.key} onPress={() => router.setParams({ tab: t.key })} style={[s.tab, tab === t.key && s.tabOn]}>
-            <Text style={[s.tabText, tab === t.key && s.tabTextOn]}>{t.label}</Text>
+      {groups.length > 1 && <View style={s.groups}>
+        {groups.map(entry => (
+          <Pressable key={entry.key} accessibilityRole="tab" accessibilityState={{ selected: entry === group }}
+            onPress={() => { if (entry !== group) router.setParams({ tab: entry.tabs[0].key }); }}
+            style={[s.group, entry === group && s.groupOn]}>
+            <Text style={[s.tabText, entry === group && s.tabTextOn]}>{entry.label}</Text>
           </Pressable>
         ))}
-      </View>
-      {!!error && <Text style={s.error}>{error}</Text>}
-      {!!notice && <Text style={s.saved}>{notice}</Text>}
-      {tab === 'profile' && premiumActive && <PremiumActiveCard admin={admin} premium={premiumActive} />}
-      {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
-      {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
-      {tab === 'events' && <EventsPanel admin={admin} run={run} />}
-      {tab === 'guides' && (
-        <Suspense fallback={<LoadingView />}>
-          <GuidesPanel admin={admin} run={run} />
-        </Suspense>
-      )}
-      {tab === 'stats' && <StatsPanel admin={admin} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
-      {tab === 'insights' && <InsightsPanel admin={admin} run={run} />}
-      {tab === 'tools' && <ToolsPanel admin={admin} run={run} />}
-      {tab === 'season' && <SeasonPanel admin={admin} unknownError={unknownError} cancelLabel={cancelLabel} run={run} onError={setError} />}
-      {tab === 'recruit' && <RecruitPanel admin={admin} run={run} />}
-    </ScrollView>
+      </View>}
+      <ScrollView key={tab} contentContainerStyle={s.content}>
+        {group ? <View style={s.tabs}>
+          {group.tabs.map((t) => (
+            <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}
+              onPress={() => router.setParams({ tab: t.key })} style={[s.tab, tab === t.key && s.tabOn]}>
+              <Text style={[s.tabText, tab === t.key && s.tabTextOn]}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View> : <Text style={s.muted}>{unavailable}</Text>}
+        {!!error && <Text style={s.error}>{error}</Text>}
+        {!!notice && <Text style={s.saved}>{notice}</Text>}
+        {tab === 'profile' && premiumActive && <PremiumActiveCard admin={admin} premium={premiumActive} />}
+        {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
+        {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
+        {tab === 'events' && <EventsPanel admin={admin} run={run} />}
+        {tab === 'guides' && (
+          <Suspense fallback={<LoadingView />}>
+            <GuidesPanel admin={admin} run={run} />
+          </Suspense>
+        )}
+        {tab === 'stats' && <StatsPanel admin={admin} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
+        {tab === 'insights' && <InsightsPanel admin={admin} run={run} />}
+        {tab === 'tools' && <ToolsPanel admin={admin} run={run} />}
+        {tab === 'season' && <SeasonPanel admin={admin} unknownError={unknownError} cancelLabel={cancelLabel} run={run} onError={setError} />}
+        {tab === 'recruit' && <RecruitPanel admin={admin} run={run} />}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -1481,13 +1493,17 @@ function RecruitPanel({ admin, run }: {
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
-  content: { paddingHorizontal: 18, paddingBottom: 48 },
-  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
-  title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
+  frame: { flex: 1, width: '100%', maxWidth: 960, alignSelf: 'center' },
+  content: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 48 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 8 },
+  back: { color: theme.text, fontSize: 30, lineHeight: 40, width: 30 },
+  title: { color: theme.text, fontWeight: '700', fontSize: 22 },
+  groups: { flexDirection: 'row', marginHorizontal: 18, borderBottomWidth: 1, borderColor: theme.border },
+  group: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2, borderColor: 'transparent' },
+  groupOn: { borderColor: theme.accent },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
   tab: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: theme.border },
-  tabOn: { backgroundColor: theme.border, borderColor: theme.accent },
+  tabOn: { backgroundColor: theme.accentMuted, borderColor: theme.accent },
   tabText: { color: theme.textSecondary, fontSize: 13.5 },
   tabTextOn: { color: theme.accentText },
   statBarTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: theme.mutedBg, overflow: 'hidden' },
