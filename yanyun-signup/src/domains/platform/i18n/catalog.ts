@@ -7647,12 +7647,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "Baseline {baseline} · Recent {recent} · Missed {streak} in a row"
     },
     "rolloverTitle": {
-      "zh-CN": "赛季滚动",
-      "en": "Season Rollover"
+      "zh-CN": "换季操作",
+      "en": "Season rollover",
+      "es": "Cambio de temporada",
+      "fr": "Changement de saison",
+      "zh-TW": "換季操作"
     },
     "rolloverHint": {
-      "zh-CN": "把组队模板批量迁移为新赛季副本。先看预览，确认后才执行；执行结果会留痕。",
-      "en": "Migrate squad templates in bulk to the new season's dungeons. Preview first and execute only after confirming; every execution is recorded."
+      "zh-CN": "仅将本百业待处理的组队模板复制到目标赛季，原模板保留。确认后执行并记录结果。",
+      "en": "Copy only this guild’s pending group templates into the target season. Originals are kept. Confirm to run and log the result.",
+      "es": "Solo se copiarán las plantillas de grupo pendientes de esta hermandad a la temporada de destino. Se conservan las originales. Confirma para ejecutar y registrar el resultado.",
+      "fr": "Seuls les modèles de groupe en attente de cette guilde seront copiés dans la saison cible. Les originaux sont conservés. Confirmez pour lancer la copie et enregistrer le résultat.",
+      "zh-TW": "僅將本百業待處理的組隊範本複製到目標賽季，原範本保留。確認後執行並記錄結果。"
     },
     "rolloverSeason": {
       "zh-CN": "目标赛季：{season}",
@@ -7663,8 +7669,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "{count} templates will be migrated ({total} in the library, {copied} already copied to the new season)"
     },
     "rolloverExecuteButton": {
-      "zh-CN": "执行赛季滚动",
-      "en": "Run Season Rollover"
+      "zh-CN": "复制到目标赛季",
+      "en": "Copy to target season",
+      "es": "Copiar a la temporada de destino",
+      "fr": "Copier vers la saison cible",
+      "zh-TW": "複製到目標賽季"
     },
     "rolloverDone": {
       "zh-CN": "已迁移 {count} 个模板到新赛季",

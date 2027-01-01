@@ -796,7 +796,7 @@ export class GuildAdminShell extends ShellBase {
    * GuildAdmin type is the only gate, like the season surface
    * above. */
   genSeasonRollover(){
-    return this.memo('seasonRollover', () => seasonRolloverForAdmin(this.ctx, this.genSlug()));
+    return this.memo('seasonRollover', () => seasonRolloverForAdmin(this.ctx, this.genSlug(), !!this.access.isAdmin));
   }
   /* Premium insights (T1 data layer: P2 / P9 / P10 / P15): each
    * field composes through insights-graphql, where the surface

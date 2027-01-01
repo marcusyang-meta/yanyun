@@ -14523,25 +14523,25 @@
       ],
       "types": []
     },
-    "vlQRGuGG9VJKfBtg9D7lHw==": {
+    "unPiD2Sz7IjSJzC/XQBVRA==": {
       "description": "Title text for the season rollover section, used as the section heading for the one-click season migration engine.",
       "id": "guilds/ops_rolloverTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Season Rollover",
+          "translation": "Season rollover",
           "variations": {}
         }
       ],
       "types": []
     },
-    "+yfi5sKZS3Tni6T3YDQHzg==": {
+    "f9/wfIoqNSewDDrEE2ojpg==": {
       "description": "Hint text for the season rollover section, used to explain the preview-then-execute flow.",
       "id": "guilds/ops_rolloverHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "Migrate squad templates in bulk to the new season's dungeons. Preview first and execute only after confirming; every execution is recorded.",
+          "translation": "Copy only this guild’s pending group templates into the target season. Originals are kept. Confirm to run and log the result.",
           "variations": {}
         }
       ],
@@ -14571,13 +14571,13 @@
       ],
       "types": []
     },
-    "VDZu/4z8d0qIXQZoVbe+ug==": {
+    "ZI9ny2fYsQljDvuRu0qZpg==": {
       "description": "Button label for the season rollover section, used to confirm and run the previewed migration.",
       "id": "guilds/ops_rolloverExecuteButton",
       "tokens": [],
       "translations": [
         {
-          "translation": "Run Season Rollover",
+          "translation": "Copy to target season",
           "variations": {}
         }
       ],

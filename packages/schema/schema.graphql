@@ -5504,6 +5504,7 @@ type OpsRollover {
 # Season rollover surface (P12, free): section copy + the rollover
 # plan. Only on GuildAdmin — the admin verdict is the whole gate.
 type GuildAdminSeasonRollover {
+  canExecute: Boolean!
   title: String!
   hint: String!
   executeLabel: String!

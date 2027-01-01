@@ -255,9 +255,9 @@ export const ROLLOVER_TEXT_RESOLVERS = defineTextGens(GuildAdminSeasonRolloverSh
 /** Compose the free season rollover field: the GuildAdmin type is
  *  the only gate — no tier verdict, no entitlement read, in every
  *  paygate state. */
-export async function seasonRolloverForAdmin(ctx: Context, slug: string) {
+export async function seasonRolloverForAdmin(ctx: Context, slug: string, canExecute: boolean) {
   const guildId = await getGuildIdBySlug(ctx.env.DB, slug).catch(() => null);
-  return new GuildAdminSeasonRolloverShell(ctx, { guildId });
+  return new GuildAdminSeasonRolloverShell(ctx, { guildId, canExecute });
 }
 
 /* ---------------- nudge preview (argument-carrying query) -------- */
@@ -360,6 +360,7 @@ export const opsTypes = {
   },
   GuildAdminSeasonRollover: {
     ...ROLLOVER_TEXT_RESOLVERS,
+    canExecute: (p: GuildAdminSeasonRolloverShell) => p.data.canExecute,
     rollover: (p: GuildAdminSeasonRolloverShell) => p.genRollover(),
   },
   GuildAdminOps: {

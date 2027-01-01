@@ -580,7 +580,7 @@ const myQ = `query($slug: String!) { myContribution(slug: $slug) { __typename
 /* ============ P12 free (2026-11-07 ruling): no tier verdict ============ */
 const rollM2 = `mutation($slug: String!) { executeSeasonRollover(slug: $slug) { ok errorCode copiedCount } }`;
 const freeQ = `query($slug: String!) { viewer { guildAdmin(slug: $slug) { __typename
-  ... on GuildAdmin { seasonRollover { title hint executeLabel
+  ... on GuildAdmin { seasonRollover { canExecute title hint executeLabel
       rollover { pendingCount totalCount copiedCount targetSeasonKey previewText lastText } }
     ops { __typename } } } } }`;
 const setPlan2 = (plan, daysAhead = 30) => {
@@ -601,7 +601,7 @@ const getFree = () => gql(freeQ, { variables: { slug: 'alpha' } });
   state.settings.delete('0|paygate_enabled');
   const r = await getFree();
   const sr = r.data?.viewer?.guildAdmin?.seasonRollover;
-  eq('P12 免费面: 未开通 + 总闸关, 段落文案完整下发', [sr?.title, sr?.executeLabel], ['赛季滚动', '执行赛季滚动']);
+  eq('P12 免费面: 未开通 + 总闸关, 段落文案完整下发', [sr?.canExecute, sr?.title, sr?.executeLabel], [true, '换季操作', '复制到目标赛季']);
   eq('P12 免费面: 预览数字与开通视角一致', [sr?.rollover?.pendingCount, sr?.rollover?.totalCount, sr?.rollover?.copiedCount], [0, 4, 2]);
   check('P12 免费面: 上次执行留痕可见', !!sr?.rollover?.lastText);
   eq('P12 免费面: 同一响应里付费引擎仍零足迹', r.data?.viewer?.guildAdmin?.ops ?? null, null);
