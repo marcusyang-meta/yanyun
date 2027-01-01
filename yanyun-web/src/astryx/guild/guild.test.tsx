@@ -521,7 +521,9 @@ describe('Astryx guild/car surfaces', () => {
       });
       const calls = installFetch({ guild: guildPayload(), joinResults: [], detail });
       await renderGuild('/alpha/car/9', '9', true);
-      if (entry === 'LeaveTitle') await click(buttonByText(entry));
+      expect(buttonByText('Edit').closest('.astryx-card')).toBe(container.querySelector('.seat-row')?.closest('.astryx-card'));
+      expect(buttonByText('Disband').closest('.astryx-card')).not.toBe(buttonByText('Edit').closest('.astryx-card'));
+      if (entry === 'LeaveTitle' || entry === 'Disband') await click(buttonByText(entry));
       else {
         await click(container.querySelector<HTMLElement>('[aria-label="ManageCar"]')!);
         await click([...document.querySelectorAll<HTMLElement>('[role=menuitem],button')]
@@ -554,10 +556,7 @@ describe('Astryx guild/car surfaces', () => {
       cars: [{ id: '9', title: 'GuildRide', type: 'ACTIVITY', status: 'open', seatedMembers: [] }] });
     await renderGuild('/alpha', '9', true);
     await click(container.querySelector<HTMLElement>('.car-card-main')!);
-    await click(container.querySelector<HTMLElement>('[aria-label="ManageCar"]')!);
-    const action = [...document.querySelectorAll<HTMLElement>('[role=menuitem],button')]
-      .find(el => el.textContent === 'Disband');
-    await click(action!);
+    await click(buttonByText('Disband'));
     await click(buttonByText('OkLabel'));
     if (scenario !== 'submitted') {
       await click(buttonByText('BrowserBack'));
