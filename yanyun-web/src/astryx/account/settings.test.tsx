@@ -240,6 +240,7 @@ function OpenButton() {
   const navigate = useNavigate();
   return <>
     <button type="button" onClick={() => openSettings()}>OpenSettingsMarker</button>
+    <button type="button" onClick={() => openSettings('internal')}>RestoreInternal</button>
     <button type="button" onClick={() => navigate(-1)}>BrowserBack</button>
     <button type="button" onClick={() => navigate(1)}>BrowserForward</button>
   </>;
@@ -307,6 +308,18 @@ afterEach(async () => {
 });
 
 describe('settings dialog', () => {
+  it('checks the current role before restoring an internal entry', async () => {
+    const calls = installFetch();
+    await renderSettings();
+    await click(buttonByText('BrowserBack'));
+    await click(buttonByText('RestoreInternal'));
+    await click(buttonByText('BrowserBack'));
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain('SettingsTitle');
+    expect(container.textContent).not.toContain('[intern only] internal settings');
+    expect(calls.some((c) => c.query.includes('query PlatformAdminPageQuery'))).toBe(false);
+  });
+
   it('restores the active dialog page on history traversal and closes to its origin', async () => {
     installFetch();
     await renderSettings();

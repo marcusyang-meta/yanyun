@@ -137,7 +137,9 @@ function SettingsDialog(props: SettingsHostProps & {
   const { data, error, loading, refetch } = useOperationQuery<Rec>('SettingsDialogQuery');
   const page: Rec | null = data?.settingsPage ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? props.unknownErrorText;
-  const { view } = props;
+  // A restored history entry can outlive the session that opened it.
+  const view = props.view === 'internal' && data?.viewer?.platformAdmin?.__typename !== 'PlatformAdmin'
+    ? 'main' : props.view;
   const title = !page ? ''
     : view === 'feedback' ? page.feedbackTitle
       : view === 'gear' ? data?.gradPage?.gearMyLibTitle
@@ -175,6 +177,7 @@ function SettingsDialog(props: SettingsHostProps & {
           {page && data ? (
             <SettingsPages
               {...props}
+              view={view}
               data={data}
               page={page}
               unknown={unknown}
@@ -275,7 +278,9 @@ function SettingsPages(props: SettingsHostProps & {
   const authFresh = typeof page.freshAuthAt === 'number'
     && (Math.floor(Date.now() / 1000) - page.freshAuthAt) <= 600;
   const startReauth = (flow: AccountFlow | 'agent') => {
-    const ret = `${window.location.pathname}?accountflow=${flow}`;
+    const target = new URL(window.location.href);
+    target.searchParams.set('accountflow', flow);
+    const ret = target.pathname + target.search + target.hash;
     window.location.href = `/auth/discord/login?returnTo=${encodeURIComponent(ret)}`;
   };
   const doExport = async () => {
