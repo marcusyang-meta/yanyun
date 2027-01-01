@@ -42,7 +42,6 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const navigate = usePersonalLink();
   const location = useLocation();
   const { notice, show } = useNotice();
-  const [series, setSeries] = useState<Rec | null>(null);
   const [seriesBusy, setSeriesBusy] = useState(false);
   const [history, setHistory] = useState<Record<string, string[]>>({});
   const section = reservedGuildSlug ? 'reserved' : new URLSearchParams(location.search).get('tab') === 'find' ? 'find' : 'mine';
@@ -69,7 +68,6 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
     unknown: viewer.commonUnknownErrorText, show, refetch,
   });
   const dialog = useCarDialog();
-  const [leaving, setLeaving] = useState<Rec | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
@@ -191,7 +189,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                   label={page.leaveLabel}
                   variant="secondary"
                   size="md"
-                  onClick={() => setLeaving(car)}
+                  onClick={() => dialog.open({ mode: 'withdraw', slug: car.guildSlug, id: e.id })}
                 />
               ) : null}
               {e.proxyAction ? (
@@ -225,8 +223,16 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const findCars: Rec[] = home.findCars ?? [];
   const reservedCars: Rec[] = (home.reservedCars ?? [])
     .filter((c: Rec) => !reservedGuildSlug || c.guildSlug === reservedGuildSlug);
-  const selected = (tab === 'find' ? findCars : tab === 'reserved' ? reservedCars : myCars)
-    .find(car => dialog.matches(car.guildSlug, car.grouping));
+  const visibleCars = tab === 'find' ? findCars : tab === 'reserved' ? reservedCars : myCars;
+  const selected = visibleCars.find(car => dialog.matches(car.guildSlug, car.grouping));
+  const target = dialog.target;
+  const leaving = target?.mode === 'withdraw' && visibleCars.find(car =>
+    car.guildSlug === target.slug && car.grouping.id === target.id && car.grouping.leaveAction);
+  // A changed role must never turn an auto-signup cancellation into a
+  // request to end the whole series, or the reverse.
+  const series = target?.mode === 'reserved' && reservedGuildSlug && reservedCars.find(car =>
+    car.guildSlug === target.slug && car.grouping.id === target.id
+    && car.cancelReservedLabel && car.cancelReservedKind === target.kind);
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
@@ -319,14 +325,15 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                             {[car.grouping.startDateText, car.grouping.startClockText]
                               .filter(Boolean).join(' ')}
                           </Text>
-                          {car.cancelReservedLabel ? (
+                          {car.cancelReservedLabel && ['stop', 'auto'].includes(car.cancelReservedKind) ? (
                             <Button
                               label={car.cancelReservedLabel}
                               variant="secondary"
                               size="sm"
                               onClick={(event) => {
                                 event.stopPropagation();
-                                setSeries(car);
+                                dialog.open({ mode: 'reserved', slug: car.guildSlug,
+                                  id: car.grouping.id, kind: car.cancelReservedKind });
                               }}
                             />
                           ) : null}
@@ -479,7 +486,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       {series && <ConfirmDialog isOpen title={series.cancelReservedLabel}
         message={series.grouping.title + ' · ' + series.cancelReservedHint}
         okLabel={series.cancelReservedLabel} cancelLabel={page.confirmCancelLabel}
-        busy={seriesBusy} onCancel={() => setSeries(null)}
+        busy={seriesBusy} onCancel={dialog.close}
         onOk={() => {
           if (seriesBusy) return;
           setSeriesBusy(true);
@@ -492,7 +499,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
             setHistory({ ...history, [key]: [] });
             refetch();
           }).catch(() => { show('error', unknown); refetch(); })
-            .finally(() => { setSeriesBusy(false); setSeries(null); });
+            .finally(() => { setSeriesBusy(false); dialog.close(); });
         }} />}
       {oneClick.weekConfirmDialog}
 
@@ -514,7 +521,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
               .then((res) => {
                 if (res.ok) {
                   show('success', page.leaveToastLeft);
-                  setLeaving(null);
+                  dialog.close();
                   refetch();
                 } else {
                   show('error', failureText(page.leaveToastFailedTemplate, res.error, unknown));
@@ -522,7 +529,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
               })
               .finally(() => setLeaveBusy(false));
           }}
-          onCancel={() => setLeaving(null)}
+          onCancel={dialog.close}
         />
       ) : null}
 

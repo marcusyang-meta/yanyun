@@ -2,7 +2,11 @@ import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Rec } from './common';
 
-type Target = { mode: 'create' } | {
+type Cancellation =
+  | { mode: 'withdraw'; slug: string; id: string }
+  | { mode: 'reserved'; slug: string; id: string; kind: 'stop' | 'auto' };
+
+type Target = Cancellation | { mode: 'create' } | {
   mode: 'self' | 'proxy';
   slug: string;
   id: string;

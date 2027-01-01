@@ -181,10 +181,10 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                   leaveAction: { uid: 'u1', nickname: 'Member Name' },
                   proxyAction: { seatIndex: 3 },
                 })],
-                reservedCars: [car('13', 'ReservedCarTitle', 'alpha', {
+                reservedCars: [{ ...car('13', 'ReservedCarTitle', 'alpha', {
                   joinAction: { seatIndex: 3, defaultWeapon: null, autoSignup: null },
                   leaveAction: null, proxyAction: { seatIndex: 3 },
-                })],
+                }), cancelReservedKind: 'stop', cancelReservedLabel: 'StopSeries', cancelReservedHint: 'StopHint' }],
                 pastLogs: [{
                   encounterId: '21', groupingId: '9', guildSlug: 'alpha',
                   guildName: 'Alpha Guild', guildAvatarUrl: null,
@@ -195,6 +195,8 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                 }],
                 page: {
                   joinLabel: 'JoinLabel', leaveLabel: 'LeaveLabel',
+                  confirmCancelLabel: 'KeepCar', confirmOkLabel: 'ConfirmAction',
+                  leaveConfirmTitle: 'LeaveTitle', leaveConfirmMessageTemplate: 'Leave {nickname}?',
                   seatProxyTabLabel: 'ProxyLabel', fullLabel: 'FullLabel',
                   statusClosedLabel: 'ClosedLabel', undatedGroupLabel: 'Undated',
                   allDays: 'AllDays', today: 'Today', tomorrow: 'Tomorrow', thisWeek: 'ThisWeek',
@@ -885,6 +887,29 @@ describe('Astryx shell', () => {
       await popped;
     });
     expect(location.search).toBe('?tab=tools&calculator=quick');
+  });
+
+  it.each([
+    ['/alpha?tab=reserved', 'StopSeries', 'StopHint'],
+    ['/?tab=my-cars', 'LeaveLabel', 'LeaveTitle'],
+  ])('restores the cancellation dialog at %s without submitting', async (path, label, marker) => {
+    await renderAt(path, USER);
+    const button = (text: string) => [...container.querySelectorAll('button')].find(el => el.textContent === text)!;
+    await act(async () => button(label).click());
+    expect(container.querySelector('.dialog-shell')?.textContent).toContain(marker);
+    const traverse = async (action: () => void) => act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      action();
+      await popped;
+    });
+    await traverse(() => history.back());
+    expect(location.pathname + location.search).toBe(path);
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await traverse(() => history.forward());
+    expect(container.querySelector('.dialog-shell')?.textContent).toContain(marker);
+    await traverse(() => button('KeepCar').click());
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/mutation /);
   });
 
   it('keeps public and private bookings accessible via the schedule', async () => {
