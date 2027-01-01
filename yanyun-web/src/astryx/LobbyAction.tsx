@@ -1,5 +1,6 @@
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -25,13 +26,30 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
   const zh = effectiveLocaleTag().startsWith('zh');
   const action = !ride ? 'PUBLISH' : ride.hosting ? 'CANCEL' : ride.joined ? 'LEAVE' : 'JOIN';
   const label = labels(zh)[action];
-  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dialog = location.state?.lobbyDialog;
+  const open = dialog?.action === action && dialog.code === ride?.code;
+  const show = () => navigate(location, {
+    state: { ...location.state, lobbyDialog: { action, code: ride?.code, originKey: location.key } },
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState<{ input: object; detail?: string }>();
   const lock = useRef(false);
+  // Browser Back remains available during a request. A late response must
+  // never pop a subsequent page or restore a duplicate-booking prompt.
+  const active = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    active.current = open ? location.key : null;
+    if (!open) {
+      setError('');
+      setDuplicate(undefined);
+    }
+    return () => { active.current = null; };
+  }, [open, location.key]);
   if (action === 'JOIN' && ride && ride.occupied >= ride.capacity) return <Text>{zh ? '已满' : 'Full'}</Text>;
-  const close = () => { setOpen(false); setError(''); setDuplicate(undefined); };
+  const close = () => { if (active.current === location.key) navigate(-1); };
   async function submit(input: object) {
     if (lock.current) return;
     lock.current = true;
@@ -39,6 +57,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     setError('');
     try {
       const { updateLobby: result } = await executeOperation<{ updateLobby: Result }>('LobbyMutation', { input });
+      if (active.current !== location.key && !result.ok) return;
       if (result.ok) {
         close();
         done({ PUBLISH: zh ? '已发布' : 'Published', JOIN: zh ? '报名成功' : 'Joined',
@@ -52,14 +71,14 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
           : zh ? '车队状态有变，请刷新查看' : 'Refresh to check availability.');
       }
     } catch {
-      setError(zh ? '未收到结果，请先核对我的行程' : 'Check your bookings before retrying.');
+      if (active.current === location.key) setError(zh ? '未收到结果，请先核对我的行程' : 'Check your bookings before retrying.');
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
   return <>
-    <Button label={label} onClick={() => setOpen(true)} size="md" variant={ride && action !== 'JOIN' ? 'secondary' : 'primary'} />
+    <Button label={label} onClick={show} size="md" variant={ride && action !== 'JOIN' ? 'secondary' : 'primary'} />
     {open && <FormDialog isOpen title={label} onClose={() => { if (!lock.current) close(); }}>
       <form className="lobby-form" onSubmit={event => {
         event.preventDefault();
