@@ -50,7 +50,7 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   timeClock: { color: theme.accentText, fontSize: 17, fontWeight: '700', lineHeight: 22, flexShrink: 0 },
   timeDate: { color: theme.accentText, fontSize: 11 },
   timeUndated: { color: theme.accentText, fontSize: 12.5, fontWeight: '600', paddingVertical: 8, textAlign: 'center' },
-  seatLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  seatLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
   avatarStack: { flexDirection: 'row', alignItems: 'center' },
   stackAvatar: {
     width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.card,
@@ -65,7 +65,7 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   stackMoreText: { color: theme.textSecondary, fontSize: 10, fontWeight: '700' },
   seatsNum: { color: theme.text, fontSize: 13.5, fontWeight: '700', flexShrink: 0 },
   seatsCap: { color: theme.textSecondary, fontWeight: '600' },
-  seatsLeft: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  seatsLeft: { color: theme.text, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
   progressTrack: { height: 4, borderRadius: 2, backgroundColor: theme.mutedBg, overflow: 'hidden', marginTop: 10 },
   progressFill: { height: '100%', borderRadius: 2, backgroundColor: theme.accent },
   progressFull: { backgroundColor: theme.success },
@@ -77,18 +77,20 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   cardChev: { color: theme.textSecondary, fontSize: 18 },
   // Card inline actions: a bottom row of equal-height, equal-share
   // buttons with centered single-line labels. Only the backend
-  // join action is primary indigo; cancel/proxy are secondary and
+  // join action is primary indigo; cancel is outlined, proxy is quiet,
   // full is a muted non-interactive label of the same size, so no
   // state changes the card's action geometry.
   cardActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   cardAction: {
-    flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, overflow: 'hidden', position: 'relative', paddingHorizontal: 8,
   },
   cardActionPrimary: { backgroundColor: theme.accent, borderColor: theme.accent },
   cardActionPrimaryText: { color: theme.onAccent, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   cardActionSecondary: { backgroundColor: theme.card, borderColor: theme.borderControl },
   cardActionSecondaryText: { color: theme.text, fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  cardActionProxy: { borderColor: 'transparent' },
+  cardActionProxyText: { color: theme.textSecondary, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   cardActionMuted: { borderColor: 'transparent', backgroundColor: theme.neutral },
   cardActionMutedText: { color: theme.textSecondary, fontSize: 13.5, fontWeight: '600', textAlign: 'center' },
   // Collapsed empty seats: one invite row instead of N dashed cells.

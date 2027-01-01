@@ -10,8 +10,8 @@ import { useBlockStyles } from './styles';
 
 // B card, mobile geometry: compact indigo time block (weekday +
 // big local clock + date, no zone label), title on its own line,
-// type chip + leader meta below it, avatar stack + seat count +
-// seats-left on one non-wrapping line, a full-width progress bar,
+// availability and count before the avatar stack and leader meta,
+// a full-width progress bar,
 // and a bottom action row of equal-size buttons where only join
 // is primary. Every value is server-composed on
 // GroupingCardBlock; presence of an action object is the verdict,
@@ -50,20 +50,14 @@ export default function GroupingCardBlockView(props: {
         </View>
         <View style={bs.cardMain}>
           <Text style={bs.cardTitle} numberOfLines={1}>{data.cardTitle}</Text>
-          {(data.badgeText || closed || meta) ? (
-            <View style={bs.cardMetaRow}>
-              {data.badgeText ? (
-                <View style={bs.typeChip}><Text style={bs.typeChipText} numberOfLines={1}>{data.badgeText}</Text></View>
-              ) : null}
-              {closed ? (
-                <View style={bs.statusPill}>
-                  <Text style={[bs.statusText, bs.statusClosedText]} numberOfLines={1}>{data.statusText}</Text>
-                </View>
-              ) : null}
-              {meta ? <Text style={bs.cardMeta} numberOfLines={1}>{meta}</Text> : null}
-            </View>
-          ) : null}
           <View style={bs.seatLine}>
+            {data.seatsLeftText ? (
+              <Text style={bs.seatsLeft}>{data.seatsLeftText}</Text>
+            ) : null}
+            <Text style={bs.seatsNum} numberOfLines={1}>
+              {occupied}
+              <Text style={bs.seatsCap}>/{max}</Text>
+            </Text>
             <View style={bs.avatarStack}>
               {members.map((nickname, i) => {
                 const tone = tones[avatarToneIndex(nickname)];
@@ -88,14 +82,20 @@ export default function GroupingCardBlockView(props: {
                 </View>
               ) : null}
             </View>
-            <Text style={bs.seatsNum} numberOfLines={1}>
-              {occupied}
-              <Text style={bs.seatsCap}>/{max}</Text>
-            </Text>
-            {data.seatsLeftText ? (
-              <Text style={bs.seatsLeft} numberOfLines={1}>{data.seatsLeftText}</Text>
-            ) : null}
           </View>
+          {(data.badgeText || closed || meta) ? (
+            <View style={bs.cardMetaRow}>
+              {data.badgeText ? (
+                <View style={bs.typeChip}><Text style={bs.typeChipText} numberOfLines={1}>{data.badgeText}</Text></View>
+              ) : null}
+              {closed ? (
+                <View style={bs.statusPill}>
+                  <Text style={[bs.statusText, bs.statusClosedText]} numberOfLines={1}>{data.statusText}</Text>
+                </View>
+              ) : null}
+              {meta ? <Text style={bs.cardMeta} numberOfLines={1}>{meta}</Text> : null}
+            </View>
+          ) : null}
         </View>
       </View>
       <View style={bs.progressTrack}>
@@ -144,15 +144,15 @@ export default function GroupingCardBlockView(props: {
             <ActionPressable
               actionRef={data.proxyAction}
               handlers={handlers}
-              style={[bs.cardAction, bs.cardActionSecondary]}
+              style={[bs.cardAction, bs.cardActionProxy]}
             >
-              <Text style={bs.cardActionSecondaryText} numberOfLines={1}>
+              <Text style={bs.cardActionProxyText} numberOfLines={1}>
                 {data.proxyLabel ?? handlers.pageText?.proxyLabel ?? ''}
               </Text>
             </ActionPressable>
           ) : null}
         </View>
-      ) : full ? (
+      ) : full && !closed ? (
         <View style={bs.cardActions}>
           <View style={[bs.cardAction, bs.cardActionMuted]}>
             <Text style={bs.cardActionMutedText} numberOfLines={1}>
