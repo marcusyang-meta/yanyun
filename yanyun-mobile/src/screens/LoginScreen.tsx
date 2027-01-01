@@ -4,15 +4,24 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
+import { LoadingView } from '../components/AsyncBoundary';
 import { AccentFill } from '../components/ui';
 import { loginWithDiscord } from '../auth';
 import { useSession } from '../session';
 import { useTheme, useStyles } from '../appearance';
 
+// Stay on the requested URL through sign-in. Do not mount member queries
+// or subscriptions while the session is unresolved or signed out.
+export function GuildLoginGate({ children }: { children: React.ReactNode }) {
+  const { ready, user } = useSession();
+  if (!ready) return <LoadingView />;
+  return user ? <>{children}</> : <LoginScreen guild />;
+}
+
 // Login page in the modern register: flat page ground, heading +
 // subtitle, and a raised popover card with the primary login
 // button — same composition as the web modern login.
-export default function LoginScreen() {
+export default function LoginScreen({ guild = false }: { guild?: boolean }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { refresh, text } = useSession();
@@ -34,7 +43,7 @@ export default function LoginScreen() {
     <ScrollView style={s.root} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.content, { paddingTop: 56 + insets.top, paddingBottom: 26 + insets.bottom }]}>
         <Text style={s.title}>{text.siteTitle ?? '百业集结'}</Text>
-        <Text style={s.sub}>{text.siteSubtitle ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
+        <Text style={s.sub}>{(guild ? text.commonGuildAccessText : text.siteSubtitle) ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
 
         <View style={s.cardWrap}>
           <View style={s.card}>
@@ -52,6 +61,10 @@ export default function LoginScreen() {
                 ? <ActivityIndicator color={theme.onAccent} />
                 : <Text style={s.btnText}>{text.loginButtonLabel ?? '使用 Discord 登录'}</Text>}
             </Pressable>
+            {guild && <Pressable accessibilityRole="button" onPress={() => router.replace('/')}
+              style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ color: theme.accentText, textAlign: 'center' }}>{text.commonBackToHubLabel}</Text>
+            </Pressable>}
             <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: theme.accentText, textAlign: 'center' }}>{copy('Public squads')}</Text>
             </Pressable>

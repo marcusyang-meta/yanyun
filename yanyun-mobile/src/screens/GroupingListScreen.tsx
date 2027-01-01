@@ -236,7 +236,8 @@ function GuildVersionLive({ slug, fallbackVersion }: { slug: string; fallbackVer
     { slug, tab: 'ACTIVITY' },
     { fetchPolicy: 'store-or-network' },
   );
-  const version = data.viewer?.guild?.groupings?.currentVersion ?? fallbackVersion;
+  if (!data.viewer?.guild) return null;
+  const version = data.viewer.guild.groupings?.currentVersion ?? fallbackVersion;
   return version ? <Text style={s.versionLine}>{version}</Text> : null;
 }
 
@@ -278,6 +279,7 @@ function ListBlocks({
   const { data, key: blocksKey } = useComponentQuery(groupingListBlocks, variables);
   const pageText = useScreenQuery(groupingListScreen, { slug, tab });
   const router = useRouter();
+  const { text } = useSession();
   const page = pageText.viewer?.guild?.groupings;
   const blocks = data.viewer?.guild?.groupings?.blocks ?? [];
   const chromeBlocks = data.viewer?.guild?.groupings?.chromeBlocks ?? [];
@@ -453,6 +455,20 @@ function ListBlocks({
       />
     </Suspense>
   )), [slug, tab]);
+
+  // The viewer's picker omits unbound guilds. Only the query result
+  // decides whether this link can be opened.
+  if (!pageText.viewer?.guild || !data.viewer?.guild) {
+    return (
+      <View style={{ padding: 24, gap: 12 }}>
+        <Text accessibilityRole="alert" style={{ color: theme.text }}>{text.commonGuildAccessText}</Text>
+        <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}
+          onPress={() => router.replace({ pathname: '/', params: { tab: 'guilds' } })}>
+          <Text style={{ color: theme.accentText }}>{text.pickerMyGuildsLabel}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <>
       {/* Chrome tree (Phase 1): create/admin entries, tab set, and
