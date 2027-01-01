@@ -1,3 +1,4 @@
+import { MembersPanel } from './MembersPanel';
 import { adminNavigation, type AdminPanel } from '../../../packages/adminNavigation';
 import { returnFromGuildChild } from '../guildReturn';
 import React, { Suspense, useCallback, useState } from 'react';
@@ -126,6 +127,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
   };
   const tabs: AdminPanel[] = [
     { key: 'profile', label: admin.adminTabProfileLabel, cap: 'profile' },
+    { key: 'roster', label: admin.adminTabOfficerLabel, cap: 'officer' },
     { key: 'discord', label: admin.adminTabDiscordLabel, cap: 'discord' },
     { key: 'events', label: admin.adminEventsTitle || admin.adminTabEventsLabel, cap: 'events' },
     { key: 'guides', label: admin.adminTabGuidesLabel, cap: 'guides' },
@@ -173,6 +175,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
         </View> : <Text style={s.muted}>{unavailable}</Text>}
         {!!error && <Text style={s.error}>{error}</Text>}
         {!!notice && <Text style={s.saved}>{notice}</Text>}
+        {tab === 'roster' && <MembersPanel slug={admin.slug} page={admin.officer} unknownError={unknownError} />}
         {tab === 'profile' && premiumActive && <PremiumActiveCard admin={admin} premium={premiumActive} />}
         {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
         {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}

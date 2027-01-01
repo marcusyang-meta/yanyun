@@ -29,6 +29,7 @@ import {
   ReopenGroupingMutation,
   UnregisterPushTokenMutation,
   ExportMyDataMutation,
+  GuildMemberExportMutation,
   RequestAccountDeletionMutation,
   CancelAccountDeletionMutation,
   ResetCalendarFeedMutation,
@@ -99,6 +100,7 @@ import type { documentsUpdateMyThemeMutation } from './__generated__/documentsUp
 import type { documentsSubmitFeedbackMutation } from './__generated__/documentsSubmitFeedbackMutation.graphql';
 import type { documentsRegisterPushTokenMutation } from './__generated__/documentsRegisterPushTokenMutation.graphql';
 import type { documentsUnregisterPushTokenMutation } from './__generated__/documentsUnregisterPushTokenMutation.graphql';
+import type { documentsGuildMemberExportMutation } from './__generated__/documentsGuildMemberExportMutation.graphql';
 import type { documentsExportMyDataMutation } from './__generated__/documentsExportMyDataMutation.graphql';
 import type { documentsRequestAccountDeletionMutation } from './__generated__/documentsRequestAccountDeletionMutation.graphql';
 import type { documentsCancelAccountDeletionMutation } from './__generated__/documentsCancelAccountDeletionMutation.graphql';
@@ -674,6 +676,11 @@ export type AccountDeletionPayload = {
   errorCode?: string | null;
   executesAt?: string | null;
 };
+
+export async function exportGuildPackage(slug: string) {
+  const payload = await commit<documentsGuildMemberExportMutation>(GuildMemberExportMutation, { slug });
+  return payload.exportGuildDataPackage;
+}
 
 export async function exportMyDataRemote(): Promise<ExportPayload> {
   const r = await commit<documentsExportMyDataMutation>(ExportMyDataMutation, {});
