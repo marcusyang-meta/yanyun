@@ -901,6 +901,52 @@ describe('Astryx guild/car surfaces', () => {
     expect(menu?.closest('.seat-row-mine')).not.toBeNull();
   });
 
+  it('steps back to the populated signup form before closing it', async () => {
+    const calls = installFetch({
+      guild: guildPayload(),
+      joinResults: [
+        { ok: false, error: 'AlreadyBookedCar', errorCode: 'alreadyBookedThisWeek' },
+        { ok: true, seats: [] },
+      ],
+    });
+    await renderGuild('/alpha/car/9', '9', true);
+    await joinSeatOne();
+    expect(container.textContent).toContain('WeekDupTitle');
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('Seat 2');
+    expect(container.textContent).not.toContain('AlreadyBookedCar');
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain('AlreadyBookedCar');
+    const joins = () => calls.filter(c => c.query.includes('SeatGridJoinMutation'));
+    expect(joins()).toHaveLength(1);
+    await click(buttonByText('OkLabel'));
+    expect(joins()).toHaveLength(2);
+    expect(joins()[1].variables.input).toMatchObject({ confirmWeekDuplicate: true, weapon: 'SectAlpha' });
+    expect(container.textContent).not.toContain('Seat 2');
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('HomeMarker');
+  });
+
+  it('cancels and restores a one-click warning without replaying the join', async () => {
+    const calls = installFetch({
+      guild: guildPayload(),
+      cars: [{ id: '11', title: 'Direct', type: 'ACTIVITY', status: 'open', maxSlots: 5,
+        joinAction: { seatIndex: 0, defaultWeapon: 'SectAlpha' } }],
+      joinResults: [{ ok: false, error: 'AlreadyBookedCar', errorCode: 'alreadyBookedThisWeek' }],
+    });
+    await renderGuild('/alpha', undefined, true);
+    await click(buttonByText('JoinLabel'));
+    expect(container.textContent).toContain('AlreadyBookedCar');
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('Direct');
+    expect(container.textContent).not.toContain('AlreadyBookedCar');
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain('AlreadyBookedCar');
+    await click(buttonByText('CancelLabel'));
+    expect(container.textContent).toContain('Direct');
+    expect(calls.filter(c => c.query.includes('SeatGridJoinMutation'))).toHaveLength(1);
+  });
+
   it('same-week duplicate asks first, then resubmits with the confirm flag', async () => {
     const calls = installFetch({
       guild: guildPayload(),
