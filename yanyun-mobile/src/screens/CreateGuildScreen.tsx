@@ -55,6 +55,7 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [serverId, setServerId] = useState('');
+  const selected = servers.some((server) => server.id === serverId);
   const [slugState, setSlugState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle');
   const [slugOkMessage, setSlugOkMessage] = useState('');
   const [committing, setCommitting] = useState(false);
@@ -70,7 +71,7 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
   };
   useEffect(() => {
     const v = slug.trim().toLowerCase();
-    if (!v) return;
+    if (!selected || !v) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       fetchQuery<documentsSlugAvailableQuery>(relayEnvironment, SlugAvailableQuery, { slug: v })
@@ -86,7 +87,7 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
         .catch(() => setSlugState('idle'));
     }, 400);
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [slug]);
+  }, [slug, selected]);
 
   const submit = async () => {
     const n = name.trim();
@@ -94,7 +95,7 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
     if (n.length < 2) { Alert.alert(viewer?.createToastNameShort ?? ''); return; }
     if (!sl) { Alert.alert(viewer?.createToastSlugRequired ?? ''); return; }
     if (slugState === 'bad') { Alert.alert(viewer?.createToastSlugBad ?? ''); return; }
-    if (!serverId) { Alert.alert(viewer?.createToastServerRequired ?? ''); return; }
+    if (!selected) { Alert.alert(viewer?.createToastServerRequired ?? ''); return; }
     setCommitting(true);
     try {
       const res = await createGuild({ name: n, slug: sl, discordGuildId: serverId });
@@ -128,7 +129,7 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
       <PageBackdrop />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 20, maxWidth: 680, width: '100%', alignSelf: 'center' }}
       >
         <Pressable accessibilityRole="button" onPress={onBack} hitSlop={10}>
           <Text style={s.back}>{viewer?.createBackLinkLabel}</Text>
@@ -137,49 +138,23 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
         <Text style={s.subtitle}>{viewer?.createSubtitle}</Text>
 
         <View style={s.card}>
-          <Text style={s.label}>{viewer?.createNameLabel}</Text>
-          <TextInput
-            style={s.input}
-            value={name}
-            maxLength={20}
-            onChangeText={setName}
-            placeholder={viewer?.createNamePlaceholder ?? undefined}
-            placeholderTextColor={theme.textSecondary}
-          />
-
-          <Text style={s.label}>{viewer?.createSlugLabel}</Text>
-          <TextInput
-            style={s.input}
-            value={slug}
-            maxLength={40}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={onSlugChange}
-            placeholder={viewer?.createSlugPlaceholder ?? undefined}
-            placeholderTextColor={theme.textSecondary}
-          />
-          <Text style={[
-            s.slugStatus,
-            slugState === 'ok' ? s.slugOk : slugState === 'bad' ? s.slugBad : null,
-          ]}>
-            {slugState === 'checking' && viewer?.createSlugCheckingText}
-            {slugState === 'ok' && slugOkMessage}
-            {slugState === 'bad' && viewer?.createSlugTakenText}
-            {slugState === 'idle' && viewer?.createSlugNote}
-          </Text>
-
-          <Text style={s.label}>{viewer?.createServerLabel}</Text>
           {servers.length === 0 ? (
             <View style={s.noServers}>
-              <Text style={s.noServersText}>{viewer?.createNoServers1}{'\n'}{viewer?.createNoServers2}</Text>
+              <Text style={s.noServersTitle}>{viewer?.createNoServers1}</Text>
+              <Text style={s.noServersText}>{viewer?.createNoServers2}</Text>
             </View>
           ) : (
-            <View style={s.serverList}>
+            <View style={s.serverList} accessibilityRole="radiogroup">
+              <Text style={s.label}>{viewer?.createServerLabel}</Text>
               {servers.map((sv) => {
                 const active = serverId === sv.id;
                 return (
                   <Pressable
                     key={sv.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active, disabled: committing }}
+                    accessibilityLabel={sv.name}
+                    disabled={committing}
                     onPress={() => setServerId(sv.id)}
                     style={[s.serverRow, active ? s.serverRowOn : s.serverRowOff]}
                   >
@@ -201,14 +176,52 @@ function CreateGuildForm({ onBack }: { onBack: () => void }) {
             </View>
           )}
 
-          <Pressable
-            style={[s.submit, (committing || servers.length === 0) && s.submitDisabled]}
-            onPress={submit}
-            disabled={committing || servers.length === 0}
-          >
-            <AccentFill />
-            <Text style={s.submitText}>{committing ? viewer?.createSubmittingLabel : viewer?.createSubmitLabel}</Text>
-          </Pressable>
+          {selected && (
+            <>
+              <Text style={s.label}>{viewer?.createNameLabel}</Text>
+              <TextInput
+                style={s.input}
+                accessibilityLabel={viewer.createNameLabel}
+                value={name}
+                maxLength={20}
+                onChangeText={setName}
+                placeholder={viewer?.createNamePlaceholder ?? undefined}
+                placeholderTextColor={theme.textSecondary}
+              />
+
+              <Text style={s.label}>{viewer?.createSlugLabel}</Text>
+              <TextInput
+                style={s.input}
+                accessibilityLabel={viewer.createSlugLabel}
+                value={slug}
+                maxLength={40}
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={onSlugChange}
+                placeholder={viewer?.createSlugPlaceholder ?? undefined}
+                placeholderTextColor={theme.textSecondary}
+              />
+              <Text style={[
+                s.slugStatus,
+                slugState === 'ok' ? s.slugOk : slugState === 'bad' ? s.slugBad : null,
+              ]}>
+                {slugState === 'checking' && viewer?.createSlugCheckingText}
+                {slugState === 'ok' && slugOkMessage}
+                {slugState === 'bad' && viewer?.createSlugTakenText}
+                {slugState === 'idle' && viewer?.createSlugNote}
+              </Text>
+
+              <Pressable
+                style={[s.submit, committing && s.submitDisabled]}
+                onPress={submit}
+                accessibilityRole="button"
+                disabled={committing}
+              >
+                <AccentFill />
+                <Text style={s.submitText}>{committing ? viewer?.createSubmittingLabel : viewer?.createSubmitLabel}</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -240,9 +253,9 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   slugOk: { color: theme.success },
   slugBad: { color: theme.danger },
   noServers: {
-    borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border,
-    borderRadius: 10, paddingVertical: 14, paddingHorizontal: 16,
+    gap: 6, paddingTop: 16,
   },
+  noServersTitle: { color: theme.text, fontWeight: '600', fontSize: 16 },
   noServersText: { color: theme.textSecondary, fontSize: 13.5, lineHeight: 24 },
   serverList: { gap: 8 },
   serverRow: {
