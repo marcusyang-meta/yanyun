@@ -71,7 +71,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
             {rows.map(ride => {
               const time = new Date(ride.departure * 1000);
               const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);
-              const badge = ride.hosting ? (zh ? '我带队' : 'Hosting') : ride.joined ? (zh ? '已报名' : 'Joined') : null;
+              const badge = !viewer.user ? null : ride.hosting ? (zh ? '我带队' : 'Hosting') : ride.joined ? (zh ? '已报名' : 'Joined') : null;
               const Body = viewer.user ? 'div' : 'a';
               const active = target === ride.code;
               return (
@@ -86,8 +86,8 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
                       </time>
                       <div className="car-card-body">
                         <div className="car-title-row">
+                          {badge && <span className="car-chip lobby-status">{badge}</span>}
                           <span className="car-title">{ride.title}</span>
-                          {badge && <span className="car-chip">{badge}</span>}
                         </div>
                         <span className="car-meta">{zh ? '车头' : 'Host'} · {ride.host}</span>
                         <div className="car-seat-line">
@@ -96,12 +96,12 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
                             <span className="car-bar-fill" style={{ width: (100 * ride.occupied / ride.capacity) + '%' }} />
                           </span>
                         </div>
-                        {ride.hosting && ride.guestNames.length > 0 && (
+                        {viewer.user && ride.hosting && ride.guestNames.length > 0 && (
                           <div className="lobby-roster">{ride.guestNames.join(' · ')}</div>
                         )}
                       </div>
                     </Body>
-                    {viewer.user && <div className="car-card-action car-card-actions">
+                    {viewer.user && <div className={badge ? 'lobby-secondary' : 'car-card-action car-card-actions'}>
                       <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />
                     </div>}
                   </div>
