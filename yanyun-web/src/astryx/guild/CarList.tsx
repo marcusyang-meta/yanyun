@@ -2,8 +2,8 @@
 // (variant B), grouped by day. Each card leads with an indigo
 // time block — viewer-local departure clock big, weekday above it (the day-group header
 // carries the date, so the block does not repeat it), no zone label (ruling 2026-12-26) — then title +
-// type chip, dungeon / leader meta, seated-member avatar stack,
-// seat count with seats-left and progress, and the one-click
+// type chip, availability and seat count, seated-member avatars,
+// progress, dungeon / leader meta, and the one-click
 // seat button on the right — the screen's only primary; creating
 // a car is secondary. Sign-up opens the detail page's own join
 // dialog (same mutation, week-duplicate confirm, auto-signup
@@ -248,14 +248,17 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                       <span className="car-title-row">
                         <span className="car-title">{e.title}</span>
                         <span className="car-chip">{typeShort[e.type] ?? e.type}</span>
-                        {open ? null : (
-                          <span className="car-chip car-chip-closed">{page.statusClosedLabel}</span>
-                        )}
                       </span>
-                      {meta ? <span className="car-meta">{meta}</span> : null}
                       <span className="car-seat-line">
-                        {/* Always rendered: the fixed-width slots keep
-                            the progress track aligned across cards. */}
+                        {open && left > 0 && (
+                          <span className="car-seats-left">
+                            {fill(page.seatsLeftTemplate ?? '', { n: left })}
+                          </span>
+                        )}
+                        <span className="car-seats-num" aria-label={people}>
+                          {occupied}
+                          <span className="car-seats-cap">/{max}</span>
+                        </span>
                         <span className="car-avatars" aria-hidden="true">
                           {members.map((m, i) => (
                             <Avatar
@@ -271,15 +274,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                             <span className="car-avatar-more">+{overflow}</span>
                           ) : null}
                         </span>
-                        <span className="car-seats-num" aria-label={people}>
-                          {occupied}
-                          <span className="car-seats-cap">/{max}</span>
-                        </span>
-                        <span className="car-seats-left">
-                          {open && left > 0
-                            ? fill(page.seatsLeftTemplate ?? '', { n: left })
-                            : null}
-                        </span>
                         <span className="car-bar" aria-hidden="true">
                           <span
                             className={`car-bar-fill${full ? ' car-bar-full' : ''}${open ? '' : ' car-bar-closed'}`}
@@ -287,6 +281,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                           />
                         </span>
                       </span>
+                      {meta ? <span className="car-meta">{meta}</span> : null}
                     </span>
                   </button>
                   {e.joinAction || e.leaveAction || e.proxyAction ? (
@@ -318,7 +313,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                       {e.proxyAction ? (
                         <Button
                           label={page.seatProxyTabLabel}
-                          variant="secondary"
+                          variant="ghost"
                           size="md"
                           onClick={() => dialog.open({ mode: 'proxy', slug, id: e.id, seat: e.proxyAction.seatIndex })}
                         />
