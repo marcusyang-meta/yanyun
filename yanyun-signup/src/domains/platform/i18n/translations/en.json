@@ -10201,13 +10201,13 @@
       ],
       "types": []
     },
-    "w9nG/w/r6gxdmomDywbysQ==": {
-      "description": "Title text for the recruiting section on the platform home page, used as the heading above the directory of guilds whose recruitment is open for applications.",
+    "NdcMgcLsshbMgcTJNlcChQ==": {
+      "description": "Title for the public directory of guilds accepting new members.",
       "id": "guilds/recruit_directoryTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Recruiting",
+          "translation": "Guild recruitment",
           "variations": {}
         }
       ],
@@ -19259,13 +19259,13 @@
       ],
       "types": []
     },
-    "T8Hk9ZObVFaTUL2uDAPPww==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+    "/TYepZo5gzxuFaxiTvDp+w==": {
+      "description": "Eligibility note for the guild directory and unavailable recruitment links.",
       "id": "guilds/recruit_homeBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
+          "translation": "You can only apply to recruiting guilds you have not joined.",
           "variations": {}
         }
       ],
@@ -20418,6 +20418,18 @@
       "translations": [
         {
           "translation": "Open seats",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uhEDTqscprdOdfzcG739kg==": {
+      "description": "Empty message when no guild is publicly recruiting.",
+      "id": "guilds/recruit_directoryEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No guilds are recruiting right now.",
           "variations": {}
         }
       ],

@@ -342,6 +342,7 @@ it('home recruit section: composition', async () => {
 /* ================= the home recruit section: composition ================= */
 
 let r = await gql(homeQ, { user: null });
+eq('招募目录只介绍当前申请条件', r.data?.viewer?.homeRecruit?.homeBody, '只能申请正在招募且尚未加入的百业。');
 eq('匿名: 区标题文案由后端下发', r.data?.viewer?.homeRecruit?.recruitTitle, '招新与新人');
 eq('匿名: 目录 = 已绑定且开启招新的百业 (含甲, 不含未开启的乙/未绑)', (r.data?.viewer?.homeRecruit?.guilds || []).map((g) => g.slug), ['rectest']);
 eq('匿名: 目录带百业名 (公开口径)', homeGuild(r, 'rectest')?.name, '招新测试百业');
@@ -478,7 +479,9 @@ r = await gql(homeQ, { user: null });
 eq('关闭后甲业离开匿名目录', (r.data?.viewer?.homeRecruit?.guilds || []).map((g) => g.slug), ['othertest']);
 r = await gql(applyMut, { user: APPLICANT, variables: { slug: 'rectest', message: 'x' } });
 eq('关闭后申请甲业 -> recruitClosed', r.data?.applyToGuild?.errorCode, 'recruitClosed');
+await gql(openMut, { user: ADMIN_B, variables: { slug: 'othertest', open: false } });
 r = await gql(homeQ, { user: MEMBER });
+eq('招募目录为空时下发空态说明', r.data?.viewer?.homeRecruit?.homeBody, '暂无公开招募的百业。');
 eq('关闭后成员 home 仍无新人拼装', r.data?.viewer?.homeRecruit?.myNewcomer, []);
 r = await gql(adminQ, { user: ADMIN });
 eq('关闭后甲业面回读 = 关闭', r.data?.viewer?.guildAdmin?.recruitOpen, false);

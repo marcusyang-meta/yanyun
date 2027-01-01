@@ -235,6 +235,10 @@ export class HomeRecruitSectionShell extends ShellBase {
       return { guilds, newcomer };
     });
   }
+  async genHomeBody() {
+    const { guilds } = await this._assembled();
+    return this.t(guilds.length ? 'recruit_homeBody' : 'recruit_directoryEmpty');
+  }
   async genGuilds(){ return (await this._assembled()).guilds; }
   async genMyNewcomer(){ return (await this._assembled()).newcomer; }
 }
@@ -243,7 +247,6 @@ export const HOME_RECRUIT_TEXT_RESOLVERS = defineTextGens(HomeRecruitSectionShel
   ['recruitTitle', 'recruit_title'],
   ['directoryTitle', 'recruit_directoryTitle'],
   ['newcomerTitle', 'recruit_newcomerTitle'],
-  ['homeBody', 'recruit_homeBody'],
   ['homeLoginHint', 'recruit_homeLoginHint'],
   ['applySectionTitle', 'recruit_applySectionTitle'],
   ['messageLabel', 'recruit_messageLabel'],
@@ -313,6 +316,7 @@ export const recruitMutations = {
 
 export const homeRecruitTypes = {
   HomeRecruitSection: {
+    homeBody: (p: HomeRecruitSectionShell) => p.genHomeBody(),
     guilds: (p: any) => p.genGuilds(),
     myNewcomer: (p: any) => p.genMyNewcomer(),
     ...HOME_RECRUIT_TEXT_RESOLVERS,

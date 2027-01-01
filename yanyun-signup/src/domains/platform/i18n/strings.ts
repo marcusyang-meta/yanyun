@@ -3630,13 +3630,16 @@ export abstract class RecruitFbtUtils {
 		return fbs._("招新与新人", null, { hk: "122QLo" });
 	}
 	static directoryTitle(fbs: FbsRuntime) {
-		return fbs._("招新", null, { hk: "3clW8y" });
+		return fbs._("百业招募", null, { hk: "1XkEL" });
 	}
 	static newcomerTitle(fbs: FbsRuntime) {
 		return fbs._("新人", null, { hk: "3megdC" });
 	}
 	static homeBody(fbs: FbsRuntime) {
-		return fbs._("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。", null, { hk: "2cYjBh" });
+		return fbs._("只能申请正在招募且尚未加入的百业。", null, { hk: "1WeAsp" });
+	}
+	static directoryEmpty(fbs: FbsRuntime) {
+		return fbs._("暂无公开招募的百业。", null, { hk: "1tMc42" });
 	}
 	static homeLoginHint(fbs: FbsRuntime) {
 		return fbs._("登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。", null, { hk: "SLTpU" });
@@ -6436,6 +6439,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recruit_directoryTitle": RecruitFbtUtils.directoryTitle,
 	"recruit_newcomerTitle": RecruitFbtUtils.newcomerTitle,
 	"recruit_homeBody": RecruitFbtUtils.homeBody,
+	"recruit_directoryEmpty": RecruitFbtUtils.directoryEmpty,
 	"recruit_homeLoginHint": RecruitFbtUtils.homeLoginHint,
 	"recruit_applySectionTitle": RecruitFbtUtils.applySectionTitle,
 	"recruit_messageLabel": RecruitFbtUtils.messageLabel,

@@ -277,9 +277,10 @@ export abstract class GuildAdminFbtUtils {
 
 export abstract class RecruitFbtUtils {
   static title(fbs: FbsAPI) { return fbs("招新与新人", "Title text for the recruitment and newcomers section, used as the heading of the recruit area on the platform home page."); }
-  static directoryTitle(fbs: FbsAPI) { return fbs("招新", "Title text for the recruiting section on the platform home page, used as the heading above the directory of guilds whose recruitment is open for applications."); }
+  static directoryTitle(fbs: FbsAPI) { return fbs("百业招募", "Title for the public directory of guilds accepting new members."); }
   static newcomerTitle(fbs: FbsAPI) { return fbs("新人", "Title text for the newcomers section on the platform home page, used as the heading above a member's onboarding checklist."); }
-  static homeBody(fbs: FbsAPI) { return fbs("想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。", "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here."); }
+  static homeBody(fbs: FbsAPI) { return fbs("只能申请正在招募且尚未加入的百业。", "Eligibility note for the guild directory and unavailable recruitment links."); }
+  static directoryEmpty(fbs: FbsAPI) { return fbs("暂无公开招募的百业。", "Empty message when no guild is publicly recruiting."); }
   static homeLoginHint(fbs: FbsAPI) { return fbs("登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。", "Hint text for the recruiting section on the platform home page, used for signed-out visitors to explain that after signing in they can apply to a guild and track the review progress here."); }
   static applySectionTitle(fbs: FbsAPI) { return fbs("入业申请", "Section heading for the join application form in the home recruiting section, used above the guild directory entries' application controls."); }
   static messageLabel(fbs: FbsAPI) { return fbs("申请附言", "Field label for the join application form, used for the optional application message input."); }

@@ -7123,9 +7123,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "招新與新人"
     },
     "directoryTitle": {
-      "zh-CN": "招新",
-      "en": "Recruiting",
-      "zh-TW": "招新"
+      "zh-CN": "百业招募",
+      "en": "Guild recruitment",
+      "es": "Reclutamiento de gremios",
+      "fr": "Recrutement des guildes",
+      "zh-TW": "百業招募"
     },
     "newcomerTitle": {
       "zh-CN": "新人",
@@ -7133,9 +7135,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "新人"
     },
     "homeBody": {
-      "zh-CN": "想加入一个百业？在下面挑一个开放招新的百业提交入业申请，百业管理员会在管理面审核。已经在业的新人可以在这里看自己的入业清单。",
-      "en": "Want to join a guild? Choose a guild that is open for recruitment below and submit an application; guild admins review applications in the admin panel. Newcomers already in a guild can see their newcomer checklist here.",
-      "zh-TW": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。"
+      "zh-CN": "只能申请正在招募且尚未加入的百业。",
+      "en": "You can only apply to recruiting guilds you have not joined.",
+      "es": "Solo puedes solicitar el ingreso en gremios que estén reclutando y a los que no pertenezcas.",
+      "fr": "Vous pouvez uniquement postuler dans les guildes qui recrutent et dont vous ne faites pas partie.",
+      "zh-TW": "只能申請正在招募且尚未加入的百業。"
+    },
+    "directoryEmpty": {
+      "zh-CN": "暂无公开招募的百业。",
+      "en": "No guilds are recruiting right now.",
+      "es": "No hay gremios en busca de miembros en este momento.",
+      "fr": "Aucune guilde ne recrute actuellement.",
+      "zh-TW": "暫無公開招募的百業。"
     },
     "homeLoginHint": {
       "zh-CN": "登录后即可对心仪的百业提交入业申请，并在这里查看审核进度。",

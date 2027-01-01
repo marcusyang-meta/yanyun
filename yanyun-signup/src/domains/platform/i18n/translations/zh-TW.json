@@ -9853,13 +9853,13 @@
       ],
       "types": []
     },
-    "w9nG/w/r6gxdmomDywbysQ==": {
-      "description": "Title text for the recruiting section on the platform home page, used as the heading above the directory of guilds whose recruitment is open for applications.",
+    "NdcMgcLsshbMgcTJNlcChQ==": {
+      "description": "Title for the public directory of guilds accepting new members.",
       "id": "guilds/recruit_directoryTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "招新",
+          "translation": "百業招募",
           "variations": {}
         }
       ],
@@ -12229,13 +12229,13 @@
       ],
       "types": []
     },
-    "T8Hk9ZObVFaTUL2uDAPPww==": {
-      "description": "Intro text for the recruiting section on the platform home page, used to explain that visitors pick an open guild below and apply for admin review, and that newcomers see their onboarding checklist here.",
+    "/TYepZo5gzxuFaxiTvDp+w==": {
+      "description": "Eligibility note for the guild directory and unavailable recruitment links.",
       "id": "guilds/recruit_homeBody",
       "tokens": [],
       "translations": [
         {
-          "translation": "想加入一個百業？在下面挑一個開放招新的百業提交入業申請，百業管理員會在管理面審核。已經在業的新人可以在這裡看自己的入業清單。",
+          "translation": "只能申請正在招募且尚未加入的百業。",
           "variations": {}
         }
       ],
@@ -12260,6 +12260,18 @@
       "translations": [
         {
           "translation": "招新審核",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uhEDTqscprdOdfzcG739kg==": {
+      "description": "Empty message when no guild is publicly recruiting.",
+      "id": "guilds/recruit_directoryEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "暫無公開招募的百業。",
           "variations": {}
         }
       ],
