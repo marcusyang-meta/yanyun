@@ -142,6 +142,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     { key: 'combat', label: text.adminTabCombatReportsLabel, surface: guildAdmin.combatReports != null },
     { key: 'premium', label: text.adminPremiumTitle, surface: guildAdmin.premium != null },
     { key: 'settings', label: text.adminTabDiscordLabel, cap: 'discord' },
+    { key: 'reminders', label: text.adminReminderTitle, cap: 'discord' },
   ];
   const { groups, group, active: activeTab } = adminNavigation(text, viewerCaps, allTabs,
     tab === 'ops' && !guildAdmin.ops && guildAdmin.seasonRollover?.canExecute ? 'season' : tab);
@@ -195,6 +196,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
         {activeTab === 'combat' ? <CombatTab ctx={ctx} /> : null}
         {activeTab === 'premium' ? <PremiumTab ctx={ctx} /> : null}
         {activeTab === 'settings' ? <SettingsTab key={slug} ctx={ctx} /> : null}
+        {activeTab === 'reminders' ? <ReminderTab key={slug} ctx={ctx} /> : null}
       </VStack>
     </Page>
   );
@@ -516,15 +518,57 @@ function CustomDomainSection({ ctx }: { ctx: AdminCtx }) {
   );
 }
 
+function ReminderTab({ ctx }: { ctx: AdminCtx }) {
+  const { data, text } = ctx;
+  const [reminderOffsets, setReminderOffsets] = useState<number[]>(
+    Array.isArray(data.reminderOffsets) ? data.reminderOffsets : [10],
+  );
+  const [reminderText, setReminderText] = useState(data.reminderCustomText || '');
+  if (data.premium?.__typename === 'GuildAdminPremiumLocked') {
+    return <PremiumLockedPanel ctx={ctx} premium={data.premium} />;
+  }
+  return (
+    <AdminSection title={text.adminReminderTitle} subtitle={`${text.adminWebhookLabel} · ${data.reminderWebhookSet ? text.adminWebhookSetText : text.adminWebhookUnsetText}`}>
+      <VStack gap={2}>
+        <Text color="secondary">{text.adminReminderOffsetsLabel}</Text>
+        <HStack gap={4} wrap="wrap">
+          {[60, 30, 10, 5].map((m) => (
+            <CheckboxInput
+              key={m}
+              label={fill(text.adminReminderOffsetTemplate ?? '', { minutes: m })}
+              value={reminderOffsets.includes(m)}
+              onChange={(checked) => setReminderOffsets((prev) => (
+                checked ? [...prev, m] : prev.filter((x) => x !== m)
+              ))}
+            />
+          ))}
+        </HStack>
+      </VStack>
+      <TextInput
+        label={text.adminReminderCustomTextLabel}
+        value={reminderText}
+        width="100%"
+        onChange={setReminderText}
+      />
+      <Text color="secondary">{text.adminReminderCustomTextHint}</Text>
+      <SaveButton
+        label={text.adminSaveLabel}
+        savedLabel={text.adminSavedText}
+        onSave={() => {
+          void runAdmin(ctx, 'GuildAdminPageReminderMutation', {
+            slug: ctx.slug, offsets: reminderOffsets, customText: reminderText,
+          }, 'updateGuildReminderSettings');
+        }}
+      />
+    </AdminSection>
+  );
+}
+
 function SettingsTab({ ctx }: { ctx: AdminCtx }) {
   const data = ctx.data;
   const text = ctx.text;
   const [webhook, setWebhook] = useState('');
   const [guildId, setGuildId] = useState(data.discordGuildId || '');
-  const [reminderOffsets, setReminderOffsets] = useState<number[]>(
-    Array.isArray(data.reminderOffsets) ? data.reminderOffsets : [10],
-  );
-  const [reminderText, setReminderText] = useState(data.reminderCustomText || '');
   const [wlHideBranding, setWlHideBranding] = useState(!!data.whiteLabelHideBranding);
   const [wlAccent, setWlAccent] = useState(data.ogAccent || '');
   const [wlSuffix, setWlSuffix] = useState(data.ogTitleSuffix || '');
@@ -534,10 +578,12 @@ function SettingsTab({ ctx }: { ctx: AdminCtx }) {
   return (
     <VStack gap={5}>
       <AdminSection title={text.adminDiscordTitle}>
+        <FactRow label={text.adminGuildIdLabel} value={data.discordGuildId || text.adminGuildIdUnboundText} />
+        <FactRow label={text.adminWebhookLabel} value={data.reminderWebhookSet ? text.adminWebhookSetText : text.adminWebhookUnsetText} />
         <TextInput
           label={text.adminWebhookLabel}
-          placeholder={data.reminderWebhookSet
-            ? text.adminWebhookSetText : text.adminWebhookUnsetText}
+          type="password"
+          autoComplete="off"
           value={webhook}
           width="100%"
           onChange={setWebhook}
@@ -545,7 +591,6 @@ function SettingsTab({ ctx }: { ctx: AdminCtx }) {
         <Text color="secondary">{text.adminWebhookHint}</Text>
         <TextInput
           label={text.adminGuildIdLabel}
-          placeholder={text.adminGuildIdUnboundText}
           value={guildId}
           width="100%"
           onChange={setGuildId}
@@ -558,7 +603,9 @@ function SettingsTab({ ctx }: { ctx: AdminCtx }) {
               void runAdmin(ctx, 'GuildAdminPageDiscordMutation', {
                 slug: ctx.slug,
                 input: { webhook: webhook || undefined, discordGuildId: guildId },
-              }, 'updateGuildDiscord');
+              }, 'updateGuildDiscord').then(result => {
+                if (result.ok) setWebhook(current => current === webhook ? '' : current);
+              });
             }}
           />
           {data.reminderWebhookSet ? (
@@ -573,46 +620,7 @@ function SettingsTab({ ctx }: { ctx: AdminCtx }) {
             />
           ) : null}
         </HStack>
-        <FactRow label={text.adminGuildIdLabel} value={data.discordGuildId || text.adminGuildIdUnboundText} />
       </AdminSection>
-
-      {premiumLocked ? (
-        <PremiumLockedPanel ctx={ctx} premium={premiumLocked} />
-      ) : (
-        <AdminSection title={text.adminReminderTitle}>
-          <VStack gap={2}>
-            <Text color="secondary">{text.adminReminderOffsetsLabel}</Text>
-            <HStack gap={4} wrap="wrap">
-              {[60, 30, 10, 5].map((m) => (
-                <CheckboxInput
-                  key={m}
-                  label={fill(text.adminReminderOffsetTemplate ?? '', { minutes: m })}
-                  value={reminderOffsets.includes(m)}
-                  onChange={(checked) => setReminderOffsets((prev) => (
-                    checked ? [...prev, m] : prev.filter((x) => x !== m)
-                  ))}
-                />
-              ))}
-            </HStack>
-          </VStack>
-          <TextInput
-            label={text.adminReminderCustomTextLabel}
-            value={reminderText}
-            width="100%"
-            onChange={setReminderText}
-          />
-          <Text color="secondary">{text.adminReminderCustomTextHint}</Text>
-          <SaveButton
-            label={text.adminSaveLabel}
-            savedLabel={text.adminSavedText}
-            onSave={() => {
-              void runAdmin(ctx, 'GuildAdminPageReminderMutation', {
-                slug: ctx.slug, offsets: reminderOffsets, customText: reminderText,
-              }, 'updateGuildReminderSettings');
-            }}
-          />
-        </AdminSection>
-      )}
 
       <AdminSection title={text.adminVisibilityTitle}>
         <Switch

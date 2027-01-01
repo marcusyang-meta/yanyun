@@ -253,6 +253,30 @@ describe('guild admin locked surface', () => {
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
+  it.each(['settings', 'reminders'])('separates Discord connection and reminder fields on %s', async tab => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['discord'], adminTabDiscordLabel: 'Discord',
+      adminGroupSettingsLabel: 'Settings', adminWebhookLabel: 'Alert webhook',
+      adminDiscordTitle: 'Connection', adminGuildIdUnboundText: 'Not bound',
+      adminGuildIdLabel: 'Server ID', adminWebhookUnsetText: 'Not configured',
+      adminReminderTitle: 'Reminders', adminReminderOffsetsLabel: 'Lead time',
+      adminReminderOffsetTemplate: '{minutes} minutes',
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={[`/alpha/admin?tab=${tab}`]}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>);
+    });
+    await settle();
+    expect(container.textContent).toContain('Not configured');
+    expect(container.textContent!.includes('Not bound')).toBe(tab === 'settings');
+    expect(container.textContent!.includes('Lead time')).toBe(tab === 'reminders');
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('returns from event actions with delete disarmed and no mutation', async () => {
     const requests = installFetch({
       slug: 'alpha', viewerCapabilities: ['events'], adminGroupActivitiesLabel: 'Activities',
