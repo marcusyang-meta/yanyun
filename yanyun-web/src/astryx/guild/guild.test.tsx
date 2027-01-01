@@ -543,6 +543,28 @@ describe('Astryx guild/car surfaces', () => {
     },
   );
 
+  it('keeps Generate confirmation in history without replaying writes', async () => {
+    const detail = detailPayload();
+    Object.assign(detail.groupingDetailPage, {
+      recap: { __typename: 'GroupingRecapEmpty', title: 'Recap', actions: {
+        generateLabel: 'Generate', confirmTitle: 'Generate now?', confirmMessageTemplate: 'Generate {title}?',
+      } },
+    });
+    const calls = installFetch({ guild: guildPayload(), joinResults: [], detail });
+    await renderGuild('/alpha/car/9', '9', true);
+    await click(buttonByText('Generate'));
+    expect(container.querySelector('.dialog-shell')).toBeTruthy();
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('CarTitle');
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await click(buttonByText('BrowserForward'));
+    await click(buttonByText('CancelLabel'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await click(buttonByText('BrowserForward'));
+    expect(container.querySelector('.dialog-shell')).toBeTruthy();
+    expect(calls.some(c => c.query.includes('mutation '))).toBe(false);
+  });
+
   it.each(['submitted', 'dismissed', 'revisited'])('returns only from the original disband dialog (%s)', async scenario => {
     let finish!: () => void;
     const disband = new Promise<void>(resolve => { finish = resolve; });
