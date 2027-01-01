@@ -769,8 +769,10 @@ export async function joinAllyGrouping(slug: string, groupingId: string, weapon:
 }
 
 export async function fetchLobby(mine: boolean, after?: string) {
+  // A live invalidation can arrive while this exact page is loading.
+  // A separate request prevents Relay from reusing that older response.
   const data = await fetchQuery<documentsLobbyQuery>(
-    relayEnvironment, LobbyQuery, { mine, after }, { fetchPolicy: 'network-only' },
+    createRelayEnvironment(), LobbyQuery, { mine, after }, { fetchPolicy: 'network-only' },
   ).toPromise();
   if (!data) throw new Error('Lobby unavailable');
   return data.lobbyRides;
