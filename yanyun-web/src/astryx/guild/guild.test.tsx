@@ -206,12 +206,13 @@ function detailPayload() {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown; reports?: unknown[] }) {
+function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown; reports?: unknown[]; disband?: Promise<void> }) {
   const calls: Call[] = [];
   let joinIndex = 0;
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const parsed = JSON.parse(init.body) as Call | Call[];
     const items = Array.isArray(parsed) ? parsed : [parsed];
+    if (items.some(item => item.query.includes('GroupingDetailDeleteMutation'))) await opts.disband;
     const results = items.map((item) => {
       calls.push(item);
       const q = item.query;
@@ -240,6 +241,7 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
       if (q.includes('query BossDexQuery')) {
         return { data: { dexPage: { dexEmptyText: 'DexEmptyText', categories: [] } } };
       }
+      if (q.includes('mutation GroupingDetailDeleteMutation')) return { data: { disbandGrouping: { ok: true } } };
       if (q.includes('mutation GroupingDetailAutoSignupMutation')) {
         return { data: { setGroupingAutoSignup: { ok: true, error: null, grouping: { id: '9' } } } };
       }
@@ -437,6 +439,32 @@ describe('Astryx guild/car surfaces', () => {
     expect(back).toBeTruthy();
     await click(back!);
     expect(container.textContent).toContain(fromHome ? 'HomeMarker' : 'NoCarsText');
+  });
+
+  it('does not pop the guild list again after a delayed disband succeeds', async () => {
+    let finish!: () => void;
+    const disband = new Promise<void>(resolve => { finish = resolve; });
+    const detail = detailPayload();
+    Object.assign(detail.groupingDetailPage, {
+      detailMoreActionsLabel: 'ManageCar',
+      manageActions: { editLabel: 'Edit', completeLabel: 'Finish', disbandLabel: 'Disband',
+        disbandConfirmTitle: 'Confirm', disbandConfirmMessageTemplate: 'Disband {title}?' },
+    });
+    const calls = installFetch({ guild: guildPayload(), joinResults: [], detail, disband,
+      cars: [{ id: '9', title: 'GuildRide', type: 'ACTIVITY', status: 'open', seatedMembers: [] }] });
+    await renderGuild('/alpha', '9', true);
+    await click(container.querySelector<HTMLElement>('.car-card-main')!);
+    await click(container.querySelector<HTMLElement>('[aria-label="ManageCar"]')!);
+    const action = [...document.querySelectorAll<HTMLElement>('[role=menuitem],button')]
+      .find(el => el.textContent === 'Disband');
+    await click(action!);
+    await click(buttonByText('OkLabel'));
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('GuildRide');
+    await act(async () => { finish(); });
+    await settle();
+    expect(calls.some(c => c.query.includes('GroupingDetailDeleteMutation'))).toBe(true);
+    expect(container.textContent).toContain('GuildRide');
   });
 
   it('restores the week and activity after returning from a car', async () => {

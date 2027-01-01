@@ -29,7 +29,7 @@ import { avatarToneClass } from '../avatarTone';
 import {
   ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
-import { useCarDialog } from './useCarDialog';
+import { useCarDialog, useCurrentCarVisit } from './useCarDialog';
 import { CarForm } from './CarForm';
 import {
   ConfirmDialog, FormDialog, LockedCard, MultilineText, NoticeBanner, SelectField,
@@ -192,6 +192,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
     setBusy(true);
     try {
       const res = await promise;
+      if (after && !dialog.isCurrent()) return;
       if (res.ok) {
         show('success', successText);
         if (after) after();
@@ -574,6 +575,7 @@ function CloneButton({ page, g, unknown, show, onDone, startOpen, onClosed }: {
   page: Rec; g: Rec; unknown: string; show: Show; onDone: () => void; startOpen?: boolean; onClosed?: () => void;
 }) {
   const ca = page.cloneAction;
+  const isCurrent = useCurrentCarVisit();
   const [openState, setOpenState] = useState(!!startOpen);
   const open = openState;
   const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClosed?.(); };
@@ -613,6 +615,7 @@ function CloneButton({ page, g, unknown, show, onDone, startOpen, onClosed }: {
           startsAt: String(Math.floor(dt.getTime() / 1000)),
         },
       }, 'cloneGrouping');
+      if (!isCurrent()) return;
       if (res.ok) {
         show('success', ca.toastCloned);
         const skipped: string[] = res.payload?.skippedNames ?? [];
