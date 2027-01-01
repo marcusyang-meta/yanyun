@@ -1,4 +1,4 @@
-import { hasRotation } from '../../../packages/sectGuide';
+import { guideRates, hasRotation } from '../../../packages/sectGuide';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSession } from '../session';
 import { rememberSect } from '../recentSect';
@@ -103,6 +103,7 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
     [text?.sectBisLegsWristsLabel, sect.bis.legsWrists],
   ] : [];
 
+  const rates = guideRates(sect.rateTargets, text);
   const rotationAvailable = hasRotation(sect.rotation);
   const rotItems: [string | null | undefined, string | null | undefined][] = sect.rotation ? [
     [text?.sectRotGreydustLabel, sect.rotation.greydust],
@@ -116,7 +117,7 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
     ['bis', text?.sectTabBisLabel],
     ['affix', text?.sectTabAffixLabel],
     ['rot', rotationAvailable ? text.sectTabRotationLabel : `${text.sectTabRotationLabel} · ${text.sectNotRecordedText}`],
-    ['rate', text?.sectTabRatesLabel],
+    ['rate', rates.title],
     // Tuning/arsenal tabs temporarily hidden (marcus 2026-12-31).
   ];
 
@@ -230,32 +231,14 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
       )}
 
       {stab === 'rate' && (
-        <View style={s.card}>
-          {!sect.rateTargets ? (
-            <Text style={s.emptySmall}>{text?.sectNoRatesText}</Text>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {sect.rateTargets.accuracy && (
-                <View style={s.rateRow}>
-                  <Text style={s.rateLabel}>{text?.sectRateAccuracyLabel}</Text>
-                  <Text style={s.rateValue}>{sect.rateTargets.accuracy}</Text>
-                </View>
-              )}
-              {sect.rateTargets.crit && (
-                <View style={s.rateRow}>
-                  <Text style={s.rateLabel}>{text?.sectRateCritLabel}</Text>
-                  <Text style={s.rateValue}>{sect.rateTargets.crit}</Text>
-                </View>
-              )}
-              {sect.rateTargets.critDamage && (
-                <View style={s.rateRow}>
-                  <Text style={s.rateLabel}>{text?.sectRateCritDamageLabel}</Text>
-                  <Text style={s.rateValue}>{sect.rateTargets.critDamage}</Text>
-                </View>
-              )}
-              {sect.rateTargets.note && <Text style={s.rateNote}>{sect.rateTargets.note}</Text>}
+        <View style={[s.card, { gap: 12 }]}>
+          {!!rates.note && <Text style={s.rateNote}>{rates.note}</Text>}
+          {rates.rows.map(({ label, value }) => (
+            <View key={label} style={s.rateRow}>
+              <Text style={s.rateLabel}>{label}</Text>
+              <Text style={value ? s.rateValue : s.rateMissing}>{value || text.sectNotRecordedText}</Text>
             </View>
-          )}
+          ))}
         </View>
       )}
 
@@ -313,9 +296,10 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   rotText: { color: theme.text, fontSize: 14, lineHeight: 25 },
   videoText: { color: theme.text, fontSize: 13 },
   rateRow: { flexDirection: 'row', gap: 12 },
-  rateLabel: { color: theme.accent, fontSize: 14, fontWeight: '600', minWidth: 40 },
-  rateValue: { color: theme.text, fontSize: 14 },
-  rateNote: { color: theme.textSecondary, fontSize: 13, lineHeight: 22, marginTop: 4 },
+  rateLabel: { flex: 1, color: theme.textSecondary, fontSize: 14 },
+  rateValue: { color: theme.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  rateMissing: { color: theme.textSecondary, fontSize: 14 },
+  rateNote: { color: theme.text, fontSize: 14, lineHeight: 22 },
   // Graduation-affix tab mirrors Web: build card + composition table
   affixHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 },
   affixBuildName: { color: theme.text, fontSize: 15, fontWeight: '600' },
