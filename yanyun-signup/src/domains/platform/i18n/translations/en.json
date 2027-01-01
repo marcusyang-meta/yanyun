@@ -18343,13 +18343,13 @@
       ],
       "types": []
     },
-    "kEDzft0u/2ABPso9K+/soQ==": {
-      "description": "Title text for the agent grants section in personal settings, used as the heading above the member's authorized agent clients.",
+    "hGqK6vN13uFhbAYxC6sbZw==": {
+      "description": "Title of the account security section for OAuth agent access in settings.",
       "id": "identity/agent_sectionTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "My Agent Grants",
+          "translation": "Account security · Agent access",
           "variations": {}
         }
       ],
@@ -18367,13 +18367,13 @@
       ],
       "types": []
     },
-    "ASYeOk89eBXWwcAxMGtSdg==": {
-      "description": "Empty-state text for the agent grants section in personal settings, used when the member has no active agent grants.",
+    "U+alDS9FwB8wVN7uWL1FgQ==": {
+      "description": "Empty agent grants state reassuring the account owner that nothing needs to be done.",
       "id": "identity/agent_emptyText",
       "tokens": [],
       "translations": [
         {
-          "translation": "No agent has been authorized yet.",
+          "translation": "No agents have access. No action is needed.",
           "variations": {}
         }
       ],
