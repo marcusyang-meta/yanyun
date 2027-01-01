@@ -89,11 +89,15 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
   const openJoinDialog = useCallback((seat: number, mode: 'self' | 'proxy') => {
     openDialogById('grouping-join', null, { seat, mode });
   }, []);
-  useEffect(() => {
+  // Deep links can only open a seat after its accessible detail has
+  // registered the dialog. Retrying the page must not reopen it.
+  const openedSeat = useRef(false);
+  const openInitialSeat = useCallback(() => {
+    if (openedSeat.current) return;
+    openedSeat.current = true;
     if (proxySeat != null) openJoinDialog(proxySeat, 'proxy');
     else if (joinSeat != null && Number.isInteger(joinSeat) && joinSeat >= 0) openJoinDialog(joinSeat, 'self');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [joinSeat, proxySeat, openJoinDialog]);
 
   // Failure hints use the detail shell's toast template (same field as the
   // Web toast): the template sentence is the message, {error} is filled
@@ -235,7 +239,10 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
       </View>
       <AsyncBoundary key={`${id}:${epoch}`} onRetry={retry}>
         <Suspense fallback={<LoadingView />}>
-          <DetailBlocks slug={slug} id={id} refreshTick={refreshTick} refresh={refresh} handlers={handlers} />
+          <DetailBlocks
+            slug={slug} id={id} refreshTick={refreshTick} refresh={refresh} handlers={handlers}
+            defaultNickname={nick || user?.name || ''} openInitialSeat={openInitialSeat}
+          />
         </Suspense>
       </AsyncBoundary>
 
@@ -247,15 +254,6 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
           onDone={() => { setEditId(null); refresh(); }}
         />
       )}
-
-      <Suspense fallback={null}>
-        <DetailDialogRegistry
-          slug={slug}
-          id={id}
-          defaultNickname={nick || user?.name || ''}
-          refresh={refresh}
-        />
-      </Suspense>
     </View>
   );
 }
@@ -282,21 +280,16 @@ const nativeShareImageDeps: ShareImageDeps = {
 // body, now presented by the single dialog host (one dialog,
 // dialogPage stack, back pops). Registration follows the page data;
 // unregistered on unmount.
-function DetailDialogRegistry({ slug, id, defaultNickname, refresh }: {
+function DetailDialogRegistry({ slug, id, defaultNickname, refresh, page, unknownErrorText, openInitialSeat }: {
   slug: string;
   id: string;
   defaultNickname: string;
   refresh: () => void;
+  page: DetailPageData;
+  unknownErrorText: string;
+  openInitialSeat: () => void;
 }) {
-  const data = useLazyLoadQuery<documentsDetailPageTextQuery>(
-    DetailPageTextQuery,
-    { slug, id },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const page = data.viewer?.guild?.grouping;
-  const unknownErrorText = data.viewer?.commonUnknownErrorText ?? '';
   useEffect(() => {
-    if (!page) return undefined;
     const unregisters = [
       registerDialogPage('grouping-template-save', () => (
         <SaveTemplateModal
@@ -350,6 +343,7 @@ function DetailDialogRegistry({ slug, id, defaultNickname, refresh }: {
     ];
     return () => unregisters.forEach((unregister) => unregister());
   }, [page, slug, id, defaultNickname, refresh, unknownErrorText]);
+  useEffect(openInitialSeat, [openInitialSeat]);
   return null;
 }
 
@@ -1109,8 +1103,10 @@ function AutoSignupToggle({ groupingId, ctl, unknownErrorText, onChanged }: {
 }
 
 function DetailBlocks({
-  slug, id, refreshTick, refresh, handlers,
+  slug, id, refreshTick, refresh, handlers, defaultNickname, openInitialSeat,
 }: {
+  defaultNickname: string;
+  openInitialSeat: () => void;
   slug: string;
   id: string;
   refreshTick: number;
@@ -1140,6 +1136,20 @@ function DetailBlocks({
 
   const router = useRouter();
   const [shareImageBusy, setShareImageBusy] = useState(false);
+  if (!page?.grouping || !data.viewer?.guild?.grouping) {
+    return (
+      <View style={s.unavailable}>
+        <Text accessibilityRole="alert" style={s.unavailableText}>{pageText.viewer.commonCarAccessText}</Text>
+        <Pressable
+          accessibilityRole="button" style={s.returnButton}
+          onPress={() => router.dismissTo({ pathname: '/guild/[slug]', params: { slug } })}
+        >
+          <Text style={s.returnText}>{pageText.viewer.commonCarBackLabel}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   const leafHandlers: ActionHandlers = {
     ...handlers,
     // Chrome tree landings: back is a NavigateRoute the host maps
@@ -1169,6 +1179,10 @@ function DetailBlocks({
 
   return (
     <>
+    <DetailDialogRegistry
+      slug={slug} id={id} defaultNickname={defaultNickname} refresh={refresh} page={page}
+      unknownErrorText={pageText.viewer.commonUnknownErrorText} openInitialSeat={openInitialSeat}
+    />
     {/* Chrome tree (Phase 1): back + manage/share entries composed
         server-side; each entry's presence is its verdict. */}
     <View style={s.chromeZone}>
@@ -1221,6 +1235,13 @@ function DetailBlocks({
 
 const createStyles = (theme: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
+  unavailable: { alignItems: 'center', padding: 24, gap: 16 },
+  unavailableText: { color: theme.textSecondary, fontSize: 16, textAlign: 'center' },
+  returnButton: {
+    borderWidth: 1, borderColor: theme.borderControl, borderRadius: 8,
+    paddingHorizontal: 20, minHeight: 44, justifyContent: 'center',
+  },
+  returnText: { color: theme.accentText, fontSize: 16 },
   headZone: { paddingHorizontal: 16 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   back: { color: theme.accent, fontSize: 26, lineHeight: 30, width: 22 },
