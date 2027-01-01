@@ -31,9 +31,18 @@ export const operations = {
   LobbyMutation: `mutation LobbyMutation($input: LobbyRequest!) {
     updateLobby(input: $input) { ok errorCode conflict }
   }`,
+  LobbyCatalogQuery: `query LobbyCatalogQuery {
+    lobbyForm {
+      formTypeLabel formTypeTalentLabel formTypeRaceLabel formTypeExploreLabel
+      formDungeonLabel formDungeonNoneLabel formSizeLabel formSizeOptionTemplate
+      formCapacityTemplate formCancelLabel formTitleTemplate typeShortTalent typeShortRace typeShortCoopExplore
+      formHintTalent formHintRace formHintExplore formHintDungeonTemplate
+    }
+    dexPage { current { id name size } past { id name size } }
+  }`,
   LobbyQuery: `query LobbyQuery($mine: Boolean!, $after: String) {
     lobbyRides(mine: $mine, after: $after) {
-      code title host departure capacity occupied hosting joined guestNames next
+      code title host departure capacity occupied hosting joined guestNames next rideType dungeonId
     }
   }`,
   // AppRoot.react.tsx

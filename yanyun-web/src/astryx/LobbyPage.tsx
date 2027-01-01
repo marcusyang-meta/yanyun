@@ -1,4 +1,5 @@
 import { myPublicSquadsLabel, ParentButton } from './PersonalNavigation';
+import { rideDescription, type LobbyCatalog } from '../../../packages/lobbyRide';
 import { LobbyAction } from './LobbyAction';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ import { emptyLobbyText, loginHref } from './HubPage';
 import { ErrorBanner, LoadingRows, Page, useCompact } from './shared';
 
 export interface Ride {
+  rideType?: string | null; dungeonId?: string | null;
   code: string; title: string; host: string; departure: number;
   occupied: number; capacity: number; hosting: boolean; joined: boolean;
   guestNames: string[]; next: string | null;
@@ -46,6 +48,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const { data, loading, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>(
     'LobbyQuery', { mine, after: history.at(-1) },
   );
+  const catalog = useOperationQuery<LobbyCatalog>('LobbyCatalogQuery');
   const [notice, setNotice] = useState('');
   const done = (message: string) => { setNotice(message); refetch(); };
   const rows = data?.lobbyRides ?? [];
@@ -80,6 +83,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
               const time = new Date(ride.departure * 1000);
               const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);
               const badge = !viewer.user ? null : ride.hosting ? (zh ? '我带队' : 'Hosting') : ride.joined ? (zh ? '已报名' : 'Joined') : null;
+              const description = rideDescription(ride, catalog.data);
               const Body = viewer.user ? 'div' : 'a';
               const active = target === ride.code;
               return (
@@ -97,6 +101,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
                           {badge && <span className="car-chip lobby-status">{badge}</span>}
                           <span className="car-title">{ride.title}</span>
                         </div>
+                        {description && <span className="car-meta">{description}</span>}
                         <span className="car-meta">{zh ? '车头' : 'Host'} · {ride.host}</span>
                         <div className="car-seat-line">
                           <span className="car-seats-num">{ride.occupied}<span className="car-seats-cap">/{ride.capacity}</span></span>
@@ -110,7 +115,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
                       </div>
                     </Body>
                     {viewer.user && <div className={badge ? 'lobby-secondary' : 'car-card-action car-card-actions'}>
-                      <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />
+                      <LobbyAction key={viewer.user.discordId + String(ride.hosting) + String(ride.joined)} ride={ride} done={done} catalog={catalog} retryLabel={viewer.reportRetryLabel} />
                     </div>}
                   </div>
                 </Card>
@@ -143,7 +148,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
           <StackItem size="fill">
             <Heading level={1} type={compact ? undefined : 'display-3'}>{title}</Heading>
           </StackItem>
-          <LobbyAction done={done} />
+          <LobbyAction key={viewer.user.discordId} done={done} catalog={catalog} retryLabel={viewer.reportRetryLabel} />
         </HStack>
         <Text type="supporting" color="secondary">{subtitle}</Text>
       </VStack>

@@ -152,8 +152,18 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         boss: { name: 'Tiger', dungeon: { name: 'Mountain' } },
         bossTabMechanicsLabel: 'Mechanics', bossTabTalentsLabel: 'Talents',
       } } };
+      if (query.includes('query LobbyCatalogQuery')) return { data: {
+        lobbyForm: {
+          formTypeLabel: 'Type', formTypeTalentLabel: 'Talent', formTypeRaceLabel: 'Race', formTypeExploreLabel: 'Explore',
+          formDungeonLabel: 'Dungeon', formDungeonNoneLabel: 'Any', formSizeLabel: 'Size', formSizeOptionTemplate: '{n} players',
+          formCapacityTemplate: '{max} slots ({hint})', formCancelLabel: 'Cancel', formTitleTemplate: '{nickname} · {type}',
+          typeShortTalent: 'Talent', typeShortRace: 'Race', typeShortCoopExplore: 'Explore',
+          formHintTalent: 'talent', formHintRace: 'race', formHintExplore: 'explore', formHintDungeonTemplate: '{name} {max}',
+        },
+        dexPage: { current: [{ id: '7', name: 'Mountain', size: 10 }], past: [] },
+      } };
       if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
-        { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
+        { code: 'one', rideType: 'RACE', dungeonId: '7', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
         // Even stale membership fields must stay hidden from a signed-out viewer.
         { code: 'two', title: 'Booked raid', host: 'Guide', capacity: 5, occupied: 2, joined: true,
           departure: Math.floor(Date.now() / 1000) + 8100, guestNames: ['HiddenName'] },
@@ -428,6 +438,7 @@ describe('Astryx shell', () => {
     expect(publish[0].closest('.car-card-grid')).toBeNull();
     expect(text).toMatch(/报名|Join/);
     const cards = container.querySelectorAll('.car-card-grid');
+    expect(cards[0].textContent).toContain('Race · Mountain');
     expect(cards[1].textContent).toMatch(/(已报名|Joined).*Booked raid.*(退出本次|Leave this ride)/);
     expect(cards[2].textContent).toMatch(/(我带队|Hosting).*Hosted raid.*RosterName.*(取消整车|Cancel this ride)/);
     expect(text).not.toContain('HiddenName');
@@ -464,15 +475,14 @@ describe('Astryx shell', () => {
       const button = [...container.querySelectorAll('button')].find(el => label.test(el.textContent ?? ''));
       await act(async () => { button!.click(); });
       const form = container.querySelector<HTMLFormElement>('.lobby-form')!;
-      const capacity = form.querySelector<HTMLInputElement>('input[name=capacity]');
-      if (capacity) capacity.value = '2.5';
+      const publish = form.querySelector('input[name=rideType]');
       await act(async () => { form.requestSubmit(); });
       expect(form.noValidate).toBe(true);
       expect(form.querySelector('input[name=nickname]')?.getAttribute('aria-required')).toBe('true');
       expect(form.textContent).not.toContain('Required');
       expect(form.textContent).toMatch(/请填写游戏昵称|Enter your game name/);
-      expect(form.querySelectorAll('input[aria-invalid=true]')).toHaveLength(capacity ? 4 : 1);
-      if (capacity) expect(container.textContent).toMatch(/所有人可见|Everyone can see/);
+      expect(form.querySelectorAll('input[aria-invalid=true]')).toHaveLength(publish ? 3 : 1);
+      if (publish) expect(container.textContent).toMatch(/所有人可见|Everyone can see/);
       else {
         expect(form.textContent).toMatch(/报名即确认出席|Joining confirms attendance/);
         expect(form.textContent).not.toMatch(/\d+:\d+:\d+/);
@@ -480,6 +490,49 @@ describe('Astryx shell', () => {
       expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('LobbyMutation');
     },
   );
+
+  it('retains the public draft and omits the dungeon when exploring', async () => {
+    await renderAt('/?tab=lobby', USER);
+    const open = container.querySelector<HTMLButtonElement>('.lobby-publish')!;
+    const field = (name: string) => container.querySelector<HTMLInputElement>('.lobby-form [name=' + name + ']')!;
+    const input = async (name: string, value: string) => act(async () => {
+      const el = field(name);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { open.click(); });
+    await input('nickname', 'River');
+    expect(field('title').value).toBe('River · Talent');
+    await act(async () => {
+      field('dungeonId').value = '7';
+      field('dungeonId').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('10 slots (Mountain 10)');
+    await input('title', 'Custom');
+    await act(async () => { container.querySelector<HTMLInputElement>('input[value=EXPLORE]')!.click(); });
+    expect(field('dungeonId')).toBeNull();
+    expect(field('title').value).toBe('Custom');
+    await act(async () => { container.querySelector<HTMLInputElement>('input[value="10"]')!.click(); });
+    const tomorrow = new Date(Date.now() + 86400000);
+    const time = new Date(+tomorrow - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    await input('time', time);
+    await act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      history.back();
+      await popped;
+    });
+    await act(async () => { open.click(); });
+    expect(field('title').value).toBe('Custom');
+    expect(field('time').value).toBe(time);
+    await act(async () => { container.querySelector<HTMLFormElement>('.lobby-form')!.requestSubmit(); });
+    const sent = lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
+      .filter(item => item.query.includes('mutation LobbyMutation'));
+    expect(sent).toHaveLength(1);
+    expect(sent[0].variables.input).toEqual({
+      action: 'PUBLISH', rideType: 'EXPLORE', nickname: 'River', title: 'Custom', capacity: 10,
+      departure: +new Date(time) / 1000,
+    });
+  });
 
   it('restores the lobby cursor and offset on Forward without adding page history', async () => {
     setMobileViewport(true);
