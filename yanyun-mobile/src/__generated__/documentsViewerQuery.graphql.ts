@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<690705d3e47abc4920a9b0e6cdb8f377>>
+ * @generated SignedSource<<7cc60f069e37a4dfde84dab532bea47a>>
  * @lightSyntaxTransform
  */
 
@@ -14,6 +14,7 @@ export type documentsViewerQuery$data = {
   readonly viewer: {
     readonly commonBackToHubLabel: string;
     readonly commonGuildAccessText: string;
+    readonly commonGuildSectionUnavailableText: string;
     readonly commonRenderErrorHint: string;
     readonly commonRenderErrorTemplate: string;
     readonly commonUnknownErrorText: string;
@@ -298,6 +299,13 @@ v4 = [
         "args": null,
         "kind": "ScalarField",
         "name": "commonGuildAccessText",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "commonGuildSectionUnavailableText",
         "storageKey": null
       },
       {
@@ -772,16 +780,16 @@ return {
     "selections": (v4/*:: as any*/)
   },
   "params": {
-    "cacheID": "743eb8b84dbb4b60a0285768ccd49945",
+    "cacheID": "285ff68785de023e05c134eb0a07d93a",
     "id": null,
     "metadata": {},
     "name": "documentsViewerQuery",
     "operationKind": "query",
-    "text": "query documentsViewerQuery {\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    commonUpdateRequiredActionLabel\n    commonUpdateRequiredUnavailableHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    commonGuildAccessText\n    commonBackToHubLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    pickerJoinOtherGuildLabel\n    personalHomeNavLabel\n    personalModeLabel\n    guildModeLabel\n    personalNavMyCarsLabel\n    personalNavFindLabel\n    personalNavReservedLabel\n    personalNavLogsLabel\n    personalNavGearLabel\n    personalNavDexLabel\n    personalNavGuildsLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeTabAlliesLabel\n      homeTabInsightsLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsViewerQuery {\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    commonUpdateRequiredActionLabel\n    commonUpdateRequiredUnavailableHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    commonGuildAccessText\n    commonGuildSectionUnavailableText\n    commonBackToHubLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    pickerJoinOtherGuildLabel\n    personalHomeNavLabel\n    personalModeLabel\n    guildModeLabel\n    personalNavMyCarsLabel\n    personalNavFindLabel\n    personalNavReservedLabel\n    personalNavLogsLabel\n    personalNavGearLabel\n    personalNavDexLabel\n    personalNavGuildsLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeTabAlliesLabel\n      homeTabInsightsLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "5eff034abe46c83c49dc9cc36ed6c332";
+(node as any).hash = "cd9511e89a92a53fb0e9dbf60de00adc";
 
 export default node;

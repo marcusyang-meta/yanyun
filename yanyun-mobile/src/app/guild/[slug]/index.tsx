@@ -6,7 +6,7 @@ import GroupingListScreen from '../../../screens/GroupingListScreen';
 
 export default function GuildGroupings() {
   const { user } = useSession();
-  const p = useLocalSearchParams<{ slug: string; name?: string; nick?: string; version?: string; avatar?: string; section?: string }>();
+  const p = useLocalSearchParams<{ slug: string; name?: string; nick?: string; version?: string; avatar?: string; section?: string; sectionNotice?: string }>();
   return (
     <GuildLoginGate>
       <GroupingListScreen
@@ -16,7 +16,8 @@ export default function GuildGroupings() {
         nick={p.nick || ''}
         gameVersion={p.version || undefined}
         avatarUrl={p.avatar || undefined}
-        initialSection={p.section}
+        routeSection={p.section}
+        unavailable={p.sectionNotice}
       />
     </GuildLoginGate>
   );

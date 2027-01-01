@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLazyLoadQuery } from 'react-relay';
 import { type Palette } from '../theme';
 import { TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
@@ -13,22 +13,25 @@ import { useTheme, useStyles } from '../appearance';
 // the full RaceSeasonBoard — this component never renders a locked
 // state, because a locked guild's home has no insights tab at all.
 // All copy arrives on the guild shell; numbers are data.
-export default function GuildInsightsSection({ slug }: { slug: string }) {
+export default function GuildInsightsSection({ slug, onUnavailable }: { slug: string; onUnavailable: () => void }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGuildInsightsBoardQuery>(
     GuildInsightsBoardQuery,
     { slug },
-    { fetchPolicy: 'store-or-network' },
+    { fetchPolicy: 'network-only' },
   );
   const g: any = (data as any)?.viewer?.guild;
   const board = g?.raceSeasonBoard?.__typename === 'RaceSeasonBoard' ? g.raceSeasonBoard : null;
   const selfEntries = g?.gearSelfStatus?.__typename === 'GuildGearSelfStatus'
     ? (g.gearSelfStatus.entries ?? [])
     : [];
+  useEffect(() => {
+    if (!board) onUnavailable();
+  }, [board, onUnavailable]);
   if (!board) return null;
   const seasons = board.seasons ?? [];
   return (
-    <View style={s.wrap}>
+    <ScrollView contentContainerStyle={s.wrap}>
       <Text style={s.title}>{g.homeInsightsRaceTitle}</Text>
       {seasons.length === 0 ? (
         <Text style={s.muted}>{g.homeInsightsRaceEmptyText}</Text>
@@ -59,7 +62,7 @@ export default function GuildInsightsSection({ slug }: { slug: string }) {
           ))}
         </>
       )}
-    </View>
+    </ScrollView>
   );
 }
 

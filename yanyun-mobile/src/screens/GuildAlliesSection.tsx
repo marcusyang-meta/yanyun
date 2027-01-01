@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { Palette } from '../theme';
@@ -17,7 +17,7 @@ import type { documentsGuildAlliesQuery } from '../__generated__/documentsGuildA
 // guild (paygate OFF) and no tab rendered it; Locked renders the
 // locked copy. All copy is backend-served; composition is the
 // permission verdict, mutations re-verify server-side.
-export default function GuildAlliesSection({ slug }: { slug: string }) {
+export default function GuildAlliesSection({ slug, onUnavailable }: { slug: string; onUnavailable: () => void }) {
   const s = useStyles(createStyles);
   const env = useRelayEnvironment();
   const [busy, setBusy] = useState(false);
@@ -27,10 +27,13 @@ export default function GuildAlliesSection({ slug }: { slug: string }) {
   const data = useLazyLoadQuery<documentsGuildAlliesQuery>(
     GuildAlliesQuery,
     { slug },
-    { fetchPolicy: 'store-or-network' },
+    { fetchPolicy: 'network-only' },
   );
   const page = data.viewer?.guildAllies;
   const unknown = data.viewer?.commonUnknownErrorText ?? '';
+  useEffect(() => {
+    if (!page) onUnavailable();
+  }, [page, onUnavailable]);
   if (!page) return null;
   if (page.__typename === 'GuildAlliesLocked') {
     return (
