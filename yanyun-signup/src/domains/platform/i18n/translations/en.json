@@ -19799,13 +19799,13 @@
       ],
       "types": []
     },
-    "DdX18ZDBZc8QjJOfzdv8CA==": {
+    "xJmvXCRakogln2Q+haYDdg==": {
       "description": "Section title for the personal home page, used above squads the member has signed up for.",
       "id": "identity/personalHome_myCarsTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "My squads",
+          "translation": "My schedule",
           "variations": {}
         }
       ],

@@ -5067,7 +5067,7 @@ export abstract class PersonalHomeFbtUtils {
 		return fbs._("现在没有可报名的车。", null, { hk: "3mh2An" });
 	}
 	static myCarsTitle(fbs: FbsRuntime) {
-		return fbs._("我的车队", null, { hk: "30vUEk" });
+		return fbs._("我的行程", null, { hk: "ceWh4" });
 	}
 	static myCarsSubtitle(fbs: FbsRuntime) {
 		return fbs._("你已报名的车，按发车时间排。", null, { hk: "VT2QU" });
