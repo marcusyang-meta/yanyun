@@ -23,6 +23,12 @@ export type GuildSectionLabels = readonly (readonly [string, string])[];
 
 const SECTION_ORDER: readonly GuildTabIcon[] = ['team', 'reserved', 'allies', 'insights'];
 
+export function visibleGuildSection<T extends string>(
+  requested: T, labels: GuildSectionLabels | null,
+): T | 'team' {
+  return labels?.some(([key, label]) => key === requested && label) ? requested : 'team';
+}
+
 export function buildGuildTabEntries(args: {
   sectionLabels: GuildSectionLabels | null;
   section: string;

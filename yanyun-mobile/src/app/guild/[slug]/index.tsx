@@ -6,6 +6,7 @@ export default function GuildGroupings() {
   const p = useLocalSearchParams<{ slug: string; name?: string; nick?: string; version?: string; avatar?: string; section?: string }>();
   return (
     <GroupingListScreen
+      key={p.slug}
       slug={p.slug}
       name={p.name || p.slug}
       nick={p.nick || ''}
