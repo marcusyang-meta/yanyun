@@ -315,13 +315,13 @@ function Shell() {
   const user = viewer.user;
   const loginGate = <LoginGate viewer={viewer} returnTo={location.pathname + location.search} />;
   const guildRoute = (slug: string, carId?: string) => (
-    user ? <GuildPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <GuildPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
   const adminRoute = (slug: string) => (
-    user ? <GuildAdminPage viewer={viewer} slug={slug} /> : loginGate
+    user ? <GuildAdminPage key={slug} viewer={viewer} slug={slug} /> : loginGate
   );
   const reportRoute = (slug: string, carId: string) => (
-    user ? <CombatReportPage viewer={viewer} slug={slug} carId={carId} /> : loginGate
+    user ? <CombatReportPage key={slug} viewer={viewer} slug={slug} carId={carId} /> : loginGate
   );
 
   // Landing guild (last selected, else first): no longer a
@@ -422,11 +422,6 @@ function Shell() {
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
   const tabParam = new URLSearchParams(location.search).get('tab');
   const activePersonal = personalRoot(path, location.search, location.state?.fromHome);
-  const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
-    ? activePersonal
-    : inNavGuild && !path.endsWith('/admin')
-      ? (isSectionKey(tabParam) ? tabParam : 'team')
-      : '';
   const navSections = navGuild
     ? ALL_SECTIONS
       .map((key) => ({
@@ -437,6 +432,11 @@ function Shell() {
       }))
       .filter((t): t is { key: SectionKey; label: string } => !!t.label)
     : [];
+  const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
+    ? activePersonal
+    : inNavGuild && !path.endsWith('/admin')
+      ? (tabParam && navSections.some(({ key }) => key === tabParam) ? tabParam : 'team')
+      : '';
   const goSection = (key: SectionKey) => {
     if (navGuild) navigate(guildSectionPath(navGuild.slug, key, hostSlug));
   };
