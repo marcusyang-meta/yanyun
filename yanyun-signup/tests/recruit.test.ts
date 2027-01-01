@@ -237,8 +237,17 @@ function makeDb(fx = {}) {
         return first(tables.applications.find((x) => x.id === Number(b[0]) && x.tenant === b[1]));
       }
       if (/user_id = \?/i.test(sql) && b.length > 1) rows = rows.filter((x) => x.user_id === Number(b[1]));
-      if (/status = 'pending'/i.test(sql)) rows = rows.filter((x) => x.status === 'pending');
-      rows = rows.slice().sort((x, y) => y.id - x.id);
+      if (/AND status = 'pending'/i.test(sql)) rows = rows.filter((x) => x.status === 'pending');
+      if (/^SELECT COUNT\(\*\) AS total/i.test(sql)) return first({ total: rows.length });
+      const pendingFirst = /ORDER BY \(status = 'pending'\) DESC/i.test(sql);
+      rows = rows.slice().sort((x, y) => {
+        if (pendingFirst) {
+          const diff = Number(y.status === 'pending') - Number(x.status === 'pending');
+          if (diff) return diff;
+        }
+        return y.id - x.id;
+      });
+      if (/LIMIT \?$/i.test(sql)) rows = rows.slice(0, Number(b.at(-1)));
       return kind === 'first' ? (rows[0] ?? null) : all(rows);
     }
     if (/FROM member_availability/i.test(sql)) {
@@ -400,10 +409,22 @@ it('F16: review (admin surface)', async () => {
 let r = await gql(adminQ, { user: MEMBER });
 eq('普通成员 -> GuildAdminLocked (无招新面)', r.data?.viewer?.guildAdmin?.__typename, 'GuildAdminLocked');
 r = await gql(adminQ, { user: ADMIN });
-eq('管理员招新页签文案', r.data?.viewer?.guildAdmin?.adminTabRecruitLabel, '招新与新人');
+eq('管理员招新页签文案', r.data?.viewer?.guildAdmin?.adminTabRecruitLabel, '招新与新人 · 待审核 1');
 eq('招新开关文案由后端下发', r.data?.viewer?.guildAdmin?.adminRecruitOpenLabel, '开放招新');
 eq('甲业招新开关回读 = 开启 (夹具初值)', r.data?.viewer?.guildAdmin?.recruitOpen, true);
 eq('审核队列含待审申请', (r.data?.viewer?.guildAdmin?.recruitApplications || []).map((a) => [a.applicantDiscordId, a.status]), [['UN', 'PENDING']]);
+
+// Older tasks must not disappear behind a full page of reviewed history.
+const firstApplication = tables.applications[0];
+const extras = Array.from({ length: 200 }, (_, i) => ({ ...firstApplication, id: Number(firstApplication.id) + 1 + i, status: 'approved' }));
+tables.applications.push(...extras, { ...firstApplication, tenant: GID.othertest });
+r = await gql(adminQ, { user: ADMIN });
+eq('old pending application remains first', r.data?.viewer?.guildAdmin?.recruitApplications[0].status, 'PENDING');
+eq('another guild cannot affect the count', r.data?.viewer?.guildAdmin?.adminTabRecruitLabel, '招新与新人 · 待审核 1');
+extras.forEach(row => { row.status = 'pending'; });
+r = await gql(adminQ, { user: ADMIN });
+eq('count includes tasks beyond the page limit', r.data?.viewer?.guildAdmin?.adminTabRecruitLabel, '招新与新人 · 待审核 201');
+tables.applications.splice(1);
 
 const reviewMut = `mutation($slug: String!, $id: ID!, $approve: Boolean!) { reviewGuildApplication(slug: $slug, applicationId: $id, approve: $approve) { ok error errorCode id } }`;
 r = await gql(reviewMut, { user: MEMBER, variables: { slug: 'rectest', id: app1, approve: true } });
@@ -431,6 +452,7 @@ eq('名册行全局名 = 申请快照名', tables.guildMembers.find((m) => m.dis
 r = await gql(homeQ, { user: APPLICANT });
 eq('申请人看到已通过', myApp(r, 'rectest')?.status, 'APPROVED');
 r = await gql(adminQ, { user: ADMIN });
+eq('reviewed applications leave the pending count', r.data?.viewer?.guildAdmin?.adminTabRecruitLabel, '招新与新人');
 eq('队列留痕: 两份申请最新在前', (r.data?.viewer?.guildAdmin?.recruitApplications || []).map((a) => a.status), ['APPROVED', 'REJECTED']);
 });
 
