@@ -3,6 +3,7 @@
 // targeted nudge / contribution points), recaps, combat reports and the
 // weekly stats board. Variable shapes mirror guild/components/;
 // every string is backend copy.
+import { rotationDraft, rotationLabels } from '../../../../packages/rotationDraft';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
@@ -325,30 +326,64 @@ function BuildEditor({ ctx, school, build }: { ctx: AdminCtx; school: string; bu
   );
 }
 
-function SchoolBlock({ ctx, guide }: { ctx: AdminCtx; guide: Rec }) {
+function RotationEditor({ ctx, guide, labels }: { ctx: AdminCtx; guide: Rec; labels: Rec }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [json, setJson] = useState<string>(guide.rotationJson ?? '');
+  const fields = open ? rotationDraft(json) : null;
+  const names = rotationLabels(labels);
   const text = ctx.text;
-  const [rotationJson, setRotationJson] = useState(guide.rotationJson || '');
+  async function save() {
+    if (!fields || busy) return;
+    setBusy(true);
+    try {
+      await runAdmin(ctx, 'GuildAdminGuidesUpdateMutation',
+        { slug: ctx.slug, input: { school: guide.school, rotationJson: json } },
+        'updateSchoolGuide', text.adminSavedText);
+    } finally { setBusy(false); }
+  }
+  return (
+    <VStack gap={3}>
+      <Button label={labels.sectTabRotationLabel} variant="secondary" aria-expanded={open}
+        onClick={() => setOpen(!open)} />
+      {open && <>
+        {fields ? (
+          <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
+            {fields.map((field, i) => (
+              <TextArea key={i} label={names[i]} value={field.value} rows={3} isDisabled={busy}
+                onChange={value => setJson(field.update(value))} />
+            ))}
+          </Grid>
+        ) : <Text color="accent">{text.adminGuideInvalidText}</Text>}
+        <details>
+          <summary>{text.adminGuideRotationLabel}</summary>
+          <TextArea label={text.adminGuideRotationLabel} value={json} rows={4} isDisabled={busy} onChange={setJson} />
+        </details>
+        {fields && (
+          <VStack gap={2}>
+            <Text weight="semibold">{text.adminGuidePreviewLabel} · {guide.school}</Text>
+            {fields.map((field, i) => (
+              <div key={i} style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+                <Text color="secondary">{names[i]}</Text> {field.value.trim() || '—'}
+              </div>
+            ))}
+            <Button label={text.adminSaveLabel} isLoading={busy} onClick={save} />
+          </VStack>
+        )}
+      </>}
+    </VStack>
+  );
+}
+
+function SchoolBlock({ ctx, guide, labels }: { ctx: AdminCtx; guide: Rec; labels?: Rec }) {
+  const text = ctx.text;
   const [newBuild, setNewBuild] = useState('');
   return (
     <AdminSection title={guide.school}>
       {(guide.builds as Rec[]).map((b) => (
         <BuildEditor key={b.build} ctx={ctx} school={guide.school} build={b} />
       ))}
-      <TextArea
-        label={text.adminGuideRotationLabel}
-        value={rotationJson}
-        rows={4}
-        onChange={setRotationJson}
-      />
-      <SaveButton
-        label={text.adminSaveLabel}
-        savedLabel={text.adminSavedText}
-        onSave={() => {
-          void runAdmin(ctx, 'GuildAdminGuidesUpdateMutation',
-            { slug: ctx.slug, input: { school: guide.school, rotationJson } },
-            'updateSchoolGuide');
-        }}
-      />
+      {labels && <RotationEditor ctx={ctx} guide={guide} labels={labels} />}
       <HStack gap={2} wrap="wrap" vAlign="end">
         <StackItem size="fill">
           <TextInput
@@ -392,7 +427,7 @@ export function GuidesTab({ ctx }: { ctx: AdminCtx }) {
         <Text color="secondary">{text.adminGuidesHint}</Text>
       </VStack>
       {(guides.schools as Rec[]).map((g) => (
-        <SchoolBlock key={g.school} ctx={ctx} guide={g} />
+        <SchoolBlock key={g.school} ctx={ctx} guide={g} labels={data?.sectPage} />
       ))}
       <AdminSection title={text.adminAddLabel}>
         <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
@@ -410,7 +445,7 @@ export function GuidesTab({ ctx }: { ctx: AdminCtx }) {
           onSave={() => {
             void runAdmin(ctx, 'GuildAdminGuidesUpdateMutation', {
               slug: ctx.slug,
-              input: { school, build, attr: '', rate: '', bisJson: '', rotationJson: '' },
+              input: { school, build, attr: '', rate: '', bisJson: '' },
             }, 'updateSchoolGuide');
             setBuild('');
           }}
