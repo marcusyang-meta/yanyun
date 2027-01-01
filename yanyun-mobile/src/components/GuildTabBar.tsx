@@ -1,11 +1,12 @@
 import React from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { useChrome } from '../useChrome';
 import { ChromeBackdrop, AccentMutedFill } from './ui';
-import type { GuildTabEntry, GuildTabIcon } from '../guildTabEntries';
+import { copy } from '../copy';
+import { tabCaption, type GuildTabEntry, type GuildTabIcon } from '../guildTabEntries';
 import { useTheme, useStyles } from '../appearance';
 
 // Floating bottom capsule bar (IG-style main navigation for the guild
@@ -78,6 +79,7 @@ export function GuildTabBar({
 }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const { chrome, isGlass, mode } = useChrome();
   const Glass = NativeGlassView;
   // Sliding selected lens (Apple-style): one lens glides between
@@ -133,6 +135,7 @@ export function GuildTabBar({
               </Animated.View>
             ) : null}
             {entries.map((entry) => {
+              const caption = tabCaption(entry, entryWidth, fontScale, copy('Lobby'));
               const [filled, outline] = ICONS[entry.icon];
               const iconName = (entry.active ? filled : outline) as IoniconName;
               return (
@@ -158,9 +161,11 @@ export function GuildTabBar({
                   {entry.label ? (
                     <Text
                       numberOfLines={1}
+                      maxFontSizeMultiplier={caption.maxScale}
+                      adjustsFontSizeToFit
                       style={[s.label, entry.active && s.labelActive]}
                     >
-                      {entry.label}
+                      {caption.text}
                     </Text>
                   ) : null}
                 </Pressable>

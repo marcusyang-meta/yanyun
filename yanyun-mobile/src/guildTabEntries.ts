@@ -75,3 +75,16 @@ export function buildPersonalTabEntries(args: {
     key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab, args.recruitOrigin, args.tripOrigin) === key,
   }));
 }
+
+// A single line sits below a 24pt icon in a fixed-height capsule. Reserve
+// the entry padding and use the short lobby name only when the full one
+// won't fit. The original label stays on the button for screen readers.
+export function tabCaption(entry: GuildTabEntry, width: number, fontScale: number, shortLobby: string) {
+  const available = width - 4;
+  const latin = /^[\x20-\x7e]+$/.test(entry.label);
+  // At 11pt, the longest compact Latin labels (Guides, Guilds) need ~40pt.
+  const maxScale = latin ? Math.max(1, Math.min(1.5, available / 40)) : 1.5;
+  const compact = entry.key === 'lobby' && width > 0 &&
+    available < (latin ? 80 : 44) * Math.min(maxScale, fontScale);
+  return { text: compact ? shortLobby : entry.label, maxScale };
+}
