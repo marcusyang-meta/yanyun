@@ -428,9 +428,12 @@ export default function PersonalHomeScreen() {
                   {row(copy('Public squads'), () => router.push('/lobby'))}
                   {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
                 </>}
-                {tab === 'my' && <>
-                  <Text style={s.sectionTitle}>{text.personalNavMyCarsLabel ?? ''}</Text>
-                </>}
+                {tab === 'my' && <View style={s.tripHeader}>
+                  <Text accessibilityRole="header" style={s.sectionTitle}>{text.personalNavMyCarsLabel ?? ''}</Text>
+                  <Pressable accessibilityRole="button" style={s.chip} onPress={showPublic}>
+                    <Text style={s.actionTextSecondary}>{copy('My public squads')} ›</Text>
+                  </Pressable>
+                </View>}
                 {tab === 'tools' && <>
                   {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
                   {row(text.personalNavGearLabel ?? '', () => router.push('/sect'))}
@@ -593,6 +596,10 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   receiptText: { color: theme.accentText },
   receipt: { marginTop: 16, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
   section: { marginTop: 30 },
+  tripHeader: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    gap: 8, marginBottom: 12,
+  },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
   scope: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
   sectionSub: { color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
