@@ -20,7 +20,11 @@ vi.mock('expo-router', () => ({
 }));
 vi.mock('./api', () => ({ fetchPersonalHome: fixture.fetch }));
 vi.mock('./appearance', () => ({ useTheme: () => ({}) }));
-vi.mock('./screens/LoginScreen', () => ({ default: () => null, LoginGate: ({ children }: React.PropsWithChildren) => children }));
+vi.mock('./screens/LoginScreen', () => ({
+  default: () => null,
+  LoginGate: ({ children }: React.PropsWithChildren) => children,
+  GuildLoginGate: ({ children }: React.PropsWithChildren) => children,
+}));
 vi.mock('./screens/PersonalHomeScreen', () => ({ default: () => <Trips /> }));
 vi.mock('./screens/GroupingListScreen', () => ({ default: () => <Trips guild="alpha" /> }));
 
