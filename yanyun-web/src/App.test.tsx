@@ -138,6 +138,8 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         gearQuickTitle: 'Rate calculator', gearQuickSyncLabel: 'Sync bench', gearCalcLabel: 'Calculate',
       } } };
       if (query.includes('query BossDexQuery')) return { data: { dexPage: {
+        current: [{ id: '12' }], currentVersion: 'Version 2', dexPartMechanicsLabel: 'Mechanics',
+        dexPartShoutsLabel: 'Calls', dexPartTalentsLabel: 'Talents',
         categories: [{ category: 'Raid', dungeons: [{ id: '12', name: 'Mountain', bosses: [
           { id: '3', name: 'Tiger' }, { id: '4', name: 'Dragon' },
         ] }] }],
@@ -685,6 +687,18 @@ describe('Astryx shell', () => {
     expect(logs.textContent).toContain('Upload guide');
     expect(logs.textContent!.indexOf('BossName')).toBeLessThan(logs.textContent!.indexOf('Upload guide'));
     expect(logs.textContent).not.toContain('LogsEmpty');
+  });
+
+  it('shows current guide coverage and returns from the equipment shortcut', async () => {
+    await renderAt('/?tab=dex', USER);
+    const dex = container.querySelector('#personal-dex')!;
+    expect(dex.textContent).toContain('Version 2');
+    expect(dex.textContent).toContain('Mechanics 0/2');
+    const gear = Array.from(dex.querySelectorAll('button')).find(b => b.textContent?.includes('NavGearLabel'));
+    await act(async () => { gear!.click(); });
+    expect(location.search).toBe('?tab=gear');
+    await moveHistory(-1);
+    expect(location.search).toBe('?tab=dex');
   });
 
   it('logged-in / shows the earliest booking and official links', async () => {
