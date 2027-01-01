@@ -73,6 +73,7 @@ function CreateForm({ page }: {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [serverId, setServerId] = useState('');
+  const selected = servers.some((server) => server.id === serverId);
   const [slugState, setSlugState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle');
   const [slugOkMessage, setSlugOkMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -83,7 +84,7 @@ function CreateForm({ page }: {
   // verdict and the availability copy live on the backend.
   useEffect(() => {
     const value = slug.trim().toLowerCase();
-    if (!value) {
+    if (!selected || !value) {
       setSlugState('idle');
       return;
     }
@@ -107,7 +108,7 @@ function CreateForm({ page }: {
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [slug]);
+  }, [slug, selected]);
 
   const submit = async () => {
     const trimmedName = name.trim();
@@ -124,7 +125,7 @@ function CreateForm({ page }: {
       setNotice({ status: 'error', title: page.createToastSlugBad });
       return;
     }
-    if (!serverId) {
+    if (!selected) {
       setNotice({ status: 'error', title: page.createToastServerRequired });
       return;
     }
@@ -163,36 +164,19 @@ function CreateForm({ page }: {
       {notice ? <Banner status={notice.status} title={notice.title} /> : null}
       <Card padding={5} elevation="low">
         <VStack gap={4}>
-          <TextInput
-            label={page.createNameLabel}
-            placeholder={page.createNamePlaceholder}
-            value={name}
-            onChange={(value) => setName(value.slice(0, 20))}
-            width="100%"
-          />
-          <VStack gap={1}>
-            <TextInput
-              label={page.createSlugLabel}
-              placeholder={page.createSlugPlaceholder}
-              value={slug}
-              onChange={(value) => setSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40))}
-              width="100%"
-            />
-            <Text type="supporting" color="secondary">{slugHint}</Text>
-          </VStack>
-          <VStack gap={2}>
-            <Text weight="semibold">{page.createServerLabel}</Text>
-            {servers.length === 0 ? (
-              <Text color="secondary">
-                {page.createNoServers1}
-                <br />
-                {page.createNoServers2}
-              </Text>
-            ) : (
+          {servers.length === 0 ? (
+            <VStack gap={2}>
+              <Text weight="semibold">{page.createNoServers1}</Text>
+              <Text color="secondary">{page.createNoServers2}</Text>
+            </VStack>
+          ) : (
+            <VStack gap={2}>
+              <Text weight="semibold">{page.createServerLabel}</Text>
               <List density="balanced" hasDividers edge="outset">
                 {servers.map((server) => (
                   <ListItem
                     key={server.id}
+                    isDisabled={busy}
                     onClick={() => setServerId(server.id)}
                     isSelected={serverId === server.id}
                     align="center"
@@ -212,19 +196,40 @@ function CreateForm({ page }: {
                   />
                 ))}
               </List>
-            )}
-          </VStack>
-          <HStack gap={0}>
-            <Button
-              label={busy ? page.createSubmittingLabel : page.createSubmitLabel}
-              variant="primary"
-              size="lg"
-              width="100%"
-              isLoading={busy}
-              isDisabled={busy || servers.length === 0}
-              onClick={() => { void submit(); }}
-            />
-          </HStack>
+            </VStack>
+          )}
+          {selected && (
+            <>
+              <TextInput
+                label={page.createNameLabel}
+                placeholder={page.createNamePlaceholder}
+                value={name}
+                onChange={(value) => setName(value.slice(0, 20))}
+                width="100%"
+              />
+              <VStack gap={1}>
+                <TextInput
+                  label={page.createSlugLabel}
+                  placeholder={page.createSlugPlaceholder}
+                  value={slug}
+                  onChange={(value) => setSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40))}
+                  width="100%"
+                />
+                <Text type="supporting" color="secondary">{slugHint}</Text>
+              </VStack>
+              <HStack gap={0}>
+                <Button
+                  label={busy ? page.createSubmittingLabel : page.createSubmitLabel}
+                  variant="primary"
+                  size="lg"
+                  width="100%"
+                  isLoading={busy}
+                  isDisabled={busy}
+                  onClick={() => { void submit(); }}
+                />
+              </HStack>
+            </>
+          )}
         </VStack>
       </Card>
     </Page>

@@ -108,7 +108,8 @@ const USER = { discordId: '42', name: 'Member Name', avatar: null };
 let lobbyNext: string | undefined;
 let announcements: { id: string; title: string; body: string; updatedAt: number }[] = [];
 
-function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
+const manageableServers = [{ id: '70000', name: 'Server Seven', icon: null }];
+function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unknown, servers = manageableServers) {
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const parsed = JSON.parse(init.body) as { query: string } | Array<{ query: string }>;
     const items = Array.isArray(parsed) ? parsed : [parsed];
@@ -272,7 +273,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         return {
           data: {
             viewer: {
-              discordServers: [{ id: '7', name: 'Server Seven', icon: null }],
+              discordServers: servers,
               createBackLinkLabel: 'CreateBack',
               createTitle: 'CreateTitle',
               createSubtitle: 'CreateSubtitle',
@@ -330,8 +331,8 @@ function setMobileViewport(mobile: boolean) {
   })) as typeof window.matchMedia;
 }
 
-async function renderAt(path: string, user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
-  lastFetch = installFetch(user, guilds, sessionCheckUser);
+async function renderAt(path: string, user: unknown, guilds?: unknown[], sessionCheckUser?: unknown, servers = manageableServers) {
+  lastFetch = installFetch(user, guilds, sessionCheckUser, servers);
   window.history.pushState({}, '', path);
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -709,11 +710,28 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('MyGuildsLabel');
   });
 
-  it('logged-in /create renders the create form', async () => {
+  it('shows Discord eligibility guidance and a way back without a manageable server', async () => {
+    const text = await renderAt('/create', USER, undefined, undefined, []);
+    expect(text).toContain('NoServers1');
+    expect(text).toContain('NoServers2');
+    expect(text).not.toMatch(/NameLabel|SlugLabel|CreateSubmit/);
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/SlugAvailableQuery|CreateGuildMutation/);
+    const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    await act(async () => { back!.click(); });
+    expect(location.pathname + location.search).toBe('/?tab=guilds');
+  });
+
+  it('reveals the create form only after choosing a manageable Discord server', async () => {
     const text = await renderAt('/create', USER);
     expect(text).toContain('CreateTitle');
     expect(text).toContain('Server Seven');
-    expect(text).toContain('CreateSubmit');
+    expect(text).not.toMatch(/NameLabel|SlugLabel|CreateSubmit/);
+    const server = [...container.querySelectorAll('li')].find((row) => row.textContent?.includes('Server Seven'))?.querySelector('button');
+    await act(async () => { server!.click(); });
+    expect(container.textContent).toContain('NameLabel');
+    expect(container.textContent).toContain('SlugLabel');
+    expect(container.textContent).toContain('CreateSubmit');
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('CreateGuildMutation');
     // Personal pages use the site heading instead of a second identity switcher.
     expect(text).toContain('SiteTitle');
     expect(text).not.toContain('CreateBack');
