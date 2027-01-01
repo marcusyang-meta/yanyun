@@ -9336,6 +9336,42 @@
         }
       ],
       "types": []
+    },
+    "tkiwg54VVw0K8tnlJQW4Gg==": {
+      "description": "Title for a combat report link when no report surface is available.",
+      "id": "groupings/combatReport_unavailableTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Informe no disponible",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7wN7iTAsQYut9O3dCsUfkQ==": {
+      "description": "Error heading on the combat report page when a request fails.",
+      "id": "groupings/combatReport_loadErrorTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No se pudo cargar el informe",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NRjB8PekHXE9a1izHE8xZA==": {
+      "description": "Button label for retrying a failed combat report query.",
+      "id": "groupings/combatReport_retryLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reintentar",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -3321,6 +3321,9 @@ type Viewer {
   commonCancelLabel: String!
   commonConfirmLabel: String!
   commonUnknownErrorText: String!
+  reportUnavailableTitle: String!
+  reportLoadErrorTitle: String!
+  reportRetryLabel: String!
   commonRenderErrorTemplate: String!
   commonRenderErrorHint: String!
   commonUpdateRequiredActionLabel: String!

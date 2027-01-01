@@ -4732,6 +4732,15 @@ export abstract class RecapFbtUtils {
 	}
 }
 export abstract class CombatReportFbtUtils {
+	static retryLabel(fbs: FbsRuntime) {
+		return fbs._("重试", null, { hk: "4bDIml" });
+	}
+	static loadErrorTitle(fbs: FbsRuntime) {
+		return fbs._("战报加载失败", null, { hk: "niuIF" });
+	}
+	static unavailableTitle(fbs: FbsRuntime) {
+		return fbs._("战报暂不可用", null, { hk: "NtdSf" });
+	}
 	static title(fbs: FbsRuntime) {
 		return fbs._("战斗报告", null, { hk: "4vbcmj" });
 	}
@@ -6795,6 +6804,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recap_adminStatusReadyText": RecapFbtUtils.adminStatusReadyText,
 	"recap_adminStatusFailedText": RecapFbtUtils.adminStatusFailedText,
 	"recap_adminParagraphCount": RecapFbtUtils.adminParagraphCount,
+	"combatReport_retryLabel": CombatReportFbtUtils.retryLabel,
+	"combatReport_loadErrorTitle": CombatReportFbtUtils.loadErrorTitle,
+	"combatReport_unavailableTitle": CombatReportFbtUtils.unavailableTitle,
 	"combatReport_title": CombatReportFbtUtils.title,
 	"combatReport_lockedTitle": CombatReportFbtUtils.lockedTitle,
 	"combatReport_lockedBody": CombatReportFbtUtils.lockedBody,

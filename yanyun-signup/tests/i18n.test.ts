@@ -195,6 +195,13 @@ const u2001 = { userId: UID.U2001, discordId: '2001', name: '甲', guilds: [] };
   });
 
   it('(f) Spot-check matrix regression (common viewer fields x 5)', async () => {
+for (const loc of SUPPORTED_LOCALES) {
+  const j = await gql(`{ viewer { reportUnavailableTitle reportLoadErrorTitle reportRetryLabel } }`, { locale: loc });
+  eq(`unavailable report @${loc}`, j.data?.viewer?.reportUnavailableTitle, CATALOG.combatReport.unavailableTitle[loc]);
+  eq(`failed report @${loc}`, j.data?.viewer?.reportLoadErrorTitle, CATALOG.combatReport.loadErrorTitle[loc]);
+  eq(`retry report @${loc}`, j.data?.viewer?.reportRetryLabel, CATALOG.combatReport.retryLabel[loc]);
+}
+
 /* ---------------- (f) Spot-check matrix regression (common viewer fields x 5) ---------------- */
 for (const loc of SUPPORTED_LOCALES) {
   const j = await gql(`{ viewer { siteTitle loginButtonLabel userBarSettingsLabel commonLoadingGuildText } }`, { locale: loc });
