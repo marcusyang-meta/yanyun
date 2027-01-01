@@ -1043,6 +1043,9 @@ export abstract class BossFbtUtils {
 	}
 }
 export abstract class SectFbtUtils {
+	static notRecorded(fbs: FbsRuntime) {
+		return fbs._("未收录", null, { hk: "16bnuP" });
+	}
 	static guideHint(fbs: FbsRuntime) {
 		return fbs._("先选流派，查看毕业词条、毕业词缀、输出轴和属性目标。三率速算器可在「工具」中直接使用。", null, { hk: "3GubEx" });
 	}
@@ -5633,6 +5636,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"boss_dangerKey": BossFbtUtils.dangerKey,
 	"boss_dangerNormal": BossFbtUtils.dangerNormal,
 	"boss_sourceNoteLabel": BossFbtUtils.sourceNoteLabel,
+	"sect_notRecorded": SectFbtUtils.notRecorded,
 	"sect_guideHint": SectFbtUtils.guideHint,
 	"sect_empty": SectFbtUtils.empty,
 	"sect_back": SectFbtUtils.back,

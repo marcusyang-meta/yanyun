@@ -407,7 +407,7 @@ const affixKeys = new Set(GP.GP_AFFIX.map((a) => a.key));
 check('every non-flex target class resolves to GP_AFFIX or shugong', GP.GP_BUILDS.every((b) => b.targets.every((t) => t.flex || affixKeys.has(t.cls) || t.cls === 'shugong')));
 eq('exactly one flex target across all builds', GP.GP_BUILDS.reduce((a, b) => a + b.targets.filter((t) => t.flex).length, 0), 1);
 // GraphQL surface: sectPage with gradBuilds over fixture schools.
-const GRAD_Q = '{ sectPage { sectGuideHint sectTabAffixLabel sectAffixSourceText sects { name gradBuilds { name cat setName bowLabel dingyinName totalBars targets { label count maxValue cyValue flexLabels } } } } }';
+const GRAD_Q = '{ sectPage { sectNotRecordedText sectGuideHint sectTabAffixLabel sectAffixSourceText sects { name gradBuilds { name cat setName bowLabel dingyinName totalBars targets { label count maxValue cyValue flexLabels } } } } }';
 r = await gql(GRAD_Q);
 check('sectPage grad query has no errors', !r.errors, r.errors ? JSON.stringify(r.errors).slice(0, 200) : '');
 const gsects = (r.data || {}).sectPage?.sects || [];
@@ -429,6 +429,7 @@ eq('裂石·钧 flex target labels + null caps', [junFlex.flexLabels, junFlex.ma
 eq('zh affix tab label + source text', [r.data.sectPage.sectTabAffixLabel, r.data.sectPage.sectAffixSourceText.includes('100 阶')], ['毕业词缀', true]);
 r = await gql(GRAD_Q, { locale: 'en' });
 eq('en sectGuideHint', r.data.sectPage.sectGuideHint, "Choose a sect to see BiS affixes, graduation affixes, rotations and stat targets. Open the rate quick calculator directly from Tools.");
+eq('en sectNotRecordedText', r.data.sectPage.sectNotRecordedText, "Not recorded");
 eq('en affix tab label', r.data.sectPage.sectTabAffixLabel, 'Graduation Affixes');
 eq('en sect + build names localized', (() => { const s = (r.data.sectPage.sects || []).find((x) => x.name === 'Bellstrike - Splendor'); return s ? s.gradBuilds[0].name : null; })(), 'Bellstrike - Splendor');
   });

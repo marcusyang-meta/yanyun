@@ -12540,6 +12540,18 @@
         }
       ],
       "types": []
+    },
+    "WGbjKIGJYsxGD/uilFO38Q==": {
+      "description": "Status label for missing guide data, used beside a rotation tab or a stat without a recorded target.",
+      "id": "dex/sect_notRecorded",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "未收錄",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
