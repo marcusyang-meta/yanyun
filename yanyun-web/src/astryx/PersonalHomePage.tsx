@@ -314,17 +314,16 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                       label={(
                         <VStack gap={1}>
                           <Text weight="semibold" maxLines={1}>{car.grouping.title}</Text>
-                          <Text color="secondary" maxLines={1}>
-                            {[car.seriesStateText, car.seatsText].filter(Boolean).join(' · ')}
+                          <Text color="secondary" hasTabularNumbers>
+                            {[car.grouping.startDateText, car.grouping.startWeekdayText, car.grouping.startClockText]
+                              .filter(Boolean).join(' ')}
                           </Text>
+                          <Text>{car.seatsText}</Text>
+                          {car.seriesStateText && <Text color="secondary">{car.seriesStateText}</Text>}
                         </VStack>
                       )}
                       endContent={(
                         <HStack gap={2} vAlign="center">
-                          <Text color="secondary">
-                            {[car.grouping.startDateText, car.grouping.startClockText]
-                              .filter(Boolean).join(' ')}
-                          </Text>
                           {car.cancelReservedLabel && ['stop', 'auto'].includes(car.cancelReservedKind) ? (
                             <Button
                               label={car.cancelReservedLabel}
