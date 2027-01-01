@@ -20614,6 +20614,18 @@
         }
       ],
       "types": []
+    },
+    "MTJEPOwI5do2pG30h/HFNA==": {
+      "description": "Tab label for a sect guide, used when only a stat note is available or no individual stat targets have been recorded.",
+      "id": "dex/sect_stats",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Stat reference",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -79,6 +79,7 @@ export abstract class BossFbtUtils {
 }
 
 export abstract class SectFbtUtils {
+  static stats(fbs: FbsAPI) { return fbs("属性参考", "Tab label for a sect guide, used when only a stat note is available or no individual stat targets have been recorded."); }
   static notRecorded(fbs: FbsAPI) { return fbs("未收录", "Status label for missing guide data, used beside a rotation tab or a stat without a recorded target."); }
   static guideHint(fbs: FbsAPI) { return fbs("先选流派，查看毕业词条、毕业词缀、输出轴和属性目标。三率速算器可在「工具」中直接使用。", "Hint for the equipment guide, used before choosing a sect to preview the guide and locate the standalone rate calculator."); }
   static empty(fbs: FbsAPI) { return fbs("暂无流派", "Empty-state text for the sect list, used when no sects exist yet."); }

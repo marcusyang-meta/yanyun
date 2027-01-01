@@ -2024,6 +2024,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "sect": {
+    "stats": {
+      "zh-CN": "属性参考",
+      "en": "Stat reference",
+      "es": "Referencia de atributos",
+      "fr": "Repères de stats",
+      "zh-TW": "屬性參考"
+    },
     "notRecorded": {
       "zh-CN": "未收录",
       "en": "Not recorded",
