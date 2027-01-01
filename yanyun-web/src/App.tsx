@@ -237,12 +237,15 @@ function Shell() {
   useLayoutEffect(() => {
     const mobile = document.querySelector('.mobile-scroll');
     if (mobile) mobile.scrollTop = 0;
-    const tab = new URLSearchParams(location.search).get('tab');
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    // A specific ride link scrolls to its target inside LobbyPage.
+    if (tab === 'lobby' && params.get('ride')) return;
     const slug = currentGuildSlug(location.pathname, hostSlug);
     const team = slug && location.pathname.replace(/\/$/, '') === (hostSlug ? '' : '/' + slug)
       && (!tab || tab === 'team');
     const list = team ? 'guild-team' : location.pathname === '/' && !hostSlug
-      && (tab === 'guilds' || tab === 'find' || tab === 'my-cars') ? 'personal-' + tab : null;
+      && (tab === 'guilds' || tab === 'find' || tab === 'my-cars' || tab === 'lobby') ? 'personal-' + tab : null;
     if (!list) return;
     const scroller = mobile ?? document.scrollingElement;
     if (!scroller) return;
