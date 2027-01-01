@@ -19,7 +19,9 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../lib/graphql';
-import { fill, parseStartsAt } from '../lib/format';
+import { GuildSearch, type GuildSearchState } from './GuildSearch';
+import { guildDateRange } from '../../../packages/guildSearch';
+import { fill, getWeekRange, parseStartsAt } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
@@ -47,15 +49,21 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const key = reservedGuildSlug ? 'guild:' + reservedGuildSlug : section;
   const updateLocation = useNavigate();
   const schedule = !reservedGuildSlug && new URLSearchParams(location.search).get('tab') === 'my-cars';
-  const cursors: string[] = (schedule ? location.state?.itinerary : history[key]) ?? [];
+  const find = section === 'find';
+  const filters: GuildSearchState = find ? location.state?.guildSearch ?? {} : {};
+  const changeSearch = (guildSearch: GuildSearchState) =>
+    updateLocation(location, { replace: true, state: { ...location.state, guildSearch } });
+  const cursors: string[] = (find ? filters.cursors : schedule ? location.state?.itinerary : history[key]) ?? [];
   const position = itineraryPage(schedule ? cursors.at(-1) : undefined);
   const move = (to: string[]) => schedule
     ? updateLocation(location, { replace: true, state: { ...location.state, itinerary: to } })
-    : setHistory({ ...history, [key]: to });
+    : find ? changeSearch({ ...filters, cursors: to }) : setHistory({ ...history, [key]: to });
   const lobby = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: true, after: position.lobby }, schedule);
   useLobbyLive(lobby.refetch, lobby.data?.lobbyRides[0]?.departure, schedule);
   const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {
-    guild: reservedGuildSlug, [section]: schedule ? position.guild : cursors.at(-1),
+    guild: find ? filters.guild : reservedGuildSlug, [section]: schedule ? position.guild : cursors.at(-1),
+    ...(find && { ...guildDateRange(filters.day ?? 'allDays', getWeekRange),
+      free: filters.free ?? 1, dungeon: filters.dungeon || undefined }),
   });
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
@@ -84,7 +92,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton fallback={guideParent} />;
   if (!home) {
     return (
-      <Page titleLeading={back} title={viewer.personalNavMyCarsLabel} contentWidth={960}>
+      <Page titleLeading={back} title={find ? guildSquads : viewer.personalNavMyCarsLabel} contentWidth={960}>
         {error && !loading
           ? <ErrorBanner title={unknown} />
           : <LoadingRows />}
@@ -223,7 +231,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
     'my-cars': { title: viewer.personalNavMyCarsLabel, subtitle: home.myCarsSubtitle },
-    find: { title: guildSquads, subtitle: home.findSubtitle },
+    find: { title: guildSquads, subtitle: effectiveLocaleTag().startsWith('zh')
+      ? '只查你已加入的百业中还有空位的车，按发车时间排序。'
+      : 'Open seats in your guilds only, earliest departure first.' },
     reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
     logs: { title: home.logsTitle, subtitle: home.logsSubtitle },
     gear: { title: viewer.personalNavGearLabel },
@@ -274,9 +284,11 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         </div>
         {!trips.rows.length && !paging && !lobby.error && <Text color="secondary">{home.myCarsEmptyText}</Text>}
       </>}
-      {showSection('find')
-        ? carSection(home.findEmptyText, findCars, 'find')
-        : null}
+      {find && <>
+        <GuildSearch key={filters.dungeon ?? ''} page={page} guilds={viewer.guilds}
+          filters={filters} change={changeSearch} />
+        {loading ? <LoadingRows /> : carSection(home.findEmptyText, findCars, 'find')}
+      </>}
       {showSection('reserved') ? (
         reservedGuildSlug ? (
           // Series view, not duplicate instance cards (marcus
@@ -391,9 +403,6 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         {viewer.guilds.length > 0 ? (
           <Card padding={0} elevation="low">
             <List>
-              <ListItem label={<Text weight="semibold">{guildSquads}</Text>}
-                endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />}
-                onClick={() => navigate('/?tab=find')} />
               {viewer.guilds.map((guild) => (
                 <ListItem
                   key={guild.slug}
@@ -419,6 +428,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                   onClick={() => navigate(`/${guild.slug}`)}
                 />
               ))}
+              <ListItem label={<Text weight="semibold">{guildSquads}</Text>}
+                endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />}
+                onClick={() => navigate('/?tab=find')} />
             </List>
           </Card>
         ) : (
