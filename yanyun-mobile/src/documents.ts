@@ -272,6 +272,25 @@ export const GroupingDetailBlocksQuery = graphql`
     viewer {
       guild(slug: $slug) {
         grouping(id: $id) {
+          confirmOkLabel
+          confirmCancelLabel
+          recap {
+            __typename
+            ... on GroupingRecapLocked { title body }
+            ... on GroupingRecapNotEnabled { title body }
+            ... on GroupingRecapEmpty {
+              title body failedHint
+              actions {
+                generateLabel generatingLabel confirmTitle confirmMessageTemplate toastGenerated toastFailedTemplate
+              }
+            }
+            ... on GroupingRecapReady {
+              title paragraphs summaryLines generatedAtText providerText versionText failedHint
+              actions {
+                regenerateLabel generatingLabel confirmTitle confirmMessageTemplate toastGenerated toastFailedTemplate
+              }
+            }
+          }
           blocks(blocksVersion: $blocksVersion) {
             ...fragments_BlockNode1Match
           }
@@ -464,6 +483,12 @@ export const JoinGroupingMutation = graphql`
         mine
       }
     }
+  }
+`;
+
+export const GenerateGroupingRecapMutation = graphql`
+  mutation documentsGenerateGroupingRecapMutation($id: ID!) {
+    generateGroupingRecap(id: $id) { ok error }
   }
 `;
 

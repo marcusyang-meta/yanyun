@@ -1,3 +1,4 @@
+import { GroupingReports } from './GroupingReports';
 import { returnFromGuildChild } from '../guildReturn';
 import { readSeat, receiptLine } from '../signupReceipt';
 import { copy } from '../copy';
@@ -1204,6 +1205,8 @@ function DetailBlocks({
       {blocks.map((b, i) => (
         <BlockNode1View key={i} block={b} handlers={leafHandlers} />
       ))}
+      <GroupingReports key={id} grouping={data.viewer.guild.grouping} id={id} title={page.grouping.title}
+        refresh={refresh} unknown={pageText.viewer.commonUnknownErrorText} />
       {/* F7 roster answers: the shell field is non-null only for
           viewers who may manage this car (leader / guild admin) —
           everyone else receives null and the section never renders. */}

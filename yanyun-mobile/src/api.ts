@@ -1,3 +1,4 @@
+import type { documentsGenerateGroupingRecapMutation } from './__generated__/documentsGenerateGroupingRecapMutation.graphql';
 import type { documentsHomeAnnouncementQuery } from './__generated__/documentsHomeAnnouncementQuery.graphql';
 import type { documentsToolLinksQuery } from './__generated__/documentsToolLinksQuery.graphql';
 import type { documentsLobbyMutation, LobbyRequest } from './__generated__/documentsLobbyMutation.graphql';
@@ -25,6 +26,7 @@ import {
   DisbandGroupingMutation,
   MergeGroupingMutation,
   JoinGroupingMutation,
+  GenerateGroupingRecapMutation,
   LeaveGroupingMutation,
   RegisterPushTokenMutation,
   SubmitFeedbackMutation,
@@ -453,6 +455,11 @@ export async function joinGrouping(
     });
     return r.joinGrouping as SeatPayload;
   });
+}
+
+export async function generateGroupingRecap(id: string) {
+  const result = await commit<documentsGenerateGroupingRecapMutation>(GenerateGroupingRecapMutation, { id });
+  return result.generateGroupingRecap;
 }
 
 export async function leaveGrouping(groupingId: string, uid: string): Promise<SeatPayload> {

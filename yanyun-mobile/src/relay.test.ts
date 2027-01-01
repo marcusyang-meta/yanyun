@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOperationDescriptor, fetchQuery, getRequest } from 'relay-runtime';
 import { relayEnvironment } from './relay';
 import { GroupingDetailBlocksQuery, GroupingListBlocksQuery, ListPageTextQuery } from './documents';
+import type { documentsGroupingDetailBlocksQuery } from './__generated__/documentsGroupingDetailBlocksQuery.graphql';
 import type { documentsGroupingListBlocksQuery } from './__generated__/documentsGroupingListBlocksQuery.graphql';
 
 // Regression test for the 2026-10-28 production crash: re-entering a
@@ -230,6 +231,29 @@ describe('relayEnvironment store wiring', () => {
     expect(relayEnvironment.check(operation).status).toBe('available');
   });
 
+  it('reads only the recap action granted by the current car response', async () => {
+    const actions = {
+      generateLabel: 'Generate', generatingLabel: 'Generating', confirmTitle: 'Confirm',
+      confirmMessageTemplate: 'Generate {title}?', toastGenerated: 'Done', toastFailedTemplate: '{error}',
+    };
+    for (const granted of [true, false]) {
+      const grouping = {
+        blocks: [], chromeBlocks: [], confirmOkLabel: 'OK', confirmCancelLabel: 'Cancel',
+        recap: { __typename: 'GroupingRecapEmpty', title: 'Recap', body: '', failedHint: null,
+          actions: granted ? actions : null },
+      };
+      vi.stubGlobal('fetch', vi.fn(async () => ({
+        json: async () => ({ data: { viewer: { guild: { grouping } } } }),
+      })));
+      const data = await fetchQuery<documentsGroupingDetailBlocksQuery>(
+        relayEnvironment, GroupingDetailBlocksQuery,
+        { slug: 'rigtest', id: '9', blocksVersion: 8 }, { fetchPolicy: 'network-only' },
+      ).toPromise();
+      const recap = data?.viewer.guild?.grouping?.recap;
+      expect(recap?.__typename === 'GroupingRecapEmpty' && recap.actions).toEqual(granted ? actions : null);
+    }
+  });
+
   // Regression test for the 2026-12-29 detail crash ("Cannot read
   // property 'map' of undefined"): vocabulary v8 added MenuBlock arms
   // to the match fragments, but their split operations were never
@@ -259,6 +283,7 @@ describe('relayEnvironment store wiring', () => {
           guild: {
             grouping: {
               chromeBlocks: [],
+              confirmOkLabel: 'OK', confirmCancelLabel: 'Cancel', recap: null,
               blocks: [
                 {
                   __typename: 'RowBlock',
