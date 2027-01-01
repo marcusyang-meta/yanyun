@@ -481,7 +481,54 @@ export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
 
 /* ================= Season ================= */
 
+function RolloverSection({ ctx, title, hint, executeLabel, rollover }: {
+  ctx: AdminCtx;
+  title: string;
+  hint: string;
+  executeLabel: string;
+  rollover?: Rec | null;
+}) {
+  const [busy, setBusy] = useState(false);
+  const execute = async () => {
+    if (busy || !rollover?.pendingCount) return;
+    setBusy(true);
+    try {
+      const res = await runMutation('GuildAdminOpsRolloverMutation',
+        { slug: ctx.slug }, 'executeSeasonRollover');
+      if (res.ok) ctx.refresh();
+      else ctx.show('error', res.error || ctx.unknownError);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AdminSection title={title} subtitle={hint}>
+      {rollover ? (
+        <VStack gap={1}>
+          <Text>{ctx.data.name} · {rollover.seasonText}</Text>
+          <Text weight="semibold">{rollover.previewText}</Text>
+          {(rollover.pendingNames ?? []).length > 0 ? (
+            <Text color="secondary">{(rollover.pendingNames as string[]).join(', ')}</Text>
+          ) : null}
+          <Text color="secondary">{rollover.gearNoteText}</Text>
+          <Text color="secondary">{rollover.thresholdNoteText}</Text>
+          {rollover.lastText ? <Text color="secondary">{rollover.lastText}</Text> : null}
+        </VStack>
+      ) : null}
+      <HStack gap={0} hAlign="start">
+        <ConfirmButton
+          label={executeLabel}
+          confirmLabel={ctx.confirmLabel}
+          isDisabled={busy || !rollover?.pendingCount}
+          onConfirm={() => { void execute(); }}
+        />
+      </HStack>
+    </AdminSection>
+  );
+}
+
 export function SeasonTab({ ctx }: { ctx: AdminCtx }) {
+  const rollover = ctx.data.seasonRollover;
   const checklist: Rec = ctx.data.seasonChecklist ?? {};
   const roster: Rec = ctx.data.roster ?? {};
   const fileRef = useRef<HTMLInputElement>(null);
@@ -534,7 +581,7 @@ export function SeasonTab({ ctx }: { ctx: AdminCtx }) {
         title={[checklist.title, checklist.seasonLabel, fill(checklist.progressTemplate ?? '', {
           done: checklist.doneCount, total: checklist.totalCount,
         })].filter(Boolean).join(' · ')}
-        subtitle={checklist.versionLabel}
+        subtitle={checklist.versionLabel !== checklist.seasonLabel ? checklist.versionLabel : undefined}
       >
         <Text color="secondary">{checklist.hint}</Text>
         {pendingFirst<Rec & { checked: boolean }>(checklist.items ?? []).map(item => (
@@ -554,6 +601,11 @@ export function SeasonTab({ ctx }: { ctx: AdminCtx }) {
           </VStack>
         ))}
       </AdminSection>
+
+      {rollover?.canExecute && (
+        <RolloverSection key={ctx.slug} ctx={ctx} title={rollover.title} hint={rollover.hint}
+          executeLabel={rollover.executeLabel} rollover={rollover.rollover} />
+      )}
 
       <AdminSection title={roster.rosterTitle} subtitle={roster.rosterHint}>
         <HStack gap={2} wrap="wrap" vAlign="center">
