@@ -20,7 +20,7 @@ import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import { NoticeBanner, useNotice, type Rec } from '../guild/common';
 import type { Whites } from './GearBench';
 
-export function GearQuick(props: { unknownErrorText: string; whites: Whites }) {
+export function GearQuick(props: { unknownErrorText: string; whites: Whites; standalone?: boolean }) {
   const { data, error, loading } = useOperationQuery<Rec>('GearQuickQuery');
   const { notice, show } = useNotice();
   const t: Rec | null = data?.gradPage ?? null;
@@ -83,13 +83,13 @@ export function GearQuick(props: { unknownErrorText: string; whites: Whites }) {
       <NoticeBanner notice={notice} />
       <HStack gap={2} vAlign="center">
         <StackItem size="fill"><Heading level={3}>{t.gearQuickTitle}</Heading></StackItem>
-        <Button
+        {!props.standalone && <Button
           label={t.gearQuickSyncLabel}
           variant="secondary"
           size="md"
           isDisabled={!props.whites}
           onClick={sync}
-        />
+        />}
       </HStack>
       <Grid columns={{ minWidth: 130, max: 4 }} gap={3}>
         <TextInput

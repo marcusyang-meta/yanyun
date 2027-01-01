@@ -333,7 +333,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         ) : carSection(home.reservedEmptyText, reservedCars, 'reserved')
       ) : null}
       {tab === 'gear' ? (
-        <SectSection unknownErrorText={viewer.commonUnknownErrorText} />
+        <SectSection userId={viewer.user?.discordId} unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
       {tab === 'dex' ? (
         <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
