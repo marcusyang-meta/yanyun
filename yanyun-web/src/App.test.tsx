@@ -685,7 +685,14 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('MyCarsTitle');
     expect(text).toContain('MyCarTitle');
     expect(text).toContain('Open raid');
+    expect(text.indexOf('MyCarTitle')).toBeLessThan(text.indexOf('Open raid'));
+    expect(text).not.toContain('MyCarsEmpty');
     expect(text).not.toContain('FindCarTitle');
+    const card = [...container.querySelectorAll<HTMLButtonElement>('.car-card-main')]
+      .find(item => item.textContent?.includes('Open raid'));
+    expect(card?.textContent).toContain('NavFindLabel');
+    await act(async () => { card!.click(); });
+    expect(location.search).toBe('?tab=lobby&mine=1&ride=one');
   });
 
   it('offers a single guild discovery entry to members', async () => {

@@ -1,12 +1,13 @@
 import { ParentButton, usePersonalLink } from './PersonalNavigation';
-import { ScheduleLink } from './PersonalIndex';
+import { itinerary, itineraryPage } from '../../../packages/itinerary';
+import type { Ride } from './LobbyPage';
 import { effectiveLocaleTag } from '../lib/locale';
 // Car cards reuse the guild list's B-card geometry and its
 // one-click join / leave / proxy machinery, fed by the
 // personal-home page copy bundle. Only 报名 is primary; everything
 // else is secondary or a muted label.
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -18,7 +19,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../lib/graphql';
-import { fill } from '../lib/format';
+import { fill, parseStartsAt } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
@@ -26,7 +27,7 @@ import { ErrorBanner, LoadingRows, Page } from './shared';
 import { useCarDialog } from './guild/useCarDialog';
 import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
-  ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
+  ConfirmDialog, NoticeBanner, useLobbyLive, failureText, runMutation, useNotice, type Rec,
 } from './guild/common';
 import { DexSection, SectSection } from './guild/Guides';
 
@@ -44,9 +45,17 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const [history, setHistory] = useState<Record<string, string[]>>({});
   const section = reservedGuildSlug ? 'reserved' : new URLSearchParams(location.search).get('tab') === 'find' ? 'find' : 'mine';
   const key = reservedGuildSlug ? 'guild:' + reservedGuildSlug : section;
-  const cursors = history[key] ?? [];
+  const updateLocation = useNavigate();
+  const schedule = !reservedGuildSlug && new URLSearchParams(location.search).get('tab') === 'my-cars';
+  const cursors: string[] = (schedule ? location.state?.itinerary : history[key]) ?? [];
+  const position = itineraryPage(schedule ? cursors.at(-1) : undefined);
+  const move = (to: string[]) => schedule
+    ? updateLocation(location, { replace: true, state: { ...location.state, itinerary: to } })
+    : setHistory({ ...history, [key]: to });
+  const lobby = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: true, after: position.lobby }, schedule);
+  useLobbyLive(lobby.refetch, lobby.data?.lobbyRides[0]?.departure, schedule);
   const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {
-    guild: reservedGuildSlug, [section]: cursors.at(-1),
+    guild: reservedGuildSlug, [section]: schedule ? position.guild : cursors.at(-1),
   });
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
@@ -224,15 +233,47 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const header = headers[tab] ?? headers['my-cars'];
 
   const shown = section === 'reserved' ? reservedCars : section === 'find' ? findCars : myCars;
-  const next = shown.at(-1)?.nextCursor;
+  const trips = itinerary(myCars, lobby.data?.lobbyRides ?? [], position,
+    car => parseStartsAt(car.grouping.startsAt)?.getTime() ?? null, myCars.at(-1)?.nextCursor);
+  const next = schedule ? trips.next : shown.at(-1)?.nextCursor;
+  const paging = loading || (schedule && lobby.loading);
+  const publicCard = (ride: Ride) => {
+    const time = new Date(ride.departure * 1000);
+    const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);
+    const query = new URLSearchParams({ tab: 'lobby', mine: '1', ride: ride.code });
+    if (position.lobby) query.set('after', position.lobby);
+    return (
+      <Card key={'public:' + ride.code} padding={0} elevation="none" className="car-card">
+        <div className="car-card-grid">
+          <button type="button" className="car-card-main" onClick={() => navigate('/?' + query)}>
+            <time className="car-time-block" dateTime={time.toISOString()}>
+              <span className="car-time-weekday">{format({ weekday: 'short' })}</span>
+              <span className="car-time-clock">{format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</span>
+              <span className="car-time-date">{format({ month: 'numeric', day: 'numeric' })}</span>
+            </time>
+            <span className="car-card-body">
+              <span className="car-title-row">
+                <span className="car-title">{ride.title}</span>
+                <span className="car-chip">{viewer.personalNavFindLabel}</span>
+              </span>
+              <span className="car-meta">{ride.host} · {ride.occupied}/{ride.capacity}</span>
+            </span>
+          </button>
+        </div>
+      </Card>
+    );
+  };
   const body = (
     <>
       <NoticeBanner notice={notice} />
 
-      {tab === 'my-cars' && <ScheduleLink schedule viewer={viewer} />}
-      {showSection('my-cars')
-        ? carSection(home.myCarsEmptyText, myCars, 'my-cars')
-        : null}
+      {schedule && <>
+        {lobby.error && <ErrorBanner title={unknown} />}
+        <div id="personal-my-cars" className="car-cards">
+          {trips.rows.map(row => 'car' in row ? carCard(row.car) : publicCard(row.ride))}
+        </div>
+        {!trips.rows.length && !paging && !lobby.error && <Text color="secondary">{home.myCarsEmptyText}</Text>}
+      </>}
       {showSection('find')
         ? carSection(home.findEmptyText, findCars, 'find')
         : null}
@@ -415,11 +456,11 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
       {['my-cars', 'find', 'reserved'].includes(tab) && (
         <HStack gap={2}>
-          {cursors.length > 0 && <Button label={page.previousPage} isDisabled={loading}
-            onClick={() => setHistory({ ...history, [key]: cursors.slice(0,-1) })} />}
-          {next && <Button label={page.nextPage} isDisabled={loading}
-            onClick={() => setHistory({ ...history, [key]: [...cursors,next] })} />}
-          {tab === 'my-cars' && !myCars.length && !cursors.length && <Button label={page.findNow}
+          {cursors.length > 0 && <Button label={page.previousPage} isDisabled={paging}
+            onClick={() => move(cursors.slice(0, -1))} />}
+          {next && <Button label={page.nextPage} isDisabled={paging || (schedule && !!lobby.error)}
+            onClick={() => move([...cursors, next])} />}
+          {schedule && !trips.rows.length && !paging && !lobby.error && !cursors.length && <Button label={page.findNow}
             onClick={() => navigate('/?tab=lobby')} />}
         </HStack>
       )}
