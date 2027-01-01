@@ -1433,19 +1433,11 @@ function RecruitPanel({ admin, run }: {
   const slug = admin.slug;
   const a: any = admin as any;
   const confirmLabel = React.useContext(ConfirmCtx);
+  const [settings, setSettings] = useState(false);
   const applications: readonly any[] = a.recruitApplications ?? [];
   const newcomers: readonly any[] = a.newcomerProgress ?? [];
   return (
     <View>
-      <View style={[s.card, { marginBottom: 10 }]}>
-        <View style={s.switchRow}>
-          <Text style={s.switchLabel}>{a.adminRecruitOpenLabel}</Text>
-          <Switch value={!!a.recruitOpen}
-            onValueChange={(v) => run(adminUpdateRecruitOpen(slug, v))} />
-        </View>
-        <Text style={s.muted}>{a.adminRecruitOpenHint}</Text>
-      </View>
-
       <Text style={s.sectionTitle}>{a.adminRecruitApplicationsTitle}</Text>
       {applications.length === 0 ? (
         <Text style={s.muted}>{a.adminRecruitApplicationsEmptyText}</Text>
@@ -1488,6 +1480,20 @@ function RecruitPanel({ admin, run }: {
           </View>
         </View>
       ))}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: settings }}
+        style={[s.ghostBtn, { marginTop: 18 }]} onPress={() => setSettings(!settings)}>
+        <Text style={s.ghostBtnText}>{a.adminRecruitOpenLabel} {settings ? '⌃' : '⌄'}</Text>
+      </Pressable>
+      {settings && (
+        <View style={s.card}>
+          <View style={s.switchRow}>
+            <Text style={s.switchLabel}>{a.adminRecruitOpenLabel}</Text>
+            <Switch accessibilityLabel={a.adminRecruitOpenLabel} value={!!a.recruitOpen}
+              onValueChange={(v) => run(adminUpdateRecruitOpen(slug, v))} />
+          </View>
+          <Text style={s.muted}>{a.adminRecruitOpenHint}</Text>
+        </View>
+      )}
     </View>
   );
 }
