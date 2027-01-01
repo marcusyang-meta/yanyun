@@ -14,7 +14,7 @@ import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
 import { emptyLobbyText, loginHref } from './HubPage';
-import { ErrorBanner, LoadingRows, Page, useCompact } from './shared';
+import { ErrorBanner, LoadingRows, Page, PERSONAL_TAB_WIDTH, useCompact } from './shared';
 
 export interface Ride {
   rideType?: string | null; dungeonId?: string | null;
@@ -134,13 +134,14 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   );
   if (!viewer.user || mine) {
     return <Page titleLeading={back} title={title} subtitle={subtitle} showActionOnCompact
+      contentWidth={mine ? undefined : PERSONAL_TAB_WIDTH}
       action={!viewer.user && <Button label={viewer.loginButtonLabel} href={login()} variant="primary" />}>
       {content}
     </Page>;
   }
   // Let the action wrap as a unit before its label is truncated.
   const padding = compact ? 4 : 5;
-  return <Layout contentWidth={960}
+  return <Layout contentWidth={PERSONAL_TAB_WIDTH}
     header={<LayoutHeader hasDivider={!compact} padding={padding}>
       <VStack gap={1}>
         <HStack gap={2} vAlign="center" wrap="wrap">

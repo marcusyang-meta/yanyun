@@ -21,7 +21,7 @@ import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
 import { useSettingsHost } from './account/SettingsDialog';
-import { Page, ErrorBanner, SectionTitle } from './shared';
+import { Page, ErrorBanner, PERSONAL_TAB_WIDTH, SectionTitle } from './shared';
 import type { Ride } from './LobbyPage';
 
 export function personalLabels() {
@@ -150,7 +150,7 @@ export function PersonalIndex({ tab, viewer, feedbackLabel }: {
   }
   const zh = effectiveLocaleTag().startsWith('zh');
   return (
-    <Page title={personalLabels()[tab]} contentWidth={720}>
+    <Page title={personalLabels()[tab]} contentWidth={PERSONAL_TAB_WIDTH}>
       {tab === 'home' && <>
         <VStack gap={3}>
           <SectionTitle title={zh ? '下一趟' : 'Up next'} action={
