@@ -29,6 +29,7 @@ import { avatarToneClass } from '../avatarTone';
 import {
   ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
+import { useCarDialog } from './useCarDialog';
 import { CarForm } from './CarForm';
 import {
   ConfirmDialog, FormDialog, LockedCard, MultilineText, NoticeBanner, SelectField,
@@ -147,8 +148,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   const [showEdit, setShowEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [overflowDialog, setOverflowDialog] = useState<string | null>(null);
-  const [joinOpen, setJoinOpen] = useState(false);
-  const [proxyOpen, setProxyOpen] = useState(false);
+  const dialog = useCarDialog();
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
 
@@ -260,7 +260,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
                 page, groupingId: g.id, joinAction: g.joinAction,
                 customFields: g.customFields ?? [], selfName: defaultNickname,
               });
-              if (!handled) setJoinOpen(true);
+              if (!handled) dialog.open({ mode: 'self', slug, id: g.id, seat: g.joinAction.seatIndex });
             }}
           />
         ) : g.leaveAction ? (
@@ -276,7 +276,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
             label={page.seatProxyTabLabel}
             variant="secondary"
             size="md"
-            onClick={() => setProxyOpen(true)}
+            onClick={() => dialog.open({ mode: 'proxy', slug, id: g.id, seat: g.proxyAction.seatIndex })}
           />
         ) : null}
         <Button
@@ -351,34 +351,20 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
       ) : null}
 
       {oneClick.weekConfirmDialog}
-      {joinOpen && g.joinAction ? (
+      {dialog.signup && dialog.matches(slug, g) ? (
         <JoinDialog
           slug={slug}
           groupingId={g.id}
-          seatIndex={g.joinAction.seatIndex}
+          seatIndex={dialog.signup.seat}
           selfName={defaultNickname}
           customFields={g.customFields ?? []}
           page={page}
-          autoSignup={g.joinAction.autoSignup ?? null}
+          initialMode={dialog.signup.mode}
+          autoSignup={dialog.signup.mode === 'self' ? g.joinAction.autoSignup ?? null : undefined}
           unknown={unknown}
           show={show}
-          onClose={() => setJoinOpen(false)}
-          onJoined={() => { setJoinOpen(false); refetch(); }}
-        />
-      ) : null}
-      {proxyOpen && g.proxyAction ? (
-        <JoinDialog
-          slug={slug}
-          groupingId={g.id}
-          seatIndex={g.proxyAction.seatIndex}
-          selfName={defaultNickname}
-          customFields={g.customFields ?? []}
-          page={page}
-          initialMode="proxy"
-          unknown={unknown}
-          show={show}
-          onClose={() => setProxyOpen(false)}
-          onJoined={() => { setProxyOpen(false); refetch(); }}
+          onClose={dialog.close}
+          onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
       {leaveConfirm && g.leaveAction ? (
@@ -1038,8 +1024,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
   proxyAction?: Rec | null;
   oneClick?: ReturnType<typeof useOneClickJoin>;
 }) {
-  const [joinIdx, setJoinIdx] = useState<number | null>(null);
-  const [proxyIdx, setProxyIdx] = useState<number | null>(null);
+  const dialog = useCarDialog();
   const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -1154,7 +1139,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
                     page, groupingId, joinAction: joinAction ?? null,
                     customFields, selfName: defaultNickname,
                   });
-                  if (!handled) setJoinIdx(firstEmpty.index);
+                  if (!handled) dialog.open({ mode: 'invite', slug, id: groupingId, seat: firstEmpty.index });
                 }}
                 startContent={(
                   <span className="seat-invite-plus">
@@ -1173,7 +1158,7 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
                     size="sm"
                     onClick={(ev: { stopPropagation: () => void }) => {
                       ev.stopPropagation();
-                      setProxyIdx(proxyAction.seatIndex);
+                      dialog.open({ mode: 'proxy', slug, id: groupingId, seat: proxyAction.seatIndex });
                     }}
                   />
                 ) : undefined}
@@ -1183,34 +1168,19 @@ function SeatGrid({ slug, groupingId, seats, status, maxSlots, customFields, def
         </VStack>
       </Card>
 
-      {joinIdx !== null ? (
+      {dialog.target?.mode === 'invite' && dialog.target.slug === slug && dialog.target.id === groupingId
+        && status === 'open' && firstEmpty?.index === dialog.target.seat ? (
         <JoinDialog
           slug={slug}
           groupingId={groupingId}
-          seatIndex={joinIdx}
+          seatIndex={dialog.target.seat}
           selfName={defaultNickname}
           customFields={customFields}
           page={page}
           unknown={unknown}
           show={show}
-          onClose={() => setJoinIdx(null)}
-          onJoined={() => { setJoinIdx(null); refetch(); }}
-        />
-      ) : null}
-
-      {proxyIdx !== null ? (
-        <JoinDialog
-          slug={slug}
-          groupingId={groupingId}
-          seatIndex={proxyIdx}
-          selfName={defaultNickname}
-          customFields={customFields}
-          page={page}
-          initialMode="proxy"
-          unknown={unknown}
-          show={show}
-          onClose={() => setProxyIdx(null)}
-          onJoined={() => { setProxyIdx(null); refetch(); }}
+          onClose={dialog.close}
+          onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
 
