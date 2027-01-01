@@ -1,6 +1,8 @@
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Icon } from '@astryxdesign/core/Icon';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import { Button } from '@astryxdesign/core/Button';
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { HStack } from '@astryxdesign/core/Stack';
@@ -87,7 +89,12 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     }
   }
   return <>
-    <Button label={label} onClick={show} size="md" variant={ride && action !== 'JOIN' ? 'ghost' : 'primary'} />
+    {ride ? (
+      <Button label={label} onClick={show} size="md" variant={action === 'JOIN' ? 'primary' : 'ghost'} />
+    ) : (
+      <Button label={label} onClick={show} size="md" variant="secondary" className="lobby-publish"
+        icon={<Icon icon={PlusIcon} size="sm" color="inherit" />} />
+    )}
     {open && <FormDialog isOpen title={label}
       subtitle={!ride ? (zh ? '所有人可见 · 车队标题、你的游戏昵称和发车时间' : 'Everyone can see the squad title, your game name and departure.') : undefined}
       onClose={() => { if (!lock.current) close(); }}>

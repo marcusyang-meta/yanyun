@@ -5,13 +5,15 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLobbyLive } from './guild/common';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { HStack } from '@astryxdesign/core/Stack';
+import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
+import { Heading, Text } from '@astryxdesign/core/Text';
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
 import { emptyLobbyText, loginHref } from './HubPage';
-import { ErrorBanner, LoadingRows, Page } from './shared';
+import { ErrorBanner, LoadingRows, Page, useCompact } from './shared';
 
 export interface Ride {
   code: string; title: string; host: string; departure: number;
@@ -20,6 +22,7 @@ export interface Ride {
 }
 
 export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
+  const compact = useCompact();
   const zh = effectiveLocaleTag().startsWith('zh');
   const [params] = useSearchParams();
   const after = params.get('after');
@@ -62,12 +65,10 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
   const title = mine ? myPublicSquadsLabel() : viewer.personalNavFindLabel;
-  return (
-    <Page titleLeading={<ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />} title={title} contentWidth={960}
-      subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
-      showActionOnCompact action={!viewer.user
-        ? <Button label={viewer.loginButtonLabel} href={login()} variant="primary" />
-        : !mine && <LobbyAction done={done} />}>
+  const subtitle = zh ? '发车时间已换算为本地时间' : 'Times shown in your local time';
+  const back = <ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />;
+  const content = (
+    <>
       {notice && <div role="status">{notice}</div>}
       {loading && !data ? <LoadingRows /> : error ? <>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
@@ -124,6 +125,29 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
         {!error && next && <Button label={zh ? '下一页' : 'Next page'} isDisabled={loading}
           onClick={() => setHistory([...history, next])} />}
       </HStack>
-    </Page>
+    </>
   );
+  if (!viewer.user || mine) {
+    return <Page titleLeading={back} title={title} subtitle={subtitle} showActionOnCompact
+      action={!viewer.user && <Button label={viewer.loginButtonLabel} href={login()} variant="primary" />}>
+      {content}
+    </Page>;
+  }
+  // Keep the publish action beside the heading even on compact screens.
+  const padding = compact ? 4 : 5;
+  return <Layout contentWidth={960}
+    header={<LayoutHeader hasDivider={!compact} padding={padding}>
+      <VStack gap={1}>
+        <HStack gap={2} vAlign="center">
+          {back}
+          <StackItem size="fill">
+            <Heading level={1} type={compact ? undefined : 'display-3'}>{title}</Heading>
+          </StackItem>
+          <LobbyAction done={done} />
+        </HStack>
+        <Text type="supporting" color="secondary">{subtitle}</Text>
+      </VStack>
+    </LayoutHeader>}
+    content={<LayoutContent padding={padding}><VStack gap={5}>{content}</VStack></LayoutContent>}
+  />;
 }
