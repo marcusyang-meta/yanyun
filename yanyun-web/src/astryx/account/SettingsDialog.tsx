@@ -462,7 +462,6 @@ function SettingsPages(props: SettingsHostProps & {
       </VStack>
 
       <List density="balanced" hasDividers edge="outset">
-        {entryRow(props.data.gradPage?.gearMyLibTitle, 'gear')}
         {entryRow(page.seasonGoals?.entryLabel, 'goals')}
         {entryRow(page.feedbackEntryLabel, 'feedback')}
         {props.data.viewer?.platformAdmin?.__typename === 'PlatformAdmin'

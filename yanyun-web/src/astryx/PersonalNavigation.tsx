@@ -14,6 +14,7 @@ export function personalRoot(path: string, search: string, fromHome = false) {
   if (path !== '/') return '';
   const params = new URLSearchParams(search);
   const tab = params.get('tab');
+  if (tab === 'lobby' && params.get('mine') !== '1') return 'lobby';
   if (tab === 'gear' || tab === 'dex' || tab === 'tools') return 'tools';
   if (tab === 'guilds' || tab === 'find') return 'guilds';
   if (tab === 'account' || tab === 'logs' || tab === 'my-cars' ||

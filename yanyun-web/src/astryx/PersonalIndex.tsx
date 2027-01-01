@@ -1,18 +1,17 @@
 import { accountGuilds } from '../../../packages/accountGuilds';
+import { Button } from '@astryxdesign/core/Button';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { avatarToneClass } from './avatarTone';
 import { useLobbyLive } from './guild/common';
 import { useLocation } from 'react-router-dom';
-import { recentSect } from '../lib/recentSect';
 import { GearQuick } from './gear/GearQuickRefs';
 import { ParentButton, usePersonalLink } from './PersonalNavigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import {
-  ArrowUpRightIcon, BookOpenIcon, CalculatorIcon, ClockIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
-  ChatBubbleLeftEllipsisIcon, Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
-  UserGroupIcon, WrenchScrewdriverIcon, ArchiveBoxIcon,
+  ArrowUpRightIcon, BookOpenIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
+  ChatBubbleLeftEllipsisIcon, Cog6ToothIcon, DocumentTextIcon, GiftIcon, NewspaperIcon,
 } from '@heroicons/react/24/outline';
 import { Card } from '@astryxdesign/core/Card';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -27,8 +26,8 @@ import type { Ride } from './LobbyPage';
 
 export function personalLabels() {
   const zh = effectiveLocaleTag().startsWith('zh');
-  return zh ? { home: '首页', tools: '工具', guilds: '百业', account: '我的' }
-    : { home: 'Home', tools: 'Tools', guilds: 'Guilds', account: 'Me' };
+  return zh ? { home: '首页', tools: '攻略', guilds: '百业', account: '我的' }
+    : { home: 'Home', tools: 'Guides', guilds: 'Guilds', account: 'Me' };
 }
 
 function Entries({ children }: { children: ReactNode }) {
@@ -95,9 +94,11 @@ function ScheduleLink({ viewer }: { viewer: Viewer }) {
     .format(minutes < 90 ? minutes : Math.round(minutes / 60), minutes < 90 ? 'minute' : 'hour');
   return <>
     {(lobby.error || guild.error) && <ErrorBanner title={viewer.commonUnknownErrorText} />}
+    {!title && !lobby.loading && !guild.loading && !lobby.error && !guild.error &&
+      <Text color="secondary">{effectiveLocaleTag().startsWith('zh') ? '暂无近期行程' : 'No upcoming trips'}</Text>}
     {title && <Entries>
       {entry(CalendarDaysIcon, title,
-        () => navigate(showGuild ? `/${next.guildSlug}/car/${next.grouping.id}` : '/?tab=lobby&mine=1'),
+        () => navigate(showGuild ? `/${next.guildSlug}/car/${next.grouping.id}` : '/?tab=lobby&mine=1&ride=' + encodeURIComponent(ride!.code)),
         when ? [source, when, countdown].filter(Boolean).join(' · ') : undefined)}
     </Entries>}
   </>;
@@ -136,23 +137,6 @@ function HomeAnnouncement({ site }: { site: string }) {
   );
 }
 
-function ToolLinks({ viewer }: { viewer: Viewer }) {
-  const navigate = usePersonalLink();
-  const { data } = useOperationQuery<{
-    gradPage: { gearQuickTitle: string };
-    sectPage: { sects: { slug: string; name: string }[] };
-  }>('ToolLinksQuery');
-  const slug = recentSect(viewer.user?.discordId);
-  const last = data?.sectPage?.sects.find(sect => sect.slug === slug);
-  const quick = data?.gradPage?.gearQuickTitle;
-  return <Entries>
-    {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
-    {entry(WrenchScrewdriverIcon, viewer.personalNavGearLabel, () => navigate('/?tab=gear'))}
-    {last && entry(ClockIcon, last.name, () => navigate('/?tab=gear&sect=' + encodeURIComponent(last.slug)))}
-    {quick && entry(CalculatorIcon, quick, () => navigate('/?tab=tools&calculator=quick'))}
-  </Entries>;
-}
-
 export function PersonalIndex({ tab, viewer, feedbackLabel }: {
   tab: 'home' | 'tools' | 'account'; viewer: Viewer; feedbackLabel?: string;
 }) {
@@ -168,7 +152,13 @@ export function PersonalIndex({ tab, viewer, feedbackLabel }: {
   return (
     <Page title={personalLabels()[tab]} contentWidth={720}>
       {tab === 'home' && <>
-        <ScheduleLink viewer={viewer} />
+        <VStack gap={3}>
+          <SectionTitle title={zh ? '下一趟' : 'Up next'} action={
+            <Button label={viewer.personalNavMyCarsLabel} variant="ghost" size="sm"
+              icon={<Icon icon={CalendarDaysIcon} size="sm" />} onClick={() => navigate('/?tab=my-cars')} />
+          } />
+          <ScheduleLink viewer={viewer} />
+        </VStack>
         <HomeAnnouncement site={viewer.siteTitle} />
         <VStack gap={3}>
           <SectionTitle title={zh ? '国际服官方资讯' : 'Official global updates'} />
@@ -177,15 +167,10 @@ export function PersonalIndex({ tab, viewer, feedbackLabel }: {
             {entry(GiftIcon, 'Twitch Drops', 'https://www.wherewindsmeetgame.com/twitchdrops/')}
           </Entries>
         </VStack>
-        <VStack gap={3}>
-          <SectionTitle title={zh ? '玩家社区' : 'Community'} />
-          <Entries>
-            {entry(GlobeAltIcon, viewer.personalNavFindLabel, () => navigate('/?tab=lobby'))}
-            {entry(UserGroupIcon, viewer.homeRecruit.directoryTitle, () => navigate('/recruit'))}
-          </Entries>
-        </VStack>
       </>}
-      {tab === 'tools' && <ToolLinks viewer={viewer} />}
+      {tab === 'tools' && <Entries>
+        {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
+      </Entries>}
       {tab === 'account' && viewer.user && <>
         <Card padding={4} elevation="none">
           <HStack gap={3} vAlign="center">
@@ -201,7 +186,6 @@ export function PersonalIndex({ tab, viewer, feedbackLabel }: {
         </Card>
         <Entries>
           {entry(CalendarDaysIcon, viewer.personalNavMyCarsLabel, () => navigate('/?tab=my-cars'))}
-          {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}
           {entry(DocumentTextIcon, viewer.personalNavLogsLabel, () => navigate('/?tab=logs'))}
         </Entries>
         <Entries>

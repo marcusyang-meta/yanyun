@@ -17,11 +17,9 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import { ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../lib/graphql';
-import { GuildSearch, type GuildSearchState } from './GuildSearch';
-import { guildDateRange } from '../../../packages/guildSearch';
-import { fill, getWeekRange, parseStartsAt } from '../lib/format';
+import { fill, parseStartsAt } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
@@ -44,25 +42,19 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const { notice, show } = useNotice();
   const [seriesBusy, setSeriesBusy] = useState(false);
   const [history, setHistory] = useState<Record<string, string[]>>({});
-  const section = reservedGuildSlug ? 'reserved' : new URLSearchParams(location.search).get('tab') === 'find' ? 'find' : 'mine';
+  const section = reservedGuildSlug ? 'reserved' : 'mine';
   const key = reservedGuildSlug ? 'guild:' + reservedGuildSlug : section;
   const updateLocation = useNavigate();
   const schedule = !reservedGuildSlug && new URLSearchParams(location.search).get('tab') === 'my-cars';
-  const find = section === 'find';
-  const filters: GuildSearchState = find ? location.state?.guildSearch ?? {} : {};
-  const changeSearch = (guildSearch: GuildSearchState) =>
-    updateLocation(location, { replace: true, state: { ...location.state, guildSearch } });
-  const cursors: string[] = (find ? filters.cursors : schedule ? location.state?.itinerary : history[key]) ?? [];
+  const cursors: string[] = (schedule ? location.state?.itinerary : history[key]) ?? [];
   const position = itineraryPage(schedule ? cursors.at(-1) : undefined);
   const move = (to: string[]) => schedule
     ? updateLocation(location, { replace: true, state: { ...location.state, itinerary: to } })
-    : find ? changeSearch({ ...filters, cursors: to }) : setHistory({ ...history, [key]: to });
+    : setHistory({ ...history, [key]: to });
   const lobby = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: true, after: position.lobby }, schedule);
   useLobbyLive(lobby.refetch, lobby.data?.lobbyRides[0]?.departure, schedule);
   const { data, error, loading, refetch } = useOperationQuery<Rec>('PersonalHomeQuery', {
-    guild: find ? filters.guild : reservedGuildSlug, [section]: schedule ? position.guild : cursors.at(-1),
-    ...(find && { ...guildDateRange(filters.day ?? 'allDays', getWeekRange),
-      free: filters.free ?? 1, dungeon: filters.dungeon || undefined }),
+    guild: reservedGuildSlug, [section]: schedule ? position.guild : cursors.at(-1),
   });
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
@@ -71,12 +63,11 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const [leaveBusy, setLeaveBusy] = useState(false);
 
   const home: Rec | null = data?.viewer?.personalHome ?? null;
-  const guildSquads = effectiveLocaleTag().startsWith('zh') ? '百业内找车' : 'Guild squads';
   const params = new URLSearchParams(location.search);
   const rawTab = params.get('tab');
   const tab = reservedGuildSlug
     ? 'reserved'
-    : rawTab && ['find', 'logs', 'dex', 'gear', 'guilds'].includes(rawTab)
+    : rawTab && ['logs', 'dex', 'gear', 'guilds'].includes(rawTab)
       ? rawTab
       : 'my-cars';
   const showSection = (key: string) => tab === key;
@@ -90,7 +81,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton fallback={guideParent} />;
   if (!home) {
     return (
-      <Page titleLeading={back} title={find ? guildSquads : viewer.personalNavMyCarsLabel} contentWidth={960}>
+      <Page titleLeading={back} title={tab === 'guilds' ? viewer.personalNavGuildsLabel : viewer.personalNavMyCarsLabel} contentWidth={960}>
         {error && !loading
           ? <ErrorBanner title={unknown} />
           : <LoadingRows />}
@@ -220,10 +211,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   );
 
   const myCars: Rec[] = home.myCars ?? [];
-  const findCars: Rec[] = home.findCars ?? [];
   const reservedCars: Rec[] = (home.reservedCars ?? [])
     .filter((c: Rec) => !reservedGuildSlug || c.guildSlug === reservedGuildSlug);
-  const visibleCars = tab === 'find' ? findCars : tab === 'reserved' ? reservedCars : myCars;
+  const visibleCars = tab === 'reserved' ? reservedCars : myCars;
   const selected = visibleCars.find(car => dialog.matches(car.guildSlug, car.grouping));
   const target = dialog.target;
   const leaving = target?.mode === 'withdraw' && visibleCars.find(car =>
@@ -237,18 +227,15 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
     'my-cars': { title: viewer.personalNavMyCarsLabel, subtitle: home.myCarsSubtitle },
-    find: { title: guildSquads, subtitle: effectiveLocaleTag().startsWith('zh')
-      ? '只查你已加入的百业中还有空位的车，按发车时间排序。'
-      : 'Open seats in your guilds only, earliest departure first.' },
     reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
     logs: { title: home.logsTitle },
     gear: { title: viewer.personalNavGearLabel },
     dex: { title: viewer.personalNavDexLabel },
-    guilds: { title: home.guildsTitle, subtitle: home.guildsSubtitle },
+    guilds: { title: home.guildsTitle },
   };
   const header = headers[tab] ?? headers['my-cars'];
 
-  const shown = section === 'reserved' ? reservedCars : section === 'find' ? findCars : myCars;
+  const shown = section === 'reserved' ? reservedCars : myCars;
   const trips = itinerary(myCars, lobby.data?.lobbyRides ?? [], position,
     car => parseStartsAt(car.grouping.startsAt)?.getTime() ?? null, myCars.at(-1)?.nextCursor);
   const next = schedule ? trips.next : shown.at(-1)?.nextCursor;
@@ -289,11 +276,6 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
           {trips.rows.map(row => 'car' in row ? carCard(row.car) : publicCard(row.ride))}
         </div>
         {!trips.rows.length && !paging && !lobby.error && <Text color="secondary">{home.myCarsEmptyText}</Text>}
-      </>}
-      {find && <>
-        <GuildSearch key={filters.dungeon ?? ''} page={page} guilds={viewer.guilds}
-          filters={filters} change={changeSearch} />
-        {loading ? <LoadingRows /> : carSection(home.findEmptyText, findCars, 'find')}
       </>}
       {showSection('reserved') ? (
         reservedGuildSlug ? (
@@ -354,7 +336,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         <SectSection userId={viewer.user?.discordId} unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
       {tab === 'dex' ? (
-        <DexSection gearLabel={viewer.personalNavGearLabel} openGear={() => navigate('/?tab=gear')} unknownErrorText={viewer.commonUnknownErrorText} />
+        <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
 
       {showSection('logs') ? (
@@ -441,9 +423,6 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                   onClick={() => navigate(`/${guild.slug}`)}
                 />
               ))}
-              <ListItem label={<Text weight="semibold">{guildSquads}</Text>}
-                endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />}
-                onClick={() => navigate('/?tab=find')} />
             </List>
           </Card>
         ) : (
@@ -452,7 +431,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
             description={viewer.pickerEmptyBody}
             actions={(
               <Button
-                label={viewer.pickerCreateGuildLabel}
+                icon={<Icon icon={PlusIcon} size="sm" />} label={viewer.pickerCreateGuildLabel}
                 variant="primary"
                 size="md"
                 onClick={() => navigate('/create')}
@@ -462,14 +441,14 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         )}
         <HStack gap={2}>
           <Button
-            label={viewer.homeRecruit.directoryTitle}
+            icon={<Icon icon={MagnifyingGlassIcon} size="sm" />} label={viewer.homeRecruit.directoryTitle}
             variant="secondary"
             size="md"
             onClick={() => navigate('/recruit')}
           />
           {viewer.guilds.length > 0 ? (
             <Button
-              label={viewer.pickerCreateGuildLabel}
+              icon={<Icon icon={PlusIcon} size="sm" />} label={viewer.pickerCreateGuildLabel}
               variant="secondary"
               size="md"
               onClick={() => navigate('/create')}
@@ -479,7 +458,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       </VStack>
       ) : null}
 
-      {['my-cars', 'find', 'reserved'].includes(tab) && (
+      {['my-cars', 'reserved'].includes(tab) && (
         <HStack gap={2}>
           {cursors.length > 0 && <Button label={page.previousPage} isDisabled={paging}
             onClick={() => move(cursors.slice(0, -1))} />}

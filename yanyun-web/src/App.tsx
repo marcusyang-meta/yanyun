@@ -28,7 +28,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import {
   ArrowRightOnRectangleIcon, HomeIcon,
   ChartBarIcon, ChevronRightIcon, Cog6ToothIcon,
-  ComputerDesktopIcon, WrenchIcon, LinkIcon,
+  ComputerDesktopIcon, BookOpenIcon, GlobeAltIcon, LinkIcon,
   MoonIcon, SunIcon,
   UserCircleIcon, UserGroupIcon, UsersIcon,
 } from '@heroicons/react/24/outline';
@@ -417,10 +417,12 @@ function Shell() {
           ? guildRoute(hostSlug)
           : mine && !user
             ? <LoginGate viewer={viewer} title={myPublicSquadsLabel()} returnTo={personalLoginReturn(location.search)} />
+          : user && tab === 'find'
+            ? <Navigate to="/?tab=guilds" replace />
           : tab === 'lobby'
             ? <LobbyPage key={JSON.stringify([user?.discordId, mine])} viewer={viewer} mine={mine} />
           : user
-            ? tab && ['find','logs','dex','gear','my-cars','guilds'].includes(tab)
+            ? tab && ['logs','dex','gear','my-cars','guilds'].includes(tab)
               ? <PersonalHomePage key={JSON.stringify([user.discordId, tab])} viewer={viewer} />
               : <PersonalIndex key={user.discordId} viewer={viewer}
                   feedbackLabel={data?.settingsPage?.feedbackEntryLabel} tab={tab === 'tools' || tab === 'account' ? tab : 'home'} />
@@ -522,7 +524,7 @@ function Shell() {
     const samePage = path.replace(/\/$/, '') === base.replace(/\/$/, '');
     const current = tab || (path === '/' && !hostSlug ? 'home' : 'team');
     const calculator = key === 'tools' && params.get('calculator') === 'quick';
-    if (samePage && current === key && !calculator) return;
+    if (samePage && current === key && !calculator && !(key === 'lobby' && mine)) return;
     navigate(target);
   };
   const goSection = (key: SectionKey) => {
@@ -534,7 +536,8 @@ function Shell() {
   const labels = personalLabels();
   const personalNav = [
     { key: 'home', label: labels.home, icon: HomeIcon },
-    { key: 'tools', label: labels.tools, icon: WrenchIcon },
+    { key: 'tools', label: labels.tools, icon: BookOpenIcon },
+    { key: 'lobby', label: viewer.personalNavFindLabel, icon: GlobeAltIcon },
     { key: 'guilds', label: labels.guilds, icon: UserGroupIcon },
     { key: 'account', label: labels.account, icon: UserCircleIcon },
   ].map(item => ({ ...item, go: () => navigateTab(item.key, item.key === 'home' ? '/' : '/?tab=' + item.key) }));
