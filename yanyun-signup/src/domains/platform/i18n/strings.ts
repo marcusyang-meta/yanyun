@@ -2724,6 +2724,18 @@ export abstract class GuildAdminFbtUtils {
 	static backLink(fbs: FbsRuntime) {
 		return fbs._("返回百业", null, { hk: "3bxAfP" });
 	}
+	static groupMembers(fbs: FbsRuntime) {
+		return fbs._("成员", null, { hk: "amxIP" });
+	}
+	static groupActivities(fbs: FbsRuntime) {
+		return fbs._("活动", null, { hk: "rqXgH" });
+	}
+	static groupData(fbs: FbsRuntime) {
+		return fbs._("数据", null, { hk: "1gxWyE" });
+	}
+	static groupSettings(fbs: FbsRuntime) {
+		return fbs._("设置", null, { hk: "109OLP" });
+	}
 	static tabProfile(fbs: FbsRuntime) {
 		return fbs._("资料", null, { hk: "1HgYhF" });
 	}
@@ -6159,6 +6171,10 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_lockedTitle": GuildAdminFbtUtils.lockedTitle,
 	"guildAdmin_lockedBody": GuildAdminFbtUtils.lockedBody,
 	"guildAdmin_backLink": GuildAdminFbtUtils.backLink,
+	"guildAdmin_groupMembers": GuildAdminFbtUtils.groupMembers,
+	"guildAdmin_groupActivities": GuildAdminFbtUtils.groupActivities,
+	"guildAdmin_groupData": GuildAdminFbtUtils.groupData,
+	"guildAdmin_groupSettings": GuildAdminFbtUtils.groupSettings,
 	"guildAdmin_tabProfile": GuildAdminFbtUtils.tabProfile,
 	"guildAdmin_tabDiscord": GuildAdminFbtUtils.tabDiscord,
 	"guildAdmin_tabEvents": GuildAdminFbtUtils.tabEvents,

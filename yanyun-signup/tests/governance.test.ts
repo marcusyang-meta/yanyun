@@ -361,6 +361,7 @@ const GOV_Q = `query($slug: String!) {
     __typename
     ... on GuildAdmin {
       viewerCapabilities
+      adminGroupMembersLabel adminGroupActivitiesLabel adminGroupDataLabel adminGroupSettingsLabel
       governance {
         __typename
         ... on GuildGovernancePage {
@@ -407,6 +408,9 @@ describe('governance', () => {
   // capabilities are a verdict fact, not tier data.
   let r = await gql(GOV_Q, { variables: { slug: 'alpha' } });
   eq('无权益+总闸关: governance 为 null (零足迹)', r.data?.viewer?.guildAdmin?.governance ?? null, null);
+  const admin = r.data?.viewer?.guildAdmin;
+  eq('admin navigation labels', [admin?.adminGroupMembersLabel, admin?.adminGroupActivitiesLabel,
+    admin?.adminGroupDataLabel, admin?.adminGroupSettingsLabel], ['成员', '活动', '数据', '设置']);
   eq('无权益: 管理员能力全集仍下发', [...(r.data?.viewer?.guildAdmin?.viewerCapabilities || [])].sort(),
     ['discord', 'events', 'guides', 'officer', 'profile', 'recruit', 'season', 'stats', 'tools']);
 

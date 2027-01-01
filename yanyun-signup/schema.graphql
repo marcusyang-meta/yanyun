@@ -3511,6 +3511,10 @@ type GuildAdmin {
   # 管理页文案 (guildAdmin 目录, 按请求 locale 生成)
   adminTitle: String!
   adminBackLinkLabel: String!
+  adminGroupMembersLabel: String!
+  adminGroupActivitiesLabel: String!
+  adminGroupDataLabel: String!
+  adminGroupSettingsLabel: String!
   adminTabProfileLabel: String!
   adminTabDiscordLabel: String!
   adminTabEventsLabel: String!

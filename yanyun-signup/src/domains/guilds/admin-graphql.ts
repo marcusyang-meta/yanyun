@@ -510,6 +510,10 @@ export class GuildAdminLotteryMemberShell extends ShellBase {
 const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminTitle', 'guildAdmin_title'],
   ['adminBackLinkLabel', 'guildAdmin_backLink'],
+  ['adminGroupMembersLabel', 'guildAdmin_groupMembers'],
+  ['adminGroupActivitiesLabel', 'guildAdmin_groupActivities'],
+  ['adminGroupDataLabel', 'guildAdmin_groupData'],
+  ['adminGroupSettingsLabel', 'guildAdmin_groupSettings'],
   ['adminTabProfileLabel', 'guildAdmin_tabProfile'],
   ['adminTabDiscordLabel', 'guildAdmin_tabDiscord'],
   ['adminTabEventsLabel', 'guildAdmin_tabEvents'],
