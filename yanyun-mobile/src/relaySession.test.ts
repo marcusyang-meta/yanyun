@@ -10,7 +10,7 @@ function profile(account: string) {
   function fixture(selections: typeof fields) {
     const data: Record<string, unknown> = {};
     for (const field of selections) {
-      if (field.kind === 'LinkedField') data[field.name] = fixture(field.selections);
+      if (field.kind === 'LinkedField') data[field.name] = field.plural ? [] : fixture(field.selections);
       if (field.kind === 'ScalarField') data[field.name] = field.name === 'calendarUrl' ? account : null;
     }
     return data;

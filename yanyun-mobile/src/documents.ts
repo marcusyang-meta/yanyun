@@ -1038,6 +1038,13 @@ export const ProfilePageQuery = graphql`
       localePref
       effectiveLocale
       themePref
+      agentGrants {
+        agentSectionTitle
+        agentHintText
+        agentEmptyText
+        agentRevokeDoneText
+        grants { id clientName name scopesLabel sourceLabel createdText lastUsedText revokeLabel }
+      }
       accountSectionTitle
       accountExportLabel
       accountExportHint
@@ -1187,6 +1194,16 @@ export const RequestAccountDeletionMutation = graphql`
 /* Calendar subscription: reset the member's feed token (the old
    URL dies server-side at once); the payload carries the refreshed
    section object with the new URL. */
+
+export const RevokeAgentGrantMutation = graphql`
+  mutation documentsRevokeAgentGrantMutation($id: ID!) {
+    revokeAgentGrant(id: $id) {
+      ok
+      error
+      errorCode
+    }
+  }
+`;
 
 export const ResetCalendarFeedMutation = graphql`
   mutation documentsResetCalendarFeedMutation {
