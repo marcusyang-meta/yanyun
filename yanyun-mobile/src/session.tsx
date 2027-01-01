@@ -1,3 +1,4 @@
+import { FeedbackDraftProvider } from '../../packages/feedbackDraft';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { relayEnvironment, setRelayViewer } from './relay';
@@ -112,7 +113,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
   return (
     <Ctx.Provider value={value}>
-      <RelayEnvironmentProvider environment={environment}>{children}</RelayEnvironmentProvider>
+      <RelayEnvironmentProvider environment={environment}>
+        <FeedbackDraftProvider owner={user?.discordId}>{children}</FeedbackDraftProvider>
+      </RelayEnvironmentProvider>
     </Ctx.Provider>
   );
 }
