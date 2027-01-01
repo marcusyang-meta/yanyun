@@ -175,6 +175,33 @@ describe('guild admin locked surface', () => {
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
+  it('shows the review queue first and opens settings without changing them', async () => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['recruit'], adminTabRecruitLabel: 'Recruit · Pending 1',
+      adminGroupMembersLabel: 'Members', adminRecruitOpenLabel: 'Accept applications',
+      adminRecruitApplicationsTitle: 'Applications', adminRecruitNewcomersTitle: 'Newcomers',
+      adminRecruitApproveLabel: 'Approve', adminRecruitRejectLabel: 'Reject',
+      recruitApplications: [{ id: '1', applicantName: 'Alice', status: 'PENDING', statusLabel: 'Pending' }],
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/alpha/admin?tab=recruit']}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>);
+    });
+    await settle();
+    expect(container.textContent).toContain('Recruit · Pending 1');
+    expect(container.textContent).toContain('Alice');
+    expect(container.textContent!.indexOf('Newcomers')).toBeGreaterThan(container.textContent!.indexOf('Alice'));
+    const details = container.querySelector('details')!;
+    expect(details.open).toBe(false);
+    await act(async () => { details.querySelector('summary')!.click(); });
+    expect(details.open).toBe(true);
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('keeps a locked extension visible and corrects a missing panel on a restricted account', async () => {
     installFetch({
       slug: 'alpha', viewerCapabilities: [], adminGroupMembersLabel: 'MemberGroup',

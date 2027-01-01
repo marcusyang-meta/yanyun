@@ -405,17 +405,6 @@ export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
 
   return (
     <VStack gap={5}>
-      <AdminSection title={text.adminRecruitOpenLabel} subtitle={text.adminRecruitOpenHint}>
-        <Switch
-          label={text.adminRecruitOpenLabel}
-          value={!!ctx.data.recruitOpen}
-          onChange={(open) => {
-            void runAdmin(ctx, 'GuildAdminRecruitOpenMutation',
-              { slug: ctx.slug, open }, 'updateGuildRecruitOpen');
-          }}
-        />
-      </AdminSection>
-
       <AdminSection title={text.adminRecruitApplicationsTitle}>
         {applications.length === 0 ? (
           <EmptyState title={text.adminRecruitApplicationsEmptyText} />
@@ -471,6 +460,20 @@ export function RecruitTab({ ctx }: { ctx: AdminCtx }) {
           </HStack>
         ))}
       </AdminSection>
+      <details>
+        <summary>{text.adminRecruitOpenLabel}</summary>
+        <VStack gap={2}>
+          <Text color="secondary">{text.adminRecruitOpenHint}</Text>
+          <Switch
+            label={text.adminRecruitOpenLabel}
+            value={!!ctx.data.recruitOpen}
+            onChange={(open) => {
+              void runAdmin(ctx, 'GuildAdminRecruitOpenMutation',
+                { slug: ctx.slug, open }, 'updateGuildRecruitOpen');
+            }}
+          />
+        </VStack>
+      </details>
     </VStack>
   );
 }
