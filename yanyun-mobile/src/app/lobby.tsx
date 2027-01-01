@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { personalInsets } from '../personalLayout';
 import { rideDescription, type LobbyCatalog } from '../../../packages/lobbyRide';
 import { fetchLobby, fetchLobbyCatalog } from '../api';
 import { useStyles } from '../appearance';
@@ -137,7 +138,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
     </Pressable>
   );
   return (
-    <ScrollView ref={list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (embedded ? TAB_BAR_CLEARANCE : 20), paddingHorizontal: 20, gap: 12 }}>
+    <ScrollView ref={list} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={{ ...personalInsets(insets, embedded ? TAB_BAR_CLEARANCE : 20), gap: 12 }}>
       {!embedded && <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
       </View>}
@@ -203,8 +204,8 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
 
 const styles = (t: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: t.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  headingGroup: { gap: 4 },
+  header: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  headingGroup: { gap: 4, marginBottom: 4 },
   editor: { gap: 12 },
   heading: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: t.text },
   title: { fontSize: 18, fontWeight: '700', color: t.text, flexShrink: 1 },

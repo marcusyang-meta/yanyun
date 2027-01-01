@@ -147,7 +147,7 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
     </>}
     <View style={s.line}>
       <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, description, ride.host, when].filter(Boolean).join(' · ') : label}
-        style={[s.day, open && s.active]} disabled={busy || (!ride && !catalog)} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
+        style={[s.day, open ? s.active : s.outline]} disabled={busy || (!ride && !catalog)} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
       {open && <Pressable accessibilityRole="button" disabled={busy} style={[s.day, s.outline]} onPress={() => setOpen(false)}>
         <Text style={s.note}>{catalog?.lobbyForm.formCancelLabel ?? copy('Cancel')}</Text>
       </Pressable>}
@@ -157,19 +157,19 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
 
 const styles = (t: Palette) => StyleSheet.create({
   publish: {
-    minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4,
+    minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: t.surface, borderWidth: 1, borderColor: t.borderControl, borderRadius: 12,
   },
   publishLabel: { fontSize: 15, fontWeight: '600', color: t.text },
   pressed: { backgroundColor: t.mutedBg },
   stack: { gap: 10 },
-  line: { flexDirection: 'row', gap: 8 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   field: { backgroundColor: t.mutedBg, color: t.text, paddingHorizontal: 12, minHeight: 46, borderRadius: 12 },
   heading: { color: t.text, fontWeight: '600', fontSize: 17 },
   issue: { color: t.danger, fontSize: 14, marginTop: 4 },
   note: { color: t.textSecondary, fontSize: 14 },
   link: { color: t.accentText, fontWeight: '600', fontSize: 15 },
-  day: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: t.surface, borderRadius: 12 },
+  day: { minHeight: 44, maxWidth: '100%', paddingVertical: 8, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: t.surface, borderRadius: 12 },
   outline: { borderWidth: 1, borderColor: t.borderControl },
   active: { backgroundColor: t.accentMuted, borderWidth: 1, borderColor: t.accent },
 });
