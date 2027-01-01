@@ -165,10 +165,11 @@ export default function LobbyAction({ ride, done, editor, open, setOpen, catalog
 
 const styles = (t: Palette) => StyleSheet.create({
   publish: {
+    marginStart: 'auto', maxWidth: '100%',
     minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: t.surface, borderWidth: 1, borderColor: t.borderControl, borderRadius: 12,
   },
-  publishLabel: { fontSize: 15, fontWeight: '600', color: t.text },
+  publishLabel: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: t.text },
   pressed: { backgroundColor: t.mutedBg },
   stack: { gap: 10 },
   line: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
