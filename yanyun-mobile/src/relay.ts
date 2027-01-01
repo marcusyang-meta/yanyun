@@ -26,7 +26,9 @@ const fetchFn: FetchFunction = async (operation, variables) => {
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
     const res = await fetch(`${API_URL}/graphql`, {
-      method: 'POST', signal: controller.signal,
+      // The server prioritizes a session cookie over the App bearer.
+      // Match the identity check for reads, writes and anonymous visits.
+      method: 'POST', credentials: 'omit', redirect: 'error', signal: controller.signal,
       headers: {
         'content-type': 'application/json',
         'x-locale': effectiveLocaleTag(),
