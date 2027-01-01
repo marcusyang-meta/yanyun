@@ -17,7 +17,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea, select { font: inherit; }
-a { color: inherit; }
+/* Let linked Astryx buttons keep their themed foreground on accent fills. */
+a:where(:not(.astryx-button)) { color: inherit; }
 
 .toast {
   position: fixed;

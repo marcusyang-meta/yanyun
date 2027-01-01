@@ -548,7 +548,7 @@ function Shell() {
                   onClick={() => { void logout(); }}
                 />
               </VStack>
-            ) : (
+            ) : path === '/' && !hostSlug ? null : (
               <Button
                 label={viewer.loginButtonLabel}
                 variant="primary"

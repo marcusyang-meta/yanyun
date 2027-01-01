@@ -10,7 +10,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import type { Viewer } from '../lib/viewer';
-import { loginHref } from './HubPage';
+import { emptyLobbyText, loginHref } from './HubPage';
 import { ErrorBanner, LoadingRows, Page } from './shared';
 
 export interface Ride {
@@ -66,7 +66,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
         <ErrorBanner title={viewer.commonUnknownErrorText} />
         <Button label={zh ? '重试' : 'Retry'} onClick={refetch} />
       </> : <>
-        {!rows.length ? <EmptyState title={zh ? '暂无即将发车的公开车队' : 'No upcoming public squads'} /> : (
+        {!rows.length ? <EmptyState title={emptyLobbyText()} /> : (
           <div className="car-cards">
             {rows.map(ride => {
               const time = new Date(ride.departure * 1000);

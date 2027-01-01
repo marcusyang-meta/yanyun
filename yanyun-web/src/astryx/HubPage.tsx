@@ -1,4 +1,4 @@
-import { ParentButton } from './PersonalNavigation';
+import { ParentButton, usePersonalLink } from './PersonalNavigation';
 // Hub surface: what / renders signed out — the landing page
 // (login card + feature cards + the public recruit directory).
 // Signed in, / is the personal home (PersonalHomePage, marcus
@@ -21,7 +21,10 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { Token } from '@astryxdesign/core/Token';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
-import { executeOperation } from '../lib/graphql';
+import { effectiveLocaleTag } from '../lib/locale';
+import { useLobbyLive } from './guild/common';
+import type { Ride } from './LobbyPage';
+import { executeOperation, useOperationQuery } from '../lib/graphql';
 import type { HomeRecruit, RecruitGuild, Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
 import { hostGuildSlug } from '../lib/hostGuild';
@@ -77,7 +80,21 @@ export function HubPage({ viewer, onViewerChanged }: {
     : <Landing viewer={viewer} />;
 }
 
+export function emptyLobbyText() {
+  return effectiveLocaleTag().startsWith('zh') ? '暂无即将发车的公开车队' : 'No upcoming public squads';
+}
+
 function Landing({ viewer }: { viewer: Viewer }) {
+  const navigate = usePersonalLink();
+  const { data, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: false });
+  const ride = data?.lobbyRides[0];
+  useLobbyLive(refetch, ride?.departure);
+  const time = ride && new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag(), {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  const detail = error ? viewer.commonUnknownErrorText
+    : ride ? `${ride.title} · ${time} · ${ride.occupied}/${ride.capacity}`
+    : data ? emptyLobbyText() : null;
   const features = [
     { title: viewer.landingGroupingTitle, body: viewer.landingGroupingBody },
     { title: viewer.landingReminderTitle, body: viewer.landingReminderBody },
@@ -88,7 +105,11 @@ function Landing({ viewer }: { viewer: Viewer }) {
     <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
       <LoginCard viewer={viewer} returnTo="/" />
       <List>
-        <ListItem href="/?tab=lobby" label={<Text weight="semibold">{viewer.personalNavFindLabel}</Text>}
+        <ListItem align="center" onClick={() => navigate('/?tab=lobby')}
+          label={<VStack gap={1}>
+            <Text weight="semibold">{viewer.personalNavFindLabel}</Text>
+            {detail && <Text type="supporting" color="secondary">{detail}</Text>}
+          </VStack>}
           endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />} />
       </List>
       <VStack gap={4}>
