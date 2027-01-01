@@ -58,11 +58,13 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
     if (sect) return <SectDetail sect={sect} text={text} />;
   }
 
-  const groups = page?.sectGroups ?? [];
+  const groups = (page?.sectGroups ?? []).filter(g => sects.some(sect => sect.groupKey === g.key));
 
   return (
     <View>
-      {!groups.length && <Text style={s.empty}>{text?.sectEmptyText}</Text>}
+      {groups.length
+        ? <Text style={s.guideHint}>{text?.sectGuideHint}</Text>
+        : <Text style={s.empty}>{text?.sectEmptyText}</Text>}
       {groups.map((g) => (
         <View key={g.key} style={{ marginTop: 8 }}>
           <View style={s.secHead}>
@@ -272,6 +274,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   sectName: { color: theme.accentText, fontSize: 15 },
   sectType: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
+  guideHint: { color: theme.textSecondary, fontSize: 14, lineHeight: 22, marginVertical: 8 },
   meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   tabBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 20 },
