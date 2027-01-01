@@ -4,7 +4,7 @@ import { fetchLobby } from './api';
 function page(title: string) {
   return { json: async () => ({ data: { lobbyRides: [{
     code: 'one', title, host: 'Host', departure: 1800000000, occupied: 2, capacity: 4,
-    joined: false, hosting: false, guestNames: [], next: null,
+    rideType: null, dungeonId: null, joined: false, hosting: false, guestNames: [], next: null,
   }] } }) };
 }
 

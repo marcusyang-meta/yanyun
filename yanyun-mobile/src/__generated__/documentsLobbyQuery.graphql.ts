@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fd3218aa77a5eaf6f04c33b2f74fd496>>
+ * @generated SignedSource<<0f91f3cd253f4add4e47290bbbb14e79>>
  * @lightSyntaxTransform
  */
 
@@ -8,6 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
+export type LobbyRideType = "EXPLORE" | "RACE" | "TALENT" | "%future added value";
 export type documentsLobbyQuery$variables = {
   after?: string | null | undefined;
   mine: boolean;
@@ -17,12 +18,14 @@ export type documentsLobbyQuery$data = {
     readonly capacity: number;
     readonly code: string;
     readonly departure: number;
+    readonly dungeonId: string | null | undefined;
     readonly guestNames: ReadonlyArray<string>;
     readonly host: string;
     readonly hosting: boolean;
     readonly joined: boolean;
     readonly next: string | null | undefined;
     readonly occupied: number;
+    readonly rideType: LobbyRideType | null | undefined;
     readonly title: string;
   }>;
 };
@@ -131,6 +134,20 @@ v2 = [
         "kind": "ScalarField",
         "name": "next",
         "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "rideType",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "dungeonId",
+        "storageKey": null
       }
     ],
     "storageKey": null
@@ -160,16 +177,16 @@ return {
     "selections": (v2/*:: as any*/)
   },
   "params": {
-    "cacheID": "b3960ce50a9e78d5954f624d6758c42d",
+    "cacheID": "adeab27fadc703f43ddd5922330c601e",
     "id": null,
     "metadata": {},
     "name": "documentsLobbyQuery",
     "operationKind": "query",
-    "text": "query documentsLobbyQuery(\n  $mine: Boolean!\n  $after: String\n) {\n  lobbyRides(mine: $mine, after: $after) {\n    code\n    title\n    host\n    departure\n    capacity\n    occupied\n    joined\n    hosting\n    guestNames\n    next\n  }\n}\n"
+    "text": "query documentsLobbyQuery(\n  $mine: Boolean!\n  $after: String\n) {\n  lobbyRides(mine: $mine, after: $after) {\n    code\n    title\n    host\n    departure\n    capacity\n    occupied\n    joined\n    hosting\n    guestNames\n    next\n    rideType\n    dungeonId\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "52435c956e6be914aee0b3295388a908";
+(node as any).hash = "84c1474c06374517e1fd5286cce75ab9";
 
 export default node;

@@ -9,8 +9,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchLobby } from '../api';
+import { rideDescription, type LobbyCatalog } from '../../../packages/lobbyRide';
+import { fetchLobby, fetchLobbyCatalog } from '../api';
 import { useStyles } from '../appearance';
+import { onLocaleChanged } from '../locale';
 import { copy } from '../copy';
 import { useSession } from '../session';
 import type { Palette } from '../theme';
@@ -52,6 +54,20 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const s = useStyles(styles);
+  const [catalog, setCatalog] = useState<LobbyCatalog | null>(null);
+  const [catalogTry, setCatalogTry] = useState(0);
+  const [catalogError, setCatalogError] = useState(false);
+  const retryCatalog = useCallback(() => {
+    setCatalogError(false);
+    setCatalogTry(value => value + 1);
+  }, []);
+  useEffect(() => onLocaleChanged(retryCatalog), [retryCatalog]);
+  useEffect(() => {
+    let active = true;
+    fetchLobbyCatalog().then(value => { if (active) setCatalog(value); })
+      .catch(() => { if (active) setCatalogError(true); });
+    return () => { active = false; };
+  }, [catalogTry]);
   const [rides, setRides] = useState<Awaited<ReturnType<typeof fetchLobby>>>([]);
   // Keep one inline editor active so the header, Android Back and stack
   // gestures all dismiss the same form before leaving the directory.
@@ -107,6 +123,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
   const Card = signedIn ? View : Pressable;
   const signIn = (ride?: string) => login({ ride, after: history.at(-1) });
   const editorProps = (id: string) => ({
+    catalog,
     open: editor === id,
     setOpen: (open: boolean) => setEditor(open ? id : null),
     done,
@@ -128,7 +145,8 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
         <View style={publishing ? s.editor : s.header}>
           <Text accessibilityRole="header" style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
           {publishing && timeHint}
-          {signedIn && !mine && <LobbyAction {...editorProps('publish')} />}
+          {signedIn && !mine && <LobbyAction {...editorProps('publish')} catalogError={catalogError}
+            retryCatalog={retryCatalog} />}
         </View>
         {!publishing && timeHint}
       </View>
@@ -140,6 +158,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
         : <>
           {!rides.length && <Text style={s.meta}>{copy('No upcoming public squads')}</Text>}
           {rides.map(ride => {
+            const description = rideDescription(ride, catalog);
             const active = position.ride === ride.code;
             const badge = !signedIn ? null : ride.hosting ? copy('Hosting') : ride.joined ? copy('Joined') : null;
             const action = signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />;
@@ -162,6 +181,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
                   <Text style={s.title}>{ride.title}</Text>
                   <Text style={s.meta}>{ride.occupied}/{ride.capacity}</Text>
                 </View>
+                {!!description && <Text style={s.meta}>{description}</Text>}
                 {signedIn && ride.hosting && ride.guestNames.length > 0 &&
                   <Text style={s.meta}>{ride.guestNames.join(' · ')}</Text>}
                 <View style={s.line}>
