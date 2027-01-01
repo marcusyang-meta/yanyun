@@ -4,12 +4,17 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { useSession } from '../session';
+import { LoginGate } from './LoginScreen';
 import { ApplicationBlock } from './HomeRecruitSection';
 import { useStyles } from '../appearance';
 
 // Resolve both directory and legacy links against the session. The server
 // omits the application section for members and closed recruitment.
 export default function HomeRecruitDetailScreen() {
+  return <LoginGate page="recruit"><RecruitDetail /></LoginGate>;
+}
+
+function RecruitDetail() {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
