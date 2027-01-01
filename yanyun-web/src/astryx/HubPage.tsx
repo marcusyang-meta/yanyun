@@ -8,7 +8,7 @@ import { ParentButton } from './PersonalNavigation';
 // exists) is the server's — this page renders exactly what was
 // composed.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -133,41 +133,45 @@ function NoGuildHub({ viewer, onViewerChanged }: {
   );
 }
 
-/**
- * The /recruit page: the recruit directory as its own destination,
- * reached from the guild switcher's join-other row. Members with
- * guilds land straight in a guild from /, so without this route
- * the directory (and applying to another guild) was unreachable
- * for them. Same sections as the hub, no new composition.
- */
+// Give details a history entry so Back returns to the directory first.
+// Never infer eligibility from the URL: only a composed section can render.
 export function RecruitPage({ viewer, onViewerChanged }: {
   viewer: Viewer;
   onViewerChanged: () => void;
 }) {
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const slug = new URLSearchParams(search).get('guild');
   const section = viewer.homeRecruit;
-  const empty = !section || (section.guilds ?? []).length === 0;
+  const guild = section.guilds.find((g) => g.slug === slug);
+  const fallback = slug ? '/recruit' : viewer.user ? '/?tab=guilds' : '/';
+  const origin = viewer.guilds.find((g) => g.slug === state?.fromGuild);
+  const destination = slug ? section.directoryTitle
+    : origin?.name ?? (viewer.user ? viewer.pickerMyGuildsLabel : viewer.siteTitle);
   return (
-    <Page titleLeading={<ParentButton fallback={viewer.user ? undefined : '/'} />} title={viewer.pickerJoinOtherGuildLabel} contentWidth={960}>
-      {empty && section ? (
-        <EmptyState title={section.directoryTitle} description={section.homeBody} />
+    <Page titleLeading={<ParentButton fallback={fallback} />} title={section.directoryTitle} contentWidth={960}>
+      {guild?.myApplicationSection ? (
+        <Card key={guild.slug} padding={5} elevation="low">
+          <ApplicationBlock viewer={viewer} guild={guild} onViewerChanged={onViewerChanged} />
+        </Card>
+      ) : slug || !section.guilds.length ? (
+        <EmptyState title={slug && !viewer.user ? section.homeLoginHint : section.homeBody}
+          actions={<Button label={destination} variant="secondary" size="md" onClick={() => {
+            if (state?.personalLink && (slug || !state.fromHome)) navigate(-1);
+            else navigate(fallback, { replace: true });
+          }} />} />
       ) : (
-        <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged} />
+        <RecruitSections viewer={viewer} onViewerChanged={onViewerChanged}
+          openDetail={(key) => navigate(`/recruit?guild=${encodeURIComponent(key)}`, {
+            state: { personalLink: true, fromHome: !!state?.fromHome },
+          })} />
       )}
     </Page>
   );
 }
 
-/**
- * Recruit sections (Viewer.homeRecruit): the open directory only.
- * The newcomer section was deleted (marcus ruling 2026-12-31).
- * A section renders only when its composed list is non-empty. Detail
- * expands inline under the clicked row in this chunk. The expanded
- * detail is a Card, never an Astryx Section: Section is designed to
- * bleed out of a padded container (negative container-padding
- * margins, first/last-child block escapes), so in page flow it
- * overlaps the rows above/below and sticks out past the column.
- */
-export function RecruitSections({ viewer, onViewerChanged }: {
+export function RecruitSections({ viewer, onViewerChanged, openDetail }: {
+  openDetail?: (slug: string) => void;
   viewer: Viewer;
   onViewerChanged: () => void;
 }) {
@@ -183,7 +187,8 @@ export function RecruitSections({ viewer, onViewerChanged }: {
     <>
       {guilds.length > 0 && (
         <VStack gap={4}>
-          <SectionTitle title={section.directoryTitle} subtitle={section.homeBody} />
+          {openDetail ? <Text color="secondary">{section.homeBody}</Text>
+            : <SectionTitle title={section.directoryTitle} subtitle={section.homeBody} />}
           <List density="balanced" hasDividers edge="outset">
             {guilds.map((guild) => {
               const application = guild.myApplicationSection?.application ?? null;
@@ -191,7 +196,7 @@ export function RecruitSections({ viewer, onViewerChanged }: {
               return (
                 <ListItem
                   key={guild.slug}
-                  onClick={clickable ? () => toggle(`guild:${guild.slug}`) : undefined}
+                  onClick={clickable ? () => openDetail ? openDetail(guild.slug) : toggle(`guild:${guild.slug}`) : undefined}
                   align="center"
                   startContent={(
                     <GuildMark name={guild.name} src={guild.avatarUrl} />

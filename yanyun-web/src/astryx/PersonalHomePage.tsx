@@ -389,7 +389,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         )}
         <HStack gap={2}>
           <Button
-            label={viewer.pickerJoinOtherGuildLabel}
+            label={viewer.homeRecruit.directoryTitle}
             variant="secondary"
             size="md"
             onClick={() => navigate('/recruit')}

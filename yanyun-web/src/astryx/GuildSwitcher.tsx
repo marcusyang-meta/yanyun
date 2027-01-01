@@ -118,7 +118,7 @@ export function GuildSwitcher({ viewer, path, hostSlug, navigate, fallbackGuild 
     { type: 'divider' as const },
     {
       id: 'recruit',
-      label: viewer.pickerJoinOtherGuildLabel,
+      label: viewer.homeRecruit.directoryTitle,
       icon: <Icon icon={UserGroupIcon} size="md" color="inherit" />,
       onClick: () => navigate('/recruit'),
     },
