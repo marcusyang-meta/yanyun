@@ -202,6 +202,30 @@ describe('guild admin locked surface', () => {
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
+  it('leads with season progress and pending tasks without marking them done', async () => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['season'], adminTabSeasonLabel: 'Season',
+      adminGroupActivitiesLabel: 'Activities', seasonChecklist: {
+        title: 'Checklist', seasonLabel: 'Spring', versionLabel: 'Version',
+        progressTemplate: 'Completed {done}/{total}', doneCount: 1, totalCount: 2,
+        items: [{ key: 'a', title: 'Task A', checked: true }, { key: 'b', title: 'Task B', checked: false }],
+      },
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/alpha/admin?tab=season']}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>);
+    });
+    await settle();
+    expect(container.textContent).toContain('Checklist · Spring · Completed 1/2');
+    expect(container.textContent).toContain('Task B');
+    expect(container.textContent!.indexOf('Task A')).toBeGreaterThan(container.textContent!.indexOf('Task B'));
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('keeps a locked extension visible and corrects a missing panel on a restricted account', async () => {
     installFetch({
       slug: 'alpha', viewerCapabilities: [], adminGroupMembersLabel: 'MemberGroup',
