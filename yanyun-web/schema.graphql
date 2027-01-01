@@ -2383,6 +2383,8 @@ type GuildOfficerMember {
 }
 
 type GuildOfficerPage {
+  memberSearchLabel: String!
+  noMatchesText: String!
   notesTitle: String!
   notesHint: String!
   notesEmptyText: String!
