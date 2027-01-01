@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { GuildAdminPage } from './GuildAdminPage';
 import { InsightsTab } from './AdminTabs';
 import type { AdminCtx } from './shared';
@@ -33,7 +33,7 @@ function installFetch(admin?: Record<string, unknown>) {
           data: {
             viewer: {
               user: { discordId: '42' },
-              commonUnknownErrorText: 'UnknownError',
+              commonUnknownErrorText: 'UnknownError', commonConfirmLabel: 'Confirm', commonCancelLabel: 'Cancel',
               guildAdmin: admin ?? {
                 slug: 'alpha',
                 adminLockedTitle: 'LockedTitleSentinel',
@@ -223,6 +223,45 @@ describe('guild admin locked surface', () => {
     expect(container.textContent).toContain('Checklist · Spring · Completed 1/2');
     expect(container.textContent).toContain('Task B');
     expect(container.textContent!.indexOf('Task A')).toBeGreaterThan(container.textContent!.indexOf('Task B'));
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
+  it('returns from event actions with delete disarmed and no mutation', async () => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['events'], adminGroupActivitiesLabel: 'Activities',
+      adminEventsTitle: 'Events', adminAddLabel: 'Add', adminEditLabel: 'Edit',
+      adminDeleteLabel: 'Delete', adminExportCsvLabel: 'Export',
+      events: [{ id: '9', title: 'Sunday', status: 'open', signupCount: 1, maxSlots: 5 }],
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    function History() {
+      const navigate = useNavigate();
+      return <><button onClick={() => navigate(-1)}>Previous</button>
+        <button onClick={() => navigate(1)}>Forward</button></>;
+    }
+    await act(async () => root.render(
+      <MemoryRouter initialEntries={['/alpha/admin?tab=events']}>
+        <History />
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>,
+    ));
+    await settle();
+    const button = (name: string) => [...document.querySelectorAll('button')]
+      .find(b => b.textContent?.trim() === name);
+    const click = (name: string) => act(async () => button(name)!.click());
+    expect(container.textContent!.indexOf('Add')).toBeLessThan(container.textContent!.indexOf('Sunday'));
+    expect(button('Edit')).toBeDefined();
+    expect(button('Delete')).toBeUndefined();
+    await click('⋯');
+    expect(button('Export')).toBeDefined();
+    await click('Delete');
+    await click('Previous');
+    expect(button('Delete')).toBeUndefined();
+    await click('Forward');
+    expect(button('Delete')).toBeDefined();
+    await click('Previous');
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
