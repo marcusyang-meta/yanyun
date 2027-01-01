@@ -1,6 +1,8 @@
 import React, { Suspense, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { returnFromAccountPage } from '../accountReturn';
+import { copy } from '../copy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
 import { type Palette } from '../theme';
@@ -79,7 +81,8 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
       }}
     >
       <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy('Back')} hitSlop={11}
+          onPress={() => returnFromAccountPage(router, 'feedback')}>
           <Text style={s.back}>‹</Text>
         </Pressable>
         <Text style={s.title}>{page.feedbackTitle}</Text>

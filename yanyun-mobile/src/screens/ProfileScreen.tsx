@@ -1,6 +1,8 @@
 import React, { Suspense, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { returnFromAccountPage } from '../accountReturn';
+import { copy } from '../copy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import { fetchQuery } from 'relay-runtime';
@@ -332,7 +334,8 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     >
       <View style={s.head}>
         {embedded ? <View style={{ width: 22 }} /> : (
-          <Pressable onPress={() => router.back()} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy('Back')} hitSlop={11}
+            onPress={() => returnFromAccountPage(router, 'profile')}>
             <Text style={s.back}>‹</Text>
           </Pressable>
         )}
