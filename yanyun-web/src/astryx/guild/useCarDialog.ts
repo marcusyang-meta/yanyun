@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Rec } from './common';
 
@@ -31,6 +31,27 @@ export function useCurrentCarVisit() {
   return () => visit.active;
 }
 
+// Only an opaque marker enters history. The original request and the
+// conflicting squad name belong to the mounted form, never to the URL
+// or a history snapshot. Forward can display a warning but cannot submit.
+export function useWeekWarning<T>() {
+  const id = useId();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isCurrent = useCurrentCarVisit();
+  const [payload, setPayload] = useState<T>();
+  const visible = location.state?.weekWarning === id;
+  const open = (value: T) => {
+    if (!isCurrent()) return;
+    setPayload(value);
+    navigate(location, { state: { ...location.state, weekWarning: id } });
+  };
+  const close = () => {
+    if (visible && isCurrent()) navigate(-1);
+  };
+  return { value: visible ? payload : undefined, open, close, clear: () => setPayload(undefined) };
+}
+
 // Store the entry point only. Reopening an entry must use the live car
 // and a fresh form, never a roster member, answers or a pending mutation.
 export function useCarDialog() {
@@ -44,7 +65,8 @@ export function useCarDialog() {
   });
   const close = () => {
     // The user may already have gone Back while a mutation was in flight.
-    if (target && isCurrent()) navigate(-1);
+    const nested = location.state?.weekWarning && (target?.mode === 'invite' || target?.mode === 'self' || target?.mode === 'proxy');
+    if (target && isCurrent()) navigate(nested ? -2 : -1);
   };
   const signup = target && (target.mode === 'proxy' || target.mode === 'self') ? target : null;
   const matches = (slug: string, car: Rec) => {

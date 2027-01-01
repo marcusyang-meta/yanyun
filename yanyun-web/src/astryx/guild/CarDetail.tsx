@@ -29,7 +29,7 @@ import { avatarToneClass } from '../avatarTone';
 import {
   ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
-import { type DetailAction, useCarDialog, useCurrentCarVisit } from './useCarDialog';
+import { type DetailAction, useCarDialog, useCurrentCarVisit, useWeekWarning } from './useCarDialog';
 import { CarForm } from './CarForm';
 import {
   ConfirmDialog, FormDialog, LockedCard, MultilineText, NoticeBanner, SelectField,
@@ -50,9 +50,10 @@ export function useOneClickJoin({ unknown, show, refetch }: {
   unknown: string; show: Show; refetch: () => void;
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [weekConfirm, setWeekConfirm] = useState<{
+  const warning = useWeekWarning<{
     page: Rec; message: string; retry: () => Promise<void>;
-  } | null>(null);
+  }>();
+  const weekConfirm = warning.value;
 
   const submit = async (args: {
     page: Rec; groupingId: string; seatIndex: number; selfName: string;
@@ -74,7 +75,7 @@ export function useOneClickJoin({ unknown, show, refetch }: {
         show('success', page.seatToastJoined);
         refetch();
       } else if (!confirmWeekDuplicate && payload?.errorCode === WEEK_DUPLICATE_ERROR_CODE) {
-        setWeekConfirm({
+        warning.open({
           page,
           message: payload?.error || unknown,
           retry: () => submit(args, true),
@@ -119,8 +120,8 @@ export function useOneClickJoin({ unknown, show, refetch }: {
       okLabel={weekConfirm.page.confirmOkLabel}
       cancelLabel={weekConfirm.page.confirmCancelLabel}
       busy={busyId != null}
-      onOk={() => { const r = weekConfirm.retry; setWeekConfirm(null); void r(); }}
-      onCancel={() => setWeekConfirm(null)}
+      onOk={() => { warning.close(); warning.clear(); void weekConfirm.retry(); }}
+      onCancel={warning.close}
     />
   ) : null;
 
@@ -1239,7 +1240,8 @@ export function JoinDialog({ slug, car, seatIndex, selfName, page, autoSignup: a
   const [sect, setSect] = useState('');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [joining, setJoining] = useState(false);
-  const [weekConfirm, setWeekConfirm] = useState<string | null>(null);
+  const warning = useWeekWarning<string>();
+  const weekConfirm = warning.value;
   // Auto-signup opt-in (weekly series only): the control object is
   // present only for active series cars; its enabled state seeds
   // the toggle. Proxy signups never send it.
@@ -1330,17 +1332,20 @@ export function JoinDialog({ slug, car, seatIndex, selfName, page, autoSignup: a
       } else if (!confirmWeekDuplicate && payload?.errorCode === WEEK_DUPLICATE_ERROR_CODE) {
         // Already booked into another car this week: ask before
         // booking a second one. Cancelling writes nothing.
-        setWeekConfirm(payload?.error || unknown);
+        warning.open(payload?.error || unknown);
       } else {
+        if (confirmWeekDuplicate) warning.close();
         show('error', failureText(page.seatToastJoinFailedTemplate, payload?.error, unknown));
       }
     } catch (e) {
+      if (confirmWeekDuplicate) warning.close();
       show('error', failureText(
         page.seatToastJoinFailedTemplate,
         e instanceof Error ? e.message : String(e),
         unknown,
       ));
     } finally {
+      if (confirmWeekDuplicate) warning.clear();
       setJoining(false);
     }
   };
@@ -1555,8 +1560,8 @@ export function JoinDialog({ slug, car, seatIndex, selfName, page, autoSignup: a
         okLabel={page.confirmOkLabel}
         cancelLabel={page.confirmCancelLabel}
         busy={joining}
-        onOk={() => { setWeekConfirm(null); void submitJoin(true); }}
-        onCancel={() => setWeekConfirm(null)}
+        onOk={() => { void submitJoin(true); }}
+        onCancel={warning.close}
       />
     </>
   );
