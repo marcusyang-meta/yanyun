@@ -22,9 +22,9 @@ export interface Ride {
 export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const zh = effectiveLocaleTag().startsWith('zh');
   const [params] = useSearchParams();
-  const after = !mine && params.get('after');
+  const after = params.get('after');
   const [history, setHistory] = useState<string[]>(() => after ? [after] : []);
-  const target = viewer.user && !mine ? params.get('ride') : null;
+  const target = viewer.user ? params.get('ride') : null;
   const selected = useRef<HTMLDivElement>(null);
   const login = (code?: string) => {
     const query = new URLSearchParams({ tab: 'lobby' });

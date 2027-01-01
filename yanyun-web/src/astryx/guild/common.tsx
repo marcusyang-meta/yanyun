@@ -260,15 +260,16 @@ export function useGuildLiveRefetch(slug: string, refetch: () => void): void {
   useLiveRefetch(slug || '', refetch);
 }
 
-export function useLobbyLive(refetch: () => void, first?: number) {
-  useLiveRefetch(null, refetch);
+export function useLobbyLive(refetch: () => void, first?: number, enabled = true) {
+  useLiveRefetch(enabled ? null : '', refetch);
   useEffect(() => {
+    if (!enabled) return;
     // A departure has no write, so no change event is emitted.
     const timer = first && window.setTimeout(refetch,
       Math.min(2147483647, Math.max(1000, first * 1000 - Date.now() + 500)));
     window.addEventListener('focus', refetch);
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', refetch); };
-  }, [first, refetch]);
+  }, [first, refetch, enabled]);
 }
 
 // null selects the public channel. Empty guild slugs stay disabled.
