@@ -2216,6 +2216,8 @@ export const GuildAdminQuery = graphql`
           adminWebhookUnsetText
           adminWebhookClearLabel
           adminDiscordIdLabel: adminGuildIdLabel
+          adminGuildIdUnboundText
+          adminWebhookHint
           adminReminderTitle
           adminReminderOffsetsLabel
           adminReminderOffsetTemplate

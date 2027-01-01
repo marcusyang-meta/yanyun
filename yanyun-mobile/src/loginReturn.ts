@@ -10,7 +10,7 @@ type Visit = LobbyPosition & { page: LoginPage; slug?: string; id?: string; sect
 
 // Restore only navigation. GuildAdminScreen checks the fresh response
 // for access and for the current set of visible panels.
-const adminTabs = ['profile', 'discord', 'events', 'guides', 'stats', 'insights', 'tools', 'season', 'recruit', 'roster'];
+const adminTabs = ['profile', 'discord', 'events', 'guides', 'stats', 'insights', 'tools', 'season', 'recruit', 'roster', 'reminders'];
 
 // Rebuild from an allowlist on both write and read. Never restore a URL,
 // nickname, seat selection, booking action or account-management action.
