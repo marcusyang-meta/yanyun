@@ -105,11 +105,14 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
 
 const USER = { discordId: '42', name: 'Member Name', avatar: null };
 
+let announcements: { id: string; title: string; body: string; updatedAt: number }[] = [];
+
 function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const parsed = JSON.parse(init.body) as { query: string } | Array<{ query: string }>;
     const items = Array.isArray(parsed) ? parsed : [parsed];
     const results = items.map(({ query }) => {
+      if (query.includes('query HomeAnnouncementQuery')) return { data: { platformAnnouncements: { items: announcements } } };
       if (query.includes('query AppViewerQuery')) return { data: viewerPayload(user, guilds) };
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
@@ -358,6 +361,7 @@ afterEach(async () => {
   window.localStorage.clear();
   setMobileViewport(false);
   clearSessionConfirmedTheme();
+  announcements = [];
 });
 
 describe('Astryx shell', () => {
@@ -507,6 +511,25 @@ describe('Astryx shell', () => {
     expect(text).toContain('LegalTitle');
     expect(text).toContain('Heading1');
     expect(text).toContain('BodyText1');
+  });
+
+  it('shows the latest platform announcement and removes it on focus after deletion', async () => {
+    const latest = { id: '2', title: 'Notice title', body: '<b>Notice body</b>', updatedAt: 1800000000 };
+    announcements = [latest, { ...latest, id: '1', title: 'Older title' }];
+    const text = await renderAt('/', USER);
+    const card = container.querySelector('details.home-announcement')!;
+    expect(text).toContain('Notice title');
+    expect(text).not.toContain('Older title');
+    expect(card.querySelector('time')?.dateTime).toBe(new Date(latest.updatedAt * 1000).toISOString());
+    card.querySelector('summary')!.click();
+    expect(card.hasAttribute('open')).toBe(true);
+    expect(card.textContent).toContain(latest.body);
+    expect(card.querySelector('b')).toBeNull();
+    announcements = [];
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+    expect(container.querySelector('.home-announcement')).toBeNull();
+    expect(container.querySelector('a[href$="/news/"]')).toBeTruthy();
   });
 
   it('logged-in / shows the earliest booking and official links', async () => {
