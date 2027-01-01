@@ -39,6 +39,11 @@ function settingsPayload(platformTypename: string) {
       settingsThemeClassicLabel: 'ThemeClassic',
       settingsThemeGlassLabel: 'ThemeGlass',
       feedbackEntryLabel: 'FeedbackEntry',
+      feedbackCategoryLabel: 'Category',
+      feedbackCategorySuggestionLabel: 'Suggestion',
+      feedbackCategoryProblemLabel: 'Problem',
+      feedbackCategoryOtherLabel: 'Other',
+      feedbackSubmitLabel: 'SubmitFeedback',
       feedbackTitle: 'FeedbackTitle',
       localePref: null,
       effectiveLocale: 'zh-CN',
@@ -345,10 +350,16 @@ describe('settings dialog', () => {
     await renderSettings();
     await click(buttonByText('FeedbackEntry'));
     expect(container.textContent).toContain('FeedbackTitle');
+    const field = container.querySelector('textarea')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'draft');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await click(buttonByText('BrowserBack'));
     expect(container.textContent).toContain('SettingsTitle');
     await click(buttonByText('BrowserForward'));
     expect(container.textContent).toContain('FeedbackTitle');
+    expect(container.querySelector('textarea')?.value).toBe('draft');
     await click(buttonByText('✕'));
     expect(container.querySelector('.dialog-shell')).toBeNull();
     await click(buttonByText('BrowserForward'));

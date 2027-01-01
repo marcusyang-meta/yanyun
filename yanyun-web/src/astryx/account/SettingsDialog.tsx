@@ -1,3 +1,4 @@
+import { FeedbackDraftProvider, useFeedbackDraft } from '../../../../packages/feedbackDraft';
 // Settings dialog: ONE Astryx Dialog host whose content lives on
 // dialog pages (main / feedback / gear / goals / agent /
 // internal) navigated as a stack — pages push and pop inside
@@ -70,6 +71,7 @@ export interface SettingsHostProps {
   logoutLabel: string;
   loggingOutLabel: string;
   leaving: boolean;
+  sessionExpired?: boolean;
   onLogout: () => void;
   serverTheme: ThemePref;
   onAppearanceChange: (next: Appearance) => void;
@@ -111,18 +113,20 @@ export function SettingsHost(props: SettingsHostProps) {
   return (
     <SettingsHostContext.Provider value={{ openSettings }}>
       {props.children}
-      {current ? (
-        <SettingsDialog
-          {...props}
-          initialFlow={accountFlow}
-          view={current.page}
-          pushPage={(page) => navigate(location, {
-            state: { ...location.state, settings: { ...current, page, nested: true } },
-          })}
-          onBack={current.nested ? () => navigate(-1) : undefined}
-          onClose={() => navigate(current.nested ? -2 : -1)}
-        />
-      ) : null}
+      <FeedbackDraftProvider owner={props.leaving || props.sessionExpired ? undefined : props.user.discordId}>
+        {current ? (
+          <SettingsDialog key={props.user.discordId}
+            {...props}
+            initialFlow={accountFlow}
+            view={current.page}
+            pushPage={(page) => navigate(location, {
+              state: { ...location.state, settings: { ...current, page, nested: true } },
+            })}
+            onBack={current.nested ? () => navigate(-1) : undefined}
+            onClose={() => navigate(current.nested ? -2 : -1)}
+          />
+        ) : null}
+      </FeedbackDraftProvider>
     </SettingsHostContext.Provider>
   );
 }
@@ -615,23 +619,20 @@ function SettingsPages(props: SettingsHostProps & {
 
 type ShowFn = ReturnType<typeof useNotice>['show'];
 
+const feedbackTarget = { minHeight: 44 };
+
 function FeedbackPage({ page, unknown, show, notice }: {
   page: Rec; unknown: string; show: ShowFn;
   notice: ReturnType<typeof useNotice>['notice'];
 }) {
-  const [category, setCategory] = useState('PROBLEM');
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { category, setCategory, text, setText, busy, send, owner } = useFeedbackDraft();
   const [done, setDone] = useState(false);
   const submit = async () => {
-    if (busy) return;
-    setBusy(true);
-    const res = await runMutation('SettingsDialogFeedbackMutation',
-      { category, text }, 'submitFeedback');
-    setBusy(false);
+    const res = await send((category, text) => runMutation('SettingsDialogFeedbackMutation',
+      { category, text }, 'submitFeedback'));
+    if (!res) return;
     if (res.ok) {
       setDone(true);
-      setText('');
     } else {
       show('error', res.error || unknown);
     }
@@ -645,19 +646,23 @@ function FeedbackPage({ page, unknown, show, notice }: {
           <SegmentedControl
             label={page.feedbackCategoryLabel}
             value={category}
-            onChange={setCategory}
-            size="md"
+            isDisabled={busy || !owner}
+            onChange={value => {
+              if (value === 'PROBLEM' || value === 'SUGGESTION' || value === 'OTHER') setCategory(value);
+            }}
+            size="lg"
             layout="hug"
           >
-            <SegmentedControlItem value="PROBLEM" label={page.feedbackCategoryProblemLabel} />
-            <SegmentedControlItem value="SUGGESTION" label={page.feedbackCategorySuggestionLabel} />
-            <SegmentedControlItem value="OTHER" label={page.feedbackCategoryOtherLabel} />
+            <SegmentedControlItem style={feedbackTarget} value="PROBLEM" label={page.feedbackCategoryProblemLabel} />
+            <SegmentedControlItem style={feedbackTarget} value="SUGGESTION" label={page.feedbackCategorySuggestionLabel} />
+            <SegmentedControlItem style={feedbackTarget} value="OTHER" label={page.feedbackCategoryOtherLabel} />
           </SegmentedControl>
           <TextArea
             label={page.feedbackTitle}
             isLabelHidden
             placeholder={page.feedbackPlaceholder}
             value={text}
+            isDisabled={busy || !owner}
             rows={5}
             onChange={setText}
           />
@@ -665,7 +670,8 @@ function FeedbackPage({ page, unknown, show, notice }: {
             <Button
               label={busy ? page.feedbackSubmittingLabel : page.feedbackSubmitLabel}
               variant="primary"
-              size="md"
+              size="lg"
+              style={feedbackTarget}
               isDisabled={busy || !text.trim()}
               isLoading={busy}
               onClick={() => { void submit(); }}

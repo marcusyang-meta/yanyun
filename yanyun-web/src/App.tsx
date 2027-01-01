@@ -208,6 +208,7 @@ function Shell() {
   const signedInUser = viewer?.user ?? null;
   useEffect(() => {
     if (!signedInUser) return;
+    let active = true;
     let lastCheck = Date.now();
     const check = () => {
       if (document.visibilityState !== 'visible') return;
@@ -220,12 +221,19 @@ function Shell() {
       executeRawQuery<{ viewer: { user: { discordId: string } | null } }>(
         'query SessionCheckQuery { viewer { user { discordId } } }',
       ).then((result) => {
+        if (!active) return;
+        if (result.viewer?.user && result.viewer.user.discordId !== signedInUser.discordId) {
+          // A different cookie session must not inherit the old viewer or drafts.
+          window.location.reload();
+          return;
+        }
         if (result.viewer) setSessionExpired(result.viewer.user === null);
       }).catch(() => { /* a failed check proves nothing; stay quiet */ });
     };
     window.addEventListener('focus', check);
     document.addEventListener('visibilitychange', check);
     return () => {
+      active = false;
       window.removeEventListener('focus', check);
       document.removeEventListener('visibilitychange', check);
     };
@@ -764,6 +772,7 @@ function Shell() {
           logoutLabel={viewer.userBarLogoutLabel}
           loggingOutLabel={viewer.userBarLoggingOutLabel}
           leaving={leaving}
+          sessionExpired={sessionExpired}
           onLogout={() => { void logout(); }}
           termsLabel={viewer.footerTermsLabel}
           privacyLabel={viewer.footerPrivacyLabel}
