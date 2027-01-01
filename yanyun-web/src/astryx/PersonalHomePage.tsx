@@ -23,7 +23,7 @@ import { fill, parseStartsAt } from '../lib/format';
 import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
-import { ErrorBanner, LoadingRows, Page } from './shared';
+import { ErrorBanner, LoadingRows, Page, PERSONAL_TAB_WIDTH } from './shared';
 import { useCarDialog } from './guild/useCarDialog';
 import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
@@ -79,9 +79,10 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
     : tab === 'dex' && params.get('boss') && dungeon ? '/?tab=dex&dungeon=' + encodeURIComponent(dungeon)
     : tab === 'dex' && (params.get('boss') || dungeon) ? '/?tab=dex' : undefined;
   const back = tab === 'guilds' || reservedGuildSlug ? null : <ParentButton fallback={guideParent} />;
+  const contentWidth = tab === 'guilds' ? PERSONAL_TAB_WIDTH : undefined;
   if (!home) {
     return (
-      <Page titleLeading={back} title={tab === 'guilds' ? viewer.personalNavGuildsLabel : viewer.personalNavMyCarsLabel} contentWidth={960}>
+      <Page titleLeading={back} title={tab === 'guilds' ? viewer.personalNavGuildsLabel : viewer.personalNavMyCarsLabel} contentWidth={contentWidth}>
         {error && !loading
           ? <ErrorBanner title={unknown} />
           : <LoadingRows />}
@@ -538,7 +539,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   );
   if (reservedGuildSlug) return body;
   return (
-    <Page titleLeading={back} title={header.title} subtitle={header.subtitle} contentWidth={960}
+    <Page titleLeading={back} title={header.title} subtitle={header.subtitle} contentWidth={contentWidth}
       showActionOnCompact action={schedule && <Button label={myPublicSquadsLabel()}
         onClick={() => navigate('/?tab=lobby&mine=1')} />}>
       {body}

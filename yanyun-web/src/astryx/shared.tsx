@@ -20,6 +20,9 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Icon } from '@astryxdesign/core/Icon';
 import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 
+// Keep the five personal tabs aligned as the sidebar stays in place.
+export const PERSONAL_TAB_WIDTH = 720;
+
 export function useCompact(): boolean {
   return useMediaQuery('(max-width: 768px)');
 }
