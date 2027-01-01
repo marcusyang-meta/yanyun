@@ -13,6 +13,7 @@ type Target = Cancellation | { mode: 'create' } | {
   seat: number;
 } | { mode: 'invite'; slug: string; id: string; seat: number }
   | { mode: 'detail'; slug: string; id: string; action: DetailAction }
+  | { mode: 'delete-report'; slug: string; id: string; encounterId: string }
   | { mode: 'remove'; slug: string; id: string; seat: number };
 
 export type DetailAction = 'leave' | 'edit' | 'complete' | 'disband'
