@@ -124,7 +124,11 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         sectGuideHint: 'ChooseSectFirst', sectGroups: [{ key: 'melee', label: 'Melee' }],
         sectTabBisLabel: 'BiS', sectTabAffixLabel: 'Builds', sectTabRotationLabel: 'Rotation',
         sectTabRatesLabel: 'Rates', sectNoBisText: 'EmptyBiS',
-        sects: [{ slug: 'blade', groupKey: 'melee', name: 'Blade guide', buildType: 'Attack', weapons: 'Sword' }],
+        sectAffixSetLabel: 'Set', sectAffixColAffixLabel: 'Affix',
+        sects: [{ slug: 'blade', groupKey: 'melee', name: 'Blade guide', buildType: 'Attack', weapons: 'Sword',
+          gradBuilds: [{ name: 'Build', setName: 'Frost', recipe: 'Recipe', totalBars: 40,
+            targets: [{ label: 'Power', count: 2, maxValue: 3.85, unit: '%', cyValue: null }] }],
+        }],
       } } };
       if (query.includes('query ToolLinksQuery')) return { data: {
         gradPage: { gearQuickTitle: 'Rate calculator' },
@@ -1129,6 +1133,18 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('keeps the set and recipe above a collapsed table of affix values', async () => {
+    await renderAt('/?tab=gear&sect=blade&section=affix', USER);
+    const details = container.querySelector<HTMLDetailsElement>('.sect-affix')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('Affix · 40');
+    expect(details.parentElement?.textContent).toContain('Set · Frost');
+    expect(details.parentElement?.textContent).toContain('Recipe');
+    details.querySelector('summary')!.click();
+    expect(details.open).toBe(true);
+    expect([...details.querySelectorAll('tbody td')].map(cell => cell.textContent)).toEqual(['2', '3.9%', '—']);
   });
 
   it('shows the equipment guide hint before selecting a sect and hides it on detail', async () => {
