@@ -18,12 +18,13 @@ type Input = Parameters<typeof changeLobby>[0];
 type Issues = Partial<Record<'nickname' | 'title' | 'clock', string>>;
 const hasControls = (value: string) => /[\p{Cc}\p{Cf}]/u.test(value);
 
-export default function LobbyAction({ ride, done, open, setOpen, catalog, catalogError, retryCatalog }: {
+export default function LobbyAction({ ride, done, editor, open, setOpen, catalog, catalogError, retryCatalog }: {
   ride?: Ride;
   catalog: LobbyCatalog | null;
   catalogError?: boolean;
   retryCatalog?: () => void;
   done: (message: string) => void;
+  editor: string | null;
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
@@ -44,8 +45,12 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
     PUBLISH: copy('Publish a squad'), JOIN: copy('Join'),
     LEAVE: copy('Leave this ride'), CANCEL: copy('Cancel this ride'),
   }[action];
-  const submit = async (input: Input) => {
-    if (lock.current) return;
+  // A reply or an alert callback belongs to one visible editing session.
+  // Closing and reopening the same action also invalidates older callbacks.
+  const generation = useRef(0);
+  React.useLayoutEffect(() => () => { generation.current++; }, [editor, action]);
+  const submit = async (input: Input, origin = generation.current) => {
+    if (lock.current || origin !== generation.current) return;
     lock.current = true;
     setBusy(true);
     try {
@@ -54,12 +59,14 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
         setOpen(false);
         setTitle(null); setClock(''); setNickname('');
         setSelection(initialSelection); setDay(startOfLocalDay(new Date()));
+        if (origin !== generation.current) return;
         done({ PUBLISH: copy('Published'), JOIN: copy('Joined'),
           LEAVE: copy('Booking removed'), CANCEL: copy('Ride cancelled') }[action]);
-      } else if (isWeekDuplicateRefusal(result) && !input.confirmWeekDuplicate) {
+      } else if (origin !== generation.current) return;
+      else if (isWeekDuplicateRefusal(result) && !input.confirmWeekDuplicate) {
         Alert.alert(copy('Already booked this week. Continue?'), result.conflict ?? '', [
           { text: copy('Cancel'), style: 'cancel' },
-          { text: copy('Continue'), onPress: () => void submit({ ...input, confirmWeekDuplicate: true }) },
+          { text: copy('Continue'), onPress: () => void submit({ ...input, confirmWeekDuplicate: true }, origin) },
         ]);
       } else {
         Alert.alert(result.errorCode === 'hostLimit' ? copy('You can host three upcoming rides at different times.')
@@ -68,7 +75,7 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
           : copy('Ride unavailable. Refresh and check your bookings.'));
       }
     } catch {
-      Alert.alert(copy('Check your bookings before trying again.'));
+      if (origin === generation.current) Alert.alert(copy('Check your bookings before trying again.'));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -79,10 +86,11 @@ export default function LobbyAction({ ride, done, open, setOpen, catalog, catalo
   });
   const press = () => {
     if (ride && secondary) {
+      const origin = generation.current;
       Alert.alert(label, [ride.title, description, when,
         action === 'CANCEL' && copy('This removes the ride for everyone.')].filter(Boolean).join('\n'), [
         { text: copy('Cancel'), style: 'cancel' },
-        { text: label, style: 'destructive', onPress: () => void submit({ action, code: ride.code }) },
+        { text: label, style: 'destructive', onPress: () => void submit({ action, code: ride.code }, origin) },
       ]);
       return;
     }
