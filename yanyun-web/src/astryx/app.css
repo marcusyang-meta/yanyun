@@ -548,13 +548,26 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
   opacity: 0.75;
   white-space: nowrap;
 }
-@media (max-width: 640px) {
+.car-filters {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 3px;
+  scrollbar-width: thin;
+}
+.car-filters > * { min-width: max-content; }
+.car-filters [role="radio"] { min-width: max-content; }
+@media (max-width: 767px) {
+  .car-filters [role="radio"] { min-height: 44px; padding-inline: 3px; flex: 1 0 44px; }
+  .car-filters > * { width: 100%; }
   .car-toolbar { row-gap: 10px; }
   /* Filter takes its own row; week nav left, create right. The
      desktop spacer (2nd child) would push week nav right. */
   .car-toolbar > *:first-child { flex: 1 1 100%; }
   .car-toolbar > *:nth-child(2) { display: none; }
   .car-toolbar > *:last-child { margin-left: auto; }
+}
+@media (max-width: 640px) {
   .car-card-grid { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
   .car-card-main { grid-template-columns: 86px minmax(0, 1fr); gap: 14px; }
   .car-time-block { padding: 10px 4px; }

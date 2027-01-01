@@ -17,7 +17,7 @@
 // container, PR #193); card geometry lives in app.css (.car-*)
 // with theme tokens. Data: ViewerGuildGroupingsQuery($slug,
 // $tab); live push refetches. All copy is backend-served.
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
@@ -108,6 +108,20 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
 
   const eventCount = sections.reduce((n, s) => n + s.items.length, 0);
 
+  const hasPage = !!page;
+  const filterStrip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // When a query remounts the strip, keep the active option in view
+    // without moving the surrounding page.
+    const strip = filterStrip.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!strip || !active) return;
+    const bounds = strip.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left - 6;
+    if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right + 6;
+  }, [tab, hasPage]);
+
   if (loading && !data) return <LoadingRows />;
   if (error || !page) return <ErrorBanner title={unknown} />;
 
@@ -126,17 +140,19 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
       <NoticeBanner notice={notice} />
 
       <HStack gap={3} wrap="wrap" vAlign="center" className="car-toolbar">
-        <SegmentedControl
-          label={tabLabel.ALL}
-          value={tab}
-          onChange={(v) => { setTab(v as TabKey); setWeekOffset(0); }}
-          size="md"
-          layout={isCompact ? 'fill' : 'hug'}
-        >
-          {TABS.map((t) => (
-            <SegmentedControlItem key={t} value={t} label={tabLabel[t]} />
-          ))}
-        </SegmentedControl>
+        <div className="car-filters" ref={filterStrip}>
+          <SegmentedControl
+            label={tabLabel.ALL}
+            value={tab}
+            onChange={(v) => setTab(v as TabKey)}
+            size={isCompact ? 'lg' : 'md'}
+            layout="hug"
+          >
+            {TABS.map((t) => (
+              <SegmentedControlItem key={t} value={t} label={tabLabel[t]} />
+            ))}
+          </SegmentedControl>
+        </div>
         <StackItem size="fill" />
         {/* Week nav shows the concrete date range, never relative
             week copy; chevrons carry the server labels as names. */}
