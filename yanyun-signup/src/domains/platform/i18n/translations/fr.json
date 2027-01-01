@@ -1,6 +1,42 @@
 {
   "fb-locale": "fr",
   "translations": {
+    "ZI9ny2fYsQljDvuRu0qZpg==": {
+      "description": "Button label for the season rollover section, used to confirm and run the previewed migration.",
+      "id": "guilds/ops_rolloverExecuteButton",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Copier vers la saison cible",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "f9/wfIoqNSewDDrEE2ojpg==": {
+      "description": "Hint text for the season rollover section, used to explain the preview-then-execute flow.",
+      "id": "guilds/ops_rolloverHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Seuls les modèles de groupe en attente de cette guilde seront copiés dans la saison cible. Les originaux sont conservés. Confirmez pour lancer la copie et enregistrer le résultat.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "unPiD2Sz7IjSJzC/XQBVRA==": {
+      "description": "Title text for the season rollover section, used as the section heading for the one-click season migration engine.",
+      "id": "guilds/ops_rolloverTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Changement de saison",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "HEFA+b40sVHXtT9XOqC2fQ==": {
       "description": "Tab for finding and managing guild members.",
       "id": "guilds/guildAdmin_tabOfficer",

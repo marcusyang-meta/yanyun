@@ -1,6 +1,42 @@
 {
   "fb-locale": "es",
   "translations": {
+    "ZI9ny2fYsQljDvuRu0qZpg==": {
+      "description": "Button label for the season rollover section, used to confirm and run the previewed migration.",
+      "id": "guilds/ops_rolloverExecuteButton",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Copiar a la temporada de destino",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "f9/wfIoqNSewDDrEE2ojpg==": {
+      "description": "Hint text for the season rollover section, used to explain the preview-then-execute flow.",
+      "id": "guilds/ops_rolloverHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Solo se copiarán las plantillas de grupo pendientes de esta hermandad a la temporada de destino. Se conservan las originales. Confirma para ejecutar y registrar el resultado.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "unPiD2Sz7IjSJzC/XQBVRA==": {
+      "description": "Title text for the season rollover section, used as the section heading for the one-click season migration engine.",
+      "id": "guilds/ops_rolloverTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cambio de temporada",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "HEFA+b40sVHXtT9XOqC2fQ==": {
       "description": "Tab for finding and managing guild members.",
       "id": "guilds/guildAdmin_tabOfficer",

@@ -361,6 +361,7 @@ const GOV_Q = `query($slug: String!) {
     __typename
     ... on GuildAdmin {
       viewerCapabilities
+      seasonRollover { canExecute }
       adminGroupMembersLabel adminGroupActivitiesLabel adminGroupDataLabel adminGroupSettingsLabel
       governance {
         __typename
@@ -493,6 +494,7 @@ describe('governance', () => {
   r = await gql(GOV_Q, { user: member1, variables: { slug: 'alpha' } });
   eq('被授军官 M1: GuildAdmin 解析', r.data?.viewer?.guildAdmin?.__typename, 'GuildAdmin');
   eq('M1 viewerCapabilities 精确', r.data?.viewer?.guildAdmin?.viewerCapabilities, ['events', 'stats']);
+  eq('Delegated officers cannot execute rollover', r.data?.viewer?.guildAdmin?.seasonRollover?.canExecute, false);
   eq('M1 治理页 Page', r.data?.viewer?.guildAdmin?.governance?.__typename, 'GuildGovernancePage');
   eq('M1 canManageGrants=false', r.data?.viewer?.guildAdmin?.governance?.canManageGrants, false);
   eq('M1 治理页 officers 零下发(授权名单仅管理员)', r.data?.viewer?.guildAdmin?.governance?.officers, []);

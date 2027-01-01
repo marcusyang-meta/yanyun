@@ -4448,6 +4448,7 @@ type OpsRollover {
 }
 
 type GuildAdminSeasonRollover {
+  canExecute: Boolean!
   title: String!
   hint: String!
   executeLabel: String!

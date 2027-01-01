@@ -1,6 +1,42 @@
 {
   "fb-locale": "zh-TW",
   "translations": {
+    "ZI9ny2fYsQljDvuRu0qZpg==": {
+      "description": "Button label for the season rollover section, used to confirm and run the previewed migration.",
+      "id": "guilds/ops_rolloverExecuteButton",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "複製到目標賽季",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "f9/wfIoqNSewDDrEE2ojpg==": {
+      "description": "Hint text for the season rollover section, used to explain the preview-then-execute flow.",
+      "id": "guilds/ops_rolloverHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "僅將本百業待處理的組隊範本複製到目標賽季，原範本保留。確認後執行並記錄結果。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "unPiD2Sz7IjSJzC/XQBVRA==": {
+      "description": "Title text for the season rollover section, used as the section heading for the one-click season migration engine.",
+      "id": "guilds/ops_rolloverTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "換季操作",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "qnojBwmoQGFDuZ061Tr7sA==": {
       "description": "Button label for the personal home page, used to open the member's gear library and graduation calculator.",
       "id": "identity/personalHome_gearLabel",

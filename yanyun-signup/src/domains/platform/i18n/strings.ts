@@ -3947,10 +3947,10 @@ export abstract class OpsFbtUtils {
 		], { hk: "2qlt79" });
 	}
 	static rolloverTitle(fbs: FbsRuntime) {
-		return fbs._("赛季滚动", null, { hk: "2bTcb6" });
+		return fbs._("换季操作", null, { hk: "4unRs1" });
 	}
 	static rolloverHint(fbs: FbsRuntime) {
-		return fbs._("把组队模板批量迁移为新赛季副本。先看预览，确认后才执行；执行结果会留痕。", null, { hk: "1EFZ91" });
+		return fbs._("仅将本百业待处理的组队模板复制到目标赛季，原模板保留。确认后执行并记录结果。", null, { hk: "yXnYP" });
 	}
 	static rolloverSeason(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("目标赛季：{season}", [fbs._param("season", pv(p, "season"))], { hk: "4jgM3i" });
@@ -3963,7 +3963,7 @@ export abstract class OpsFbtUtils {
 		], { hk: "4ei1DP" });
 	}
 	static rolloverExecuteButton(fbs: FbsRuntime) {
-		return fbs._("执行赛季滚动", null, { hk: "2FGDZh" });
+		return fbs._("复制到目标赛季", null, { hk: "3rUwx3" });
 	}
 	static rolloverDone(fbs: FbsRuntime, p?: StringParams) {
 		return fbs._("已迁移 {count} 个模板到新赛季", [fbs._param("count", pv(p, "count"))], { hk: "40In16" });
