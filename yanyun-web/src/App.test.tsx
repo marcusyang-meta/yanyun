@@ -651,6 +651,27 @@ describe('Astryx shell', () => {
     expect(location.pathname + location.search).toBe(parent);
   });
 
+  it('restores the directory scroll offset on history return', async () => {
+    setMobileViewport(true);
+    await renderAt('/?tab=guilds', USER, [ALPHA, BETA]);
+    const scroll = () => container.querySelector<HTMLElement>('.mobile-scroll')!;
+    scroll().scrollTop = 480;
+    scroll().dispatchEvent(new Event('scroll'));
+    const row = [...container.querySelectorAll<HTMLElement>('#personal-guilds *')]
+      .find((child) => child.textContent === 'Alpha Guild');
+    await act(async () => { row!.click(); });
+    expect(location.pathname).toBe('/alpha');
+    expect(scroll().scrollTop).toBe(0);
+    await act(async () => {
+      const returned = new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+      });
+      history.back();
+      await returned;
+    });
+    await vi.waitFor(() => expect(scroll().scrollTop).toBe(480));
+  });
+
   it('currentGuildSlug resolves guild routes and rejects platform routes', () => {
     expect(currentGuildSlug('/alpha', null)).toBe('alpha');
     expect(currentGuildSlug('/alpha/car/9', null)).toBe('alpha');

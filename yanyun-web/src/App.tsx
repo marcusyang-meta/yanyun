@@ -10,7 +10,7 @@ import { PersonalIndex, personalLabels } from './astryx/PersonalIndex';
 // secondary); signed out / stays the landing page, and a guild
 // subdomain / stays that guild. The last selected guild only
 // anchors the shell nav fallback now.
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams,
 } from 'react-router-dom';
@@ -211,10 +211,31 @@ function Shell() {
     };
   }, [signedInUser]);
   const hostSlug = hostGuildSlug();
-  useEffect(() => {
+  // The directory can mount after its query resolves. Wait for the rows
+  // before restoring an offset, otherwise the loading view clamps it to 0.
+  const directoryOffset = useRef<{ key: string; top: number } | null>(null);
+  useLayoutEffect(() => {
     const scroller = document.querySelector('.mobile-scroll');
-    if (scroller) scroller.scrollTop = 0;
-  }, [location.pathname, location.search]);
+    if (!scroller) return;
+    scroller.scrollTop = 0;
+    if (location.pathname !== '/' || new URLSearchParams(location.search).get('tab') !== 'guilds') return;
+    const key = location.key;
+    const saved = directoryOffset.current;
+    const restore = () => {
+      if (!scroller.querySelector('#personal-guilds')) return;
+      observer.disconnect();
+      if (saved?.key === key) scroller.scrollTop = saved.top;
+    };
+    const observer = new MutationObserver(restore);
+    observer.observe(scroller, { childList: true, subtree: true });
+    restore();
+    const remember = () => { directoryOffset.current = { key, top: scroller.scrollTop }; };
+    scroller.addEventListener('scroll', remember);
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', remember);
+    };
+  }, [location.key, location.pathname, location.search, isMobile, signedInUser?.discordId]);
 
   // Guild subdomain: in-app links compose /{slug}/...; strip that
   // prefix back off so the address bar keeps the clean shapes.
@@ -457,7 +478,11 @@ function Shell() {
       {!hostSlug && path.split('/').filter(Boolean).length === 1 && <ParentButton fallback="/?tab=guilds" />}
       <StackItem size="fill">
         <GuildSwitcher viewer={viewer} path={path} hostSlug={hostSlug}
-          navigate={navigate} fallbackGuild={navGuild} />
+          navigate={(to, options) => navigate(to, {
+            ...options,
+            state: options?.replace && to !== '/' && location.state?.personalLink
+              ? { personalLink: true } : null,
+          })} fallbackGuild={navGuild} />
       </StackItem>
     </HStack>
   ) : null;
