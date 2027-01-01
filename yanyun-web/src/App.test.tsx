@@ -363,6 +363,31 @@ describe('Astryx shell', () => {
     expect(text).toMatch(/报名|Join/);
   });
 
+  it.each([/^(公开发车|Publish a squad)$/, /^(报名|Join)$/])(
+    'restores the public squad dialog %s without leaving the lobby',
+    async label => {
+      await renderAt('/?tab=lobby', USER);
+      const open = [...container.querySelectorAll('button')].find(el => label.test(el.textContent ?? ''));
+      const traverse = async (move: () => void) => {
+        await act(async () => {
+          const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+          move();
+          await popped;
+        });
+        expect(location.search).toBe('?tab=lobby');
+      };
+      await act(async () => { open!.click(); });
+      expect(container.querySelector('.lobby-form')).not.toBeNull();
+      await traverse(() => history.back());
+      expect(container.querySelector('.lobby-form')).toBeNull();
+      await traverse(() => history.forward());
+      const restored = container.querySelector('.lobby-form');
+      expect(restored?.querySelector('button[type=submit]')?.textContent).toMatch(label);
+      await traverse(() => restored!.querySelector<HTMLButtonElement>('button[type=button]')!.click());
+      expect(container.querySelector('.lobby-form')).toBeNull();
+    },
+  );
+
   it('updates public availability on a lobby notification without navigating', async () => {
     const socket = new EventTarget();
     vi.stubGlobal('WebSocket', class { constructor() { return socket; } });

@@ -230,8 +230,8 @@ function Shell() {
   const hostSlug = hostGuildSlug();
   // The directory can mount after its query resolves. Wait for the rows
   // before restoring an offset, otherwise the loading view clamps it to 0.
-  // Settings entries overlay the same page and share its scroll position.
-  const scrollKey: string = location.state?.settings?.originKey ?? location.key;
+  // Dialog entries overlay the same page and share its scroll position.
+  const scrollKey: string = location.state?.settings?.originKey ?? location.state?.lobbyDialog?.originKey ?? location.key;
   const directoryOffset = useRef<{ key: string; top: number } | null>(null);
   useLayoutEffect(() => {
     const scroller = document.querySelector('.mobile-scroll');
