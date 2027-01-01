@@ -15,7 +15,7 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { useOperationQuery } from '../../lib/graphql';
 import type { Viewer } from '../../lib/viewer';
-import { ErrorBanner, LoadingRows, Page, SectionTitle, Tags } from '../shared';
+import { LoadingRows, Page, SectionTitle, Tags } from '../shared';
 import { LockedCard, guildBase, type Rec } from './common';
 
 const fmtInt = (v: number) => Math.round(v).toLocaleString('en-US');
@@ -30,7 +30,7 @@ export function CombatReportPage({ viewer, slug, carId }: {
   const [searchParams] = useSearchParams();
   const encounterId = searchParams.get('encounter');
   const [tab, setTab] = useState('0');
-  const { data, error, loading } = useOperationQuery<Rec>('CombatReportPageQuery', {
+  const { data, error, loading, refetch } = useOperationQuery<Rec>('CombatReportPageQuery', {
     slug, groupingId: carId, encounterId: encounterId ?? null,
   });
   const page: Rec | null = data?.combatReportPage ?? null;
@@ -47,8 +47,16 @@ export function CombatReportPage({ viewer, slug, carId }: {
   }
   if (error || !page) {
     return (
-      <Page titleLeading={back} title={slug} contentWidth={960}>
-        <ErrorBanner title={viewer.commonUnknownErrorText} />
+      <Page titleLeading={back} title={error ? viewer.reportLoadErrorTitle : viewer.reportUnavailableTitle} subtitle={slug} contentWidth={960}>
+        {error && <Button label={viewer.reportRetryLabel} onClick={refetch} />}
+      </Page>
+    );
+  }
+
+  if (page.__typename === 'GroupingCombatReportEmpty') {
+    return (
+      <Page titleLeading={back} title={page.title} contentWidth={880}>
+        <Text color="secondary">{page.body}</Text>
       </Page>
     );
   }
