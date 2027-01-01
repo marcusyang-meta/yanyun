@@ -63,14 +63,13 @@ export interface Notice {
 /** One notice slot per surface; show() replaces, auto-clears success. */
 export function useNotice() {
   const [notice, setNotice] = useState<Notice | null>(null);
-  const timer = useRef<number | null>(null);
+  useEffect(() => {
+    if (!notice || notice.status === 'error') return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const show = useCallback((status: Notice['status'], title: string) => {
-    if (!title) return;
-    setNotice({ status, title });
-    if (timer.current) window.clearTimeout(timer.current);
-    if (status !== 'error') {
-      timer.current = window.setTimeout(() => setNotice(null), 4000);
-    }
+    if (title) setNotice({ status, title });
   }, []);
   const clear = useCallback(() => setNotice(null), []);
   return { notice, show, clear };
