@@ -5,11 +5,15 @@ import { useStyles } from '../appearance';
 import { copy } from '../copy';
 import { dateStripDays, startOfLocalDay } from '../groupingTime';
 import { lobbyTime } from '../lobbyTime';
+import { effectiveLocaleTag } from '../locale';
 import { isWeekDuplicateRefusal } from '../weekDuplicate';
 import type { Palette } from '../theme';
 
 type Ride = Awaited<ReturnType<typeof fetchLobby>>[number];
 type Input = Parameters<typeof changeLobby>[0];
+
+type Issues = Partial<Record<'nickname' | 'title' | 'size' | 'clock', string>>;
+const hasControls = (value: string) => /[\p{Cc}\p{Cf}]/u.test(value);
 
 export default function LobbyAction({ ride, done, open, setOpen }: {
   ride?: Ride;
@@ -23,6 +27,7 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
   const [size, setSize] = useState('5');
   const [clock, setClock] = useState('');
   const [day, setDay] = useState(() => startOfLocalDay(new Date()));
+  const [issues, setIssues] = useState<Issues>({});
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const action = !ride ? 'PUBLISH' : ride.hosting ? 'CANCEL' : ride.joined ? 'LEAVE' : 'JOIN';
@@ -60,53 +65,72 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
       setBusy(false);
     }
   };
+  const when = ride && new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag(), {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
   const press = () => {
     if (ride && secondary) {
-      Alert.alert(label, [ride.title, new Date(ride.departure * 1000).toLocaleString(),
+      Alert.alert(label, [ride.title, when,
         action === 'CANCEL' && copy('This removes the ride for everyone.')].filter(Boolean).join('\n'), [
         { text: copy('Cancel'), style: 'cancel' },
         { text: label, style: 'destructive', onPress: () => void submit({ action, code: ride.code }) },
       ]);
       return;
     }
-    if (!open) { setOpen(true); return; }
+    if (!open) { setIssues({}); setOpen(true); return; }
+    const invalid: Issues = {};
     const capacity = Number(size);
-    if (!nickname.trim() || (!ride && (!title.trim() || !Number.isInteger(capacity) || capacity < 2 || capacity > 30))) {
-      Alert.alert(copy('Check your name, title and party size.'));
-      return;
-    }
-    if (ride) { void submit({ action, nickname, code: ride.code }); return; }
     const departure = lobbyTime(day, clock);
-    if (!departure) { Alert.alert(copy('Enter a valid future departure.')); return; }
-    void submit({ action, nickname, title, capacity, departure });
+    if (!nickname.trim()) invalid.nickname = copy('Enter your game name.');
+    else if (hasControls(nickname.trim())) invalid.nickname = copy('Remove hidden characters.');
+    if (!ride) {
+      if (!title.trim()) invalid.title = copy('Enter a squad title.');
+      else if (hasControls(title.trim())) invalid.title = copy('Remove hidden characters.');
+      if (!Number.isInteger(capacity) || capacity < 2 || capacity > 30) {
+        invalid.size = copy('Enter a whole number from 2 to 30.');
+      }
+      if (!departure) invalid.clock = copy('Choose a valid time in the next 30 days.');
+    }
+    setIssues(invalid);
+    if (Object.keys(invalid).length) return;
+    if (ride) void submit({ action, nickname: nickname.trim(), code: ride.code });
+    else if (departure) void submit({ action, nickname: nickname.trim(), title: title.trim(), capacity, departure });
   };
-  const field = (name: string, value: string, change: (v: string) => void, length: number, numeric = false) => (
-    <TextInput style={s.field} editable={!busy} accessibilityLabel={name} placeholder={name}
-      placeholderTextColor={s.note.color} value={value} onChangeText={change}
-      maxLength={length} keyboardType={numeric ? 'number-pad' : 'default'} />
+  const clear = (key: keyof Issues) => {
+    if (issues[key]) setIssues({ ...issues, [key]: undefined });
+  };
+  const field = (key: keyof Issues, name: string, value: string, change: (v: string) => void, length: number, numeric = false) => (
+    <View>
+      <TextInput style={s.field} editable={!busy} accessibilityLabel={name} placeholder={name}
+        placeholderTextColor={s.note.color} value={value} onChangeText={text => { clear(key); change(text); }}
+        maxLength={length} keyboardType={numeric ? 'number-pad' : 'default'} />
+      {!!issues[key] && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.issue}>{issues[key]}</Text>}
+    </View>
   );
   if (ride && action === 'JOIN' && ride.occupied >= ride.capacity) return <Text style={s.note}>{copy('Full')}</Text>;
   return <View style={s.stack}>
     {open && <>
-      <Text style={s.note}>{ride ? copy('Only the host can see your game name.') : copy('Your title, game name and departure will be public.')}</Text>
-      {field(copy('In-game name'), nickname, setNickname, 24)}
+      {!ride && <Text accessibilityRole="header" style={s.heading}>{label}</Text>}
+      <Text style={s.note}>{ride ? copy('Joining confirms attendance. Only the host sees your game name.')
+        : copy('Everyone can see the squad title, your game name and departure.')}</Text>
+      {field('nickname', copy('In-game name'), nickname, setNickname, 24)}
       {!ride && <>
-        {field(copy('Squad title'), title, setTitle, 48)}
+        {field('title', copy('Squad title'), title, setTitle, 48)}
         <Text style={s.note}>{copy('Party size including you (2–30)')}</Text>
-        {field(copy('Party size including you (2–30)'), size, setSize, 2, true)}
+        {field('size', copy('Party size including you (2–30)'), size, setSize, 2, true)}
         <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={s.line}>
-          {dateStripDays(new Date(), day, 30).map(date => (
+          {dateStripDays(new Date(), day, 31).map(date => (
             <Pressable key={+date} accessibilityRole="button" accessibilityState={{ selected: +date === +day }}
-              disabled={busy} onPress={() => setDay(date)} style={[s.day, +date === +day && s.active]}>
+              disabled={busy} onPress={() => { clear('clock'); setDay(date); }} style={[s.day, +date === +day && s.active]}>
               <Text style={s.link}>{date.toLocaleDateString([], { month: 'numeric', day: 'numeric', weekday: 'short' })}</Text>
             </Pressable>
           ))}
         </ScrollView>
-        {field(copy('Local departure (24h, e.g. 1930)'), clock, setClock, 5, true)}
+        {field('clock', copy('Local departure (24h, e.g. 1930)'), clock, setClock, 5, true)}
       </>}
     </>}
     <View style={s.line}>
-      <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, ride.host, new Date(ride.departure * 1000).toLocaleString()].join(' · ') : label}
+      <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, ride.host, when].join(' · ') : label}
         style={s.day} disabled={busy} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
       {open && <Pressable accessibilityRole="button" disabled={busy} style={s.day} onPress={() => setOpen(false)}>
         <Text style={s.note}>{copy('Cancel')}</Text>
@@ -119,6 +143,8 @@ const styles = (t: Palette) => StyleSheet.create({
   stack: { gap: 10 },
   line: { flexDirection: 'row', gap: 8 },
   field: { backgroundColor: t.mutedBg, color: t.text, paddingHorizontal: 12, minHeight: 46, borderRadius: 12 },
+  heading: { color: t.text, fontWeight: '600', fontSize: 17 },
+  issue: { color: t.danger, fontSize: 14, marginTop: 4 },
   note: { color: t.textSecondary, fontSize: 14 },
   link: { color: t.accentText, fontWeight: '600', fontSize: 15 },
   day: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: t.surface, borderRadius: 12 },

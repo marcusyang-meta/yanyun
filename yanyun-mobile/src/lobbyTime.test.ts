@@ -11,3 +11,12 @@ it('uses local wall time and rejects rollover and elapsed times', () => {
     expect(lobbyTime(day, value, now)).toBeNull();
   }
 });
+
+it('accepts the last possible minute in the 30-day window and rejects seconds', () => {
+  const now = +new Date(2027, 0, 1, 8, 0, 37);
+  const last = new Date(now + 30 * 86400000);
+  const clock = last.getHours() + ':' + String(last.getMinutes()).padStart(2, '0');
+  expect(lobbyTime(last, clock, now)).toBe(Math.floor(+last / 60000) * 60);
+  expect(lobbyTime(last, clock, now - 60000)).toBeNull();
+  expect(lobbyTime(last, clock + ':00', now)).toBeNull();
+});
