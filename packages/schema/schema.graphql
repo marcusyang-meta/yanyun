@@ -3333,6 +3333,8 @@ type Viewer {
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
   commonGuildAccessText: String!
+  commonCarAccessText: String!
+  commonCarBackLabel: String!
   commonGuildSectionUnavailableText: String!
 }
 

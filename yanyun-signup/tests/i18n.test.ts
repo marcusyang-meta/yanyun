@@ -204,11 +204,13 @@ for (const loc of SUPPORTED_LOCALES) {
 
 /* ---------------- (f) Spot-check matrix regression (common viewer fields x 5) ---------------- */
 for (const loc of SUPPORTED_LOCALES) {
-  const j = await gql(`{ viewer { siteTitle loginButtonLabel userBarSettingsLabel commonLoadingGuildText commonGuildAccessText commonGuildSectionUnavailableText } }`, { locale: loc });
+  const j = await gql(`{ viewer { siteTitle loginButtonLabel userBarSettingsLabel commonLoadingGuildText commonGuildAccessText commonCarAccessText commonCarBackLabel commonGuildSectionUnavailableText } }`, { locale: loc });
   eq(`viewer.siteTitle @${loc}`, j.data?.viewer?.siteTitle, CATALOG.site.title[loc]);
   eq(`viewer.loginButtonLabel @${loc}`, j.data?.viewer?.loginButtonLabel, CATALOG.login.button[loc]);
   eq(`viewer.userBarSettingsLabel @${loc}`, j.data?.viewer?.userBarSettingsLabel, CATALOG.userBar.settings[loc]);
   eq(`viewer.commonGuildSectionUnavailableText @${loc}`, j.data?.viewer?.commonGuildSectionUnavailableText, CATALOG.common.guildSectionUnavailable[loc]);
+  eq(`viewer.commonCarAccessText @${loc}`, j.data?.viewer?.commonCarAccessText, CATALOG.groupingDetail.notFound[loc]);
+  eq(`viewer.commonCarBackLabel @${loc}`, j.data?.viewer?.commonCarBackLabel, CATALOG.groupingDetail.backToList[loc]);
   eq(`viewer.commonGuildAccessText @${loc}`, j.data?.viewer?.commonGuildAccessText, CATALOG.errors.memberOnlyView[loc]);
   eq(`viewer.commonLoadingGuildText @${loc}`, j.data?.viewer?.commonLoadingGuildText, CATALOG.common.loadingGuild[loc]);
 }

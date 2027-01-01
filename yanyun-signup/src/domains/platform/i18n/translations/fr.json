@@ -1045,13 +1045,13 @@
       ],
       "types": []
     },
-    "20obAiqnWLmjHR8gOaOt1Q==": {
-      "description": "Error text for the squad detail page, used when the squad does not exist or has been disbanded.",
+    "tLRce2PyUGfuWswOCYxAhg==": {
+      "description": "Error text for the squad detail page, used when the squad is missing or inaccessible.",
       "id": "groupings/groupingDetail_notFound",
       "tokens": [],
       "translations": [
         {
-          "translation": "Cette équipe n’existe pas ou a été dissoute",
+          "translation": "Cette équipe n’existe pas ou vous n’y avez pas accès.",
           "variations": {}
         }
       ],
