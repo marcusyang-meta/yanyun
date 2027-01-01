@@ -13,15 +13,20 @@ export default function ActionPressable({
   handlers,
   style,
   children,
+  selected,
 }: {
   actionRef: fragments_BlockAction$key;
   handlers: ActionHandlers;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
+  selected?: boolean;
 }) {
   const action = useActionData(actionRef);
   return (
-    <Pressable style={style} onPress={() => dispatchAction(action, handlers)}>
+    <Pressable
+      accessibilityRole={selected === undefined ? undefined : 'radio'}
+      aria-checked={selected}
+      style={style} onPress={() => dispatchAction(action, handlers)}>
       {children}
     </Pressable>
   );

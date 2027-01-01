@@ -36,7 +36,10 @@ export default function ActionButtonBlockView(props: {
   );
   if (data.action) {
     return (
-      <ActionPressable actionRef={data.action} handlers={handlers} style={btnStyle}>
+      <ActionPressable
+        actionRef={data.action} handlers={handlers} style={btnStyle}
+        selected={data.style === 'chip' || data.style === 'chipSelected' ? data.style === 'chipSelected' : undefined}
+      >
         {label}
       </ActionPressable>
     );

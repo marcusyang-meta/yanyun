@@ -146,16 +146,16 @@ const createBlockStyles = (theme: Palette) => StyleSheet.create({
   // chrome buttons for entry/week/manage/share rows.
   btnChip: {
     backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderControl,
-    borderRadius: 999, alignSelf: 'flex-start', height: 29,
+    borderRadius: 999, alignSelf: 'flex-start', minHeight: 44, paddingVertical: 8,
     paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center',
   },
-  btnChipText: { color: theme.textSecondary, fontSize: 12.5, fontWeight: '600', textAlign: 'center' },
+  btnChipText: { color: theme.textSecondary, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   btnChipSelected: {
     backgroundColor: theme.accentMuted, borderWidth: 1, borderColor: theme.accent,
-    borderRadius: 999, alignSelf: 'flex-start', height: 29,
+    borderRadius: 999, alignSelf: 'flex-start', minHeight: 44, paddingVertical: 8,
     paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center',
   },
-  btnChipSelectedText: { color: theme.accentText, fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  btnChipSelectedText: { color: theme.accentText, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   btnCompact: {
     backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderControl,
     borderRadius: 10, alignSelf: 'flex-start', height: 34,
