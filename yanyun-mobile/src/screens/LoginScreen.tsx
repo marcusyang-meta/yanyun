@@ -7,6 +7,7 @@ import { type Palette } from '../theme';
 import { LoadingView } from '../components/AsyncBoundary';
 import { AccentFill } from '../components/ui';
 import { loginWithDiscord } from '../auth';
+import { usePublicSchedule } from '../usePublicSchedule';
 import { useSession } from '../session';
 import { useTheme, useStyles } from '../appearance';
 
@@ -25,6 +26,14 @@ export default function LoginScreen({ guild = false }: { guild?: boolean }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { refresh, text } = useSession();
+  const { rides, failed } = usePublicSchedule('public');
+  const ride = rides?.[0];
+  const time = ride && new Date(ride.departure * 1000).toLocaleString([], {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  const detail = failed ? copy('Unable to load')
+    : ride ? `${ride.title} · ${time} · ${ride.occupied}/${ride.capacity}`
+    : rides ? copy('No upcoming public squads') : null;
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -65,14 +74,18 @@ export default function LoginScreen({ guild = false }: { guild?: boolean }) {
               style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: theme.accentText, textAlign: 'center' }}>{text.commonBackToHubLabel}</Text>
             </Pressable>}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ color: theme.accentText, textAlign: 'center' }}>{copy('Public squads')}</Text>
-            </Pressable>
             {!!error && <Text style={s.error}>{error}</Text>}
             <Text accessibilityRole="link" onPress={() => { void Linking.openURL('https://yanyun.app/privacy').catch(() => setError('https://yanyun.app/privacy')); }} style={[s.foot, { textDecorationLine: 'underline' }]}>{text.loginPrivacyText ?? '我们会读取并保存你的 Discord 昵称、头像、服务器列表与登录授权，用于成员校验与提醒功能，详见隐私政策'}</Text>
             {!!text.footerDisclaimerText && <Text style={s.disclaimer}>{text.footerDisclaimerText}</Text>}
           </View>
         </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={[s.cardWrap, s.preview]}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.previewTitle}>{copy('Public squads')}</Text>
+            {detail && <Text style={s.previewDetail}>{detail}</Text>}
+          </View>
+          <Text accessible={false} style={s.chevron}>›</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -93,11 +106,15 @@ const createStyles = (theme: Palette) => StyleSheet.create({
     marginTop: 14, textAlign: 'center',
   },
   cardWrap: {
-    width: '100%', maxWidth: 520, marginTop: 40, borderRadius: 16,
+    width: '100%', maxWidth: 520, marginTop: 24, borderRadius: 16,
     borderWidth: 1, borderColor: theme.border, backgroundColor: theme.popover,
     overflow: 'hidden',
   },
-  card: { paddingVertical: 32, paddingHorizontal: 24, alignItems: 'center' },
+  preview: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18 },
+  previewTitle: { color: theme.text, fontWeight: '600', fontSize: 16 },
+  previewDetail: { marginTop: 4, color: theme.textSecondary, fontSize: 14, lineHeight: 20 },
+  chevron: { color: theme.textSecondary, fontSize: 22 },
+  card: { paddingVertical: 24, paddingHorizontal: 24, alignItems: 'center' },
   cardTitle: {
     fontWeight: '700', color: theme.text,
     fontSize: 18, marginBottom: 10,
