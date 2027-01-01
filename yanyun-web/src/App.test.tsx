@@ -449,6 +449,26 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.guild-switcher')).toBeNull();
   });
 
+  it('advances a guild departure to the public squad without a server update', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 1));
+    try {
+      const text = await renderAt('/', USER, [ALPHA]);
+      expect(text).toContain('Alpha Guild');
+      expect(text).toContain('MyCarTitle');
+      lastFetch?.mockClear();
+      now.mockReturnValue(Date.UTC(2027, 0, 1, 1));
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+      expect(container.textContent).not.toContain('MyCarTitle');
+      expect(container.textContent).toContain('Open raid');
+      expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/PersonalHomeQuery|LobbyQuery/);
+      now.mockReturnValue(Date.UTC(2027, 0, 1, 2));
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+      expect(container.textContent).not.toContain('Open raid');
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('logged-in / stays personal even with a last selected guild', async () => {
     window.localStorage.setItem('yy_last_guild', 'beta');
     const text = await renderAt('/', USER, [ALPHA, BETA]);
