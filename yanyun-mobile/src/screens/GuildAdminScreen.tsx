@@ -131,6 +131,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
     { key: 'profile', label: admin.adminTabProfileLabel, cap: 'profile' },
     { key: 'roster', label: admin.adminTabOfficerLabel, cap: 'officer' },
     { key: 'discord', label: admin.adminTabDiscordLabel, cap: 'discord' },
+    { key: 'reminders', label: admin.adminReminderTitle, cap: 'discord' },
     { key: 'events', label: admin.adminEventsTitle || admin.adminTabEventsLabel, cap: 'events' },
     { key: 'guides', label: admin.adminTabGuidesLabel, cap: 'guides' },
     { key: 'stats', label: admin.adminTabStatsLabel, cap: 'stats' },
@@ -180,7 +181,10 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
         {tab === 'roster' && <MembersPanel slug={admin.slug} page={admin.officer} unknownError={unknownError} />}
         {tab === 'profile' && premiumActive && <PremiumActiveCard admin={admin} premium={premiumActive} />}
         {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
-        {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
+        {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} />}
+        {tab === 'reminders' && (premiumLocked
+          ? <PremiumLockedCard premium={premiumLocked} slug={admin.slug} unknownError={unknownError} onError={setError} />
+          : <ReminderPanel admin={admin} run={run} />)}
         {tab === 'events' && <EventsPanel admin={admin} run={run} cancelLabel={cancelLabel} />}
         {tab === 'guides' && (
           <Suspense fallback={<LoadingView />}>
@@ -316,62 +320,28 @@ function fillTemplate(template: string, params: Record<string, string | number>)
   return out;
 }
 
-function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
+function ReminderPanel({ admin, run }: {
   admin: Admin;
-  run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
-  premiumLocked: any;
-  unknownError: string;
-  onError: (m: string) => void;
+  run: (p: Promise<AdminPayload>) => void;
 }) {
-  const theme = useTheme(); const s = useStyles(createStyles);
+  const theme = useTheme();
+  const s = useStyles(createStyles);
   const slug = admin.slug;
-  const [webhook, setWebhook] = useState('');
-  const [guildId, setGuildId] = useState(admin.discordGuildId ?? '');
-  const webhookSet = !!admin.reminderWebhookSet;
   const [offsets, setOffsets] = useState<number[]>(
     Array.isArray(admin.reminderOffsets) ? [...admin.reminderOffsets] : [10],
   );
   const [customText, setCustomText] = useState(admin.reminderCustomText ?? '');
-  const [wlHide, setWlHide] = useState(!!admin.whiteLabelHideBranding);
-  const [wlAccent, setWlAccent] = useState(admin.ogAccent ?? '');
-  const [wlSuffix, setWlSuffix] = useState(admin.ogTitleSuffix ?? '');
-  const [cdHostname, setCdHostname] = useState('');
-  const cd = admin.customDomain ?? null;
-  const cdLocked = cd?.__typename === 'GuildAdminCustomDomainLocked' ? cd : null;
-  const cdFull = cd?.__typename === 'GuildAdminCustomDomain' ? cd : null;
-  const cdBound = !!cdFull && cdFull.status !== 'NONE';
   return (
     <View>
-      <Text style={s.sectionTitle}>{admin.adminDiscordTitle}</Text>
-      <View style={s.card}>
-        <Field label={admin.adminWebhookLabel}>
-          <TInput value={webhook} onChangeText={setWebhook} autoCapitalize="none"
-            placeholder={webhookSet ? (admin.adminWebhookSetText ?? '') : (admin.adminWebhookUnsetText ?? '')} />
-        </Field>
-        <Text style={s.muted}>{webhookSet ? admin.adminWebhookSetText : admin.adminWebhookUnsetText}</Text>
-        <Field label={admin.adminDiscordIdLabel}>
-          <TInput value={guildId} onChangeText={setGuildId} autoCapitalize="none" keyboardType="number-pad" />
-        </Field>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <SaveBtn label={admin.adminSaveLabel} savedLabel={admin.adminSavedText}
-            onSave={() => run(adminUpdateDiscord(slug, { webhook: webhook || undefined, discordGuildId: guildId }))} />
-          {webhookSet && (
-            <DeleteWithLabel label={admin.adminWebhookClearLabel} onConfirm={() => run(adminUpdateDiscord(slug, { webhook: '' }))} />
-          )}
-        </View>
-      </View>
-
-      {premiumLocked ? (
-        <PremiumLockedCard premium={premiumLocked} slug={slug} unknownError={unknownError} onError={onError} />
-      ) : (<>
       <Text style={s.sectionTitle}>{admin.adminReminderTitle}</Text>
       <View style={s.card}>
+        <Text style={s.muted}>{admin.adminWebhookLabel} · {admin.reminderWebhookSet ? admin.adminWebhookSetText : admin.adminWebhookUnsetText}</Text>
         <Field label={admin.adminReminderOffsetsLabel}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[60, 30, 10, 5].map((m) => {
               const on = offsets.includes(m);
               return (
-                <Pressable key={m}
+                <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                   onPress={() => setOffsets((prev) => on ? prev.filter((x) => x !== m) : [...prev, m])}
                   style={{
                     paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1,
@@ -392,8 +362,50 @@ function DiscordPanel({ admin, run, premiumLocked, unknownError, onError }: {
         <SaveBtn label={admin.adminSaveLabel} savedLabel={admin.adminSavedText}
           onSave={() => run(adminUpdateReminderSettings(slug, offsets, customText))} />
       </View>
+    </View>
+  );
+}
 
-      </>)}
+function DiscordPanel({ admin, run, premiumLocked }: {
+  admin: Admin;
+  run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
+  premiumLocked: any;
+}) {
+  const theme = useTheme(); const s = useStyles(createStyles);
+  const slug = admin.slug;
+  const [webhook, setWebhook] = useState('');
+  const [guildId, setGuildId] = useState(admin.discordGuildId ?? '');
+  const webhookSet = !!admin.reminderWebhookSet;
+  const [wlHide, setWlHide] = useState(!!admin.whiteLabelHideBranding);
+  const [wlAccent, setWlAccent] = useState(admin.ogAccent ?? '');
+  const [wlSuffix, setWlSuffix] = useState(admin.ogTitleSuffix ?? '');
+  const [cdHostname, setCdHostname] = useState('');
+  const cd = admin.customDomain ?? null;
+  const cdLocked = cd?.__typename === 'GuildAdminCustomDomainLocked' ? cd : null;
+  const cdFull = cd?.__typename === 'GuildAdminCustomDomain' ? cd : null;
+  const cdBound = !!cdFull && cdFull.status !== 'NONE';
+  return (
+    <View>
+      <Text style={s.sectionTitle}>{admin.adminDiscordTitle}</Text>
+      <View style={s.card}>
+        <Text style={s.muted}>{admin.adminDiscordIdLabel} · {admin.discordGuildId || admin.adminGuildIdUnboundText}</Text>
+        <Text style={s.muted}>{admin.adminWebhookLabel} · {webhookSet ? admin.adminWebhookSetText : admin.adminWebhookUnsetText}</Text>
+        <Field label={admin.adminWebhookLabel}>
+          <TInput value={webhook} onChangeText={setWebhook} autoCapitalize="none" autoCorrect={false} autoComplete="off" secureTextEntry />
+        </Field>
+        <Text style={s.muted}>{admin.adminWebhookHint}</Text>
+        <Field label={admin.adminDiscordIdLabel}>
+          <TInput value={guildId} onChangeText={setGuildId} autoCapitalize="none" keyboardType="number-pad" />
+        </Field>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <SaveBtn label={admin.adminSaveLabel} savedLabel={admin.adminSavedText}
+            onSave={() => run(adminUpdateDiscord(slug, { webhook: webhook || undefined, discordGuildId: guildId }))} />
+          {webhookSet && (
+            <DeleteWithLabel label={admin.adminWebhookClearLabel} onConfirm={() => run(adminUpdateDiscord(slug, { webhook: '' }))} />
+          )}
+        </View>
+      </View>
+
       <Text style={s.sectionTitle}>{admin.adminVisibilityTitle}</Text>
       <View style={s.card}>
         <View style={s.switchRow}>
