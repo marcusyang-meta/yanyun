@@ -41,8 +41,8 @@ export function LoginGate({ page, children }: { page: LoginPage; children: React
 // button — same composition as the web modern login.
 export default function LoginScreen({ page }: { page?: LoginPage }) {
   const guild = page === 'guild' || page === 'admin' || page === 'grouping';
-  const { slug, id, section, ride: targetRide, after } = useLocalSearchParams<LobbyPosition & {
-    slug?: string; id?: string; section?: string;
+  const { slug, id, section, tab, ride: targetRide, after } = useLocalSearchParams<LobbyPosition & {
+    slug?: string; id?: string; section?: string; tab?: string;
   }>();
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
   const onLogin = async () => {
     setBusy(true); setError('');
     try {
-      await saveLoginReturn(page ? { page, slug, id, section, ride: targetRide, after } : null);
+      await saveLoginReturn(page ? { page, slug, id, section, tab, ride: targetRide, after } : null);
       await loginWithDiscord();
       await refresh();
     } catch (e) {

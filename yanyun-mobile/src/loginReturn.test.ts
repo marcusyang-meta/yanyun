@@ -65,3 +65,17 @@ it('restores joined squads only for an explicit signed-in list visit', async () 
   await saveLoginReturn({ page: 'mine', ride: '/admin', after: 'next?join=1' });
   expect(await takeLoginReturn()).toEqual({ pathname: '/lobby', params: { mine: '1' } });
 });
+
+it.each(['profile', 'discord', 'events', 'guides', 'stats', 'insights', 'tools', 'season', 'recruit'])(
+  'restores the admin %s panel after login', async tab => {
+    await saveLoginReturn({ page: 'admin', slug: 'alpha', tab, section: 'allies' });
+    expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]/admin', params: { slug: 'alpha', tab } });
+  },
+);
+
+it('drops unknown panel names and action parameters without losing the admin page', async () => {
+  stored = JSON.stringify({
+    expires: Date.now() + 10000, page: 'admin', slug: 'alpha', tab: 'events?action=delete', action: 'delete',
+  });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]/admin', params: { slug: 'alpha' } });
+});
