@@ -422,7 +422,9 @@ export function SectSection({ unknownErrorText, userId }: { unknownErrorText: st
 
   return (
     <VStack gap={5}>
-      {groups.length === 0 ? <EmptyState title={page.sectEmptyText} /> : null}
+      {groups.length === 0 ? <EmptyState title={page.sectEmptyText} /> : (
+        <Text color="secondary">{page.sectGuideHint}</Text>
+      )}
       {groups.map((g) => (
         <VStack key={g.label} gap={3}>
           <SectionTitle title={g.label} />
