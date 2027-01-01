@@ -123,11 +123,11 @@ export function GuildPage({ viewer, slug, carId }: {
     }
   };
 
-  return (
+  const frame = (content: React.ReactNode, carTitle?: string) => (
     <Page
-      title={activeLabel}
+      title={carTitle || activeLabel}
       titleLeading={back}
-      subtitle={[guild.slogan, guild.gameVersion].filter(Boolean).join(' · ') || undefined}
+      subtitle={carId ? guild.name : [guild.slogan, guild.gameVersion].filter(Boolean).join(' · ') || undefined}
       contentWidth={880}
       headerDivider={false}
       className="guild-page"
@@ -148,21 +148,28 @@ export function GuildPage({ viewer, slug, carId }: {
         </TabList>
       ) : undefined}
     >
+      {content}
+    </Page>
+  );
+
+  if (carId) return (
+    <CarDetail
+      key={carId}
+      slug={slug}
+      carId={carId}
+      frame={frame}
+      defaultNickname={defaultNickname}
+      unknownErrorText={viewer.commonUnknownErrorText}
+      unavailable={unavailableCar}
+      onBack={returnFromCar}
+    />
+  );
+  return frame(
       <VStack gap={4}>
-        {!carId && !requested && location.state?.guildSectionUnavailable && (
+        {!requested && location.state?.guildSectionUnavailable && (
           <Banner status="info" title={viewer.commonGuildSectionUnavailableText} />
         )}
-        {carId ? (
-          <CarDetail
-            key={carId}
-            slug={slug}
-            carId={carId}
-            defaultNickname={defaultNickname}
-            unknownErrorText={viewer.commonUnknownErrorText}
-            unavailable={unavailableCar}
-            onBack={returnFromCar}
-          />
-        ) : activeSection === 'team' ? (
+        {activeSection === 'team' ? (
           <CarList
             key={slug}
             slug={slug}
@@ -177,6 +184,5 @@ export function GuildPage({ viewer, slug, carId }: {
           <InsightsSection guild={guild} />
         ) : null}
       </VStack>
-    </Page>
   );
 }
