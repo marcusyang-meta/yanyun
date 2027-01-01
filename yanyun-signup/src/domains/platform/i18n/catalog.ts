@@ -8412,6 +8412,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "删除百业",
       "en": "Delete Guild"
     },
+    "deleteBossLabel": {
+      "zh-CN": "删除首领",
+      "en": "Delete boss",
+      "es": "Eliminar jefe",
+      "fr": "Supprimer le boss",
+      "zh-TW": "刪除首領"
+    },
     "grantLabel": {
       "zh-CN": "授予",
       "en": "Grant"

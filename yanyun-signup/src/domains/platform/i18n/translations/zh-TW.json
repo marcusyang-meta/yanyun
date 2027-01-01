@@ -12588,6 +12588,18 @@
         }
       ],
       "types": []
+    },
+    "OwzZSv7NJ34kjG9J/e7hMQ==": {
+      "description": "Button and confirmation title for deleting one boss from the platform guide catalog.",
+      "id": "platform/platformAdmin_deleteBossLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "刪除首領",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
