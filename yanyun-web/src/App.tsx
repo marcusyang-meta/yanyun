@@ -428,6 +428,8 @@ function Shell() {
           ? guildRoute(hostSlug)
           : mine && !user
             ? <LoginGate viewer={viewer} title={myPublicSquadsLabel()} returnTo={personalLoginReturn(location.search)} />
+          : !user && (tab === 'guilds' || tab === 'find')
+            ? <LoginGate viewer={viewer} title={personalLabels().guilds} guild directory returnTo="/?tab=guilds" />
           : user && tab === 'find'
             ? <Navigate to="/?tab=guilds" replace />
           : tab === 'lobby'
@@ -437,7 +439,7 @@ function Shell() {
               ? <PersonalHomePage key={JSON.stringify([user.discordId, tab])} viewer={viewer} />
               : <PersonalIndex key={user.discordId} viewer={viewer}
                   feedbackLabel={data?.settingsPage?.feedbackEntryLabel} tab={tab === 'tools' || tab === 'account' ? tab : 'home'} />
-            : <HubPage viewer={viewer} onViewerChanged={refetch} />}
+            : <HubPage title={isMobile ? viewer.siteTitle : personalLabels().home} viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (
         <>
