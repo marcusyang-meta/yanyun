@@ -1,3 +1,4 @@
+import { rotationDraft, rotationLabels } from '../../../packages/rotationDraft';
 import { pendingFirst } from '../../../packages/seasonChecklist';
 import { MembersPanel } from './MembersPanel';
 import { fillRateText, registrationChange } from '../../../packages/guildStats';
@@ -719,12 +720,12 @@ function EventCard({ admin, ev, run, onMenu }: {
 
 function GuidesPanel({ admin, run }: {
   admin: Admin;
-  run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
+  run: (p: Promise<AdminPayload>, onOk?: () => void) => Promise<void>;
 }) {
   const s = useStyles(createStyles);
   const slug = admin.slug;
   const schools = admin.schoolGuides?.schools ?? [];
-  const { dexPage } = useLazyLoadQuery<documentsSectOptionsQuery>(
+  const { dexPage, sectPage } = useLazyLoadQuery<documentsSectOptionsQuery>(
     SectOptionsQuery, {}, { fetchPolicy: 'store-or-network' },
   );
   const sectOptions = dexPage?.sectOptions ?? [];
@@ -741,7 +742,7 @@ function GuidesPanel({ admin, run }: {
           {(g.builds ?? []).map((b) => (
             <BuildEditor key={b.build} admin={admin} school={g.school} build={b} run={run} />
           ))}
-          <RotationEditor admin={admin} school={g.school} rotationJson={g.rotationJson ?? ''} run={run} />
+          <RotationEditor text={sectPage} admin={admin} school={g.school} rotationJson={g.rotationJson ?? ''} run={run} />
         </View>
       ))}
       <View style={s.card}>
@@ -762,7 +763,7 @@ function GuidesPanel({ admin, run }: {
         {selectedSchool && (
           <SaveBtn label={admin.adminAddLabel ?? ''} savedLabel={admin.adminSavedText}
             onSave={() => {
-              run(adminUpdateGuide(slug, { school: selectedSchool.name, build, attr: '', rate: '', bisJson: '', rotationJson: '' }));
+              run(adminUpdateGuide(slug, { school: selectedSchool.name, build, attr: '', rate: '', bisJson: '' }));
               setBuild('');
             }} />
         )}
@@ -797,21 +798,55 @@ function BuildEditor({ admin, school, build, run }: {
   );
 }
 
-function RotationEditor({ admin, school, rotationJson, run }: {
-  admin: Admin; school: string; rotationJson: string;
-  run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
+function RotationEditor({ admin, text, school, rotationJson, run }: {
+  admin: Admin; text: documentsSectOptionsQuery['response']['sectPage']; school: string; rotationJson: string;
+  run: (p: Promise<AdminPayload>, onOk?: () => void) => Promise<void>;
 }) {
-  const theme = useTheme();
-  const slug = admin.slug;
+  const s = useStyles(createStyles);
+  const [open, setOpen] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [json, setJson] = useState(rotationJson);
+  const fields = open ? rotationDraft(json) : null;
+  const names = rotationLabels(text);
+  async function save() {
+    if (!fields || busy) return;
+    setBusy(true);
+    try { await run(adminUpdateGuide(admin.slug, { school, rotationJson: json })); }
+    finally { setBusy(false); }
+  }
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: theme.accentMuted, marginTop: 10, paddingTop: 10 }}>
-      <Field label={admin.adminGuideRotationLabel}>
-        <TInput value={json} onChangeText={setJson} multiline autoCapitalize="none"
-          style={{ minHeight: 64, fontSize: 12 }} />
-      </Field>
-      <SaveBtn label={admin.adminSaveLabel} savedLabel={admin.adminSavedText}
-        onSave={() => run(adminUpdateGuide(slug, { school, rotationJson: json }))} />
+    <View style={{ gap: 8, marginTop: 10 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+        style={[s.ghostBtn, { minHeight: 44 }]} onPress={() => setOpen(!open)}>
+        <Text style={s.ghostBtnText}>{text.sectTabRotationLabel} {open ? '⌃' : '⌄'}</Text>
+      </Pressable>
+      {open && <>
+        {fields ? fields.map((field, i) => (
+          <Field key={i} label={names[i]}>
+            <TInput accessibilityLabel={names[i]} value={field.value} editable={!busy}
+              onChangeText={value => setJson(field.update(value))} multiline />
+          </Field>
+        )) : <Text style={s.error}>{admin.adminGuideInvalidText}</Text>}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: advanced }}
+          style={[s.ghostBtn, { minHeight: 44 }]} onPress={() => setAdvanced(!advanced)}>
+          <Text style={s.ghostBtnText}>{admin.adminGuideRotationLabel} {advanced ? '⌃' : '⌄'}</Text>
+        </Pressable>
+        {advanced && <TInput accessibilityLabel={admin.adminGuideRotationLabel} value={json}
+          editable={!busy} onChangeText={setJson} multiline autoCapitalize="none" autoCorrect={false}
+          style={{ minHeight: 64, fontSize: 12 }} />}
+        {fields && <>
+          <View style={s.card}>
+            <Text style={s.eventTitle}>{admin.adminGuidePreviewLabel} · {school}</Text>
+            {fields.map((field, i) => (
+              <Text key={i} style={s.muted}>{names[i]} · {field.value.trim() || '—'}</Text>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" disabled={busy} style={s.saveBtn} onPress={save}>
+            <Text style={s.saveBtnText}>{admin.adminSaveLabel}</Text>
+          </Pressable>
+        </>}
+      </>}
     </View>
   );
 }

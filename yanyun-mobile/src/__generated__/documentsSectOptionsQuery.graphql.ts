@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a4772a5754a94ce62eea182d392a33ca>>
+ * @generated SignedSource<<eb522d4d8a506649693b765835e770b2>>
  * @lightSyntaxTransform
  */
 
@@ -16,6 +16,15 @@ export type documentsSectOptionsQuery$data = {
       readonly slug: string;
     }>;
   };
+  readonly sectPage: {
+    readonly sectRotGreydustLabel: string;
+    readonly sectRotInnerSkillsLabel: string;
+    readonly sectRotKeyPointsLabel: string;
+    readonly sectRotLoopLabel: string;
+    readonly sectRotOpenerLabel: string;
+    readonly sectRotVideoLabel: string;
+    readonly sectTabRotationLabel: string;
+  };
 };
 export type documentsSectOptionsQuery = {
   response: documentsSectOptionsQuery$data;
@@ -24,6 +33,66 @@ export type documentsSectOptionsQuery = {
 
 const node: ConcreteRequest = (function(){
 var v0 = [
+  {
+    "alias": null,
+    "args": null,
+    "concreteType": "SectPage",
+    "kind": "LinkedField",
+    "name": "sectPage",
+    "plural": false,
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectTabRotationLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotGreydustLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotOpenerLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotLoopLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotKeyPointsLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotInnerSkillsLabel",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectRotVideoLabel",
+        "storageKey": null
+      }
+    ],
+    "storageKey": null
+  },
   {
     "alias": null,
     "args": null,
@@ -79,16 +148,16 @@ return {
     "selections": (v0/*:: as any*/)
   },
   "params": {
-    "cacheID": "10c64d3b59bd559fb1a52913d1a2f2e3",
+    "cacheID": "88798281f7081d98ba78527d7f4d68f1",
     "id": null,
     "metadata": {},
     "name": "documentsSectOptionsQuery",
     "operationKind": "query",
-    "text": "query documentsSectOptionsQuery {\n  dexPage {\n    sectOptions {\n      slug\n      name\n    }\n  }\n}\n"
+    "text": "query documentsSectOptionsQuery {\n  sectPage {\n    sectTabRotationLabel\n    sectRotGreydustLabel\n    sectRotOpenerLabel\n    sectRotLoopLabel\n    sectRotKeyPointsLabel\n    sectRotInnerSkillsLabel\n    sectRotVideoLabel\n  }\n  dexPage {\n    sectOptions {\n      slug\n      name\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "a2be3755a73d85daa445d9a7a9cf9e1c";
+(node as any).hash = "beb1a7dce6b7511117a81955590d297a";
 
 export default node;
