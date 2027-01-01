@@ -439,6 +439,38 @@ describe('daycomplete', () => {
     eq('完成前车头动作集 = Leave/ProxyJoin/Edit/Complete/Disband', actsBefore.join(','), 'LeaveAction,ProxyJoinAction,EditAction,CompleteAction,DisbandAction');
     eq('detailCompleteLabel (zh)', dBefore.data?.groupingDetailPage?.detailCompleteLabel, '完成车队');
 
+    // Current clients receive distinct personal, roster and destructive controls.
+    const controls = `query($slug: String, $id: ID!) {
+      groupingDetailPage(slug: $slug, id: $id) {
+        blocks(blocksVersion: 8) {
+          __typename
+          ... on RowBlock { children {
+            ... on ActionButtonBlock { action { __typename } }
+            ... on MenuBlock { children { ... on ActionButtonBlock { action { __typename } } } }
+          } }
+          ... on CardBlock { children { __typename ... on ActionButtonBlock { action { __typename } } } }
+        }
+      }
+    }`;
+    for (const user of [leader, member]) {
+      const result = await gql(controls, { user, variables: { slug: SLUG, id: '201' } });
+      expect(result.errors).toBeUndefined();
+      const groups = result.data.groupingDetailPage.blocks.map(block =>
+        (block.children ?? []).flatMap(child => child.children ?? [child])
+          .map(child => child.action?.__typename ?? child.__typename));
+      const indexOf = action => groups.findIndex(group => group.includes(action));
+      if (user === leader) {
+        expect(indexOf('EditAction')).toBeGreaterThan(indexOf('LeaveAction'));
+        expect(indexOf('EditAction')).toBe(indexOf('ProxyJoinAction'));
+        expect(indexOf('EditAction')).toBe(indexOf('CompleteAction'));
+        expect(indexOf('DisbandAction')).toBeGreaterThan(indexOf('SeatGridBlock'));
+        expect(groups.at(-1)).toEqual(['DisbandAction']);
+      } else {
+        expect(indexOf('EditAction')).toBe(-1);
+        expect(indexOf('DisbandAction')).toBe(-1);
+      }
+    }
+
     // Creator completes 201.
     const c1 = await gql(completeMut, { variables: { id: '201' } });
     eq('车头完成 ok', c1.data?.completeGrouping?.ok, true, JSON.stringify(c1.errors || c1.data));
