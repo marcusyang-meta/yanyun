@@ -12,7 +12,6 @@ import * as Clipboard from 'expo-clipboard';
 import { appearanceForThemePref, resolveThemeVariant, type Appearance, type ThemeVariant, type Palette } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { ProfilePageQuery } from '../documents';
-import GearLibraryDialog from './GearLibraryDialog';
 import {
   cancelAccountDeletionRemote,
   exportMyDataRemote,
@@ -31,10 +30,7 @@ import { useAppearance, useTheme, useStyles } from '../appearance';
 // Profile (same content and switch semantics as Web Profile; a push page
 // on mobile): identity (avatar + nickname + Discord account) + locale
 // preference (stored per account in users.locale_pref; follow-device +
-// five languages) + entry rows to the gear library dialog page (a
-// page-level Modal this page opens in place — Profile is a page, not a
-// dialog, so the Modal is a single layer) and to the
-// feedback page (/feedback) + sign-out. All
+// five languages), feedback and sign-out. All
 // copy on this page comes from settingsPage / viewer shell fields per
 // locale; this file holds no UI copy (language option labels are also
 // backend settingsLang* fields).
@@ -74,7 +70,6 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [gearOpen, setGearOpen] = useState(false);
   // Theme picker state (same override pattern as the locale picker):
   // a local pick applies immediately — including to the session theme,
   // so every chrome surface re-renders in the new variant at once —
@@ -449,15 +444,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
         {!!themeError && <Text style={s.error}>{themeError}</Text>}
       </View>
 
-      {/* Entry to the gear library dialog page: the library and my builds
-          open as a page-level Modal over this page (GearLibraryDialog),
-          not embedded here and not a pushed route. The feedback entry
-          sits in the same zone, pushing /feedback. */}
       <View style={s.gearZone}>
-        <Pressable style={s.entryRow} onPress={() => setGearOpen(true)}>
-          <Text style={s.entryText}>{data.gradPage?.gearMyLibTitle}</Text>
-          <Text style={s.entryChevron}>›</Text>
-        </Pressable>
         <Pressable style={[s.entryRow, { marginTop: 8 }]} onPress={() => router.push('/feedback')}>
           <Text style={s.entryText}>{page.feedbackEntryLabel}</Text>
           <Text style={s.entryChevron}>›</Text>
@@ -610,7 +597,6 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
         </View>
       </View>
     </Container>
-    {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
     </>
   );
 }

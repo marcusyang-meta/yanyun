@@ -9,7 +9,7 @@
 // for this guild — paygate verdict — and no entry renders then);
 // the client never fabricates them.
 export type GuildTabIcon = 'team' | 'dex' | 'sect' | 'allies' | 'insights' | 'profile'
-  | 'home' | 'my' | 'find' | 'reserved' | 'logs' | 'guilds';
+  | 'home' | 'lobby' | 'my' | 'find' | 'reserved' | 'logs' | 'guilds';
 
 export type GuildTabEntry = {
   // Section key the entry activates ('profile' routes instead).
@@ -47,15 +47,17 @@ export function buildGuildTabEntries(args: {
   return entries;
 }
 
-const personalTabs = ['home', 'tools', 'guilds', 'account'] as const;
+const personalTabs = ['home', 'tools', 'lobby', 'guilds', 'account'] as const;
 type PersonalTabKey = typeof personalTabs[number];
 
-export function personalRoot(tab: string, recruitOrigin: 'home' | 'guilds' = 'home'): PersonalTabKey {
+export function personalRoot(tab: string, recruitOrigin: 'home' | 'guilds' = 'home', tripOrigin: 'home' | 'account' = 'account'): PersonalTabKey {
   switch (tab) {
+    case 'lobby': return 'lobby';
     case 'recruit': return recruitOrigin;
     case 'tools': case 'dex': case 'quick': return 'tools';
     case 'guilds': case 'find': return 'guilds';
-    case 'account': case 'my': case 'logs': case 'profile': return 'account';
+    case 'my': return tripOrigin;
+    case 'account': case 'logs': case 'profile': return 'account';
     default: return 'home';
   }
 }
@@ -63,12 +65,13 @@ export function personalRoot(tab: string, recruitOrigin: 'home' | 'guilds' = 'ho
 export function buildPersonalTabEntries(args: {
   tab: string;
   recruitOrigin?: 'home' | 'guilds';
+  tripOrigin?: 'home' | 'account';
   labels: Record<PersonalTabKey, string>;
 }): GuildTabEntry[] {
   const icons: Record<PersonalTabKey, GuildTabIcon> = {
-    home: 'home', tools: 'sect', guilds: 'guilds', account: 'profile',
+    home: 'home', tools: 'dex', lobby: 'lobby', guilds: 'guilds', account: 'profile',
   };
   return personalTabs.map(key => ({
-    key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab, args.recruitOrigin) === key,
+    key, label: args.labels[key], icon: icons[key], active: personalRoot(args.tab, args.recruitOrigin, args.tripOrigin) === key,
   }));
 }

@@ -59,6 +59,7 @@ const ICONS: Record<GuildTabIcon, [string, string]> = {
   allies: ['link', 'link-outline'],
   insights: ['bar-chart', 'bar-chart-outline'],
   profile: ['person', 'person-outline'],
+  lobby: ['globe', 'globe-outline'],
   home: ['home', 'home-outline'],
   my: ['people', 'people-outline'],
   find: ['search', 'search-outline'],
