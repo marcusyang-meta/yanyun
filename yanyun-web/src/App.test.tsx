@@ -23,6 +23,7 @@ const BETA = { slug: 'beta', name: 'Beta Guild', slogan: 'slogan', gameVersion: 
 
 function viewerPayload(user: unknown, guilds?: unknown[]) {
   return {
+    settingsPage: { feedbackEntryLabel: 'FeedbackEntry' },
     viewer: {
       user,
       guilds: guilds ?? (user ? [ALPHA] : []),
@@ -923,6 +924,26 @@ describe('Astryx shell', () => {
     });
     expect(container.querySelector('.dialog-shell')).toBeNull();
     expect(location.pathname + location.search).toBe('/?tab=account');
+  });
+
+  it('shows personal guild names and opens feedback directly from the account destination', async () => {
+    const text = await renderAt('/?tab=account', USER, [ALPHA, BETA]);
+    expect(text).toContain('Alpha Guild · AlphaNick');
+    expect(text).toContain('Beta Guild · BetaNick');
+    const feedback = [...container.querySelectorAll('button')].find(el => el.textContent === 'FeedbackEntry');
+    expect(feedback).toBeTruthy();
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('SettingsDialogQuery');
+    await act(async () => feedback!.click());
+    expect(window.history.state.usr.settings).toMatchObject({ page: 'feedback', nested: false });
+    expect(window.location.search).toBe('?tab=account');
+  });
+
+  it('shows an empty membership summary without suggesting a public guild is mine', async () => {
+    const text = await renderAt('/?tab=account', USER, []);
+    expect(text).toContain('Member Name');
+    expect(text).toContain('EmptyTitle');
+    expect(text).not.toContain('Beta Guild');
+    expect(text).toContain('FeedbackEntry');
   });
 
   it('opens settings from the account destination', async () => {

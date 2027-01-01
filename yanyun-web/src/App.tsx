@@ -175,7 +175,9 @@ function Shell() {
   };
   const { saveTheme } = useThemeSave();
 
-  const { data, error, loading, refetch } = useOperationQuery<{ viewer: Viewer }>('AppViewerQuery');
+  const { data, error, loading, refetch } = useOperationQuery<{
+    viewer: Viewer; settingsPage: { feedbackEntryLabel: string };
+  }>('AppViewerQuery');
   const fetchedViewer = data?.viewer ?? null;
   // In-page session expiry: a page that loaded signed in keeps its
   // last signed-in viewer (routes and form state stay mounted) and
@@ -398,7 +400,8 @@ function Shell() {
           : user
             ? tab && ['find','logs','dex','gear','my-cars','guilds'].includes(tab)
               ? <PersonalHomePage key={JSON.stringify([user.discordId, tab])} viewer={viewer} />
-              : <PersonalIndex key={user.discordId} viewer={viewer} tab={tab === 'tools' || tab === 'account' ? tab : 'home'} />
+              : <PersonalIndex key={user.discordId} viewer={viewer}
+                  feedbackLabel={data?.settingsPage?.feedbackEntryLabel} tab={tab === 'tools' || tab === 'account' ? tab : 'home'} />
             : <HubPage viewer={viewer} onViewerChanged={refetch} />}
       />
       {hostSlug ? (

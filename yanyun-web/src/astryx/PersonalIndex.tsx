@@ -1,3 +1,6 @@
+import { accountGuilds } from '../../../packages/accountGuilds';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { avatarToneClass } from './avatarTone';
 import { useLobbyLive } from './guild/common';
 import { useLocation } from 'react-router-dom';
 import { recentSect } from '../lib/recentSect';
@@ -8,11 +11,11 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import {
   ArrowUpRightIcon, BookOpenIcon, CalculatorIcon, ClockIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
-  Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
+  ChatBubbleLeftEllipsisIcon, Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
   UserGroupIcon, WrenchScrewdriverIcon, ArchiveBoxIcon,
 } from '@heroicons/react/24/outline';
 import { Card } from '@astryxdesign/core/Card';
-import { VStack } from '@astryxdesign/core/Stack';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { parseStartsAt } from '../lib/format';
 import { useOperationQuery } from '../lib/graphql';
@@ -150,7 +153,9 @@ function ToolLinks({ viewer }: { viewer: Viewer }) {
   </Entries>;
 }
 
-export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'account'; viewer: Viewer }) {
+export function PersonalIndex({ tab, viewer, feedbackLabel }: {
+  tab: 'home' | 'tools' | 'account'; viewer: Viewer; feedbackLabel?: string;
+}) {
   const navigate = usePersonalLink();
   const { openSettings } = useSettingsHost();
   const { search } = useLocation();
@@ -181,12 +186,29 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
         </VStack>
       </>}
       {tab === 'tools' && <ToolLinks viewer={viewer} />}
-      {tab === 'account' && <Entries>
-        {entry(CalendarDaysIcon, viewer.personalNavMyCarsLabel, () => navigate('/?tab=my-cars'))}
-        {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}
-        {entry(DocumentTextIcon, viewer.personalNavLogsLabel, () => navigate('/?tab=logs'))}
-        {entry(Cog6ToothIcon, viewer.userBarSettingsLabel, () => openSettings())}
-      </Entries>}
+      {tab === 'account' && viewer.user && <>
+        <Card padding={4} elevation="none">
+          <HStack gap={3} vAlign="center">
+            <Avatar name={viewer.user.name} src={viewer.user.avatar ?? undefined}
+              shape="circle" size="lg" tooltip={false} className={avatarToneClass(viewer.user.discordId)} />
+            <VStack gap={1} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              <Text weight="semibold">{viewer.user.name}</Text>
+              {accountGuilds(viewer.guilds, viewer.user.name, viewer.pickerEmptyTitle).map((line, i) => (
+                <Text key={i} type="supporting" color="secondary">{line}</Text>
+              ))}
+            </VStack>
+          </HStack>
+        </Card>
+        <Entries>
+          {entry(CalendarDaysIcon, viewer.personalNavMyCarsLabel, () => navigate('/?tab=my-cars'))}
+          {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}
+          {entry(DocumentTextIcon, viewer.personalNavLogsLabel, () => navigate('/?tab=logs'))}
+        </Entries>
+        <Entries>
+          {entry(Cog6ToothIcon, viewer.userBarSettingsLabel, () => openSettings())}
+          {feedbackLabel && entry(ChatBubbleLeftEllipsisIcon, feedbackLabel, () => openSettings('feedback'))}
+        </Entries>
+      </>}
     </Page>
   );
 }
