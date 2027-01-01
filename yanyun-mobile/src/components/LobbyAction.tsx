@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { changeLobby, type fetchLobby } from '../api';
@@ -108,6 +109,13 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
     </View>
   );
   if (ride && action === 'JOIN' && ride.occupied >= ride.capacity) return <Text style={s.note}>{copy('Full')}</Text>;
+  if (!ride && !open) {
+    return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={busy} onPress={press}
+      style={({ pressed }) => [s.publish, pressed && s.pressed]}>
+      <Ionicons name="add" size={18} color={s.publishLabel.color} />
+      <Text style={s.publishLabel}>{label}</Text>
+    </Pressable>;
+  }
   return <View style={s.stack}>
     {open && <>
       {!ride && <Text accessibilityRole="header" style={s.heading}>{label}</Text>}
@@ -140,6 +148,12 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
 }
 
 const styles = (t: Palette) => StyleSheet.create({
+  publish: {
+    minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: t.surface, borderWidth: 1, borderColor: t.borderControl, borderRadius: 12,
+  },
+  publishLabel: { fontSize: 15, fontWeight: '600', color: t.text },
+  pressed: { backgroundColor: t.mutedBg },
   stack: { gap: 10 },
   line: { flexDirection: 'row', gap: 8 },
   field: { backgroundColor: t.mutedBg, color: t.text, paddingHorizontal: 12, minHeight: 46, borderRadius: 12 },

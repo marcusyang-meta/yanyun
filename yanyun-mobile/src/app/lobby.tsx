@@ -109,6 +109,8 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
     setOpen: (open: boolean) => setEditor(open ? id : null),
     done,
   });
+  const publishing = editor === 'publish';
+  const timeHint = <Text style={s.meta}>{copy('Times shown in your local time')}</Text>;
   const back = () => returnFromLobby(router, mine, editor === null ? null : dismiss, 'header');
   const button = (label: string, press: () => void) => (
     <Pressable accessibilityRole="button" style={s.button} onPress={press}>
@@ -120,9 +122,14 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
       <View style={s.line}>
         {button('‹ ' + copy('Back'), back)}
       </View>
-      <Text style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
-      <Text style={s.meta}>{copy('Times shown in your local time')}</Text>
-      {signedIn && !mine && <LobbyAction {...editorProps('publish')} />}
+      <View style={s.headingGroup}>
+        <View style={publishing ? s.editor : s.header}>
+          <Text accessibilityRole="header" style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
+          {publishing && timeHint}
+          {signedIn && !mine && <LobbyAction {...editorProps('publish')} />}
+        </View>
+        {!publishing && timeHint}
+      </View>
       {!!message && <Text accessibilityLiveRegion="polite" style={s.link}>{message}</Text>}
       {!signedIn && (busy ? <ActivityIndicator /> : button(copy('Sign in to join or host'), () => signIn()))}
       {!signedIn && !!error && <Text accessibilityRole="alert" style={s.meta}>{error}</Text>}
@@ -174,7 +181,10 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
 
 const styles = (t: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: t.bg },
-  heading: { fontSize: 24, fontWeight: '700', color: t.text },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  headingGroup: { gap: 4 },
+  editor: { gap: 12 },
+  heading: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: t.text },
   title: { fontSize: 18, fontWeight: '700', color: t.text, flexShrink: 1 },
   time: { fontSize: 16, fontWeight: '600', color: t.text },
   badge: { backgroundColor: t.accentMuted, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
