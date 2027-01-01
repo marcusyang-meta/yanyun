@@ -21,6 +21,7 @@ const rules = specifiedRules.filter((rule) => rule.name !== 'NoUnusedFragmentsRu
 describe('documentFor', () => {
   it('requests the guild access notice and exit label for direct links', () => {
     const viewer = documentFor('AppViewerQuery');
+    expect(viewer).toContain('commonGuildSectionUnavailableText');
     expect(viewer).toContain('commonGuildAccessText');
     expect(viewer).toContain('commonBackToHubLabel');
   });

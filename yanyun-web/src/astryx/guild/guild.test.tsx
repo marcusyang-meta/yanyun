@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CombatReportPage } from './CombatReport';
 import { GuildPage } from './GuildPage';
 
@@ -16,6 +16,7 @@ const viewer = {
   user: { discordId: '42', name: 'Member Name', avatar: null },
   commonUnknownErrorText: 'UnknownError',
   reportUnavailableTitle: 'UnavailableTitle', reportLoadErrorTitle: 'FailedTitle', reportRetryLabel: 'RetryLabel',
+  commonGuildSectionUnavailableText: 'SectionUnavailable',
   commonGuildAccessText: 'MemberNotice', pickerMyGuildsLabel: 'MyGuilds',
 } as never;
 
@@ -206,7 +207,7 @@ function detailPayload() {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown; reports?: unknown[]; disband?: Promise<void> }) {
+function installFetch(opts: { guild: unknown; joinResults: unknown[]; allies?: unknown; cars?: unknown[]; detail?: unknown; reports?: unknown[]; disband?: Promise<void> }) {
   const calls: Call[] = [];
   let joinIndex = 0;
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
@@ -216,6 +217,7 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
     const results = items.map((item) => {
       calls.push(item);
       const q = item.query;
+      if (q.includes('query GuildAlliesQuery')) return { data: { viewer: { guildAllies: opts.allies ?? null } } };
       if (q.includes('query GuildRouteQuery')) return opts.guild instanceof Error
         ? { errors: [{ message: opts.guild.message }] } : { data: opts.guild };
       if (q.includes('query CombatReportPageQuery')) return opts.reports?.shift();
@@ -272,6 +274,10 @@ async function settle() {
   });
 }
 
+function GuildAddress() {
+  return <output>{useLocation().search}</output>;
+}
+
 function HistoryButtons() {
   const navigate = useNavigate();
   return <>
@@ -290,6 +296,7 @@ async function renderGuild(path: string, carId?: string, fromHome = false) {
         ? ['/', { pathname: path, state: { personalLink: true } }]
         : [path]}>
         <HistoryButtons />
+        <GuildAddress />
         <Routes>
           <Route path="/alpha/car/9/report" element={<CombatReportPage viewer={viewer} slug="alpha" carId="9" />} />
           <Route path="/" element={<div>HomeMarker</div>} />
@@ -400,6 +407,43 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).toContain('NewCarLabel');
     // Locked insights board composes no tab.
     expect(text).not.toContain('InsightsTitle');
+  });
+
+  it.each(['allies', 'insights', 'unknown'])('corrects an unavailable %s tab without opening private sections', async (tab) => {
+    const guild = guildPayload();
+    Object.assign(guild.viewer.guild, { homeTabInsightsLabel: 'StaleLabel' });
+    const calls = installFetch({ guild, joinResults: [] });
+    await renderGuild('/alpha?tab=' + tab + '&source=link');
+    await settle();
+    expect(container.querySelector('output')?.textContent).toBe('?source=link');
+    expect(container.querySelector('h1')?.textContent).toBe('TeamTab');
+    expect(container.textContent).toContain('SectionUnavailable');
+    expect(calls.some(({ query }) => query.includes('GuildAlliesQuery'))).toBe(false);
+  });
+
+  it('handles a missing allies response after a stale label', async () => {
+    const guild = guildPayload();
+    Object.assign(guild.viewer.guild, { homeTabAlliesLabel: 'AlliesTab' });
+    installFetch({ guild, joinResults: [] });
+    await renderGuild('/alpha?tab=allies');
+    await settle();
+    await settle();
+    expect(container.querySelector('output')?.textContent).toBe('');
+    expect(container.textContent).toContain('SectionUnavailable');
+  });
+
+  it('keeps the open race board on its own URL', async () => {
+    const guild = guildPayload();
+    Object.assign(guild.viewer.guild, { homeTabInsightsLabel: 'InsightsTab',
+      raceSeasonBoard: { __typename: 'RaceSeasonBoard', seasons: [
+        { season: 'S1', seasonLabel: 'SeasonOne', entries: [{ teamName: 'Winner', runCount: 2, winCount: 1 }] },
+      ] } });
+    installFetch({ guild, joinResults: [] });
+    await renderGuild('/alpha?tab=insights');
+    expect(container.querySelector('output')?.textContent).toBe('?tab=insights');
+    expect(container.querySelector('h1')?.textContent).toBe('InsightsTab');
+    expect(container.textContent).toContain('Winner');
+    expect(container.textContent).not.toContain('SectionUnavailable');
   });
 
   it('retains the exit when the guild query fails before the car loads', async () => {
