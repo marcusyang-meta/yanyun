@@ -53,7 +53,7 @@ type PersonalTabKey = typeof personalTabs[number];
 export function personalRoot(tab: string, recruitOrigin: 'home' | 'guilds' = 'home'): PersonalTabKey {
   switch (tab) {
     case 'recruit': return recruitOrigin;
-    case 'tools': case 'dex': return 'tools';
+    case 'tools': case 'dex': case 'quick': return 'tools';
     case 'guilds': case 'find': return 'guilds';
     case 'account': case 'my': case 'logs': case 'profile': return 'account';
     default: return 'home';

@@ -1,4 +1,5 @@
 import type { documentsHomeAnnouncementQuery } from './__generated__/documentsHomeAnnouncementQuery.graphql';
+import type { documentsToolLinksQuery } from './__generated__/documentsToolLinksQuery.graphql';
 import type { documentsLobbyMutation, LobbyRequest } from './__generated__/documentsLobbyMutation.graphql';
 import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
@@ -6,6 +7,7 @@ import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParame
 import { createRelayEnvironment, relayEnvironment } from './relay';
 import {
   HomeAnnouncementQuery,
+  ToolLinksQuery,
   LobbyQuery,
   LobbyMutation,
   CompleteGroupingMutation,
@@ -372,6 +374,12 @@ export async function fetchHomeAnnouncement() {
     relayEnvironment, HomeAnnouncementQuery, {}, { fetchPolicy: 'network-only' },
   ).toPromise();
   return data?.platformAnnouncements.items[0];
+}
+
+export function fetchToolLinks() {
+  return fetchQuery<documentsToolLinksQuery>(
+    relayEnvironment, ToolLinksQuery, {}, { fetchPolicy: 'network-only' },
+  ).toPromise();
 }
 
 export type HomeOptions = Partial<documentsPersonalHomeQuery$variables>;

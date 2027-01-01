@@ -1867,6 +1867,13 @@ export const TiaolvCalcMutation = graphql`
   }
 `;
 
+export const ToolLinksQuery = graphql`
+  query documentsToolLinksQuery {
+    gradPage { gearQuickTitle }
+    sectPage { sects { slug name } }
+  }
+`;
+
 export const GearQuickQuery = graphql`
   query documentsGearQuickQuery {
     gradPage {

@@ -17,7 +17,7 @@ import { useTheme, useStyles } from '../appearance';
 type Whites = { acc: number; crit: number; int: number; res: number } | null;
 type Status = { yellow: number; capped: boolean; over: number; lack: number; needWhite: number; bars: number };
 
-export default function GearQuick({ whites }: { whites: Whites }) {
+export default function GearQuick({ whites, standalone }: { whites: Whites; standalone?: boolean }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsGearQuickQuery>(GearQuickQuery, {}, { fetchPolicy: 'store-or-network' });
   const t = data.gradPage;
@@ -63,7 +63,7 @@ export default function GearQuick({ whites }: { whites: Whites }) {
       <View style={s.head}>
         <Text style={s.title}>{t.gearQuickTitle}</Text>
         <View style={{ flex: 1 }} />
-        <BtnMini label={t.gearQuickSyncLabel} disabled={!whites} onPress={sync} />
+        {!standalone && <BtnMini label={t.gearQuickSyncLabel} disabled={!whites} onPress={sync} />}
       </View>
       <View style={s.grid}>
         <View style={s.cell}>
