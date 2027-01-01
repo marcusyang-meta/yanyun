@@ -1,6 +1,6 @@
 import { itinerary, itineraryPage } from '../../../packages/itinerary';
 import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
@@ -364,23 +364,28 @@ export default function PersonalHomeScreen() {
     </Pressable>
   );
 
-  const section = (
-    title: string, subtitle: string, emptyText: string, cars: readonly PersonalHomeCar[],
-  ) => (
-    <View style={s.section}>
-      <Text style={s.sectionTitle}>{title}</Text>
-      <Text style={s.sectionSub}>{subtitle}</Text>
-      {cars.length > 0
-        ? <View style={s.cards}>{cars.map(carCard)}</View>
-        : <Text style={s.emptyText}>{emptyText}</Text>}
-    </View>
-  );
-
+  // Tab changes remount the scroller. Restore each list once its rows
+  // have a height, before the first scroll event can overwrite its offset.
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef<Record<string, number>>({});
+  const restore = useRef(false);
+  const remember = tab === 'guilds' || tab === 'find';
+  React.useLayoutEffect(() => { restore.current = remember; }, [tab, remember]);
 
   return (
     <View style={s.root}>
       <PageBackdrop />
-      <ScrollView key={tab}
+      <ScrollView key={tab} ref={list}
+        scrollEventThrottle={64}
+        onScroll={remember ? event => {
+          if (!restore.current) offsets.current[tab] = event.nativeEvent.contentOffset.y;
+        } : undefined}
+        onContentSizeChange={remember ? () => {
+          if (!restore.current || (tab === 'find' && !matchesFilters)) return;
+          restore.current = false;
+          const y = offsets.current[tab];
+          if (y) list.current?.scrollTo({ y, animated: false });
+        } : undefined}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: 12 + insets.top, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
@@ -493,6 +498,8 @@ export default function PersonalHomeScreen() {
                 </>}
               </>}
               {tab === 'find' && home && page && <>
+                <Text accessibilityRole="header" style={s.sectionTitle}>{copy('Guild squads')}</Text>
+                <Text style={s.scope}>{copy('Open seats in your guilds only, earliest departure first.')}</Text>
                 <View style={s.filters}>
                   {(['allDays','today','tomorrow','thisWeek'] as const).map(value =>
                     filter(page[value], day === value, () => setDay(value)))}
@@ -506,10 +513,14 @@ export default function PersonalHomeScreen() {
                   style={s.search} returnKeyType="search" onChangeText={setSearch}
                   onSubmitEditing={() => { resetFind(); setDungeon(search.trim()); }} />
                 <View style={s.filters}>
-                  {filter(page.dungeonSearch,false,() => setDungeon(search.trim()))}
+                  {filter(copy('Search'),false,() => setDungeon(search.trim()))}
                   {filter(page.clearFilters,false,() => { setSearch(''); setDungeon(''); setGuild(undefined); setFree(1); setDay('allDays'); })}
                 </View>
-                {matchesFilters && section(copy('Guild squads'),home.findSubtitle,home.findEmptyText,home.findCars)}
+                {matchesFilters && <View style={s.section}>
+                  {home.findCars.length > 0
+                    ? <View style={s.cards}>{home.findCars.map(carCard)}</View>
+                    : <Text style={s.emptyText}>{home.findEmptyText}</Text>}
+                </View>}
                 {matchesFilters && pager('find',home.findCars)}
               </>}
               {tab === 'dex' ? <DexView /> : null}
@@ -583,6 +594,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   receipt: { marginTop: 16, backgroundColor: theme.accentMuted, padding: 14, borderRadius: 12 },
   section: { marginTop: 30 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },
+  scope: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
   sectionSub: { color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
   cards: { gap: 12 },
   card: {
