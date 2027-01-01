@@ -6793,13 +6793,25 @@
       ],
       "types": []
     },
-    "OJEb/PYLOog6TOsHT81a9Q==": {
+    "KyQvtvfB4udo4soRsqTuEA==": {
       "description": "Title text for the squad form, used as the heading when posting a new squad.",
       "id": "groupings/groupingForm_createTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Post a Notice",
+          "translation": "Post a guild squad",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lTDYLCNSltc4RY9heW6wpw==": {
+      "description": "Hint text for the squad form, used to distinguish a guild squad from a public listing and explain link sharing, where {name} is the guild name.",
+      "id": "groupings/groupingForm_audience",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "This squad will appear in {name}, outside the public lobby. Anyone with the share link can view a summary.",
           "variations": {}
         }
       ],

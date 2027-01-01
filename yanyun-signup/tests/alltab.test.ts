@@ -434,6 +434,39 @@ check('ALL blocks 卡片带人数', cards.every((c: any) => typeof c.occupiedCou
     }
   });
 
+  it('shows the same guild and sharing notice in both writable forms', async () => {
+    const query = `query ($slug: String!) {
+      groupingListPage(slug: $slug, tab: ALL) {
+        formCreateTitle createAudience
+        createForm(blocksVersion: 8) { title children { ... on TextBlock { text } } }
+      }
+    }`;
+    const variables = { slug: SLUG };
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'es', 'fr']) {
+      const result = await gql(query, { variables, locale });
+      expect(result.errors).toBeUndefined();
+      const page = result.data.groupingListPage;
+      expect(page.createAudience).toContain(tenants[0].guild_name);
+      expect(page.createForm.children[0].text).toBe(page.createAudience);
+      expect(page.createForm.title).toBe(page.formCreateTitle);
+      if (locale === 'zh-CN') {
+        expect(page.formCreateTitle).toBe('百业发车');
+        expect(page.createAudience).toContain('不会出现在组队大厅');
+        expect(page.createAudience).toContain('分享链接');
+      } else {
+        expect(page.formCreateTitle).not.toBe('百业发车');
+      }
+    }
+    const key = `${GID}|discord_guild_id`;
+    settings.delete(key);
+    try {
+      const unbound = await gql(query, { variables });
+      expect(unbound.data.groupingListPage).toMatchObject({ createAudience: null, createForm: null });
+    } finally {
+      settings.set(key, 'G123');
+    }
+  });
+
   it('(e) gates: ALL changes no access verdict; ALL cannot be created', async () => {
 const listQ = `query($slug: String!, $tab: GroupingTab!) {
   groupingListPage(slug: $slug, tab: $tab) { tabAllLabel groupings { id } }

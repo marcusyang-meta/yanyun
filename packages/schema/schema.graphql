@@ -678,6 +678,8 @@ type GroupingListPage {
   # Create-car form tree (Phase 1 FormBlock pilot): null when the
   # viewer may not write in this guild or declares below v6.
   createForm(blocksVersion: Int): FormBlock
+  # Guild and sharing notice for the Web form. Null when creation is unavailable.
+  createAudience: String
   # UI 文案: 全部由本页 shell 的 gen 方法按请求 locale 生成 (未选中不生成)
   tabAllLabel: String!
   tabActivityLabel: String!

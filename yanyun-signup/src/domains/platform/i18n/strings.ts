@@ -642,7 +642,10 @@ export abstract class GroupingDetailFbtUtils {
 }
 export abstract class GroupingFormFbtUtils {
 	static createTitle(fbs: FbsRuntime) {
-		return fbs._("张贴告示", null, { hk: "31Dx3W" });
+		return fbs._("百业发车", null, { hk: "2AZEwe" });
+	}
+	static audience(fbs: FbsRuntime, p?: StringParams) {
+		return fbs._("发布到「{name}」，不会出现在组队大厅。持分享链接可查看车队摘要。", [fbs._param("name", pv(p, "name"))], { hk: "2aPQbb" });
 	}
 	static editTitle(fbs: FbsRuntime) {
 		return fbs._("编辑告示", null, { hk: "3HSTc7" });
@@ -5483,6 +5486,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"groupingDetail_nudgeCopyLabel": GroupingDetailFbtUtils.nudgeCopyLabel,
 	"groupingDetail_nudgeCopiedToast": GroupingDetailFbtUtils.nudgeCopiedToast,
 	"groupingForm_createTitle": GroupingFormFbtUtils.createTitle,
+	"groupingForm_audience": GroupingFormFbtUtils.audience,
 	"groupingForm_editTitle": GroupingFormFbtUtils.editTitle,
 	"groupingForm_typeLabel": GroupingFormFbtUtils.typeLabel,
 	"groupingForm_capacity": GroupingFormFbtUtils.capacity,

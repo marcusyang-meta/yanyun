@@ -145,7 +145,8 @@ export abstract class GroupingDetailFbtUtils {
 }
 
 export abstract class GroupingFormFbtUtils {
-  static createTitle(fbs: FbsAPI) { return fbs("张贴告示", "Title text for the squad form, used as the heading when posting a new squad."); }
+  static createTitle(fbs: FbsAPI) { return fbs("百业发车", "Title text for the squad form, used as the heading when posting a new squad."); }
+  static audience(fbs: FbsAPI, p?: StringParams) { return fbs(["发布到「", fbs.param("name", pv(p, "name")), "」，不会出现在组队大厅。持分享链接可查看车队摘要。"], "Hint text for the squad form, used to distinguish a guild squad from a public listing and explain link sharing, where {name} is the guild name."); }
   static editTitle(fbs: FbsAPI) { return fbs("编辑告示", "Title text for the squad form, used as the heading when editing an existing squad."); }
   static typeLabel(fbs: FbsAPI) { return fbs("类型", "Field label for the squad form, used for the squad type selector."); }
   static capacity(fbs: FbsAPI, p?: StringParams) { return fbs(["人数上限 ", fbs.param("max", pv(p, "max")), " 人（", fbs.param("hint", pv(p, "hint")), "）"], "Capacity text for the squad form, used to show the squad size for the chosen type, where {max} is the capacity and {hint} the explanation of how it was derived."); }
