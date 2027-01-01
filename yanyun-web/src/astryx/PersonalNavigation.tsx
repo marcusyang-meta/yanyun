@@ -4,6 +4,10 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { effectiveLocaleTag } from '../lib/locale';
 
+export function myPublicSquadsLabel() {
+  return effectiveLocaleTag().startsWith('zh') ? '我参与的公开车' : 'My public squads';
+}
+
 export function personalRoot(path: string, search: string, fromHome = false) {
   if (path === '/recruit') return fromHome ? 'home' : 'guilds';
   if (path === '/create') return 'guilds';

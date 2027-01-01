@@ -1,4 +1,4 @@
-import { ParentButton, usePersonalLink } from './PersonalNavigation';
+import { myPublicSquadsLabel, ParentButton, usePersonalLink } from './PersonalNavigation';
 import { itinerary, itineraryPage } from '../../../packages/itinerary';
 import type { Ride } from './LobbyPage';
 import { effectiveLocaleTag } from '../lib/locale';
@@ -545,7 +545,9 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   );
   if (reservedGuildSlug) return body;
   return (
-    <Page titleLeading={back} title={header.title} subtitle={header.subtitle} contentWidth={960}>
+    <Page titleLeading={back} title={header.title} subtitle={header.subtitle} contentWidth={960}
+      showActionOnCompact action={schedule && <Button label={myPublicSquadsLabel()}
+        onClick={() => navigate('/?tab=lobby&mine=1')} />}>
       {body}
     </Page>
   );

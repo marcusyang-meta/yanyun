@@ -1,4 +1,4 @@
-import { ParentButton } from './PersonalNavigation';
+import { myPublicSquadsLabel, ParentButton } from './PersonalNavigation';
 import { LobbyAction } from './LobbyAction';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -61,7 +61,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
     const timer = window.setTimeout(() => setNotice(''), 3000);
     return () => window.clearTimeout(timer);
   }, [notice]);
-  const title = mine ? (zh ? '我参与的公开车' : 'My public squads') : viewer.personalNavFindLabel;
+  const title = mine ? myPublicSquadsLabel() : viewer.personalNavFindLabel;
   return (
     <Page titleLeading={<ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />} title={title} contentWidth={960}
       subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
