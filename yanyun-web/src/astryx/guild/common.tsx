@@ -158,7 +158,7 @@ export function ConfirmDialog({ isOpen, title, message, okLabel, cancelLabel, bu
       width={440}
       footer={(
         <HStack gap={2} hAlign="end">
-          <Button label={cancelLabel} variant="ghost" size="md" isDisabled={busy} onClick={onCancel} />
+          <Button label={cancelLabel} variant="secondary" size="md" isDisabled={busy} onClick={onCancel} />
           <Button
             label={okLabel}
             variant="primary"

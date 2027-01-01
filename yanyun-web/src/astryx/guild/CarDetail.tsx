@@ -553,7 +553,7 @@ function TemplateSaveButton({ page, g, unknown, show, startOpen, onClosed }: {
           width={440}
           footer={(
             <HStack gap={2} hAlign="end">
-              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button label={page.confirmCancelLabel} variant="secondary" size="md" onClick={() => setOpen(false)} />
               <Button
                 label={ts.submitLabel}
                 variant="primary"
@@ -656,7 +656,7 @@ function CloneButton({ page, g, unknown, show, onDone, startOpen, onClosed }: {
           width={520}
           footer={(
             <HStack gap={2} hAlign="end">
-              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button label={page.confirmCancelLabel} variant="secondary" size="md" onClick={() => setOpen(false)} />
               <Button
                 label={page.formSubmitCreateLabel}
                 variant="primary"
@@ -776,7 +776,7 @@ function MergeButton({ page, g, unknown, show, refetch, startOpen, onClosed }: {
           width={480}
           footer={pick ? (
             <HStack gap={2} hAlign="end">
-              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setPick(null)} />
+              <Button label={page.confirmCancelLabel} variant="secondary" size="md" onClick={() => setPick(null)} />
               <Button
                 label={merge.confirmSubmitLabel}
                 variant="primary"
@@ -788,7 +788,7 @@ function MergeButton({ page, g, unknown, show, refetch, startOpen, onClosed }: {
             </HStack>
           ) : (
             <HStack gap={2} hAlign="end">
-              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button label={page.confirmCancelLabel} variant="secondary" size="md" onClick={() => setOpen(false)} />
             </HStack>
           )}
         >
@@ -890,7 +890,7 @@ function NudgeButton({ page, show, startOpen, onClosed }: { page: Rec; show: Sho
           width={520}
           footer={(
             <HStack gap={2} hAlign="end">
-              <Button label={page.confirmCancelLabel} variant="ghost" size="md" onClick={() => setOpen(false)} />
+              <Button label={page.confirmCancelLabel} variant="secondary" size="md" onClick={() => setOpen(false)} />
               {nc.text ? (
                 <Button
                   label={nc.copyLabel}
@@ -1354,7 +1354,7 @@ export function JoinDialog({ slug, car, seatIndex, selfName, page, autoSignup: a
         width={520}
         footer={(
           <HStack gap={2} hAlign="end">
-            <Button label={page.seatCancelLabel} variant="ghost" size="md" style={{ flexShrink: 0 }} onClick={onClose} />
+            <Button label={page.seatCancelLabel} variant="secondary" size="md" style={{ flexShrink: 0 }} onClick={onClose} />
             <Button
               label={joining ? page.seatJoiningLabel : submitLabel}
               style={{ minWidth: 0 }}
