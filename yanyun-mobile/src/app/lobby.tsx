@@ -211,7 +211,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
 
 const styles = (t: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: t.bg },
-  header: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  header: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   headingGroup: { gap: 4, marginBottom: 4 },
   editor: { gap: 12 },
   heading: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: t.text },
