@@ -9396,6 +9396,42 @@
         }
       ],
       "types": []
+    },
+    "OPRZpBtY3vXtYn3pE0iuhQ==": {
+      "description": "Heading of the personal combat log list.",
+      "id": "identity/personalHome_logsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Journaux de combat",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Tpm46YJaGqIt/lJ6JeOVbg==": {
+      "description": "Three-step guide for uploading a guild combat report with Companion, including access requirements.",
+      "id": "identity/personalHome_logsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Guide d’envoi ① Connectez-vous au client Companion avec ce compte et autorisez l’accès. ② Après le combat, envoyez le journal au groupe de guilde correspondant. ③ Revenez ici pour le consulter. Vous devez avoir accès au groupe et la guilde doit avoir activé les rapports.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bnc7+h4DVMCxp6qtt9tZ+w==": {
+      "description": "Empty personal combat log list explaining which reports will appear.",
+      "id": "identity/personalHome_logsEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aucun journal pour le moment. Vos rapports et ceux des groupes auxquels vous avez participé apparaîtront ici.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

@@ -9440,16 +9440,25 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "No reserved or fixed squad yet. Enable weekly recurrence when creating a squad, or auto-signup when joining, and it will appear here."
     },
     "logsTitle": {
-      "zh-CN": "过去的战斗记录",
-      "en": "Past combat logs"
+      "zh-CN": "战斗记录",
+      "en": "Combat logs",
+      "es": "Registros de combate",
+      "fr": "Journaux de combat",
+      "zh-TW": "戰鬥紀錄"
     },
     "logsSubtitle": {
-      "zh-CN": "companion 上传的，或你参加过的记录。",
-      "en": "Uploaded from the companion, or from squads you took part in."
+      "zh-CN": "上传指南 ① 在 Companion 客户端授权登录当前账号。 ② 完成战斗后，将记录上传到对应的百业车队。 ③ 返回这里查看。你需要有权访问该车队，且百业已开通战报。",
+      "en": "Upload guide ① Sign in to the Companion client with this account and authorize access. ② After combat, upload the log to the matching guild squad. ③ Return here to view it. You need access to the squad and your guild must have reports enabled.",
+      "es": "Cómo subir registros ① Inicia sesión en el cliente Companion con esta cuenta y autoriza el acceso. ② Tras el combate, sube el registro al grupo correspondiente del gremio. ③ Vuelve aquí para verlo. Necesitas acceso al grupo y el gremio debe tener los informes activados.",
+      "fr": "Guide d’envoi ① Connectez-vous au client Companion avec ce compte et autorisez l’accès. ② Après le combat, envoyez le journal au groupe de guilde correspondant. ③ Revenez ici pour le consulter. Vous devez avoir accès au groupe et la guilde doit avoir activé les rapports.",
+      "zh-TW": "上傳指南 ① 在 Companion 用戶端授權登入目前的帳號。 ② 完成戰鬥後，將紀錄上傳到對應的百業車隊。 ③ 回到這裡查看。你需要有權查看該車隊，且百業已開通戰報。"
     },
     "logsEmpty": {
-      "zh-CN": "还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。",
-      "en": "No combat logs yet. Finish a fight in the companion and upload it; it will show up here."
+      "zh-CN": "暂无记录。这里汇总你上传或参战的战报。",
+      "en": "No logs yet. Your uploads and reports from squads you joined appear here.",
+      "es": "Aún no hay registros. Aquí verás tus informes y los de los grupos en los que participaste.",
+      "fr": "Aucun journal pour le moment. Vos rapports et ceux des groupes auxquels vous avez participé apparaîtront ici.",
+      "zh-TW": "尚無紀錄。這裡會顯示你上傳的戰報和你參加過的車隊戰報。"
     },
     "guildsTitle": {
       "zh-CN": "我的百业",

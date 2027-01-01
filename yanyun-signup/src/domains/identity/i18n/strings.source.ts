@@ -265,9 +265,9 @@ export abstract class PersonalHomeFbtUtils {
   static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
   static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }
   static reservedEmpty(fbs: FbsAPI) { return fbs("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", "Empty-state text for the personal home page, used when the member has no reserved or recurring squad yet and should enable weekly recurrence or auto-signup."); }
-  static logsTitle(fbs: FbsAPI) { return fbs("过去的战斗记录", "Section title for the personal home page, used above past combat logs the member uploaded or took part in."); }
-  static logsSubtitle(fbs: FbsAPI) { return fbs("companion 上传的，或你参加过的记录。", "Section subtitle for the personal home page, used under the past-logs heading to explain the list holds logs uploaded from the companion or from squads the member took part in."); }
-  static logsEmpty(fbs: FbsAPI) { return fbs("还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。", "Empty-state text for the personal home page, used when the member has no past combat log yet and should upload one from the companion."); }
+  static logsTitle(fbs: FbsAPI) { return fbs("战斗记录", "Heading of the personal combat log list."); }
+  static logsSubtitle(fbs: FbsAPI) { return fbs("上传指南 ① 在 Companion 客户端授权登录当前账号。 ② 完成战斗后，将记录上传到对应的百业车队。 ③ 返回这里查看。你需要有权访问该车队，且百业已开通战报。", "Three-step guide for uploading a guild combat report with Companion, including access requirements."); }
+  static logsEmpty(fbs: FbsAPI) { return fbs("暂无记录。这里汇总你上传或参战的战报。", "Empty personal combat log list explaining which reports will appear."); }
   static guildsTitle(fbs: FbsAPI) { return fbs("我的百业", "Section title for the personal home page, used above the member's guilds, which sit below the personal sections."); }
   static guildsSubtitle(fbs: FbsAPI) { return fbs("百业页面、攻略和管理都在这里。", "Section subtitle for the personal home page, used under the guilds heading to explain guild pages, guides and management live there."); }
   static viewCarLabel(fbs: FbsAPI) { return fbs("查看车队", "Button label for the personal home page, used to open one squad from the my-squads list."); }
