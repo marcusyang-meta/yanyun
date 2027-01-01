@@ -1,8 +1,8 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery } from 'react-relay';
 import { relayEnvironment } from '../relay';
@@ -22,14 +22,25 @@ import { useTheme, useStyles } from '../appearance';
 // availability is judged by a backend query, and creation re-validates
 // server-side. All copy comes from the backend viewer's create* fields.
 export default function CreateGuildScreen() {
+  const router = useRouter();
+  const back = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/', params: { tab: 'guilds' } });
+    return true;
+  }, [router]);
+  useFocusEffect(useCallback(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', back);
+    return () => listener.remove();
+  }, [back]));
   return (
     <Suspense fallback={<LoadingView />}>
-      <CreateGuildForm />
+      <CreateGuildForm onBack={back} />
     </Suspense>
   );
 }
 
-function CreateGuildForm() {
+function CreateGuildForm({ onBack }: { onBack: () => void }) {
+  const router = useRouter();
   const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsCreateGuildPageQuery>(
     CreateGuildPageQuery,
@@ -38,7 +49,6 @@ function CreateGuildForm() {
   );
   const viewer = data.viewer;
   const servers = viewer?.discordServers ?? [];
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useSession();
 
@@ -120,7 +130,7 @@ function CreateGuildForm() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: 16 + insets.top, paddingBottom: 40 + insets.bottom, paddingHorizontal: 20 }}
       >
-        <Pressable onPress={() => router.back()} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={onBack} hitSlop={10}>
           <Text style={s.back}>{viewer?.createBackLinkLabel}</Text>
         </Pressable>
         <Text style={s.title}>{viewer?.createTitle}</Text>
