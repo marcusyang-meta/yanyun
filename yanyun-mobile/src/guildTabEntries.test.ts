@@ -3,7 +3,7 @@ import { buildGuildTabEntries, buildPersonalTabEntries, visibleGuildSection } fr
 
 const FULL_LABELS = [
   ['team', '组队'],
-  ['reserved', '预约 / 固定车队'],
+  ['reserved', '固定车'],
   ['allies', '盟友'],
   ['insights', '洞察'],
 ] as const;
@@ -22,7 +22,7 @@ describe('buildGuildTabEntries', () => {
   it('mirrors the web sidebar names and order, no profile', () => {
     const entries = buildGuildTabEntries({ sectionLabels: FULL_LABELS, section: 'team' });
     expect(entries?.map((e) => e.key)).toEqual(['team', 'reserved', 'allies', 'insights']);
-    expect(entries?.map((e) => e.label)).toEqual(['组队', '预约 / 固定车队', '盟友', '洞察']);
+    expect(entries?.map((e) => e.label)).toEqual(['组队', '固定车', '盟友', '洞察']);
     expect(entries?.map((e) => e.icon)).toEqual(['team', 'reserved', 'allies', 'insights']);
   });
 
@@ -49,7 +49,7 @@ describe('buildGuildTabEntries', () => {
       sectionLabels: [
         ['insights', '洞察'],
         ['team', '组队'],
-        ['reserved', '预约 / 固定车队'],
+        ['reserved', '固定车'],
         ['allies', '盟友'],
       ],
       section: 'allies',

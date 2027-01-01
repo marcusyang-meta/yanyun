@@ -86,20 +86,14 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
                       },
                     })}
                   >
-                    <View style={s.cardHead}>
-                      <Text style={s.cardTitle} numberOfLines={1}>{g.title}</Text>
-                      {car.seriesStateText ? (
-                        <View style={s.statePill}>
-                          <Text style={s.stateText}>{car.seriesStateText}</Text>
-                        </View>
-                      ) : null}
-                    </View>
+                    <Text style={s.cardTitle} numberOfLines={1}>{g.title}</Text>
                     <Text style={s.cardMeta} numberOfLines={1}>
                       {[g.startDateText, g.startWeekdayText, g.startClockText]
                         .filter(Boolean).join(' ')}
                     </Text>
+                    <Text style={s.attendance}>{car.seatsText}</Text>
                     <View style={s.cardFoot}>
-                      <Text style={s.cardMeta}>{car.seatsText}</Text>
+                      {!!car.seriesStateText && <Text style={s.stateText}>{car.seriesStateText}</Text>}
                       {car.cancelReservedLabel ? (
                         <Pressable
                           disabled={busy || pending || failed}
@@ -144,17 +138,13 @@ const createStyles = (theme: Palette) => StyleSheet.create({
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
     borderRadius: 16, paddingVertical: 16, paddingHorizontal: 18, gap: 6,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statePill: {
-    backgroundColor: theme.accentMuted, borderRadius: 999,
-    paddingVertical: 3, paddingHorizontal: 10, flexShrink: 0,
-  },
-  stateText: { color: theme.accentText, fontSize: 12, fontWeight: '600' },
+  attendance: { color: theme.text, fontSize: 14, marginTop: 4 },
+  stateText: { color: theme.accentText, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   cardFoot: {
     flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginTop: 6,
+    justifyContent: 'space-between', marginTop: 6, flexWrap: 'wrap', gap: 10,
   },
-  cardTitle: { color: theme.text, fontSize: 17, fontWeight: '700', flex: 1, minWidth: 0 },
+  cardTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   cardMeta: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
   emptyText: { color: theme.textSecondary, fontSize: 14 },
   cancelText: { color: theme.danger, fontSize: 14, fontWeight: '600' },
