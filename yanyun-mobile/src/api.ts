@@ -32,6 +32,7 @@ import {
   RequestAccountDeletionMutation,
   CancelAccountDeletionMutation,
   ResetCalendarFeedMutation,
+  RevokeAgentGrantMutation,
   UpdateGroupingMutation,
   UpdateMyLocaleMutation,
   UpdateMyThemeMutation,
@@ -101,6 +102,7 @@ import type { documentsUnregisterPushTokenMutation } from './__generated__/docum
 import type { documentsExportMyDataMutation } from './__generated__/documentsExportMyDataMutation.graphql';
 import type { documentsRequestAccountDeletionMutation } from './__generated__/documentsRequestAccountDeletionMutation.graphql';
 import type { documentsCancelAccountDeletionMutation } from './__generated__/documentsCancelAccountDeletionMutation.graphql';
+import type { documentsRevokeAgentGrantMutation } from './__generated__/documentsRevokeAgentGrantMutation.graphql';
 import type { documentsResetCalendarFeedMutation } from './__generated__/documentsResetCalendarFeedMutation.graphql';
 import type { documentsApplyToGuildMutation } from './__generated__/documentsApplyToGuildMutation.graphql';
 
@@ -696,6 +698,11 @@ export type ResetCalendarFeedPayload = {
   errorCode?: string | null;
   calendarFeed?: { calendarUrl: string } | null;
 };
+
+export async function revokeAgentGrantRemote(id: string) {
+  const result = await commit<documentsRevokeAgentGrantMutation>(RevokeAgentGrantMutation, { id });
+  return result.revokeAgentGrant;
+}
 
 export async function resetCalendarFeedRemote(): Promise<ResetCalendarFeedPayload> {
   const r = await commit<documentsResetCalendarFeedMutation>(ResetCalendarFeedMutation, {});

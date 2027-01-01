@@ -18,6 +18,7 @@ import {
   exportMyDataRemote,
   requestAccountDeletionRemote,
   resetCalendarFeedRemote,
+  revokeAgentGrantRemote,
   updateMyLocale,
   updateMyTheme,
 } from '../api';
@@ -98,10 +99,10 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   const authFresh = typeof page?.freshAuthAt === 'number'
     && (nowSec - page.freshAuthAt) <= 600;
 
-  const refetchSelf = () => {
+  const refetchSelf = React.useCallback(() => {
     setNowSec(Math.floor(Date.now() / 1000));
     fetchQuery(environment, ProfilePageQuery, {}).toPromise().catch(() => {});
-  };
+  }, [environment]);
 
   const account = useRef(user?.discordId);
   useLayoutEffect(() => {
@@ -111,6 +112,26 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   const active = () => !!user && account.current === user.discordId;
   const freshness = { freshAuthAt: page?.freshAuthAt };
   const reauthHint = page?.accountReauthHint || viewer?.commonUnknownErrorText || '';
+
+  const agents = page?.agentGrants;
+  const [grantError, setGrantError] = useState('');
+  const [revoked, setRevoked] = useState<string[]>([]);
+  const grants = agents?.grants.filter(grant => !revoked.includes(grant.id)) ?? [];
+  const revokeGrant = async (id: string) => {
+    if (acctBusy) return;
+    setGrantError('');
+    setAcctBusy(true);
+    try {
+      const result = await runAccountAction(user?.discordId, active, () => revokeAgentGrantRemote(id), freshness);
+      if (!active()) return;
+      if (!result) { setGrantError(reauthHint); return; }
+      if (!result.ok) { setGrantError(result.error || viewer?.commonUnknownErrorText || ''); return; }
+      setRevoked(previous => [...previous, id]);
+      refetchSelf();
+    } catch {
+      if (active()) setGrantError(viewer?.commonUnknownErrorText || '');
+    } finally { setAcctBusy(false); }
+  };
 
   const deliverExport = async (json: string, filename: string) => {
     try {
@@ -466,6 +487,28 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
         </View>
       )}
 
+      {agents && (
+        <View style={s.gearZone}>
+          <Text accessibilityRole="header" style={s.langLabel}>{agents.agentSectionTitle}</Text>
+          <Text style={s.calHint}>{grants.length ? agents.agentHintText : agents.agentEmptyText}</Text>
+          {grants.map(grant => (
+            <View key={grant.id} style={s.grant}>
+              <Text style={s.langLabel}>{grant.clientName || grant.name}</Text>
+              <Text style={s.calHint}>{grant.scopesLabel} · {grant.sourceLabel}</Text>
+              <Text style={s.calHint}>{grant.createdText} · {grant.lastUsedText}</Text>
+              <Pressable accessibilityRole="button" disabled={acctBusy}
+                accessibilityLabel={grant.revokeLabel + ' ' + (grant.clientName || grant.name)}
+                style={[s.calResetBtn, s.revoke, acctBusy && s.btnDisabled]}
+                onPress={() => void revokeGrant(grant.id)}>
+                <Text style={s.calResetText}>{grant.revokeLabel}</Text>
+              </Pressable>
+            </View>
+          ))}
+          {grantError ? <Text style={s.error}>{grantError}</Text>
+            : revoked.length > 0 && <Text style={s.saved}>{agents.agentRevokeDoneText}</Text>}
+        </View>
+      )}
+
       {/* My Data: account export + deletion (self-service). The pending
           state arrives as data (accountPendingDeletion present/absent),
           never as a flag to interpret; all gates are enforced again by
@@ -597,6 +640,8 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   optionDot: { color: theme.accent, fontSize: 13 },
   saved: { color: theme.success, fontSize: 13, marginTop: 14 },
   error: { color: theme.danger, fontSize: 13, marginTop: 14 },
+  grant: { marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: theme.surface },
+  revoke: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
   gearZone: { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 26, paddingTop: 18 },
   entryRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
