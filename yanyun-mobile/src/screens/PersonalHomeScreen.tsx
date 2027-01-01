@@ -547,8 +547,7 @@ export default function PersonalHomeScreen() {
 
               {tab === 'logs' && home ? (
               <View style={s.section}>
-                <Text style={s.sectionTitle}>{home.logsTitle}</Text>
-                <Text style={s.sectionSub}>{home.logsSubtitle}</Text>
+                <Text style={[s.sectionTitle, s.logHeading]}>{home.logsTitle}</Text>
                 {home.pastLogs.length > 0 ? (
                   <View style={s.cards}>
                     {home.pastLogs.map((log) => (
@@ -575,6 +574,10 @@ export default function PersonalHomeScreen() {
                 ) : (
                   <Text style={s.emptyText}>{home.logsEmptyText}</Text>
                 )}
+                <View style={[s.card, s.logGuide]}>
+                  {home.logsSubtitle.split(/ (?=[①②③])/u).map((line, index) =>
+                    <Text key={index} style={index === 0 ? s.cardTitle : s.guideStep}>{line}</Text>)}
+                </View>
               </View>
               ) : null}
 
@@ -626,6 +629,9 @@ const createStyles = (theme: Palette) => StyleSheet.create({
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
     borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
   },
+  logHeading: { marginBottom: 12 },
+  logGuide: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 14 },
+  guideStep: { fontSize: 14, lineHeight: 21, color: theme.textSecondary },
   timeBlock: { alignItems: 'center', width: 68, flexShrink: 0 },
   timeWeekday: { color: theme.accentText, fontSize: 12, fontWeight: '600' },
   timeClock: { color: theme.text, fontSize: 18, fontWeight: '700', lineHeight: 23, flexShrink: 0 },
