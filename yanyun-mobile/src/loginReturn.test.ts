@@ -1,0 +1,50 @@
+import { expect, it, vi } from 'vitest';
+import { saveLobbyReturn, saveLoginReturn, takeLoginReturn } from './loginReturn';
+
+let stored: string | null;
+vi.mock('expo-secure-store', () => ({
+  getItemAsync: async () => stored,
+  setItemAsync: async (_key: string, value: string) => { stored = value; },
+  deleteItemAsync: async () => { stored = null; },
+}));
+
+it('restores only a public list position once after a cold login', async () => {
+  await saveLobbyReturn({ ride: 'two', after: 'page' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/lobby', params: { ride: 'two', after: 'page' } });
+  expect(await takeLoginReturn()).toBeNull();
+  stored = JSON.stringify({ expires: Date.now() + 10000, mine: '1', action: 'JOIN', path: '/private' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/lobby', params: {} });
+});
+
+it('ignores stale, cancelled and unreadable lobby returns', async () => {
+  stored = JSON.stringify({ expires: Date.now() - 1, ride: 'one' });
+  expect(await takeLoginReturn()).toBeNull();
+  await saveLobbyReturn({ ride: 'two' });
+  await saveLobbyReturn(null);
+  expect(await takeLoginReturn()).toBeNull();
+  stored = '{';
+  expect(await takeLoginReturn()).toBeNull();
+});
+
+it.each(['feedback', 'profile', 'create'] as const)('restores %s instead of an earlier lobby visit', async page => {
+  await saveLobbyReturn({ ride: 'old' });
+  await saveLoginReturn({ page, slug: 'ignored' });
+  expect(stored).not.toContain('ignored');
+  expect(await takeLoginReturn()).toEqual('/' + page);
+  expect(await takeLoginReturn()).toBeNull();
+});
+
+it('only restores safe guild destinations and ignores action parameters', async () => {
+  const slug = 'alpha';
+  await saveLoginReturn({ page: 'guild', slug, section: 'allies' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]', params: { slug, section: 'allies' } });
+  await saveLoginReturn({ page: 'admin', slug });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]/admin', params: { slug } });
+  const expires = Date.now() + 10000;
+  stored = JSON.stringify({ expires, page: 'grouping', slug, id: '42', nick: 'guest', joinSeat: 1, proxySeat: 2 });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]/grouping/[id]', params: { slug, id: '42' } });
+  for (const target of [{ page: 'admin', slug: '../other' }, { page: 'grouping', slug, id: '3?joinSeat=1' }, { page: '/external' }]) {
+    stored = JSON.stringify({ expires, ...target });
+    expect(await takeLoginReturn()).toBeNull();
+  }
+});

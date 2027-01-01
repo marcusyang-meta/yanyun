@@ -1,5 +1,5 @@
 import { loginWithDiscord } from '../auth';
-import { saveLobbyReturn, type LobbyPosition } from '../lobbyReturn';
+import { saveLobbyReturn, type LobbyPosition } from '../loginReturn';
 import { useLobbyLive } from '../live';
 import LobbyAction from '../components/LobbyAction';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
