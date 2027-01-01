@@ -687,3 +687,17 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 .sect-affix th:first-child { text-align: start; width: 40%; }
 .sect-affix thead { color: var(--color-text-secondary); }
 .sect-affix td { white-space: nowrap; }
+
+/* Keep availability visible on narrow screens and in longer locales. */
+.sect-guide-tabs [role="radio"] {
+  height: auto;
+  min-height: 2rem;
+  align-self: stretch;
+  padding-block: 0.25rem;
+}
+.sect-guide-tabs [data-astryx-segment-title] {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  text-align: center;
+}
