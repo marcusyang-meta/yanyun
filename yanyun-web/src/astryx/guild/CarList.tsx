@@ -60,7 +60,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
     replace: true, state: { ...location.state, carFilters: { tab, weekOffset } },
   });
   const dialog = useCarDialog();
-  const [leavingCar, setLeavingCar] = useState<Rec | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const { notice, show } = useNotice();
 
@@ -131,7 +130,11 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   if (loading && !data) return <LoadingRows />;
   if (error || !page) return <ErrorBanner title={unknown} />;
 
-  const selected = sections.flatMap(section => section.items).find(car => dialog.matches(slug, car));
+  const visibleCars = sections.flatMap(section => section.items);
+  const selected = visibleCars.find(car => dialog.matches(slug, car));
+  const target = dialog.target;
+  const leavingCar = target?.mode === 'withdraw' && target.slug === slug
+    && visibleCars.find(car => car.id === target.id && car.leaveAction);
   const tabLabel: Record<string, string> = {
     ALL: page.tabAllLabel, ACTIVITY: page.tabActivityLabel, TALENT: page.tabTalentLabel,
     RACE: page.tabRaceLabel, TOWER: page.tabTowerLabel, EXPLORE: page.tabExploreLabel,
@@ -309,7 +312,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                         label={page.leaveLabel}
                         variant="secondary"
                         size="md"
-                        onClick={() => setLeavingCar(e)}
+                        onClick={() => dialog.open({ mode: 'withdraw', slug, id: e.id })}
                       />
                       ) : null}
                       {e.proxyAction ? (
@@ -358,7 +361,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
               .then((res) => {
                 if (res.ok) {
                   show('success', page.leaveToastLeft);
-                  setLeavingCar(null);
+                  dialog.close();
                   refetch();
                 } else {
                   show('error', failureText(page.leaveToastFailedTemplate, res.error, unknown));
@@ -366,7 +369,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
               })
               .finally(() => setLeaveBusy(false));
           }}
-          onCancel={() => setLeavingCar(null)}
+          onCancel={dialog.close}
         />
       ) : null}
 
