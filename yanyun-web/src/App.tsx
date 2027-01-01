@@ -129,6 +129,22 @@ function RouteBoundary({ children }: { children: ReactNode }) {
   return <ErrBound resetKey={location.pathname}>{children}</ErrBound>;
 }
 
+// Reuse the same dialog as the account entry. Replacing the legacy
+// location means closing the dialog or going Back cannot reopen it.
+function SettingsLanding() {
+  const { openSettings } = useSettingsHost();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (hostGuildSlug()) {
+      window.location.replace('https://yanyun.app/settings');
+      return;
+    }
+    openSettings();
+    navigate('/?tab=account', { replace: true });
+  }, [navigate, openSettings]);
+  return null;
+}
+
 function initialAppearance(): Appearance {
   return readStoredAppearance()
     ?? appearanceForThemePref(readThemeMirror() ?? 'classic');
@@ -381,7 +397,7 @@ function Shell() {
           />
         </>
       ) : null}
-      <Route path="/settings" element={<Navigate to="/" replace />} />
+      <Route path="/settings" element={user ? <SettingsLanding /> : loginGate} />
       <Route
         path="/recruit"
         element={<RecruitPage viewer={viewer} onViewerChanged={refetch} />}

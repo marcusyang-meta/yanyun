@@ -575,6 +575,22 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('Open raid');
   });
 
+  it('keeps the settings return path for logged-out visitors', async () => {
+    await renderAt('/settings', null);
+    expect(container.querySelector('a[href*="returnTo=%2Fsettings"]')).toBeTruthy();
+  });
+
+  it('opens a legacy settings link over the account tab and stays there on close', async () => {
+    setMobileViewport(true);
+    await renderAt('/settings', USER);
+    expect(location.pathname + location.search).toBe('/?tab=account');
+    const close = [...container.querySelectorAll('button')].find(el => el.textContent === '✕');
+    expect(close).toBeTruthy();
+    await act(async () => { close!.click(); });
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    expect(location.pathname + location.search).toBe('/?tab=account');
+  });
+
   it('opens settings from the account destination', async () => {
     setMobileViewport(true);
     await renderAt('/?tab=account', USER);

@@ -23,7 +23,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Icon } from '@astryxdesign/core/Icon';
-import { ChevronLeftIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { useOperationQuery } from '../../lib/graphql';
 import { emitLocaleChanged, writePrefMirror } from '../../lib/locale';
 import { guardedServerThemePref, type ThemePref } from '../../lib/theme';
@@ -375,14 +375,9 @@ function SettingsPages(props: SettingsHostProps & {
     <ListItem
       key={target}
       label={<Text weight="semibold">{label}</Text>}
-      endContent={(
-        <Button
-          label="›"
-          variant="ghost"
-          size="md"
-          onClick={() => pushPage(target)}
-        />
-      )}
+      align="center"
+      onClick={() => pushPage(target)}
+      endContent={<Icon icon={ChevronRightIcon} size="sm" color="inherit" />}
     />
   );
 
