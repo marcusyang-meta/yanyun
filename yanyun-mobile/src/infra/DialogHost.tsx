@@ -5,7 +5,7 @@
 // Copy (title) arrives from the server-composed action/page; the
 // host invents no strings -- back/close affordances are glyphs.
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { useStyles } from '../appearance';
@@ -26,7 +26,8 @@ export default function DialogHost() {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={popDialogPage}>
-      <View style={styles.scrim}>
+      {/* Android Modal already resizes its window for the keyboard. */}
+      <KeyboardAvoidingView style={styles.scrim} behavior="padding" enabled={Platform.OS === 'ios'}>
         <Pressable style={styles.scrimTap} onPress={closeDialog} />
         <View style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}>
           <View style={styles.header}>
@@ -46,9 +47,11 @@ export default function DialogHost() {
               <Text style={styles.headerGlyph}>{'×'}</Text>
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body}>{page.content}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+            {page.content}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
