@@ -169,7 +169,12 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
           </Pressable>
         ))}
       </View>}
-      <ScrollView key={tab} contentContainerStyle={s.content}>
+      <ScrollView
+        key={tab}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={s.content}
+      >
         {group ? <View style={s.tabs}>
           {group.tabs.map((t) => (
             <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}

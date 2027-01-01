@@ -72,6 +72,8 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
 
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         paddingHorizontal: 20,

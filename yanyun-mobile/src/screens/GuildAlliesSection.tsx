@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { Palette } from '../theme';
 import { useStyles } from '../appearance';
@@ -20,6 +21,7 @@ import type { documentsGuildAlliesQuery } from '../__generated__/documentsGuildA
 export default function GuildAlliesSection({ slug, onUnavailable }: { slug: string; onUnavailable: () => void }) {
   const s = useStyles(createStyles);
   const env = useRelayEnvironment();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [inviteSlug, setInviteSlug] = useState('');
@@ -106,8 +108,10 @@ export default function GuildAlliesSection({ slug, onUnavailable }: { slug: stri
 
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={s.wrap}
+      contentContainerStyle={[s.wrap, { paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }]}
     >
       <Text style={s.title}>{page.alliesTitle}</Text>
       {page.alliesBody ? <Text style={s.muted}>{page.alliesBody}</Text> : null}
@@ -209,7 +213,7 @@ export default function GuildAlliesSection({ slug, onUnavailable }: { slug: stri
 }
 
 const createStyles = (theme: Palette) => StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingBottom: TAB_BAR_CLEARANCE + 16 },
+  wrap: { paddingHorizontal: 20 },
   title: { color: theme.text, fontSize: 20, fontWeight: '700', marginTop: 16 },
   sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginTop: 24, marginBottom: 8 },
   subTitle: { color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 16, marginBottom: 6 },
