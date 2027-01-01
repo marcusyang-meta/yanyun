@@ -478,7 +478,6 @@ function Shell() {
   const routeSlug = currentGuildSlug(path, hostSlug);
   const navGuild = viewer.guilds.find((guild) => guild.slug === (routeSlug ?? landingSlug)) ?? null;
   const inNavGuild = !!navGuild && routeSlug === navGuild.slug;
-  const tabParam = new URLSearchParams(location.search).get('tab');
   const activePersonal = personalRoot(path, location.search, location.state?.fromHome);
   const navSections = navGuild
     ? ALL_SECTIONS
@@ -494,15 +493,20 @@ function Shell() {
   const activeSection: string = user && shellMode(path, hostSlug) === 'personal'
     ? activePersonal
     : inNavGuild && !path.endsWith('/admin')
-      ? (tabParam && navSections.some(({ key }) => key === tabParam) ? tabParam : 'team')
+      ? (tab && navSections.some(({ key }) => key === tab) ? tab : 'team')
       : '';
-  // Compare destinations, not the highlighted parent. A child such as the
-  // calculator still needs to be able to navigate to the Tools index.
-  const navigateTab = (target: string) => {
-    if (target !== path + location.search) navigate(target);
+  // Compare the rendered tab, including explicit defaults and trailing
+  // slashes. Preserve the original entry and its query on a reselect.
+  const navigateTab = (key: string, target: string) => {
+    const [base] = target.split('?');
+    const samePage = path.replace(/\/$/, '') === base.replace(/\/$/, '');
+    const current = tab || (path === '/' && !hostSlug ? 'home' : 'team');
+    const calculator = key === 'tools' && params.get('calculator') === 'quick';
+    if (samePage && current === key && !calculator) return;
+    navigate(target);
   };
   const goSection = (key: SectionKey) => {
-    if (navGuild) navigateTab(guildSectionPath(navGuild.slug, key, hostSlug));
+    if (navGuild) navigateTab(key, guildSectionPath(navGuild.slug, key, hostSlug));
   };
   // Personal navigation owns the guild directory. Inside a guild,
   // keep its local sections and a visible way back to the directory.
@@ -513,7 +517,7 @@ function Shell() {
     { key: 'tools', label: labels.tools, icon: WrenchIcon },
     { key: 'guilds', label: labels.guilds, icon: UserGroupIcon },
     { key: 'account', label: labels.account, icon: UserCircleIcon },
-  ].map(item => ({ ...item, go: () => navigateTab(item.key === 'home' ? '/' : '/?tab=' + item.key) }));
+  ].map(item => ({ ...item, go: () => navigateTab(item.key, item.key === 'home' ? '/' : '/?tab=' + item.key) }));
 
 
   const guildHeader = user && mode === 'guild' ? (
