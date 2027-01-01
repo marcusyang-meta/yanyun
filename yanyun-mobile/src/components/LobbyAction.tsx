@@ -26,6 +26,7 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const action = !ride ? 'PUBLISH' : ride.hosting ? 'CANCEL' : ride.joined ? 'LEAVE' : 'JOIN';
+  const secondary = action === 'CANCEL' || action === 'LEAVE';
   const label = {
     PUBLISH: copy('Publish a squad'), JOIN: copy('Join'),
     LEAVE: copy('Leave this ride'), CANCEL: copy('Cancel this ride'),
@@ -60,7 +61,7 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
     }
   };
   const press = () => {
-    if (ride && (action === 'CANCEL' || action === 'LEAVE')) {
+    if (ride && secondary) {
       Alert.alert(label, [ride.title, new Date(ride.departure * 1000).toLocaleString(),
         action === 'CANCEL' && copy('This removes the ride for everyone.')].filter(Boolean).join('\n'), [
         { text: copy('Cancel'), style: 'cancel' },
@@ -106,7 +107,7 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
     </>}
     <View style={s.line}>
       <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, ride.host, new Date(ride.departure * 1000).toLocaleString()].join(' · ') : label}
-        style={s.day} disabled={busy} onPress={press}><Text style={s.link}>{busy ? '…' : label}</Text></Pressable>
+        style={s.day} disabled={busy} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
       {open && <Pressable accessibilityRole="button" disabled={busy} style={s.day} onPress={() => setOpen(false)}>
         <Text style={s.note}>{copy('Cancel')}</Text>
       </Pressable>}
