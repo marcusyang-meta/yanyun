@@ -9183,8 +9183,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "No squad is open for sign-up right now."
     },
     "myCarsTitle": {
-      "zh-CN": "我的车队",
-      "en": "My squads"
+      "zh-CN": "我的行程",
+      "en": "My schedule",
+      "es": "Mi agenda",
+      "fr": "Mon planning",
+      "zh-TW": "我的行程"
     },
     "myCarsSubtitle": {
       "zh-CN": "你已报名的车，按发车时间排。",

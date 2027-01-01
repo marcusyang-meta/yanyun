@@ -1,6 +1,18 @@
 {
   "fb-locale": "fr",
   "translations": {
+    "xJmvXCRakogln2Q+haYDdg==": {
+      "description": "Section title for the personal home page, used above squads the member has signed up for.",
+      "id": "identity/personalHome_myCarsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Mon planning",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "CbJOrp/c+4lTllcJuvt0LA==": {
       "description": "Button label for the character base panel, used to lock the base stats after editing.",
       "id": "gear/gear_lockLabel",
