@@ -67,7 +67,9 @@ export default function SeatGridBlockView(props: {
   // invite row (web sync) instead of N dashed cells. The invite
   // carries the first empty seat's join action; with no join
   // action (closed/completed/read-only) no invite renders at all.
-  const occupied = seats.filter((seat) => seat.occupied);
+  // Keep the server's seat indices and actions. Only the presentation order changes.
+  const occupied = seats.filter(seat => seat.occupied).sort((a, b) =>
+    Number(b.action?.__typename === 'LeaveAction') - Number(a.action?.__typename === 'LeaveAction'));
   const empty = seats.filter((seat) => !seat.occupied);
   const inviteSeat = empty.find((seat) => seat.action);
   const tpl = data.emptyInviteTemplate ?? props.handlers.pageText?.seatEmptyInviteTemplate;

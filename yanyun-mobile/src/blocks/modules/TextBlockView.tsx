@@ -12,5 +12,5 @@ export default function TextBlockView(props: { TextBlock: fragments_TextBlock$ke
   const bs = useBlockStyles();
   const data = useFragment(TextBlockFragment, props.TextBlock);
   const st = data.variant === 'title' ? bs.bTitle : data.variant === 'time' ? bs.bTime : data.variant === 'meta' ? bs.bMeta : bs.bMuted;
-  return <Text style={st}>{data.text}</Text>;
+  return <Text accessibilityRole={data.variant === 'title' ? 'header' : undefined} style={st}>{data.text}</Text>;
 }
