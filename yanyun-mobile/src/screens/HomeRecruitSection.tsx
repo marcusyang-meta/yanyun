@@ -125,26 +125,14 @@ function DirectorySummary({ g }: { g: HomeRecruitGuildItem }) {
 export default function HomeRecruitSection({ section }: { section: HomeRecruitData | null }) {
   const s = useStyles(createStyles);
   if (!section) return null;
-  if (section.guilds.length === 0) return null;
-  // Two independent sections, one per audience (ruling 2026-10-28,
-  // same split as Web): "newcomers" (my checklist, for
-  // members) above "recruiting" (the open directory + applications,
-  // for the not-yet-member). Each renders only when its composed
-  // list is non-empty.
   return (
-    <>
-      {section.guilds.length > 0 && (
-        <View style={{ marginTop: 34 }}>
-          <View style={s.sectionHead}>
-            <Text style={s.sectionZh}>{section.directoryTitle}</Text>
-          </View>
-          <Text style={s.body}>{section.homeBody}</Text>
-          {section.guilds.map((g) => (
-            <DirectorySummary key={g.slug} g={g} />
-          ))}
-        </View>
-      )}
-    </>
+    <View style={{ marginTop: 14 }}>
+      <View style={s.sectionHead}>
+        <Text style={s.sectionZh}>{section.directoryTitle}</Text>
+      </View>
+      <Text style={s.body}>{section.homeBody}</Text>
+      {section.guilds.map((g) => <DirectorySummary key={g.slug} g={g} />)}
+    </View>
   );
 }
 

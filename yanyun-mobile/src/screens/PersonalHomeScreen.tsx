@@ -74,7 +74,7 @@ export default function PersonalHomeScreen() {
   );
   const [gearOpen, setGearOpen] = useState(false);
   const needsHome = ['my', 'find', 'logs'].includes(tab);
-  const [recruitOrigin, setRecruitOrigin] = useState<'home' | 'guilds'>('home');
+  const [recruitOrigin, setRecruitOrigin] = useState<'home' | 'guilds'>(params.tab === 'recruit' ? 'guilds' : 'home');
   const rootTab = personalRoot(tab, recruitOrigin);
   useFocusEffect(useCallback(() => {
     if (tab === rootTab || gearOpen) return;
@@ -345,7 +345,7 @@ export default function PersonalHomeScreen() {
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
                   {row(copy('Public squads'), () => router.push('/lobby'))}
-                  {row(copy('Guild recruitment'), recruit)}
+                  {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
                 </>}
                 {tab === 'my' && <>
                   <Text style={s.sectionTitle}>{text.personalNavMyCarsLabel ?? ''}</Text>
@@ -363,7 +363,7 @@ export default function PersonalHomeScreen() {
                     },
                   }), g.slug))}
                   {!!guilds.length && row(copy('Guild squads'), () => setTab('find'))}
-                  {row(copy('Guild recruitment'), recruit)}
+                  {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
                 </>}
                 {tab === 'account' && <>
                   {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
@@ -451,9 +451,10 @@ export default function PersonalHomeScreen() {
                 <AccentFill />
                 <Text style={s.createBtnText}>{text.pickerCreateGuildLabel}</Text>
               </Pressable>}
-              {tab === 'recruit' && (homeRecruit?.guilds.length
-                ? <HomeRecruitSection section={homeRecruit} />
-                : <Text style={s.emptyText}>{copy('No guilds are recruiting right now')}</Text>)}
+              {tab === 'recruit' && <>
+                <HomeRecruitSection section={homeRecruit} />
+                {!homeRecruit?.guilds.length && row(text.pickerMyGuildsLabel ?? '', () => setTab('guilds'))}
+              </>}
           </TabContent>
         </View>
       </ScrollView>
