@@ -168,6 +168,9 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         },
         dexPage: { current: [{ id: '7', name: 'Mountain', size: 10 }], past: [] },
       } };
+      if (query.includes('mutation LobbyMutation')) return { data: { updateLobby: {
+        ok: false, errorCode: 'alreadyBookedThisWeek', conflict: 'Booked elsewhere',
+      } } };
       if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
         { code: 'one', rideType: 'RACE', dungeonId: '7', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
         // Even stale membership fields must stay hidden from a signed-out viewer.
@@ -462,6 +465,39 @@ describe('Astryx shell', () => {
     await vi.waitFor(() => expect(container.querySelector('.lobby-publish')).not.toBeNull());
     expect(container.querySelector('.lobby-form')).toBeNull();
     expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('LobbyMutation');
+  });
+
+  it('keeps the lobby nickname under a duplicate warning through Back and Forward', async () => {
+    await renderAt('/?tab=lobby', USER);
+    const join = [...container.querySelectorAll('button')].find(el => /^(报名|Join)$/.test(el.textContent ?? ''));
+    const move = async (delta: number) => act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      history.go(delta);
+      await popped;
+    });
+    await act(async () => { join!.click(); });
+    const form = container.querySelector<HTMLFormElement>('.lobby-form')!;
+    const input = form.querySelector<HTMLInputElement>('input[name=nickname]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Player');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { form.requestSubmit(); });
+    const calls = () => lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
+      .filter(item => item.query?.includes('mutation LobbyMutation'));
+    expect(container.textContent).toContain('Booked elsewhere');
+    await move(-1);
+    expect(container.textContent).not.toContain('Booked elsewhere');
+    expect(container.querySelector<HTMLInputElement>('input[name=nickname]')?.value).toBe('Player');
+    await move(1);
+    expect(container.textContent).toContain('Booked elsewhere');
+    expect(calls()).toHaveLength(1);
+    expect(calls()[0].variables.input.confirmWeekDuplicate).toBeUndefined();
+    expect(JSON.stringify(history.state)).not.toMatch(/Player|Booked elsewhere/);
+    await move(-1);
+    await move(-1);
+    expect(container.querySelector('.lobby-form')).toBeNull();
+    expect(location.search).toBe('?tab=lobby');
   });
 
   it.each([/^(公开发车|Publish a squad)$/, /^(报名|Join)$/])(
