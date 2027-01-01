@@ -29,7 +29,7 @@ import { executeOperation, useOperationQuery } from '../lib/graphql';
 import type { HomeRecruit, RecruitGuild, Viewer } from '../lib/viewer';
 import { GuildMark } from './GuildMark';
 import { hostGuildSlug } from '../lib/hostGuild';
-import { Page, SectionTitle } from './shared';
+import { Page, PERSONAL_TAB_WIDTH, SectionTitle } from './shared';
 
 export function loginHref(returnTo: string): string {
   return `/auth/discord/login?returnTo=${encodeURIComponent(returnTo || '/')}`;
@@ -61,31 +61,32 @@ export function LoginCard({ viewer, returnTo }: { viewer: Viewer; returnTo: stri
 }
 
 /** Login gate for member routes when viewer.user is null. */
-export function LoginGate({ viewer, returnTo, guild, title }: { viewer: Viewer; returnTo: string; guild?: boolean; title?: string }) {
+export function LoginGate({ viewer, returnTo, guild, directory, title }: { viewer: Viewer; returnTo: string; guild?: boolean; directory?: boolean; title?: string }) {
   const navigate = useNavigate();
   return (
-    <Page titleLeading={<ParentButton fallback="/" />} title={title ?? viewer.siteTitle} subtitle={guild ? viewer.commonGuildAccessText : viewer.siteSubtitle} contentWidth={640}>
+    <Page titleLeading={<ParentButton fallback="/" />} title={title ?? viewer.siteTitle} subtitle={guild ? viewer.commonGuildAccessText : viewer.siteSubtitle} contentWidth={directory ? PERSONAL_TAB_WIDTH : 640}>
       <LoginCard viewer={viewer} returnTo={returnTo} />
-      {guild && <Button label={viewer.commonBackToHubLabel} variant="ghost" onClick={() =>
+      {guild && !directory && <Button label={viewer.commonBackToHubLabel} variant="ghost" onClick={() =>
         hostGuildSlug() ? window.location.replace('https://yanyun.app/') : navigate('/', { replace: true })} />}
     </Page>
   );
 }
 
-export function HubPage({ viewer, onViewerChanged }: {
+export function HubPage({ viewer, onViewerChanged, title }: {
+  title: string;
   viewer: Viewer;
   onViewerChanged: () => void;
 }) {
   return viewer.user
     ? <NoGuildHub viewer={viewer} onViewerChanged={onViewerChanged} />
-    : <Landing viewer={viewer} />;
+    : <Landing viewer={viewer} title={title} />;
 }
 
 export function emptyLobbyText() {
   return effectiveLocaleTag().startsWith('zh') ? '暂无即将发车的公开车队' : 'No upcoming public squads';
 }
 
-function Landing({ viewer }: { viewer: Viewer }) {
+function Landing({ viewer, title }: { viewer: Viewer; title: string }) {
   const { search } = useLocation();
   const navigate = usePersonalLink();
   const { data, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: false });
@@ -101,10 +102,9 @@ function Landing({ viewer }: { viewer: Viewer }) {
     { title: viewer.landingGroupingTitle, body: viewer.landingGroupingBody },
     { title: viewer.landingReminderTitle, body: viewer.landingReminderBody },
     { title: viewer.landingDexTitle, body: viewer.landingDexBody },
-    { title: viewer.landingGearTitle, body: viewer.landingGearBody },
   ];
   return (
-    <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
+    <Page title={title} subtitle={viewer.siteSubtitle} contentWidth={PERSONAL_TAB_WIDTH}>
       <LoginCard viewer={viewer} returnTo={personalLoginReturn(search)} />
       <List>
         <ListItem align="center" onClick={() => navigate('/?tab=lobby')}
@@ -116,7 +116,7 @@ function Landing({ viewer }: { viewer: Viewer }) {
       </List>
       <VStack gap={4}>
         <SectionTitle title={viewer.landingFeaturesTitle} />
-        <Grid columns={{ minWidth: 220, max: 4 }} gap={3}>
+        <Grid columns={{ minWidth: 196, max: 3 }} gap={3}>
           {features.map((feature) => (
             <Card key={feature.title} padding={4} elevation="low">
               <VStack gap={2}>

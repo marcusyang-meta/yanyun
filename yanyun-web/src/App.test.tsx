@@ -432,10 +432,21 @@ describe('Astryx shell', () => {
     expect(operations.find(op => op.query.includes('query LobbyQuery')).variables).toEqual({ mine: false });
     expect(operations.some(op => /PersonalHomeQuery|GuildRouteQuery|LobbyMutation/.test(op.query))).toBe(false);
     expect(text).toContain('FeaturesTitle');
+    expect(text).not.toContain('GearTitle');
     expect(text).toContain('DirectoryTitle');
     expect(text).toContain('Beta Guild');
     const login = container.querySelector('a[href^="/auth/discord/login"]');
     expect(login?.getAttribute('href')).toBe('/auth/discord/login?returnTo=%2F');
+  });
+
+  it.each(['guilds', 'find'])('keeps guest %s links on the membership check', async tab => {
+    const text = await renderAt('/?tab=' + tab + '&action=delete', null);
+    expect(text).toContain('MemberNotice');
+    expect(text).not.toMatch(/Alpha Guild|FeaturesTitle|Open raid/);
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/GuildRouteQuery|LobbyQuery|Mutation/);
+    const links = container.querySelectorAll('a[href^="/auth/discord/login"]');
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/auth/discord/login?returnTo=%2F%3Ftab%3Dguilds');
   });
 
   it('offers public squad actions only to signed-in members', async () => {
@@ -728,7 +739,8 @@ describe('Astryx shell', () => {
     expect(footer?.textContent).toContain('Disclaimer');
     const wrapper = footer?.parentElement;
     expect(wrapper?.classList.contains('astryx-layout-content')).toBe(false);
-    expect(wrapper?.textContent).toContain('SiteTitle');
+    expect(wrapper?.textContent).toContain('LoginCardTitle');
+    expect(wrapper?.textContent).not.toContain('SiteTitle');
     const content = footer?.closest('.astryx-layout-content');
     expect(content?.firstElementChild).toBe(wrapper);
   });
