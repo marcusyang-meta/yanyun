@@ -206,12 +206,12 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
-    'my-cars': { title: home.myCarsTitle, subtitle: home.myCarsSubtitle },
+    'my-cars': { title: viewer.personalNavMyCarsLabel, subtitle: home.myCarsSubtitle },
     find: { title: guildSquads, subtitle: home.findSubtitle },
     reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
     logs: { title: home.logsTitle, subtitle: home.logsSubtitle },
-    gear: { title: home.gearLabel },
-    dex: { title: home.dexLabel },
+    gear: { title: viewer.personalNavGearLabel },
+    dex: { title: viewer.personalNavDexLabel },
     guilds: { title: home.guildsTitle, subtitle: home.guildsSubtitle },
   };
   const header = headers[tab] ?? headers['my-cars'];
