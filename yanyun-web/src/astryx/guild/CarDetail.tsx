@@ -430,6 +430,7 @@ export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorTex
         confirming={action === 'recap'} onOpen={() => open('recap')} onClose={dialog.close} />
 
       <CombatSection
+        slug={slug}
         page={page}
         g={g}
         unknown={unknown}
@@ -1795,7 +1796,8 @@ const IMPORT_ERROR_FIELD: Record<string, string> = {
   premiumRequired: 'importErrorTier',
 };
 
-function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
+function CombatSection({ slug, page, g, unknown, show, refetch, onOpenReport }: {
+  slug: string;
   page: Rec;
   g: Rec;
   unknown: string;
@@ -1805,7 +1807,12 @@ function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
 }) {
   const combat: Rec | null = page.combatReport ?? null;
   const [importing, setImporting] = useState(false);
-  const [deleting, setDeleting] = useState<Rec | null>(null);
+  const dialog = useCarDialog();
+  const target = dialog.target;
+  // Resolve the encounter and permission again after Forward or a live refresh.
+  const deleting = target?.mode === 'delete-report' && target.slug === slug && target.id === g.id
+    ? combat?.encounters?.find((row: Rec) => row.id === target.encounterId && row.deleteAction)
+    : undefined;
   const [deleteBusy, setDeleteBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   if (!combat) return null;
@@ -1852,8 +1859,8 @@ function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
 
   const doDelete = async () => {
     const row = deleting;
-    setDeleting(null);
-    if (!row?.deleteAction) return;
+    if (!row?.deleteAction || deleteBusy) return;
+    dialog.close();
     setDeleteBusy(true);
     try {
       const res = await runMutation('GuildCombatReportSectionDeleteMutation',
@@ -1909,10 +1916,12 @@ function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
                       {row.deleteAction ? (
                         <Button
                           label={row.deleteAction.deleteLabel}
-                          variant="ghost"
+                          variant="destructive"
                           size="sm"
                           isDisabled={deleteBusy}
-                          onClick={() => setDeleting(row)}
+                          onClick={() => dialog.open({
+                            mode: 'delete-report', slug, id: g.id, encounterId: row.id,
+                          })}
                         />
                       ) : null}
                     </HStack>
@@ -1966,7 +1975,7 @@ function CombatSection({ page, g, unknown, show, refetch, onOpenReport }: {
           cancelLabel={page.confirmCancelLabel}
           busy={deleteBusy}
           onOk={() => { void doDelete(); }}
-          onCancel={() => setDeleting(null)}
+          onCancel={dialog.close}
         />
       ) : null}
     </Card>

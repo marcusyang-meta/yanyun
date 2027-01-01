@@ -249,6 +249,9 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; allies?: u
       if (q.includes('query BossDexQuery')) {
         return { data: { dexPage: { dexEmptyText: 'DexEmptyText', categories: [] } } };
       }
+      if (q.includes('mutation GuildCombatReportSectionDeleteMutation')) {
+        return { data: { deleteCombatEncounter: { ok: true } } };
+      }
       if (q.includes('mutation GroupingDetailDeleteMutation')) return { data: { disbandGrouping: { ok: true } } };
       if (q.includes('mutation GroupingDetailAutoSignupMutation')) {
         return { data: { setGroupingAutoSignup: { ok: true, error: null, grouping: { id: '9' } } } };
@@ -563,6 +566,34 @@ describe('Astryx guild/car surfaces', () => {
     await click(buttonByText('BrowserForward'));
     expect(container.querySelector('.dialog-shell')).toBeTruthy();
     expect(calls.some(c => c.query.includes('mutation '))).toBe(false);
+  });
+
+  it('keeps encounter deletion confirmation in history without replaying writes', async () => {
+    const detail = detailPayload();
+    Object.assign(detail.groupingDetailPage, {
+      combatReport: { __typename: 'GroupingCombatReportReady', title: 'Encounters', encounters: [{
+        id: 'enc9', bossName: 'Boss', deleteAction: {
+          deleteLabel: 'Delete encounter', confirmTitle: 'Delete now?', confirmMessageTemplate: 'Delete {boss}?',
+        },
+      }] },
+    });
+    const calls = installFetch({ guild: guildPayload(), joinResults: [], detail });
+    await renderGuild('/alpha/car/9', '9', true);
+    await click(buttonByText('Delete encounter'));
+    expect(container.querySelector('.dialog-shell')).toBeTruthy();
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('CarTitle');
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await click(buttonByText('BrowserForward'));
+    await click(buttonByText('CancelLabel'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await click(buttonByText('BrowserForward'));
+    expect(container.querySelector('.dialog-shell')).toBeTruthy();
+    expect(calls.some(c => c.query.includes('mutation '))).toBe(false);
+    await click(buttonByText('OkLabel'));
+    expect(calls.filter(c => c.query.includes('mutation ')).map(c => c.variables)).toEqual([{ id: 'enc9' }]);
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    expect(container.textContent).toContain('CarTitle');
   });
 
   it.each(['submitted', 'dismissed', 'revisited'])('returns only from the original disband dialog (%s)', async scenario => {
