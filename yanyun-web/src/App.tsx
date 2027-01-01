@@ -229,35 +229,40 @@ function Shell() {
     };
   }, [signedInUser]);
   const hostSlug = hostGuildSlug();
-  // The directory can mount after its query resolves. Wait for the rows
+  // Lists can mount after one or more queries resolve. Wait for the rows
   // before restoring an offset, otherwise the loading view clamps it to 0.
   // Dialog entries overlay the same page and share its scroll position.
   const scrollKey: string = location.state?.carDialog?.originKey ?? location.state?.settings?.originKey ?? location.state?.lobbyDialog?.originKey ?? location.key;
-  const directoryOffsets = useRef<Record<string, { key: string; top: number }>>({});
+  const listOffsets = useRef<Record<string, { key: string; top: number }>>({});
   useLayoutEffect(() => {
     const mobile = document.querySelector('.mobile-scroll');
     if (mobile) mobile.scrollTop = 0;
     const tab = new URLSearchParams(location.search).get('tab');
-    if (location.pathname !== '/' || (tab !== 'guilds' && tab !== 'find')) return;
+    const slug = currentGuildSlug(location.pathname, hostSlug);
+    const team = slug && location.pathname.replace(/\/$/, '') === (hostSlug ? '' : '/' + slug)
+      && (!tab || tab === 'team');
+    const list = team ? 'guild-team' : location.pathname === '/' && !hostSlug
+      && (tab === 'guilds' || tab === 'find' || tab === 'my-cars') ? 'personal-' + tab : null;
+    if (!list) return;
     const scroller = mobile ?? document.scrollingElement;
     if (!scroller) return;
     const target = mobile ?? window;
-    const saved = directoryOffsets.current[tab];
-    const remember = () => { directoryOffsets.current[tab] = { key: scrollKey, top: scroller.scrollTop }; };
+    const saved = listOffsets.current[list];
+    const remember = () => { listOffsets.current[list] = { key: scrollKey, top: scroller.scrollTop }; };
     const restore = () => {
-      if (!scroller.querySelector('#personal-' + tab)) return;
+      if (!scroller.querySelector(`#${list}:not([aria-busy="true"])`)) return;
       observer.disconnect();
       scroller.scrollTop = saved?.key === scrollKey ? saved.top : 0;
       target.addEventListener('scroll', remember);
     };
     const observer = new MutationObserver(restore);
-    observer.observe(scroller, { childList: true, subtree: true });
+    observer.observe(scroller, { childList: true, subtree: true, attributeFilter: ['aria-busy'] });
     restore();
     return () => {
       observer.disconnect();
       target.removeEventListener('scroll', remember);
     };
-  }, [scrollKey, location.pathname, location.search, isMobile, signedInUser?.discordId]);
+  }, [scrollKey, location.pathname, location.search, hostSlug, isMobile, signedInUser?.discordId]);
 
   // Guild subdomain: in-app links compose /{slug}/...; strip that
   // prefix back off so the address bar keeps the clean shapes.

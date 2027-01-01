@@ -279,7 +279,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
 
       {schedule && <>
         {lobby.error && <ErrorBanner title={unknown} />}
-        <div id="personal-my-cars" className="car-cards">
+        <div id="personal-my-cars" className="car-cards" aria-busy={paging}>
           {trips.rows.map(row => 'car' in row ? carCard(row.car) : publicCard(row.ride))}
         </div>
         {!trips.rows.length && !paging && !lobby.error && <Text color="secondary">{home.myCarsEmptyText}</Text>}
