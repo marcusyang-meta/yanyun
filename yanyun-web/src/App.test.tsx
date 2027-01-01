@@ -194,6 +194,8 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                   joinLabel: 'JoinLabel', leaveLabel: 'LeaveLabel',
                   seatProxyTabLabel: 'ProxyLabel', fullLabel: 'FullLabel',
                   statusClosedLabel: 'ClosedLabel', undatedGroupLabel: 'Undated',
+                  allDays: 'AllDays', today: 'Today', tomorrow: 'Tomorrow', thisWeek: 'ThisWeek',
+                  allGuilds: 'AllGuilds', twoSeats: 'TwoSeats', dungeonSearch: 'DungeonSearch', clearFilters: 'ClearFilters',
                   peopleTemplate: '{occupied}/{max}',
                   seatsLeftTemplate: 'Left {n}', leaderLabel: 'Leader',
                   typeShortActivity: 'TypeActivity', typeShortTalent: 'TypeTalent',
@@ -778,12 +780,33 @@ describe('Astryx shell', () => {
   it('offers a single guild discovery entry to members', async () => {
     const text = await renderAt('/?tab=guilds', USER, [ALPHA, BETA]);
     expect(text.match(/百业内找车|Guild squads/g)).toHaveLength(1);
+    expect(text).toContain('Beta Guild');
+    expect(text.indexOf('Beta Guild')).toBeLessThan(text.search(/百业内找车|Guild squads/));
   });
 
   it('keeps guild discovery separate from public squads', async () => {
     const text = await renderAt('/?tab=find', USER);
     expect(text).toContain('FindCarTitle');
     expect(text).not.toContain('Open raid');
+  });
+
+  it('applies guild discovery filters to the server query and resets them in place', async () => {
+    const text = await renderAt('/?tab=find', USER, [ALPHA, BETA]);
+    expect(text.search(/只查你已加入|Open seats in your guilds/)).toBeGreaterThan(-1);
+    expect(text.indexOf('Tomorrow')).toBeLessThan(text.indexOf('FindCarTitle'));
+    const latest = () => lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
+      .filter(item => item.query.includes('query PersonalHomeQuery')).at(-1).variables;
+    const click = async (el: HTMLElement) => {
+      await act(async () => { el.click(); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+    };
+    await click([...container.querySelectorAll('form button')].find(el => el.textContent === 'Tomorrow') as HTMLElement);
+    expect(latest()).toMatchObject({ from: expect.any(Number), until: expect.any(Number), free: 1 });
+    await click(container.querySelector('form input[type=checkbox]')!);
+    expect(latest().free).toBe(2);
+    await click([...container.querySelectorAll('form button')].find(el => el.textContent === 'ClearFilters') as HTMLElement);
+    expect(latest()).toEqual({ free: 1 });
+    expect(location.search).toBe('?tab=find');
   });
 
   it('keeps the settings return path for logged-out visitors', async () => {
