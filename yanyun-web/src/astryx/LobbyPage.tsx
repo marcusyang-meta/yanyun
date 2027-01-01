@@ -1,7 +1,7 @@
 import { ParentButton } from './PersonalNavigation';
 import { LobbyAction } from './LobbyAction';
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLobbyLive } from './guild/common';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -23,7 +23,14 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const zh = effectiveLocaleTag().startsWith('zh');
   const [params] = useSearchParams();
   const after = params.get('after');
-  const [history, setHistory] = useState<string[]>(() => after ? [after] : []);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Paging edits this visit. Back leaves the lobby, Forward restores the
+  // same cursor stack, and dialog entries inherit it without any writes.
+  const history: string[] = location.state?.lobbyCursors ?? (after ? [after] : []);
+  const setHistory = (lobbyCursors: string[]) => navigate(location, {
+    replace: true, state: { ...location.state, lobbyCursors },
+  });
   const target = viewer.user ? params.get('ride') : null;
   const selected = useRef<HTMLDivElement>(null);
   const login = (code?: string) => {
@@ -37,7 +44,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
     'LobbyQuery', { mine, after: history.at(-1) },
   );
   const [notice, setNotice] = useState('');
-  const done = (message: string) => { setNotice(message); setHistory([]); refetch(); };
+  const done = (message: string) => { setNotice(message); refetch(); };
   const rows = data?.lobbyRides ?? [];
   const next = rows.at(-1)?.next;
   // The return URL only locates a public row. Never infer a membership,
@@ -67,7 +74,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
         <Button label={zh ? '重试' : 'Retry'} onClick={refetch} />
       </> : <>
         {!rows.length ? <EmptyState title={emptyLobbyText()} /> : (
-          <div className="car-cards">
+          <div className="car-cards" id="personal-lobby">
             {rows.map(ride => {
               const time = new Date(ride.departure * 1000);
               const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);

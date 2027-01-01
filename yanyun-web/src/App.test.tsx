@@ -105,6 +105,7 @@ function viewerPayload(user: unknown, guilds?: unknown[]) {
 
 const USER = { discordId: '42', name: 'Member Name', avatar: null };
 
+let lobbyNext: string | undefined;
 let announcements: { id: string; title: string; body: string; updatedAt: number }[] = [];
 
 function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unknown) {
@@ -138,7 +139,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
         // Even stale membership fields must stay hidden from a signed-out viewer.
         { code: 'two', title: 'Booked raid', host: 'Guide', capacity: 5, occupied: 2, joined: true,
           departure: Math.floor(Date.now() / 1000) + 8100, guestNames: ['HiddenName'] },
-        { code: 'three', title: 'Hosted raid', host: 'Me', capacity: 5, occupied: 2, hosting: true,
+        { code: 'three', next: lobbyNext, title: 'Hosted raid', host: 'Me', capacity: 5, occupied: 2, hosting: true,
           departure: Math.floor(Date.now() / 1000) + 9000, guestNames: ['RosterName'] },
       ] } };
       if (query.includes('query PersonalHomeQuery')) {
@@ -376,6 +377,7 @@ afterEach(async () => {
   setMobileViewport(false);
   clearSessionConfirmedTheme();
   announcements = [];
+  lobbyNext = undefined;
 });
 
 describe('Astryx shell', () => {
@@ -455,6 +457,34 @@ describe('Astryx shell', () => {
       expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('LobbyMutation');
     },
   );
+
+  it('restores the lobby cursor and offset on Forward without adding page history', async () => {
+    setMobileViewport(true);
+    window.history.pushState({}, '', '/');
+    lobbyNext = 'later';
+    await renderAt('/?tab=lobby', USER);
+    const page = (label: RegExp) => [...container.querySelectorAll('button')]
+      .find(button => label.test(button.textContent ?? ''))!;
+    const cursor = () => lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
+      .filter(item => item.query.includes('query LobbyQuery')).at(-1).variables.after;
+    const move = async (delta: number) => act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      window.history.go(delta);
+      await popped;
+    });
+    await act(async () => { page(/下一页|Next page/).click(); });
+    await vi.waitFor(() => expect(cursor()).toBe('later'));
+    const scroll = () => container.querySelector<HTMLElement>('.mobile-scroll')!;
+    scroll().scrollTop = 560;
+    scroll().dispatchEvent(new Event('scroll'));
+    await move(-1);
+    expect(location.search).toBe('');
+    await move(1);
+    await vi.waitFor(() => expect(scroll().scrollTop).toBe(560));
+    expect(cursor()).toBe('later');
+    await act(async () => { page(/上一页|Previous page/).click(); });
+    await vi.waitFor(() => expect(cursor()).toBeUndefined());
+  });
 
   it('updates public availability on a lobby notification without navigating', async () => {
     const socket = new EventTarget();
