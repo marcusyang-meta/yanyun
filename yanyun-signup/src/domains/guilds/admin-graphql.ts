@@ -63,7 +63,7 @@ import {
 import { listGuildMembers, upsertGuildMember, getDiscordIdByUserId, liveNickMapForGuild, rosterDisplayName } from '../identity/index.ts';
 import { getGuildNick } from '../identity/auth.ts';
 import {
-  listApplicationsByTenant, getApplicationByTenant, reviewApplication,
+  countPendingApplications, listApplicationsByTenant, getApplicationByTenant, reviewApplication,
   computeNewcomerChecklist,
 } from './recruit.ts';
 import {
@@ -648,7 +648,6 @@ const ADMIN_TEXT_SPEC: [string, string][] = [
   ['adminLotteryDrawLabel', 'guildAdmin_lotteryDrawButton'],
   ['adminLotteryStatusOpenText', 'guildAdmin_lotteryStatusOpen'],
   ['adminLotteryStatusDrawnText', 'guildAdmin_lotteryStatusDrawn'],
-  ['adminTabRecruitLabel', 'guildAdmin_tabRecruit'],
   ['adminRecruitApplicationsTitle', 'recruit_adminApplicationsTitle'],
   ['adminRecruitApplicationsEmptyText', 'recruit_adminApplicationsEmpty'],
   ['adminRecruitApproveLabel', 'recruit_adminApproveButton'],
@@ -963,6 +962,12 @@ export class GuildAdminShell extends ShellBase {
    * directory and accepts applications. The write path is
    * updateGuildRecruitOpen below. */
   genRecruitOpen(){ return this.hasCap('recruit') && Number(this.access.tenant?.recruit_open || 0) === 1; }
+  async genAdminTabRecruitLabel(){
+    const title = this.t('guildAdmin_tabRecruit');
+    if (!this.hasCap('recruit')) return title;
+    const pending = await countPendingApplications(this.db, this.guildId);
+    return pending ? `${title} · ${this.t('recruit_statusPending')} ${pending}` : title;
+  }
   genRecruitApplications(){
     return this.memo('recruitApplications', async () => {
       if (!this.hasCap('recruit')) return [];
@@ -1048,6 +1053,7 @@ function contentResolvers() {
     lotteries: (p: any) => p.genLotteries(),
     lotteryRoster: (p: any) => p.genLotteryRoster(),
     recruitOpen: (p: any) => p.genRecruitOpen(),
+    adminTabRecruitLabel: (p: GuildAdminShell) => p.genAdminTabRecruitLabel(),
     recruitApplications: (p: any) => p.genRecruitApplications(),
     newcomerProgress: (p: any) => p.genNewcomerProgress(),
   };

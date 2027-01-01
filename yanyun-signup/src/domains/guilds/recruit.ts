@@ -106,7 +106,7 @@ export async function getLatestApplication(
   return row ?? null;
 }
 
-/** All of one guild's applications, newest first (the admin review surface). */
+/** Pending applications first, then reviewed history. Newest first within each group. */
 export async function listApplicationsByTenant(
   d1: D1Database, tenant: number, limit: number = APPLICATION_LIST_LIMIT,
 ): Promise<GuildApplicationRow[]> {
@@ -114,9 +114,18 @@ export async function listApplicationsByTenant(
   const rows = await db.all<GuildApplicationRow>(
     sql`SELECT ${APPLICATION_COLS} FROM ${guildApplications}
         WHERE ${guildApplications.tenant} = ${tenant}
-        ORDER BY ${guildApplications.id} DESC LIMIT ${limit}`,
+        ORDER BY (${guildApplications.status} = 'pending') DESC, ${guildApplications.id} DESC LIMIT ${limit}`,
   );
   return rows || [];
+}
+
+/** Count the whole tenant queue, even beyond the review page limit. */
+export async function countPendingApplications(d1: D1Database, tenant: number): Promise<number> {
+  const row = await createDb(d1).get<{ total: number }>(
+    sql`SELECT COUNT(*) AS total FROM ${guildApplications}
+        WHERE ${guildApplications.tenant} = ${tenant} AND ${guildApplications.status} = 'pending'`,
+  );
+  return row?.total ?? 0;
 }
 
 /** One application of one guild; null when it does not exist THERE. */
