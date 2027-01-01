@@ -117,7 +117,7 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
           <SectionTitle title={zh ? '玩家社区' : 'Community'} />
           <Entries>
             {entry(GlobeAltIcon, viewer.personalNavFindLabel, () => navigate('/?tab=lobby'))}
-            {entry(UserGroupIcon, zh ? '百业招募' : 'Guild recruitment', () => navigate('/recruit'))}
+            {entry(UserGroupIcon, viewer.homeRecruit.directoryTitle, () => navigate('/recruit'))}
           </Entries>
         </VStack>
       </>}

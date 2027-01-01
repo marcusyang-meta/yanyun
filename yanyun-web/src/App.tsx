@@ -423,7 +423,9 @@ function Shell() {
       <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
       <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
       <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />
-      <Route path="/:slug/recruit" element={<Navigate to="/recruit" replace />} />
+      <Route path="/:slug/recruit" element={<SlugRoute render={(slug) => (
+        <Navigate to={`/recruit?guild=${encodeURIComponent(slug)}`} replace />
+      )} />} />
       <Route path="/:slug" element={<SlugRoute render={(slug) => guildRoute(slug)} />} />
     </Routes>
   );
@@ -499,8 +501,11 @@ function Shell() {
         <GuildSwitcher viewer={viewer} path={path} hostSlug={hostSlug}
           navigate={(to, options) => navigate(to, {
             ...options,
-            state: options?.replace && to !== '/' && location.state?.personalLink
-              ? { personalLink: true } : null,
+            // Switching guilds replaces the scope. Recruitment and creation
+            // push a page and must return to this exact guild section.
+            state: !options?.replace
+              ? { personalLink: true, fromGuild: routeSlug }
+              : to !== '/' && location.state?.personalLink ? { personalLink: true } : null,
           })} fallbackGuild={navGuild} />
       </StackItem>
     </HStack>

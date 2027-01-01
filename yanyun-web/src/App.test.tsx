@@ -514,7 +514,8 @@ describe('Astryx shell', () => {
     expect(text).toContain('EmptyBody');
     expect(text).toContain('CreateGuildLabel');
     // Newcomer onboarding deleted: no recruit directory on home.
-    expect(text).not.toContain('DirectoryTitle');
+    expect(text.match(/DirectoryTitle/g)).toHaveLength(1);
+    expect(text).not.toContain('HomeBody');
     expect(text).not.toContain('NewcomerTitle');
     expect(text).not.toContain('MyGuildsLabel');
   });
@@ -572,10 +573,27 @@ describe('Astryx shell', () => {
   it('recruit route renders the directory for a member with guilds', async () => {
     const text = await renderAt('/recruit', USER);
     expect(window.location.pathname).toBe('/recruit');
-    expect(text).toContain('JoinOtherLabel');
-    expect(text).toContain('DirectoryTitle');
+    expect(text.match(/DirectoryTitle/g)).toHaveLength(1);
     expect(text).toContain('Beta Guild');
   });
+
+  it('legacy recruit links preserve the selected guild and support a direct return', async () => {
+    const text = await renderAt('/beta/recruit', USER);
+    expect(location.pathname + location.search).toBe('/recruit?guild=beta');
+    expect(text).toContain('SubmitLabel');
+    const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    await act(async () => { back!.click(); });
+    expect(location.pathname + location.search).toBe('/recruit');
+    expect(container.textContent).not.toContain('SubmitLabel');
+  });
+
+  it.each([['/gone/recruit', USER, 'HomeBody'], ['/beta/recruit', null, 'HomeLoginHint']] as const)(
+    'does not offer an unavailable application at %s', async (path, user, reason) => {
+      const text = await renderAt(path, user);
+      expect(text).toContain(reason);
+      expect(text).not.toContain('SubmitLabel');
+    },
+  );
 
   it('mobile tab bar follows the mode: guild sections in guild mode', async () => {
     setMobileViewport(true);
@@ -702,7 +720,7 @@ describe('Astryx shell', () => {
     expect(menu?.textContent).toContain('HomeNavLabel');
     expect(menu?.textContent).toContain('Alpha Guild');
     expect(menu?.textContent).toContain('AlphaNick');
-    expect(menu?.textContent).toContain('JoinOtherLabel');
+    expect(menu?.textContent).toContain('DirectoryTitle');
     expect(menu?.textContent).toContain('CreateGuildLabel');
     expect(menu?.textContent).not.toContain('MyGuildsLabel');
   });
@@ -718,6 +736,26 @@ describe('Astryx shell', () => {
     expect(button).toBeTruthy();
     await act(async () => { button?.click(); });
     expect(location.pathname + location.search).toBe(parent);
+  });
+
+  it.each([
+    ['DirectoryTitle', '/recruit'], ['CreateGuildLabel', '/create'],
+  ])('returns from the guild switcher destination %s to the same section', async (label, path) => {
+    await renderAt('/alpha?tab=team', USER);
+    await act(async () => { container.querySelector<HTMLElement>('.guild-switcher')!.click(); });
+    const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .find((node) => node.textContent?.includes(label));
+    await act(async () => { row!.click(); });
+    expect(location.pathname).toBe(path);
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    await act(async () => {
+      const returned = new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+      });
+      button!.click();
+      await returned;
+    });
+    expect(location.pathname + location.search).toBe('/alpha?tab=team');
   });
 
   it('restores the directory scroll offset on history return', async () => {
