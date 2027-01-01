@@ -1,7 +1,7 @@
 import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, RefreshControl,
+  ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -16,6 +16,7 @@ import {
 import { usePublicSchedule } from '../usePublicSchedule';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
+import { effectiveLocaleTag } from '../locale';
 import { dateRange, departure, type DateFilter } from '../homeSchedule';
 import { BookingCard, LeaderCard } from './SquadDashboard';
 import { myNameInGuild } from '../modeSwitch';
@@ -232,17 +233,41 @@ export default function PersonalHomeScreen() {
     );
   };
 
-  const next = pages.mine?.length ? undefined : home?.myCars.find(car => (departure(car.grouping.startsAt) ?? 0) > (synced?.getTime() ?? 0));
-  const firstPublic = rides?.[0];
-  const publicFirst = firstPublic && (failed || !next ||
-    firstPublic.departure * 1000 < (departure(next.grouping.startsAt) ?? Infinity));
+  const [now, setNow] = useState(Date.now);
+  const next = pages.mine?.length ? undefined : home?.myCars.find(car => (departure(car.grouping.startsAt) ?? 0) > now);
+  const firstPublic = rides?.find(ride => ride.departure * 1000 > now);
+  const publicAt = firstPublic ? firstPublic.departure * 1000 : Infinity;
+  const guildAt = next && !failed ? departure(next.grouping.startsAt) ?? Infinity : Infinity;
+  const start = Math.min(publicAt, guildAt);
+  const minutes = Math.ceil((start - now) / 60000);
+  const locale = effectiveLocaleTag();
+  const countdown = tab === 'home' && Number.isFinite(minutes) && (
+    typeof Intl.RelativeTimeFormat === 'function'
+      ? new Intl.RelativeTimeFormat(locale, { style: 'short' }).format(
+        minutes < 90 ? minutes : Math.round(minutes / 60), minutes < 90 ? 'minute' : 'hour')
+      : page?.inMinutes && [page.inMinutes, minutes].join(' · ')
+  );
   const showPublic = () => router.push('/lobby?mine=1');
-  const publicTitle = firstPublic && [
-    copy('Public squad'), firstPublic.title,
-    new Date(firstPublic.departure * 1000).toLocaleString([], {
-      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-    }),
-  ].join(' · ');
+  const preview = publicAt < guildAt && firstPublic
+    ? { title: firstPublic.title, source: text.personalNavFindLabel, open: showPublic }
+    : next && !failed && { title: next.grouping.title, source: next.guildName || next.guildSlug,
+      open: () => openCar(next.guildSlug, next.grouping.id) };
+
+  // No subscription event fires when a departure passes. Advance the
+  // preview locally and catch up after the app or screen regains focus.
+  useFocusEffect(useCallback(() => {
+    if (tab !== 'home' && tab !== 'my') return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') tick(); });
+    return () => sub.remove();
+  }, [tab]));
+  useEffect(() => {
+    if ((tab !== 'home' && tab !== 'my') || !Number.isFinite(start)) return;
+    const boundary = start - (minutes - 1) * 60000;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, boundary - Date.now()));
+    return () => clearTimeout(timer);
+  }, [tab, start, minutes]);
   const remaining = home?.myCars.filter(car => car !== next) ?? [];
   const pager = (lane: keyof typeof pages, cars: readonly PersonalHomeCar[]) => {
     const history = pages[lane] ?? [];
@@ -308,7 +333,15 @@ export default function PersonalHomeScreen() {
                       <Text style={s.actionTextSecondary}>‹ {entries[parent].label}</Text>
                     </Pressable>}
                 {tab === 'home' && <>
-                  {publicFirst && publicTitle ? row(publicTitle, showPublic) : next && !failed && bookingCard(next, true)}
+                  {preview && <Pressable accessibilityRole="button" style={s.card} onPress={preview.open}>
+                    <View style={s.cardMain}>
+                      <Text style={s.cardTitle}>{preview.title}</Text>
+                      <Text style={s.cardMeta}>{[preview.source, new Date(start).toLocaleString(locale, {
+                        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+                      }), countdown].filter(Boolean).join(' · ')}</Text>
+                    </View>
+                    <Text style={s.actionTextSecondary}>›</Text>
+                  </Pressable>}
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
                   {row(copy('Public squads'), () => router.push('/lobby'))}
