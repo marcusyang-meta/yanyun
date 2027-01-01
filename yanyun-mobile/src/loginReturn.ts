@@ -5,7 +5,7 @@ import type { Href } from 'expo-router';
 // upgrading during a browser round trip can still resume the public list.
 const key = 'yy_lobby_return';
 export type LobbyPosition = { ride?: string; after?: string };
-export type LoginPage = 'feedback' | 'profile' | 'create' | 'guild' | 'grouping' | 'admin';
+export type LoginPage = 'feedback' | 'profile' | 'create' | 'guild' | 'grouping' | 'admin' | 'recruit';
 type Visit = { page: LoginPage; slug?: string; id?: string; section?: string };
 
 // Rebuild from an allowlist on both write and read. Never restore a URL,
@@ -13,7 +13,7 @@ type Visit = { page: LoginPage; slug?: string; id?: string; section?: string };
 function safeVisit({ page, slug, id, section }: Visit): Visit | null {
   if (page === 'feedback' || page === 'profile' || page === 'create') return { page };
   if (typeof slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(slug)) return null;
-  if (page === 'admin') return { page, slug };
+  if (page === 'admin' || page === 'recruit') return { page, slug };
   if (page === 'grouping' && typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id)) return { page, slug, id };
   if (page === 'guild') return {
     page, slug, ...(section && ['reserved', 'allies', 'insights'].includes(section) && { section }),
@@ -55,6 +55,7 @@ export async function takeLoginReturn(): Promise<Href | null> {
       case 'feedback': return '/feedback';
       case 'profile': return '/profile';
       case 'create': return '/create';
+      case 'recruit': return { pathname: '/home-recruit/[slug]', params: { slug } };
       case 'admin': return { pathname: '/guild/[slug]/admin', params: { slug } };
       case 'grouping': return { pathname: '/guild/[slug]/grouping/[id]', params: { slug, id } };
       case 'guild': return { pathname: '/guild/[slug]', params: { slug, ...(section && { section }) } };

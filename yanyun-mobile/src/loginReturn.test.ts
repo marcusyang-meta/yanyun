@@ -48,3 +48,11 @@ it('only restores safe guild destinations and ignores action parameters', async 
     expect(await takeLoginReturn()).toBeNull();
   }
 });
+
+it('restores only the public recruitment slug and never replays an application', async () => {
+  await saveLoginReturn({ page: 'recruit', slug: 'alpha', id: '42', section: 'reserved' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/home-recruit/[slug]', params: { slug: 'alpha' } });
+  expect(await takeLoginReturn()).toBeNull();
+  await saveLoginReturn({ page: 'recruit', slug: '../admin' });
+  expect(await takeLoginReturn()).toBeNull();
+});
