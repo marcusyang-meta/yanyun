@@ -8,7 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useOperationQuery } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
@@ -138,16 +138,16 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
       {content}
     </Page>;
   }
-  // Keep the publish action beside the heading even on compact screens.
+  // Let the action wrap as a unit before its label is truncated.
   const padding = compact ? 4 : 5;
   return <Layout contentWidth={960}
     header={<LayoutHeader hasDivider={!compact} padding={padding}>
       <VStack gap={1}>
-        <HStack gap={2} vAlign="center">
-          {back}
-          <StackItem size="fill">
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <HStack gap={2} vAlign="center">
+            {back}
             <Heading level={1} type={compact ? undefined : 'display-3'}>{title}</Heading>
-          </StackItem>
+          </HStack>
           <LobbyAction key={viewer.user.discordId} done={done} catalog={catalog} retryLabel={viewer.reportRetryLabel} />
         </HStack>
         <Text type="supporting" color="secondary">{subtitle}</Text>
