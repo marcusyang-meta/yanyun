@@ -9300,6 +9300,42 @@
         }
       ],
       "types": []
+    },
+    "NdcMgcLsshbMgcTJNlcChQ==": {
+      "description": "Title for the public directory of guilds accepting new members.",
+      "id": "guilds/recruit_directoryTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reclutamiento de gremios",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/TYepZo5gzxuFaxiTvDp+w==": {
+      "description": "Eligibility note for the guild directory and unavailable recruitment links.",
+      "id": "guilds/recruit_homeBody",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Solo puedes solicitar el ingreso en gremios que estén reclutando y a los que no pertenezcas.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uhEDTqscprdOdfzcG739kg==": {
+      "description": "Empty message when no guild is publicly recruiting.",
+      "id": "guilds/recruit_directoryEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No hay gremios en busca de miembros en este momento.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

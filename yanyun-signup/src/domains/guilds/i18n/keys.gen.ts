@@ -243,6 +243,7 @@ export type GuildsStringKey =
   | 'recruit_directoryTitle'
   | 'recruit_newcomerTitle'
   | 'recruit_homeBody'
+  | 'recruit_directoryEmpty'
   | 'recruit_homeLoginHint'
   | 'recruit_applySectionTitle'
   | 'recruit_messageLabel'
@@ -699,6 +700,7 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'recruit_directoryTitle',
   'recruit_newcomerTitle',
   'recruit_homeBody',
+  'recruit_directoryEmpty',
   'recruit_homeLoginHint',
   'recruit_applySectionTitle',
   'recruit_messageLabel',
