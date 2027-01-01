@@ -1,9 +1,11 @@
+import type { documentsHomeAnnouncementQuery } from './__generated__/documentsHomeAnnouncementQuery.graphql';
 import type { documentsLobbyMutation, LobbyRequest } from './__generated__/documentsLobbyMutation.graphql';
 import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
 import { createRelayEnvironment, relayEnvironment } from './relay';
 import {
+  HomeAnnouncementQuery,
   LobbyQuery,
   LobbyMutation,
   CompleteGroupingMutation,
@@ -364,6 +366,13 @@ export type PersonalHomeData = {
   reservedCars: readonly PersonalHomeCar[];
   pastLogs: readonly PersonalHomeLog[];
 };
+
+export async function fetchHomeAnnouncement() {
+  const data = await fetchQuery<documentsHomeAnnouncementQuery>(
+    relayEnvironment, HomeAnnouncementQuery, {}, { fetchPolicy: 'network-only' },
+  ).toPromise();
+  return data?.platformAnnouncements.items[0];
+}
 
 export type HomeOptions = Partial<documentsPersonalHomeQuery$variables>;
 export async function fetchPersonalHome(options: HomeOptions = {}): Promise<PersonalHomeData> {

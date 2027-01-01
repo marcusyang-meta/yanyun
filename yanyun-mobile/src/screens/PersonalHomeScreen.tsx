@@ -11,7 +11,7 @@ import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
 import { useSession } from '../session';
 import {
-  joinGrouping, leaveGrouping,
+  fetchHomeAnnouncement, joinGrouping, leaveGrouping,
   type PersonalHomeCar,
 } from '../api';
 import { usePublicSchedule } from '../usePublicSchedule';
@@ -30,6 +30,40 @@ import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
 import { TabContent } from '../components/TabContent';
 import { buildPersonalTabEntries, personalRoot } from '../guildTabEntries';
 import { useStyles } from '../appearance';
+
+function HomeAnnouncement() {
+  const s = useStyles(createStyles);
+  const { text } = useSession();
+  const [item, setItem] = useState<Awaited<ReturnType<typeof fetchHomeAnnouncement>>>();
+  const [expanded, setExpanded] = useState<string>();
+  useFocusEffect(useCallback(() => {
+    let generation = 0;
+    const load = async () => {
+      const request = ++generation;
+      const latest = await fetchHomeAnnouncement().catch(() => undefined);
+      if (generation === request) setItem(latest);
+    };
+    void load();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void load(); });
+    return () => { generation++; listener.remove(); };
+  }, []));
+  if (!item) return null;
+  const open = expanded === item.id;
+  const date = new Date(item.updatedAt * 1000).toLocaleDateString(effectiveLocaleTag(), {
+    year: 'numeric', month: 'short', day: 'numeric',
+  });
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={s.card}
+      onPress={() => setExpanded(open ? undefined : item.id)}>
+      <View style={s.cardMain}>
+        <Text style={s.cardMeta}>{text.siteTitle} · {date}</Text>
+        <Text style={s.cardTitle}>{item.title}</Text>
+        {open && <Text style={s.announcementBody}>{item.body}</Text>}
+      </View>
+      <Text style={[s.actionTextSecondary, { transform: [{ rotate: open ? '-90deg' : '90deg' }] }]}>›</Text>
+    </Pressable>
+  );
+}
 
 export default function PersonalHomeScreen() {
   const s = useStyles(createStyles);
@@ -348,6 +382,7 @@ export default function PersonalHomeScreen() {
                     </View>
                     <Text style={s.actionTextSecondary}>›</Text>
                   </Pressable>}
+                  <HomeAnnouncement />
                   {officialLink(copy('Global news and updates'), 'news/')}
                   {officialLink(copy('Twitch Drops'), 'twitchdrops/')}
                   {row(copy('Public squads'), () => router.push('/lobby'))}
@@ -519,6 +554,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   timeClock: { color: theme.text, fontSize: 18, fontWeight: '700', lineHeight: 23, flexShrink: 0 },
   timeDate: { color: theme.textSecondary, fontSize: 12 },
   cardMain: { flex: 1, minWidth: 0 },
+  announcementBody: { color: theme.text, marginTop: 10, fontSize: 15, lineHeight: 22 },
   cardTitle: { color: theme.text, fontSize: 16, fontWeight: '600' },
   cardMeta: { color: theme.textSecondary, fontSize: 13, marginTop: 3 },
   actionBtn: {
