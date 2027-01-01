@@ -2165,6 +2165,12 @@ export const CreateGuildMutation = graphql`
    viewer may manage the guild; otherwise the Locked branch. All copy
    is backend fields on the admin types. */
 
+export const GuildMemberExportMutation = graphql`
+  mutation documentsGuildMemberExportMutation($slug: String!) {
+    exportGuildDataPackage(slug: $slug) { ok error errorCode json filename }
+  }
+`;
+
 export const GuildAdminQuery = graphql`
   query documentsGuildAdminQuery($slug: String!) {
     viewer {
@@ -2305,6 +2311,25 @@ export const GuildAdminQuery = graphql`
           adminGroupActivitiesLabel
           adminGroupDataLabel
           adminGroupSettingsLabel
+          adminTabOfficerLabel
+          officer {
+            memberSearchLabel
+            noMatchesText
+            notesTitle
+            notesHint
+            notesEmptyText
+            memberNoNotesText
+            goalsTitle
+            exportTitle
+            exportHint
+            exportLabel
+            members {
+              discordId
+              displayName
+              notes { id body authorText updatedAtText }
+              goals { id title note statusLabel dungeonName seasonName updatedAtText }
+            }
+          }
           adminTabProfileLabel
           adminTabDiscordLabel
           adminTabEventsLabel

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a915f3a3ecf263858e5f022b8db3f4b1>>
+ * @generated SignedSource<<49ca646ef6fa7da0d4ce94fb5d25f455>>
  * @lightSyntaxTransform
  */
 
@@ -170,6 +170,7 @@ export type documentsGuildAdminQuery$data = {
       readonly adminTabEventsLabel: string;
       readonly adminTabGuidesLabel: string;
       readonly adminTabInsightsLabel: string;
+      readonly adminTabOfficerLabel: string;
       readonly adminTabProfileLabel: string;
       readonly adminTabRecruitLabel: string;
       readonly adminTabSeasonLabel: string;
@@ -315,6 +316,37 @@ export type documentsGuildAdminQuery$data = {
         readonly profileDone: boolean;
         readonly progressText: string;
       }>;
+      readonly officer: {
+        readonly exportHint: string;
+        readonly exportLabel: string;
+        readonly exportTitle: string;
+        readonly goalsTitle: string;
+        readonly memberNoNotesText: string;
+        readonly memberSearchLabel: string;
+        readonly members: ReadonlyArray<{
+          readonly discordId: string;
+          readonly displayName: string;
+          readonly goals: ReadonlyArray<{
+            readonly dungeonName: string | null | undefined;
+            readonly id: string;
+            readonly note: string;
+            readonly seasonName: string | null | undefined;
+            readonly statusLabel: string;
+            readonly title: string;
+            readonly updatedAtText: string;
+          }>;
+          readonly notes: ReadonlyArray<{
+            readonly authorText: string | null | undefined;
+            readonly body: string;
+            readonly id: string;
+            readonly updatedAtText: string;
+          }>;
+        }>;
+        readonly noMatchesText: string;
+        readonly notesEmptyText: string;
+        readonly notesHint: string;
+        readonly notesTitle: string;
+      };
       readonly ogAccent: string;
       readonly ogAccentOptions: ReadonlyArray<{
         readonly hex: string;
@@ -615,35 +647,35 @@ v12 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "id",
+  "name": "discordId",
   "storageKey": null
 },
 v13 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "title",
+  "name": "displayName",
   "storageKey": null
 },
 v14 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "signupCount",
+  "name": "id",
   "storageKey": null
 },
 v15 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "teamName",
+  "name": "updatedAtText",
   "storageKey": null
 },
 v16 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "members",
+  "name": "title",
   "storageKey": null
 },
 v17 = {
@@ -657,40 +689,61 @@ v18 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "createdAt",
+  "name": "statusLabel",
   "storageKey": null
 },
 v19 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "source",
+  "name": "seasonName",
   "storageKey": null
 },
 v20 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "createdAtText",
+  "name": "signupCount",
   "storageKey": null
 },
 v21 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "discordId",
+  "name": "teamName",
   "storageKey": null
 },
 v22 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "displayName",
+  "name": "members",
   "storageKey": null
 },
-v23 = [
-  (v21/*:: as any*/),
-  (v22/*:: as any*/),
+v23 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "createdAt",
+  "storageKey": null
+},
+v24 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "source",
+  "storageKey": null
+},
+v25 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "createdAtText",
+  "storageKey": null
+},
+v26 = [
+  (v12/*:: as any*/),
+  (v13/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -699,20 +752,20 @@ v23 = [
     "storageKey": null
   }
 ],
-v24 = {
+v27 = {
   "kind": "InlineFragment",
   "selections": (v11/*:: as any*/),
   "type": "GuildInsightsLocked",
   "abstractKey": null
 },
-v25 = {
+v28 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "seasonLabel",
   "storageKey": null
 },
-v26 = [
+v29 = [
   {
     "alias": null,
     "args": null,
@@ -1745,6 +1798,158 @@ v26 = [
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
+                "name": "adminTabOfficerLabel",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "concreteType": "GuildOfficerPage",
+                "kind": "LinkedField",
+                "name": "officer",
+                "plural": false,
+                "selections": [
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "memberSearchLabel",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "noMatchesText",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "notesTitle",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "notesHint",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "notesEmptyText",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "memberNoNotesText",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "goalsTitle",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "exportTitle",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "exportHint",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "exportLabel",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "concreteType": "GuildOfficerMember",
+                    "kind": "LinkedField",
+                    "name": "members",
+                    "plural": true,
+                    "selections": [
+                      (v12/*:: as any*/),
+                      (v13/*:: as any*/),
+                      {
+                        "alias": null,
+                        "args": null,
+                        "concreteType": "GuildMemberNote",
+                        "kind": "LinkedField",
+                        "name": "notes",
+                        "plural": true,
+                        "selections": [
+                          (v14/*:: as any*/),
+                          {
+                            "alias": null,
+                            "args": null,
+                            "kind": "ScalarField",
+                            "name": "body",
+                            "storageKey": null
+                          },
+                          {
+                            "alias": null,
+                            "args": null,
+                            "kind": "ScalarField",
+                            "name": "authorText",
+                            "storageKey": null
+                          },
+                          (v15/*:: as any*/)
+                        ],
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "concreteType": "MemberSeasonGoal",
+                        "kind": "LinkedField",
+                        "name": "goals",
+                        "plural": true,
+                        "selections": [
+                          (v14/*:: as any*/),
+                          (v16/*:: as any*/),
+                          (v17/*:: as any*/),
+                          (v18/*:: as any*/),
+                          {
+                            "alias": null,
+                            "args": null,
+                            "kind": "ScalarField",
+                            "name": "dungeonName",
+                            "storageKey": null
+                          },
+                          (v19/*:: as any*/),
+                          (v15/*:: as any*/)
+                        ],
+                        "storageKey": null
+                      }
+                    ],
+                    "storageKey": null
+                  }
+                ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
                 "name": "adminTabProfileLabel",
                 "storageKey": null
               },
@@ -1777,8 +1982,8 @@ v26 = [
                 "name": "events",
                 "plural": true,
                 "selections": [
-                  (v12/*:: as any*/),
-                  (v13/*:: as any*/),
+                  (v14/*:: as any*/),
+                  (v16/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1836,7 +2041,7 @@ v26 = [
                     "name": "description",
                     "storageKey": null
                   },
-                  (v14/*:: as any*/),
+                  (v20/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -1845,7 +2050,7 @@ v26 = [
                     "name": "signups",
                     "plural": true,
                     "selections": [
-                      (v12/*:: as any*/),
+                      (v14/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -1881,10 +2086,10 @@ v26 = [
                         "name": "contact",
                         "storageKey": null
                       },
-                      (v15/*:: as any*/),
-                      (v16/*:: as any*/),
+                      (v21/*:: as any*/),
+                      (v22/*:: as any*/),
                       (v17/*:: as any*/),
-                      (v18/*:: as any*/)
+                      (v23/*:: as any*/)
                     ],
                     "storageKey": null
                   },
@@ -1896,9 +2101,9 @@ v26 = [
                     "name": "results",
                     "plural": true,
                     "selections": [
-                      (v12/*:: as any*/),
-                      (v15/*:: as any*/),
-                      (v16/*:: as any*/),
+                      (v14/*:: as any*/),
+                      (v21/*:: as any*/),
+                      (v22/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -2150,8 +2355,8 @@ v26 = [
                 "name": "lotteries",
                 "plural": true,
                 "selections": [
-                  (v12/*:: as any*/),
-                  (v13/*:: as any*/),
+                  (v14/*:: as any*/),
+                  (v16/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2159,7 +2364,7 @@ v26 = [
                     "name": "prize",
                     "storageKey": null
                   },
-                  (v19/*:: as any*/),
+                  (v24/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2189,7 +2394,7 @@ v26 = [
                     "name": "entryCountText",
                     "storageKey": null
                   },
-                  (v20/*:: as any*/),
+                  (v25/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2204,7 +2409,7 @@ v26 = [
                     "kind": "LinkedField",
                     "name": "entries",
                     "plural": true,
-                    "selections": (v23/*:: as any*/),
+                    "selections": (v26/*:: as any*/),
                     "storageKey": null
                   },
                   {
@@ -2214,7 +2419,7 @@ v26 = [
                     "kind": "LinkedField",
                     "name": "winners",
                     "plural": true,
-                    "selections": (v23/*:: as any*/),
+                    "selections": (v26/*:: as any*/),
                     "storageKey": null
                   }
                 ],
@@ -2228,8 +2433,8 @@ v26 = [
                 "name": "lotteryRoster",
                 "plural": true,
                 "selections": [
-                  (v21/*:: as any*/),
-                  (v22/*:: as any*/)
+                  (v12/*:: as any*/),
+                  (v13/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -2325,7 +2530,7 @@ v26 = [
                 "name": "recruitApplications",
                 "plural": true,
                 "selections": [
-                  (v12/*:: as any*/),
+                  (v14/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2348,14 +2553,8 @@ v26 = [
                     "storageKey": null
                   },
                   (v9/*:: as any*/),
-                  {
-                    "alias": null,
-                    "args": null,
-                    "kind": "ScalarField",
-                    "name": "statusLabel",
-                    "storageKey": null
-                  },
-                  (v20/*:: as any*/),
+                  (v18/*:: as any*/),
+                  (v25/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2381,8 +2580,8 @@ v26 = [
                 "name": "newcomerProgress",
                 "plural": true,
                 "selections": [
-                  (v21/*:: as any*/),
-                  (v22/*:: as any*/),
+                  (v12/*:: as any*/),
+                  (v13/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -2648,8 +2847,8 @@ v26 = [
                         "name": "memberLeaders",
                         "plural": true,
                         "selections": [
-                          (v21/*:: as any*/),
-                          (v22/*:: as any*/),
+                          (v12/*:: as any*/),
+                          (v13/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -2668,8 +2867,8 @@ v26 = [
                         "name": "leaderLeaders",
                         "plural": true,
                         "selections": [
-                          (v21/*:: as any*/),
-                          (v22/*:: as any*/),
+                          (v12/*:: as any*/),
+                          (v13/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -2868,9 +3067,9 @@ v26 = [
                         "name": "entries",
                         "plural": true,
                         "selections": [
-                          (v21/*:: as any*/),
-                          (v22/*:: as any*/),
-                          (v14/*:: as any*/),
+                          (v12/*:: as any*/),
+                          (v13/*:: as any*/),
+                          (v20/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -2885,7 +3084,7 @@ v26 = [
                     "type": "GuildAdminReliability",
                     "abstractKey": null
                   },
-                  (v24/*:: as any*/)
+                  (v27/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -2979,7 +3178,7 @@ v26 = [
                     "type": "GuildAdminParticipationHeatmap",
                     "abstractKey": null
                   },
-                  (v24/*:: as any*/)
+                  (v27/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -3003,7 +3202,7 @@ v26 = [
                         "name": "standards",
                         "plural": true,
                         "selections": [
-                          (v12/*:: as any*/),
+                          (v14/*:: as any*/),
                           (v6/*:: as any*/),
                           {
                             "alias": null,
@@ -3048,8 +3247,8 @@ v26 = [
                             "name": "members",
                             "plural": true,
                             "selections": [
-                              (v21/*:: as any*/),
-                              (v22/*:: as any*/),
+                              (v12/*:: as any*/),
+                              (v13/*:: as any*/),
                               {
                                 "alias": null,
                                 "args": null,
@@ -3089,7 +3288,7 @@ v26 = [
                     "type": "GuildAdminGearBoard",
                     "abstractKey": null
                   },
-                  (v24/*:: as any*/)
+                  (v27/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -3120,14 +3319,8 @@ v26 = [
                             "name": "season",
                             "storageKey": null
                           },
-                          {
-                            "alias": null,
-                            "args": null,
-                            "kind": "ScalarField",
-                            "name": "seasonName",
-                            "storageKey": null
-                          },
-                          (v25/*:: as any*/),
+                          (v19/*:: as any*/),
+                          (v28/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -3136,8 +3329,8 @@ v26 = [
                             "name": "entries",
                             "plural": true,
                             "selections": [
-                              (v15/*:: as any*/),
-                              (v16/*:: as any*/),
+                              (v21/*:: as any*/),
+                              (v22/*:: as any*/),
                               {
                                 "alias": null,
                                 "args": null,
@@ -3176,7 +3369,7 @@ v26 = [
                     "type": "RaceSeasonBoard",
                     "abstractKey": null
                   },
-                  (v24/*:: as any*/)
+                  (v27/*:: as any*/)
                 ],
                 "storageKey": null
               },
@@ -3209,8 +3402,8 @@ v26 = [
                     "name": "versionLabel",
                     "storageKey": null
                   },
-                  (v25/*:: as any*/),
-                  (v13/*:: as any*/),
+                  (v28/*:: as any*/),
+                  (v16/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -3248,7 +3441,7 @@ v26 = [
                     "plural": true,
                     "selections": [
                       (v5/*:: as any*/),
-                      (v13/*:: as any*/),
+                      (v16/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -3362,9 +3555,9 @@ v26 = [
                     "name": "entries",
                     "plural": true,
                     "selections": [
-                      (v12/*:: as any*/),
-                      (v22/*:: as any*/),
-                      (v19/*:: as any*/),
+                      (v14/*:: as any*/),
+                      (v13/*:: as any*/),
+                      (v24/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -3372,7 +3565,7 @@ v26 = [
                         "name": "matchedName",
                         "storageKey": null
                       },
-                      (v18/*:: as any*/)
+                      (v23/*:: as any*/)
                     ],
                     "storageKey": null
                   }
@@ -3396,7 +3589,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "documentsGuildAdminQuery",
-    "selections": (v26/*:: as any*/),
+    "selections": (v29/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -3405,19 +3598,19 @@ return {
     "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "documentsGuildAdminQuery",
-    "selections": (v26/*:: as any*/)
+    "selections": (v29/*:: as any*/)
   },
   "params": {
-    "cacheID": "391e7512d9a458e3bd54eb629c62885e",
+    "cacheID": "72f2804dfc1f657b15e3b45453755ed1",
     "id": null,
     "metadata": {},
     "name": "documentsGuildAdminQuery",
     "operationKind": "query",
-    "text": "query documentsGuildAdminQuery(\n  $slug: String!\n) {\n  viewer {\n    commonGuildSectionUnavailableText\n    commonUnknownErrorText\n    commonConfirmLabel\n    commonCancelLabel\n    guildAdmin(slug: $slug) {\n      __typename\n      ... on GuildAdminLocked {\n        slug\n        adminLockedTitle\n        adminLockedBody\n        adminBackLinkLabel\n      }\n      ... on GuildAdmin {\n        slug\n        avatarUrl\n        adminTitle\n        adminBackLinkLabel\n        adminProfileTitle\n        adminNameLabel\n        adminSloganLabel\n        adminMasterLabel: adminMasterNameLabel\n        adminLogoLabel: adminLogoUrlLabel\n        adminBgLabel: adminBgImageUrlLabel\n        adminSaveLabel\n        adminSavedText\n        adminAvatarLabel: adminAvatarTitle\n        adminUploadAvatarLabel: adminAvatarUploadLabel\n        adminReplaceAvatarLabel: adminAvatarReplaceLabel\n        adminDeleteAvatarLabel: adminAvatarDeleteLabel\n        adminAvatarNoneText\n        adminDiscordTitle\n        adminWebhookLabel\n        adminWebhookSetText\n        adminWebhookUnsetText\n        adminWebhookClearLabel\n        adminDiscordIdLabel: adminGuildIdLabel\n        adminReminderTitle\n        adminReminderOffsetsLabel\n        adminReminderOffsetTemplate\n        adminReminderCustomTextLabel\n        adminReminderCustomTextHint\n        adminVisibilityTitle\n        adminVisibilityLabel: adminDevOnlyLabel\n        adminWhiteLabelTitle\n        adminHideBrandingLabel\n        adminHideBrandingHint\n        adminOgAccentLabel\n        adminOgTitleSuffixLabel\n        adminOgTitleSuffixHint\n        adminCustomDomainTitle\n        adminCustomDomainHint\n        adminCustomDomainHostnameLabel\n        adminCustomDomainHostnamePlaceholder\n        adminCustomDomainBindLabel\n        adminCustomDomainRebindLabel\n        adminCustomDomainVerifyLabel\n        adminCustomDomainRemoveLabel\n        adminCustomDomainDnsTitle\n        adminCustomDomainCnameLabel\n        adminCustomDomainTxtLabel\n        adminCustomDomainRecordNameLabel\n        adminCustomDomainRecordValueLabel\n        adminPremiumTitle\n        adminAddLabel\n        adminEditLabel\n        adminDeleteLabel\n        adminEventsTitle\n        adminEventEmptyText\n        adminEventTitleLabel\n        adminEventTypeLabel\n        adminEventTimeLabel\n        adminEventDungeonLabel\n        adminEventSlotsLabel\n        adminEventMeetLabel\n        adminEventDescLabel\n        adminEventStatusLabel\n        adminStatusOpenText\n        adminStatusClosedText\n        adminStatusCompletedText\n        adminStatusDraftText\n        adminExportCsvLabel\n        adminSignupsTitle\n        adminSignupEmptyText\n        adminRemoveSignupLabel\n        adminResultsTitle\n        adminResultTeamLabel\n        adminResultMembersLabel\n        adminResultTimeLabel\n        adminResultProofLabel\n        adminResultNoteLabel\n        adminGuidesTitle\n        adminGuidesHint\n        adminGuideSchoolLabel\n        adminGuideBuildLabel\n        adminGuideAttrLabel\n        adminGuideRateLabel\n        adminGuideBisLabel\n        adminGuideRotationLabel\n        adminTypeActivityText\n        adminTypeTalentText\n        adminTypeRaceText\n        adminTypeTowerText\n        adminTypeExploreText\n        name\n        slogan\n        masterName\n        logoUrl\n        bgImageUrl\n        discordGuildId\n        reminderWebhookSet\n        reminderWebhookId\n        reminderOffsets\n        reminderCustomText\n        whiteLabelHideBranding\n        ogAccent\n        ogTitleSuffix\n        ogAccentOptions {\n          key\n          hex\n          label\n        }\n        devOnly\n        premium {\n          __typename\n          ... on GuildAdminPremiumActive {\n            premiumPlanLabel\n            premiumSourceText\n            premiumPeriodEndText\n            premiumPastDueText\n          }\n          ... on GuildAdminPremiumLocked {\n            premiumTitle\n            premiumBody\n            premiumPriceLabel\n            premiumComingSoonText\n            premiumCheckoutLabel\n            premiumTierPlans {\n              tier\n              name\n              subtitle\n              priceLabel\n            }\n          }\n        }\n        customDomain {\n          __typename\n          ... on GuildAdminCustomDomain {\n            status\n            hostname\n            statusText\n            guidanceText\n            dnsCnameName\n            dnsCnameValue\n            dnsTxtName\n            dnsTxtValue\n            boundAtText\n          }\n          ... on GuildAdminCustomDomainLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        viewerCapabilities\n        adminGroupMembersLabel\n        adminGroupActivitiesLabel\n        adminGroupDataLabel\n        adminGroupSettingsLabel\n        adminTabProfileLabel\n        adminTabDiscordLabel\n        adminTabEventsLabel\n        adminTabGuidesLabel\n        events {\n          id\n          title\n          type\n          status\n          origin\n          startsAtUtc\n          startsAtText\n          dungeon\n          maxSlots\n          meetInfo\n          description\n          signupCount\n          signups {\n            id\n            nickname\n            uid\n            role\n            weapon\n            contact\n            teamName\n            members\n            note\n            createdAt\n          }\n          results {\n            id\n            teamName\n            members\n            timeMs\n            timeText\n            proofUrl\n            note\n          }\n          signupsCsv\n        }\n        schoolGuides {\n          schools {\n            school\n            builds {\n              build\n              attr\n              rate\n              bisJson\n            }\n            rotationJson\n          }\n        }\n        adminTabToolsLabel\n        adminLotteryTitle\n        adminLotteryHint\n        adminLotteryEmptyText\n        adminLotteryNameLabel\n        adminLotteryPrizeLabel\n        adminLotterySourceLabel\n        adminLotterySourceGroupingText\n        adminLotterySourceMembersText\n        adminLotteryGroupingLabel\n        adminLotteryWinnerCountLabel\n        adminLotteryUniformWeightLabel\n        adminLotteryWeightLabel\n        adminLotteryEntriesLabel\n        adminLotteryWinnersLabel\n        adminLotteryCreateLabel\n        adminLotteryDrawLabel\n        adminLotteryStatusOpenText\n        adminLotteryStatusDrawnText\n        lotteries {\n          id\n          title\n          prize\n          source\n          sourceEventId\n          sourceEventTitle\n          winnerCount\n          status\n          entryCountText\n          createdAtText\n          drawnAtText\n          entries {\n            discordId\n            displayName\n            weight\n          }\n          winners {\n            discordId\n            displayName\n            weight\n          }\n        }\n        lotteryRoster {\n          discordId\n          displayName\n        }\n        adminTabRecruitLabel\n        adminRecruitApplicationsTitle\n        adminRecruitApplicationsEmptyText\n        adminRecruitApproveLabel\n        adminRecruitRejectLabel\n        adminRecruitNewcomersTitle\n        adminRecruitNewcomersEmptyText\n        adminRecruitOpenLabel\n        adminRecruitOpenHint\n        recruitOpen\n        adminRecruitProfileLabel\n        adminRecruitFirstRunLabel\n        recruitApplications {\n          id\n          applicantDiscordId\n          applicantName\n          message\n          status\n          statusLabel\n          createdAtText\n          reviewedByName\n          reviewedAtText\n        }\n        newcomerProgress {\n          discordId\n          displayName\n          profileDone\n          firstRunDone\n          progressText\n        }\n        adminTabStatsLabel\n        adminStatsTitle\n        adminStatsCurrentWeekLabel\n        adminStatsCarsLabel\n        adminStatsCompletedLabel\n        adminStatsSeatsLabel\n        adminStatsFillRateLabel\n        adminStatsParticipantsLabel\n        adminStatsPerCapitaLabel\n        adminStatsMembersTitle\n        adminStatsLeadersTitle\n        adminStatsSeatCountLabel\n        adminStatsCarCountLabel\n        adminStatsEmptyText\n        adminStatsBoardEmptyText\n        stats {\n          __typename\n          ... on GuildAdminStats {\n            weeks {\n              weekLabel\n              isCurrent\n              carsActivity\n              carsTalent\n              carsRace\n              carsTower\n              carsExplore\n              carsTotal\n              completedCount\n              totalSeats\n              filledSeats\n              fillRate\n              participantCount\n              participationCount\n              perCapita\n            }\n            memberLeaders {\n              discordId\n              displayName\n              seatCount\n            }\n            leaderLeaders {\n              discordId\n              displayName\n              carCount\n            }\n          }\n        }\n        adminTabInsightsLabel\n        adminInsightsReliabilityTitle\n        adminInsightsReliabilityHint\n        adminInsightsSignupsLabel\n        adminInsightsAttendedLabel\n        adminInsightsReliabilityEmptyText\n        adminInsightsHeatmapTitle\n        adminInsightsHeatmapHint\n        adminInsightsHeatmapEmptyText\n        adminInsightsGearTitle\n        adminInsightsGearHint\n        adminInsightsGearEmptyText\n        adminInsightsGearLabelLabel\n        adminInsightsGearMinScoreLabel\n        adminInsightsGearAddLabel\n        adminInsightsGearScoreLabel\n        adminInsightsGearGapLabel\n        adminInsightsRaceTitle\n        adminInsightsRaceEmptyText\n        adminInsightsRaceTeamLabel\n        adminInsightsRaceRunsLabel\n        adminInsightsRaceWinsLabel\n        adminInsightsRaceBestLabel\n        reliability {\n          __typename\n          ... on GuildAdminReliability {\n            entries {\n              discordId\n              displayName\n              signupCount\n              attendedCount\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        participationHeatmap {\n          __typename\n          ... on GuildAdminParticipationHeatmap {\n            timezone\n            totalAttended\n            peakCount\n            totalText\n            weekdayLabels\n            cells {\n              weekday\n              weekdayLabel\n              hour\n              count\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        gearBoard {\n          __typename\n          ... on GuildAdminGearBoard {\n            standards {\n              id\n              label\n              minScore\n              metCount\n              unmetCount\n              noBuildCount\n              summaryText\n              members {\n                discordId\n                displayName\n                hasBuild\n                bestScore\n                met\n                gap\n                statusText\n              }\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        raceSeasonBoard {\n          __typename\n          ... on RaceSeasonBoard {\n            seasons {\n              season\n              seasonName\n              seasonLabel\n              entries {\n                teamName\n                members\n                runCount\n                winCount\n                bestTimeMs\n                bestTimeText\n              }\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        adminTabSeasonLabel\n        seasonChecklist {\n          seasonKey\n          versionLabel\n          seasonLabel\n          title\n          hint\n          progressTemplate\n          doneCount\n          totalCount\n          items {\n            key\n            title\n            detail\n            checked\n            checkedByName\n          }\n        }\n        roster {\n          rosterTitle\n          rosterHint\n          rosterUploadLabel\n          rosterOcrRunningText\n          rosterPreviewTitle\n          rosterConfirmLabel\n          rosterEmptyText\n          rosterDeleteLabel\n          rosterSourceOcrLabel\n          rosterMatchedMemberLabel\n          entries {\n            id\n            displayName\n            source\n            matchedName\n            createdAt\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsGuildAdminQuery(\n  $slug: String!\n) {\n  viewer {\n    commonGuildSectionUnavailableText\n    commonUnknownErrorText\n    commonConfirmLabel\n    commonCancelLabel\n    guildAdmin(slug: $slug) {\n      __typename\n      ... on GuildAdminLocked {\n        slug\n        adminLockedTitle\n        adminLockedBody\n        adminBackLinkLabel\n      }\n      ... on GuildAdmin {\n        slug\n        avatarUrl\n        adminTitle\n        adminBackLinkLabel\n        adminProfileTitle\n        adminNameLabel\n        adminSloganLabel\n        adminMasterLabel: adminMasterNameLabel\n        adminLogoLabel: adminLogoUrlLabel\n        adminBgLabel: adminBgImageUrlLabel\n        adminSaveLabel\n        adminSavedText\n        adminAvatarLabel: adminAvatarTitle\n        adminUploadAvatarLabel: adminAvatarUploadLabel\n        adminReplaceAvatarLabel: adminAvatarReplaceLabel\n        adminDeleteAvatarLabel: adminAvatarDeleteLabel\n        adminAvatarNoneText\n        adminDiscordTitle\n        adminWebhookLabel\n        adminWebhookSetText\n        adminWebhookUnsetText\n        adminWebhookClearLabel\n        adminDiscordIdLabel: adminGuildIdLabel\n        adminReminderTitle\n        adminReminderOffsetsLabel\n        adminReminderOffsetTemplate\n        adminReminderCustomTextLabel\n        adminReminderCustomTextHint\n        adminVisibilityTitle\n        adminVisibilityLabel: adminDevOnlyLabel\n        adminWhiteLabelTitle\n        adminHideBrandingLabel\n        adminHideBrandingHint\n        adminOgAccentLabel\n        adminOgTitleSuffixLabel\n        adminOgTitleSuffixHint\n        adminCustomDomainTitle\n        adminCustomDomainHint\n        adminCustomDomainHostnameLabel\n        adminCustomDomainHostnamePlaceholder\n        adminCustomDomainBindLabel\n        adminCustomDomainRebindLabel\n        adminCustomDomainVerifyLabel\n        adminCustomDomainRemoveLabel\n        adminCustomDomainDnsTitle\n        adminCustomDomainCnameLabel\n        adminCustomDomainTxtLabel\n        adminCustomDomainRecordNameLabel\n        adminCustomDomainRecordValueLabel\n        adminPremiumTitle\n        adminAddLabel\n        adminEditLabel\n        adminDeleteLabel\n        adminEventsTitle\n        adminEventEmptyText\n        adminEventTitleLabel\n        adminEventTypeLabel\n        adminEventTimeLabel\n        adminEventDungeonLabel\n        adminEventSlotsLabel\n        adminEventMeetLabel\n        adminEventDescLabel\n        adminEventStatusLabel\n        adminStatusOpenText\n        adminStatusClosedText\n        adminStatusCompletedText\n        adminStatusDraftText\n        adminExportCsvLabel\n        adminSignupsTitle\n        adminSignupEmptyText\n        adminRemoveSignupLabel\n        adminResultsTitle\n        adminResultTeamLabel\n        adminResultMembersLabel\n        adminResultTimeLabel\n        adminResultProofLabel\n        adminResultNoteLabel\n        adminGuidesTitle\n        adminGuidesHint\n        adminGuideSchoolLabel\n        adminGuideBuildLabel\n        adminGuideAttrLabel\n        adminGuideRateLabel\n        adminGuideBisLabel\n        adminGuideRotationLabel\n        adminTypeActivityText\n        adminTypeTalentText\n        adminTypeRaceText\n        adminTypeTowerText\n        adminTypeExploreText\n        name\n        slogan\n        masterName\n        logoUrl\n        bgImageUrl\n        discordGuildId\n        reminderWebhookSet\n        reminderWebhookId\n        reminderOffsets\n        reminderCustomText\n        whiteLabelHideBranding\n        ogAccent\n        ogTitleSuffix\n        ogAccentOptions {\n          key\n          hex\n          label\n        }\n        devOnly\n        premium {\n          __typename\n          ... on GuildAdminPremiumActive {\n            premiumPlanLabel\n            premiumSourceText\n            premiumPeriodEndText\n            premiumPastDueText\n          }\n          ... on GuildAdminPremiumLocked {\n            premiumTitle\n            premiumBody\n            premiumPriceLabel\n            premiumComingSoonText\n            premiumCheckoutLabel\n            premiumTierPlans {\n              tier\n              name\n              subtitle\n              priceLabel\n            }\n          }\n        }\n        customDomain {\n          __typename\n          ... on GuildAdminCustomDomain {\n            status\n            hostname\n            statusText\n            guidanceText\n            dnsCnameName\n            dnsCnameValue\n            dnsTxtName\n            dnsTxtValue\n            boundAtText\n          }\n          ... on GuildAdminCustomDomainLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        viewerCapabilities\n        adminGroupMembersLabel\n        adminGroupActivitiesLabel\n        adminGroupDataLabel\n        adminGroupSettingsLabel\n        adminTabOfficerLabel\n        officer {\n          memberSearchLabel\n          noMatchesText\n          notesTitle\n          notesHint\n          notesEmptyText\n          memberNoNotesText\n          goalsTitle\n          exportTitle\n          exportHint\n          exportLabel\n          members {\n            discordId\n            displayName\n            notes {\n              id\n              body\n              authorText\n              updatedAtText\n            }\n            goals {\n              id\n              title\n              note\n              statusLabel\n              dungeonName\n              seasonName\n              updatedAtText\n            }\n          }\n        }\n        adminTabProfileLabel\n        adminTabDiscordLabel\n        adminTabEventsLabel\n        adminTabGuidesLabel\n        events {\n          id\n          title\n          type\n          status\n          origin\n          startsAtUtc\n          startsAtText\n          dungeon\n          maxSlots\n          meetInfo\n          description\n          signupCount\n          signups {\n            id\n            nickname\n            uid\n            role\n            weapon\n            contact\n            teamName\n            members\n            note\n            createdAt\n          }\n          results {\n            id\n            teamName\n            members\n            timeMs\n            timeText\n            proofUrl\n            note\n          }\n          signupsCsv\n        }\n        schoolGuides {\n          schools {\n            school\n            builds {\n              build\n              attr\n              rate\n              bisJson\n            }\n            rotationJson\n          }\n        }\n        adminTabToolsLabel\n        adminLotteryTitle\n        adminLotteryHint\n        adminLotteryEmptyText\n        adminLotteryNameLabel\n        adminLotteryPrizeLabel\n        adminLotterySourceLabel\n        adminLotterySourceGroupingText\n        adminLotterySourceMembersText\n        adminLotteryGroupingLabel\n        adminLotteryWinnerCountLabel\n        adminLotteryUniformWeightLabel\n        adminLotteryWeightLabel\n        adminLotteryEntriesLabel\n        adminLotteryWinnersLabel\n        adminLotteryCreateLabel\n        adminLotteryDrawLabel\n        adminLotteryStatusOpenText\n        adminLotteryStatusDrawnText\n        lotteries {\n          id\n          title\n          prize\n          source\n          sourceEventId\n          sourceEventTitle\n          winnerCount\n          status\n          entryCountText\n          createdAtText\n          drawnAtText\n          entries {\n            discordId\n            displayName\n            weight\n          }\n          winners {\n            discordId\n            displayName\n            weight\n          }\n        }\n        lotteryRoster {\n          discordId\n          displayName\n        }\n        adminTabRecruitLabel\n        adminRecruitApplicationsTitle\n        adminRecruitApplicationsEmptyText\n        adminRecruitApproveLabel\n        adminRecruitRejectLabel\n        adminRecruitNewcomersTitle\n        adminRecruitNewcomersEmptyText\n        adminRecruitOpenLabel\n        adminRecruitOpenHint\n        recruitOpen\n        adminRecruitProfileLabel\n        adminRecruitFirstRunLabel\n        recruitApplications {\n          id\n          applicantDiscordId\n          applicantName\n          message\n          status\n          statusLabel\n          createdAtText\n          reviewedByName\n          reviewedAtText\n        }\n        newcomerProgress {\n          discordId\n          displayName\n          profileDone\n          firstRunDone\n          progressText\n        }\n        adminTabStatsLabel\n        adminStatsTitle\n        adminStatsCurrentWeekLabel\n        adminStatsCarsLabel\n        adminStatsCompletedLabel\n        adminStatsSeatsLabel\n        adminStatsFillRateLabel\n        adminStatsParticipantsLabel\n        adminStatsPerCapitaLabel\n        adminStatsMembersTitle\n        adminStatsLeadersTitle\n        adminStatsSeatCountLabel\n        adminStatsCarCountLabel\n        adminStatsEmptyText\n        adminStatsBoardEmptyText\n        stats {\n          __typename\n          ... on GuildAdminStats {\n            weeks {\n              weekLabel\n              isCurrent\n              carsActivity\n              carsTalent\n              carsRace\n              carsTower\n              carsExplore\n              carsTotal\n              completedCount\n              totalSeats\n              filledSeats\n              fillRate\n              participantCount\n              participationCount\n              perCapita\n            }\n            memberLeaders {\n              discordId\n              displayName\n              seatCount\n            }\n            leaderLeaders {\n              discordId\n              displayName\n              carCount\n            }\n          }\n        }\n        adminTabInsightsLabel\n        adminInsightsReliabilityTitle\n        adminInsightsReliabilityHint\n        adminInsightsSignupsLabel\n        adminInsightsAttendedLabel\n        adminInsightsReliabilityEmptyText\n        adminInsightsHeatmapTitle\n        adminInsightsHeatmapHint\n        adminInsightsHeatmapEmptyText\n        adminInsightsGearTitle\n        adminInsightsGearHint\n        adminInsightsGearEmptyText\n        adminInsightsGearLabelLabel\n        adminInsightsGearMinScoreLabel\n        adminInsightsGearAddLabel\n        adminInsightsGearScoreLabel\n        adminInsightsGearGapLabel\n        adminInsightsRaceTitle\n        adminInsightsRaceEmptyText\n        adminInsightsRaceTeamLabel\n        adminInsightsRaceRunsLabel\n        adminInsightsRaceWinsLabel\n        adminInsightsRaceBestLabel\n        reliability {\n          __typename\n          ... on GuildAdminReliability {\n            entries {\n              discordId\n              displayName\n              signupCount\n              attendedCount\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        participationHeatmap {\n          __typename\n          ... on GuildAdminParticipationHeatmap {\n            timezone\n            totalAttended\n            peakCount\n            totalText\n            weekdayLabels\n            cells {\n              weekday\n              weekdayLabel\n              hour\n              count\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        gearBoard {\n          __typename\n          ... on GuildAdminGearBoard {\n            standards {\n              id\n              label\n              minScore\n              metCount\n              unmetCount\n              noBuildCount\n              summaryText\n              members {\n                discordId\n                displayName\n                hasBuild\n                bestScore\n                met\n                gap\n                statusText\n              }\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        raceSeasonBoard {\n          __typename\n          ... on RaceSeasonBoard {\n            seasons {\n              season\n              seasonName\n              seasonLabel\n              entries {\n                teamName\n                members\n                runCount\n                winCount\n                bestTimeMs\n                bestTimeText\n              }\n            }\n          }\n          ... on GuildInsightsLocked {\n            premiumTitle\n            premiumBody\n          }\n        }\n        adminTabSeasonLabel\n        seasonChecklist {\n          seasonKey\n          versionLabel\n          seasonLabel\n          title\n          hint\n          progressTemplate\n          doneCount\n          totalCount\n          items {\n            key\n            title\n            detail\n            checked\n            checkedByName\n          }\n        }\n        roster {\n          rosterTitle\n          rosterHint\n          rosterUploadLabel\n          rosterOcrRunningText\n          rosterPreviewTitle\n          rosterConfirmLabel\n          rosterEmptyText\n          rosterDeleteLabel\n          rosterSourceOcrLabel\n          rosterMatchedMemberLabel\n          entries {\n            id\n            displayName\n            source\n            matchedName\n            createdAt\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "fb020161c1d43469f1522bbccc3d87c0";
+(node as any).hash = "1c79b2500fa09a2d234009523b6fde65";
 
 export default node;
