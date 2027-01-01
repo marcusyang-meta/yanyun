@@ -369,6 +369,13 @@ describe('Astryx shell', () => {
     const text = await renderAt('/', null);
     expect(text).toContain('SiteTitle');
     expect(text).toContain('DiscordLoginLabel');
+    expect(container.querySelectorAll('a[href^="/auth/discord/login"]')).toHaveLength(1);
+    expect(text).toContain('Open raid');
+    expect(text).toContain('1/5');
+    expect(text).not.toContain('Guide');
+    const operations = lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body));
+    expect(operations.find(op => op.query.includes('query LobbyQuery')).variables).toEqual({ mine: false });
+    expect(operations.some(op => /PersonalHomeQuery|GuildRouteQuery|LobbyMutation/.test(op.query))).toBe(false);
     expect(text).toContain('FeaturesTitle');
     expect(text).toContain('DirectoryTitle');
     expect(text).toContain('Beta Guild');
