@@ -627,9 +627,12 @@ function Shell() {
                       label={navGuild.homeAdminLabel}
                       icon={<Icon icon={Cog6ToothIcon} size="sm" color="inherit" />}
                       isSelected={inNavGuild && path.endsWith('/admin')}
-                      onClick={() => navigate(
-                        `${hostSlug === navGuild.slug ? '' : `/${navGuild.slug}`}/admin`,
-                      )}
+                      onClick={() => {
+                        if (inNavGuild && path.endsWith('/admin')) return;
+                        navigate(`${hostSlug === navGuild.slug ? '' : `/${navGuild.slug}`}/admin`, {
+                          state: { guildLink: true },
+                        });
+                      }}
                     />
                   ) : null}
                 </div>

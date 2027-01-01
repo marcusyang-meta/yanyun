@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { GuildAdminPage } from './GuildAdminPage';
 import { InsightsTab } from './AdminTabs';
 import type { AdminCtx } from './shared';
@@ -21,7 +21,7 @@ const viewer = {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch() {
+function installFetch(admin?: Record<string, unknown>) {
   const calls: Call[] = [];
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const parsed = JSON.parse(init.body) as Call | Call[];
@@ -34,7 +34,7 @@ function installFetch() {
             viewer: {
               user: { discordId: '42' },
               commonUnknownErrorText: 'UnknownError',
-              guildAdmin: {
+              guildAdmin: admin ?? {
                 slug: 'alpha',
                 adminLockedTitle: 'LockedTitleSentinel',
                 adminLockedBody: 'LockedBodySentinel',
@@ -94,6 +94,43 @@ afterEach(async () => {
   window.localStorage.clear();
 });
 
+function RouteProbe() {
+  const { pathname, search } = useLocation();
+  return <output>{pathname}{search}</output>;
+}
+
+describe('admin navigation', () => {
+  it('restores a deep-linked panel and returns to the source after changing panels', async () => {
+    installFetch({
+      slug: 'alpha', viewerCapabilities: ['stats', 'recruit'],
+      adminTabRecruitLabel: 'RecruitPanel', adminTabStatsLabel: 'StatsPanel',
+      adminRecruitOpenLabel: 'RecruitOpen',
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/alpha?tab=members', {
+          pathname: '/alpha/admin', search: '?tab=stats', state: { guildLink: true },
+        }]}>
+          <RouteProbe />
+          <GuildAdminPage viewer={viewer} slug="alpha" />
+        </MemoryRouter>,
+      );
+    });
+    await settle();
+    expect(container.querySelector('nav [aria-current="true"]')?.textContent).toContain('StatsPanel');
+    const recruit = [...container.querySelectorAll<HTMLElement>('nav button')]
+      .find((node) => node.textContent?.includes('RecruitPanel'));
+    await act(async () => { recruit!.click(); });
+    expect(container.querySelector('output')?.textContent).toBe('/alpha/admin?tab=recruit');
+    const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    await act(async () => { back!.click(); });
+    expect(container.querySelector('output')?.textContent).toBe('/alpha?tab=members');
+  });
+});
+
 describe('guild admin locked surface', () => {
   it('renders only the locked copy for GuildAdminLocked', async () => {
     const calls = installFetch();
@@ -114,9 +151,9 @@ describe('guild admin locked surface', () => {
       .toEqual({ slug: 'alpha' });
     expect(container.textContent).toContain('LockedTitleSentinel');
     expect(container.textContent).toContain('LockedBodySentinel');
-    expect(container.textContent).toContain('BackLinkSentinel');
+    expect(container.querySelector('button[aria-label="Back"],button[aria-label="返回"]')).not.toBeNull();
     // No tabbed admin surface leaks through the locked variant.
-    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.querySelector('nav button')).toBeNull();
   });
 });
 
