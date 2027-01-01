@@ -355,7 +355,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         <SectSection userId={viewer.user?.discordId} unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
       {tab === 'dex' ? (
-        <DexSection unknownErrorText={viewer.commonUnknownErrorText} />
+        <DexSection gearLabel={viewer.personalNavGearLabel} openGear={() => navigate('/?tab=gear')} unknownErrorText={viewer.commonUnknownErrorText} />
       ) : null}
 
       {showSection('logs') ? (

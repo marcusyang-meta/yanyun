@@ -8,6 +8,7 @@ import { rememberSect } from '../../lib/recentSect';
 import { useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { dexCoverage } from '../../../../packages/dexCoverage';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -51,7 +52,7 @@ function useGuideRoute() {
 
 /* ================= Boss dex ================= */
 
-export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
+export function DexSection({ unknownErrorText, gearLabel, openGear }: { unknownErrorText: string; gearLabel: string; openGear: () => void }) {
   const { data, error, loading } = useOperationQuery<Rec>('BossDexQuery');
   const { notice, show } = useNotice();
   const { params, open } = useGuideRoute();
@@ -168,8 +169,22 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
     );
   };
 
+  const coverage = dexCoverage(dex.current ?? [], categories.flatMap(c => c.dungeons ?? []));
   return (
     <VStack id="personal-dex" gap={5}>
+      <VStack gap={2}>
+        <HStack vAlign="center" gap={2} wrap="wrap">
+          <Text weight="semibold">{dex.currentVersion}</Text>
+          <Button label={gearLabel} variant="secondary" size="md" onClick={openGear} />
+        </HStack>
+        {coverage.total ? (
+          <HStack gap={3} wrap="wrap">
+            <Text color="secondary">{dex.dexPartMechanicsLabel} {coverage.mechanics}/{coverage.total}</Text>
+            <Text color="secondary">{dex.dexPartShoutsLabel} {coverage.shouts}/{coverage.total}</Text>
+            <Text color="secondary">{dex.dexPartTalentsLabel} {coverage.talents}/{coverage.total}</Text>
+          </HStack>
+        ) : categories.length ? <Text color="secondary">{dex.dexEmptyText}</Text> : null}
+      </VStack>
       <NoticeBanner notice={notice} />
       {categories.length === 0 ? <EmptyState title={dex.dexEmptyText} /> : null}
       {categories.map((cat) => (
