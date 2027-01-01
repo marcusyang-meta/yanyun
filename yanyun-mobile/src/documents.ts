@@ -2741,10 +2741,22 @@ export const DeleteGuildRosterEntryAdminMutation = graphql`
   }
 `;
 
+export const LobbyCatalogQuery = graphql`
+  query documentsLobbyCatalogQuery {
+    lobbyForm {
+      formTypeLabel formTypeTalentLabel formTypeRaceLabel formTypeExploreLabel
+      formDungeonLabel formDungeonNoneLabel formSizeLabel formSizeOptionTemplate
+      formCapacityTemplate formCancelLabel formTitleTemplate typeShortTalent typeShortRace typeShortCoopExplore
+      formHintTalent formHintRace formHintExplore formHintDungeonTemplate
+    }
+    dexPage { current { id name size } past { id name size } }
+  }
+`;
+
 export const LobbyQuery = graphql`
   query documentsLobbyQuery($mine: Boolean!, $after: String) {
     lobbyRides(mine: $mine, after: $after) {
-      code title host departure capacity occupied joined hosting guestNames next
+      code title host departure capacity occupied joined hosting guestNames next rideType dungeonId
     }
   }
 `;

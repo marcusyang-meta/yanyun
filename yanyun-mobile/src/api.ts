@@ -1,6 +1,7 @@
 import type { documentsHomeAnnouncementQuery } from './__generated__/documentsHomeAnnouncementQuery.graphql';
 import type { documentsToolLinksQuery } from './__generated__/documentsToolLinksQuery.graphql';
 import type { documentsLobbyMutation, LobbyRequest } from './__generated__/documentsLobbyMutation.graphql';
+import type { documentsLobbyCatalogQuery } from './__generated__/documentsLobbyCatalogQuery.graphql';
 import type { documentsLobbyQuery } from './__generated__/documentsLobbyQuery.graphql';
 import { signupTelemetry, type SignupEntry } from './infra/signupTelemetry';
 import { commitMutation, fetchQuery, type GraphQLTaggedNode, type MutationParameters } from 'relay-runtime';
@@ -9,6 +10,7 @@ import {
   HomeAnnouncementQuery,
   ToolLinksQuery,
   LobbyQuery,
+  LobbyCatalogQuery,
   LobbyMutation,
   CompleteGroupingMutation,
   CreateGroupingMutation,
@@ -805,6 +807,13 @@ export async function respondAlliance(slug: string, allianceId: string, accept: 
 export async function joinAllyGrouping(slug: string, groupingId: string, weapon: string): Promise<AlliancePayload> {
   const r = await commit<documentsGuildAlliesJoinMutation>(GuildAlliesJoinMutation, { slug, groupingId, weapon });
   return r.joinAllyGrouping;
+}
+
+export async function fetchLobbyCatalog() {
+  const data = await fetchQuery<documentsLobbyCatalogQuery>(relayEnvironment, LobbyCatalogQuery, {},
+    { fetchPolicy: 'network-only' }).toPromise();
+  if (!data) throw new Error('Lobby catalog unavailable');
+  return data;
 }
 
 export async function fetchLobby(mine: boolean, after?: string) {

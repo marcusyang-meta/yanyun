@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { initialSelection, publicRideFields, rideDescription, suggestedTitle, type LobbyCatalog } from '../../../packages/lobbyRide';
+import LobbyRidePicker from './LobbyRidePicker';
 import { changeLobby, type fetchLobby } from '../api';
 import { useStyles } from '../appearance';
 import { copy } from '../copy';
@@ -13,19 +15,24 @@ import type { Palette } from '../theme';
 type Ride = Awaited<ReturnType<typeof fetchLobby>>[number];
 type Input = Parameters<typeof changeLobby>[0];
 
-type Issues = Partial<Record<'nickname' | 'title' | 'size' | 'clock', string>>;
+type Issues = Partial<Record<'nickname' | 'title' | 'clock', string>>;
 const hasControls = (value: string) => /[\p{Cc}\p{Cf}]/u.test(value);
 
-export default function LobbyAction({ ride, done, open, setOpen }: {
+export default function LobbyAction({ ride, done, open, setOpen, catalog, catalogError, retryCatalog }: {
   ride?: Ride;
+  catalog: LobbyCatalog | null;
+  catalogError?: boolean;
+  retryCatalog?: () => void;
   done: (message: string) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
   const s = useStyles(styles);
   const [nickname, setNickname] = useState('');
-  const [title, setTitle] = useState('');
-  const [size, setSize] = useState('5');
+  const [customTitle, setTitle] = useState<string | null>(null);
+  const [selection, setSelection] = useState(initialSelection);
+  const title = customTitle ?? suggestedTitle(nickname, selection.rideType, catalog?.lobbyForm);
+  const description = ride && rideDescription(ride, catalog);
   const [clock, setClock] = useState('');
   const [day, setDay] = useState(() => startOfLocalDay(new Date()));
   const [issues, setIssues] = useState<Issues>({});
@@ -45,7 +52,8 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
       const result = await changeLobby(input);
       if (result.ok) {
         setOpen(false);
-        setTitle(''); setClock(''); setNickname('');
+        setTitle(null); setClock(''); setNickname('');
+        setSelection(initialSelection); setDay(startOfLocalDay(new Date()));
         done({ PUBLISH: copy('Published'), JOIN: copy('Joined'),
           LEAVE: copy('Booking removed'), CANCEL: copy('Ride cancelled') }[action]);
       } else if (isWeekDuplicateRefusal(result) && !input.confirmWeekDuplicate) {
@@ -71,7 +79,7 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
   });
   const press = () => {
     if (ride && secondary) {
-      Alert.alert(label, [ride.title, when,
+      Alert.alert(label, [ride.title, description, when,
         action === 'CANCEL' && copy('This removes the ride for everyone.')].filter(Boolean).join('\n'), [
         { text: copy('Cancel'), style: 'cancel' },
         { text: label, style: 'destructive', onPress: () => void submit({ action, code: ride.code }) },
@@ -80,22 +88,19 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
     }
     if (!open) { setIssues({}); setOpen(true); return; }
     const invalid: Issues = {};
-    const capacity = Number(size);
+    if (!ride && !catalog) return;
     const departure = lobbyTime(day, clock);
     if (!nickname.trim()) invalid.nickname = copy('Enter your game name.');
     else if (hasControls(nickname.trim())) invalid.nickname = copy('Remove hidden characters.');
     if (!ride) {
       if (!title.trim()) invalid.title = copy('Enter a squad title.');
       else if (hasControls(title.trim())) invalid.title = copy('Remove hidden characters.');
-      if (!Number.isInteger(capacity) || capacity < 2 || capacity > 30) {
-        invalid.size = copy('Enter a whole number from 2 to 30.');
-      }
       if (!departure) invalid.clock = copy('Choose a valid time in the next 30 days.');
     }
     setIssues(invalid);
     if (Object.keys(invalid).length) return;
     if (ride) void submit({ action, nickname: nickname.trim(), code: ride.code });
-    else if (departure) void submit({ action, nickname: nickname.trim(), title: title.trim(), capacity, departure });
+    else if (departure) void submit({ action, nickname: nickname.trim(), title: title.trim(), ...publicRideFields(selection), departure });
   };
   const clear = (key: keyof Issues) => {
     if (issues[key]) setIssues({ ...issues, [key]: undefined });
@@ -121,11 +126,14 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
       {!ride && <Text accessibilityRole="header" style={s.heading}>{label}</Text>}
       <Text style={s.note}>{ride ? copy('Joining confirms attendance. Only the host sees your game name.')
         : copy('Everyone can see the squad title, your game name and departure.')}</Text>
+      {!ride && (catalog
+        ? <LobbyRidePicker catalog={catalog} selection={selection} onChange={setSelection} busy={busy} />
+        : catalogError ? <Pressable accessibilityRole="button" style={[s.day, s.outline]} onPress={retryCatalog}>
+          <Text style={s.link}>{copy('Unable to load')} · {copy('Retry')}</Text>
+        </Pressable> : <ActivityIndicator />)}
       {field('nickname', copy('In-game name'), nickname, setNickname, 24)}
       {!ride && <>
         {field('title', copy('Squad title'), title, setTitle, 48)}
-        <Text style={s.note}>{copy('Party size including you (2–30)')}</Text>
-        {field('size', copy('Party size including you (2–30)'), size, setSize, 2, true)}
         <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={s.line}>
           {dateStripDays(new Date(), day, 31).map(date => (
             <Pressable key={+date} accessibilityRole="button" accessibilityState={{ selected: +date === +day }}
@@ -138,10 +146,10 @@ export default function LobbyAction({ ride, done, open, setOpen }: {
       </>}
     </>}
     <View style={s.line}>
-      <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, ride.host, when].join(' · ') : label}
-        style={s.day} disabled={busy} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
-      {open && <Pressable accessibilityRole="button" disabled={busy} style={s.day} onPress={() => setOpen(false)}>
-        <Text style={s.note}>{copy('Cancel')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={ride ? [label, ride.title, description, ride.host, when].filter(Boolean).join(' · ') : label}
+        style={[s.day, open && s.active]} disabled={busy || (!ride && !catalog)} onPress={press}><Text style={secondary ? s.note : s.link}>{busy ? '…' : label}</Text></Pressable>
+      {open && <Pressable accessibilityRole="button" disabled={busy} style={[s.day, s.outline]} onPress={() => setOpen(false)}>
+        <Text style={s.note}>{catalog?.lobbyForm.formCancelLabel ?? copy('Cancel')}</Text>
       </Pressable>}
     </View>
   </View>;
@@ -162,5 +170,6 @@ const styles = (t: Palette) => StyleSheet.create({
   note: { color: t.textSecondary, fontSize: 14 },
   link: { color: t.accentText, fontWeight: '600', fontSize: 15 },
   day: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: t.surface, borderRadius: 12 },
+  outline: { borderWidth: 1, borderColor: t.borderControl },
   active: { backgroundColor: t.accentMuted, borderWidth: 1, borderColor: t.accent },
 });
