@@ -17,7 +17,7 @@ import {
   type PersonalHomeCar,
 } from '../api';
 import { Ionicons } from '@expo/vector-icons';
-import Lobby from '../app/lobby';
+import { LobbyTab } from '../app/lobby';
 import { usePublicSchedule } from '../usePublicSchedule';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
@@ -332,7 +332,8 @@ export default function PersonalHomeScreen() {
   return (
     <View style={s.root}>
       <PageBackdrop />
-      {tab === 'lobby' ? <Lobby embedded /> : <ScrollView key={tab} ref={list}
+      <LobbyTab visible={tab === 'lobby'} />
+      {tab !== 'lobby' && <ScrollView key={tab} ref={list}
         scrollEventThrottle={64}
         onScroll={remember ? event => {
           if (!restore.current) offsets.current[tab] = event.nativeEvent.contentOffset.y;

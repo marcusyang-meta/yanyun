@@ -18,6 +18,12 @@ import { copy } from '../copy';
 import { useSession } from '../session';
 import type { Palette } from '../theme';
 
+// Activity keeps the account-keyed editor in memory but disconnects
+// back handlers, focus listeners and subscriptions while another tab is visible.
+export function LobbyTab({ visible }: { visible: boolean }) {
+  return <React.Activity mode={visible ? 'visible' : 'hidden'}><Lobby embedded /></React.Activity>;
+}
+
 export default function Lobby({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, refresh } = useSession();
   const params = useLocalSearchParams<LobbyPosition & { mine?: string }>();
@@ -106,7 +112,7 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
       ) ? current : null);
       setRides(rows);
       setHistory(request);
-    }).catch(() => { if (active) { setFailed(true); setEditor(null); } })
+    }).catch(() => { if (active) { setFailed(true); setEditor(current => current === 'publish' ? current : null); } })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
   }, [mine, request]));
@@ -125,9 +131,10 @@ function Directory({ embedded, mine, signedIn, position, login, busy, error }: {
   const signIn = (ride?: string) => login({ ride, after: history.at(-1) });
   const editorProps = (id: string) => ({
     catalog,
+    editor,
     open: editor === id,
-    setOpen: (open: boolean) => setEditor(open ? id : null),
-    done,
+    setOpen: (open: boolean) => setEditor(current => open ? id : current === id ? null : current),
+    done: editor && editor !== id ? refresh : done,
   });
   const publishing = editor === 'publish';
   const timeHint = <Text style={s.meta}>{copy('Times shown in your local time')}</Text>;
