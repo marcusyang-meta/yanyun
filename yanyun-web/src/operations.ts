@@ -25,6 +25,7 @@ export const fragments = {
 } as const;
 
 export const operations = {
+  "MyGuildGoalsQuery": "query MyGuildGoalsQuery { settingsPage { seasonGoals { entryLabel hint emptyText goals { id title guildSlug guildName statusLabel note dungeonName } } } }",
   HomeAnnouncementQuery: `query HomeAnnouncementQuery {
     platformAnnouncements { items { id title body updatedAt } }
   }`,

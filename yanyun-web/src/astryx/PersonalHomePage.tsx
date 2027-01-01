@@ -329,6 +329,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
             ) : (
               <Text color="secondary">{home.reservedEmptyText}</Text>
             )}
+            <MyGuildGoals slug={reservedGuildSlug} unknown={unknown} />
           </VStack>
         ) : carSection(home.reservedEmptyText, reservedCars, 'reserved')
       ) : null}
@@ -542,5 +543,30 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         onClick={() => navigate('/?tab=lobby&mine=1')} />}>
       {body}
     </Page>
+  );
+}
+
+function MyGuildGoals({ slug, unknown }: { slug: string; unknown: string }) {
+  const { data, error } = useOperationQuery<Rec>('MyGuildGoalsQuery');
+  if (error) return <ErrorBanner title={unknown} />;
+  const page = data?.settingsPage?.seasonGoals;
+  if (!page) return null;
+  const goals = page.goals.filter((goal: Rec) => goal.guildSlug === slug);
+  return (
+    <details>
+      <summary style={{ cursor: 'pointer', paddingBlock: 12 }}>{page.entryLabel} ({goals.length})</summary>
+      <VStack gap={2}>
+        {!goals.length && <Text color="secondary">{page.emptyText}</Text>}
+        {goals.map((goal: Rec) => (
+          <Card key={goal.id} padding={3} elevation="low">
+            <VStack gap={1}>
+              <Text weight="semibold">{goal.title}</Text>
+              <Text color="secondary">{[goal.statusLabel, goal.dungeonName].filter(Boolean).join(' · ')}</Text>
+              {goal.note && <Text>{goal.note}</Text>}
+            </VStack>
+          </Card>
+        ))}
+      </VStack>
+    </details>
   );
 }

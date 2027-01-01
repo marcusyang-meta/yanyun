@@ -141,6 +141,12 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query GearQuickQuery')) return { data: { gradPage: {
         gearQuickTitle: 'Rate calculator', gearQuickSyncLabel: 'Sync bench', gearCalcLabel: 'Calculate',
       } } };
+      if (query.includes('query MyGuildGoalsQuery')) return { data: { settingsPage: { seasonGoals: {
+        entryLabel: 'Personal targets', goals: [
+          { id: 'a', guildSlug: 'alpha', title: 'Alpha target' },
+          { id: 'b', guildSlug: 'beta', title: 'Beta target' },
+        ],
+      } } } };
       if (query.includes('query BossDexQuery')) return { data: { dexPage: {
         current: [{ id: '12' }], currentVersion: 'Version 2', dexPartMechanicsLabel: 'Mechanics',
         dexPartShoutsLabel: 'Calls', dexPartTalentsLabel: 'Talents',
@@ -781,6 +787,14 @@ describe('Astryx shell', () => {
     expect(dex.textContent).toContain('Version 2');
     expect(dex.textContent).toContain('Mechanics 0/2');
     expect(dex.textContent).not.toContain('NavGearLabel');
+  });
+
+  it('lists only my current guild goals in the reserved section', async () => {
+    await renderAt('/alpha?tab=reserved', USER, [ALPHA, BETA]);
+    const summary = container.querySelector('details summary')!;
+    expect(summary.textContent).toContain('Personal targets (1)');
+    expect(container.textContent).toContain('Alpha target');
+    expect(container.textContent).not.toContain('Beta target');
   });
 
   it('logged-in / shows the earliest booking and official links', async () => {
