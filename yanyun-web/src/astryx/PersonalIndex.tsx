@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import {
-  ArrowUpRightIcon, BookOpenIcon, CalendarDaysIcon, ChevronRightIcon,
+  ArrowUpRightIcon, BookOpenIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
   Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
   UserGroupIcon, WrenchScrewdriverIcon, ArchiveBoxIcon,
 } from '@heroicons/react/24/outline';
@@ -97,6 +97,39 @@ function ScheduleLink({ viewer }: { viewer: Viewer }) {
   </>;
 }
 
+type Announcement = { id: string; title: string; body: string; updatedAt: number };
+
+function HomeAnnouncement({ site }: { site: string }) {
+  const { data, refetch } = useOperationQuery<{ platformAnnouncements: { items: Announcement[] } }>(
+    'HomeAnnouncementQuery',
+  );
+  useEffect(() => {
+    window.addEventListener('focus', refetch);
+    return () => window.removeEventListener('focus', refetch);
+  }, [refetch]);
+  const item = data?.platformAnnouncements?.items[0];
+  if (!item) return null;
+  const date = new Date(item.updatedAt * 1000);
+  return (
+    <Card padding={4} elevation="none">
+      <details className="home-announcement" key={item.id}>
+        <summary>
+          <VStack gap={1}>
+            <Text type="supporting" color="secondary">
+              {site} · <time dateTime={date.toISOString()}>{date.toLocaleDateString(effectiveLocaleTag(), {
+                year: 'numeric', month: 'short', day: 'numeric',
+              })}</time>
+            </Text>
+            <Text weight="semibold">{item.title}</Text>
+          </VStack>
+          <Icon icon={ChevronDownIcon} size="sm" color="inherit" />
+        </summary>
+        <div style={{ whiteSpace: 'pre-wrap', marginTop: 12 }}><Text>{item.body}</Text></div>
+      </details>
+    </Card>
+  );
+}
+
 export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'account'; viewer: Viewer }) {
   const navigate = usePersonalLink();
   const { openSettings } = useSettingsHost();
@@ -105,6 +138,7 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
     <Page title={personalLabels()[tab]} contentWidth={720}>
       {tab === 'home' && <>
         <ScheduleLink viewer={viewer} />
+        <HomeAnnouncement site={viewer.siteTitle} />
         <VStack gap={3}>
           <SectionTitle title={zh ? '国际服官方资讯' : 'Official global updates'} />
           <Entries>

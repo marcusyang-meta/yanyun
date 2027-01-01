@@ -1,6 +1,5 @@
-// Production GraphQL documents, verbatim from the Relay client this app
-// replaces (147 operations + 5 fragments; the announcements, schedule,
-// fill-market and mentor documents were removed with those features).
+// Production GraphQL documents, including the Relay operations used by
+// the original client and the personal home announcement query.
 // Executed as plain documents by lib/graphql.ts, which assembles the
 // transitive fragment closure and strips the Relay-only directives
 // (@arguments / @module / @argumentDefinitions / @match) the Relay
@@ -26,6 +25,9 @@ export const fragments = {
 } as const;
 
 export const operations = {
+  HomeAnnouncementQuery: `query HomeAnnouncementQuery {
+    platformAnnouncements { items { id title body updatedAt } }
+  }`,
   LobbyMutation: `mutation LobbyMutation($input: LobbyRequest!) {
     updateLobby(input: $input) { ok errorCode conflict }
   }`,

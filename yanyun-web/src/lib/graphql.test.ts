@@ -26,9 +26,9 @@ describe('documentFor', () => {
     expect(viewer).toContain('commonBackToHubLabel');
   });
 
-  it('assembles all 147 operations into valid executable documents', () => {
+  it('assembles all 148 operations into valid executable documents', () => {
     const names = Object.keys(operations) as OperationName[];
-    expect(names).toHaveLength(147);
+    expect(names).toHaveLength(148);
     for (const name of names) {
       const document = documentFor(name);
       expect(document, name).not.toMatch(/@(arguments|module|argumentDefinitions|match)\b/);

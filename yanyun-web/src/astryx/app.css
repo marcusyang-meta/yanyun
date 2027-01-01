@@ -632,3 +632,14 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 .personal-section {
   scroll-margin-top: 16px;
 }
+
+.home-announcement { overflow-wrap: anywhere; }
+.home-announcement summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.home-announcement summary::-webkit-details-marker { display: none; }
+.home-announcement[open] summary > :last-child { transform: rotate(180deg); }
