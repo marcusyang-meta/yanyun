@@ -1,3 +1,4 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { Suspense, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,8 +41,9 @@ type Notify = (msg?: string | null) => void;
 export default function DexView() {
   const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const [dungeonId, setDungeonId] = useState<string | null>(null);
-  const [bossId, setBossId] = useState<string | null>(null);
+  const router = useRouter();
+  const { dungeon: dungeonId, boss: bossId } = useLocalSearchParams<{ dungeon?: string; boss?: string }>();
+  const [epoch, setEpoch] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify: Notify = (msg) => {
@@ -58,20 +60,20 @@ export default function DexView() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}
       >
         {bossId ? (
-          <AsyncBoundary onRetry={() => setBossId(null)}>
+          <AsyncBoundary key={epoch} onRetry={() => setEpoch(e => e + 1)}>
             <Suspense fallback={<LoadingView />}>
-              <BossDetail bossId={bossId} onBack={() => setBossId(null)} notify={notify} />
+              <BossDetail bossId={bossId} notify={notify} />
             </Suspense>
           </AsyncBoundary>
         ) : (
           // Suspense here, not at the root: an unwrapped lazy
           // query blanked the whole screen black on open.
-          <AsyncBoundary onRetry={() => setDungeonId(null)}>
+          <AsyncBoundary key={epoch} onRetry={() => setEpoch(e => e + 1)}>
             <Suspense fallback={<LoadingView />}>
               <DexList
-                dungeonId={dungeonId}
-                setDungeonId={setDungeonId}
-                onBoss={setBossId}
+                dungeonId={dungeonId ?? null}
+                setDungeonId={dungeon => router.push({ pathname: '/dex', params: { dungeon } })}
+                onBoss={boss => router.push({ pathname: '/dex', params: dungeonId ? { dungeon: dungeonId, boss } : { boss } })}
                 notify={notify}
               />
             </Suspense>
@@ -89,7 +91,7 @@ export default function DexView() {
 
 function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
   dungeonId: string | null;
-  setDungeonId: (id: string | null) => void;
+  setDungeonId: (id: string) => void;
   onBoss: (id: string) => void;
   notify: Notify;
 }) {
@@ -110,9 +112,6 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
     if (d) {
       return (
         <View>
-          <Pressable onPress={() => setDungeonId(null)} hitSlop={8}>
-            <Text style={s.back}>{dex?.dexBackLabel}</Text>
-          </Pressable>
           <Text style={s.h2}>{d.name}</Text>
           <Text style={s.meta}>
             {d.level ? `Lv.${d.level} · ` : ''}{d.category ?? ''} · {fill(dex?.dexBossesLineTemplate ?? '', { count: d.bosses.length })}
@@ -197,7 +196,7 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
 
 /* Boss guide detail (mirrors Web BossDetail) */
 
-function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => void; notify: Notify }) {
+function BossDetail({ bossId, notify }: { bossId: string; notify: Notify }) {
   const s = useStyles(createStyles);
   const [btab, setBtab] = useState<'mech' | 'talent'>('mech');
   const data = useLazyLoadQuery<documentsBossPageQuery>(BossPageQuery, { bossId }, { fetchPolicy: 'store-or-network' });
@@ -234,9 +233,6 @@ function BossDetail({ bossId, onBack, notify }: { bossId: string; onBack: () => 
 
   return (
     <View>
-      <Pressable onPress={onBack} hitSlop={8}>
-        <Text style={s.back}>{page?.bossBackLabel}</Text>
-      </Pressable>
       <Text style={s.h2}>{b.name}</Text>
       <Text style={s.meta}>
         {b.dungeon.name}{b.dungeon.level ? ` · Lv.${b.dungeon.level}` : ''}{b.dungeon.category ? ` · ${b.dungeon.category}` : ''}
@@ -371,7 +367,6 @@ function MechanicCheatSheet({ page, table }: { page: BossPageData; table: Mechan
 }
 
 const createStyles = (theme: Palette) => StyleSheet.create({
-  back: { color: theme.accent, fontSize: 15, marginBottom: 12 },
   h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
   meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   // Section header mirrors Web SecHead: 16px bright gold + 11px sub + 1px gold rule

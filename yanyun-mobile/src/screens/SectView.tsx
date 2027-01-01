@@ -1,3 +1,4 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,14 +27,16 @@ type SectRow = SectData['sects'][number];
 
 export default function SectView() {
   const insets = useSafeAreaInsets();
-  const [sectSlug, setSectSlug] = useState<string | null>(null);
+  const router = useRouter();
+  const { sect } = useLocalSearchParams<{ sect?: string }>();
   return (
     <>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}
       >
-        <SectList sectSlug={sectSlug} setSectSlug={setSectSlug} />
+        <SectList sectSlug={sect ?? null}
+          setSectSlug={slug => router.push({ pathname: '/sect', params: { sect: slug } })} />
       </ScrollView>
       <GearToastHost />
       <ConfettiHost />
@@ -41,7 +44,7 @@ export default function SectView() {
   );
 }
 
-function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectSlug: (s: string | null) => void }) {
+function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectSlug: (s: string) => void }) {
   const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsSectPageQuery>(SectPageQuery, {}, { fetchPolicy: 'store-or-network' });
   const page = data.sectPage;
@@ -50,7 +53,7 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
 
   if (sectSlug) {
     const sect = sects.find((x) => x.slug === sectSlug);
-    if (sect) return <SectDetail sect={sect} text={text} onBack={() => setSectSlug(null)} />;
+    if (sect) return <SectDetail sect={sect} text={text} />;
   }
 
   const groups = page?.sectGroups ?? [];
@@ -78,7 +81,7 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
   );
 }
 
-function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onBack: () => void }) {
+function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
   const s = useStyles(createStyles);
   const [stab, setStab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
 
@@ -108,9 +111,6 @@ function SectDetail({ sect, text, onBack }: { sect: SectRow; text: SectData; onB
 
   return (
     <View>
-      <Pressable onPress={onBack} hitSlop={8}>
-        <Text style={s.back}>{text?.sectBackLabel}</Text>
-      </Pressable>
       <Text style={s.h2}>{sect.name}</Text>
       <Text style={s.meta}>{[sect.buildType, sect.weapons].filter(Boolean).join(' · ')}</Text>
 
@@ -265,7 +265,6 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   },
   sectName: { color: theme.accentText, fontSize: 15 },
   sectType: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
-  back: { color: theme.accent, fontSize: 15, marginBottom: 12 },
   h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
   meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
