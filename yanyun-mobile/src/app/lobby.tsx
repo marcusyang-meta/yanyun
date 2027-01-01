@@ -1,3 +1,4 @@
+import { LoginGate } from '../screens/LoginScreen';
 import { loginWithDiscord } from '../auth';
 import { saveLobbyReturn, type LobbyPosition } from '../loginReturn';
 import { returnFromLobby } from '../lobbyReturn';
@@ -16,7 +17,7 @@ import type { Palette } from '../theme';
 export default function Lobby() {
   const { user, refresh } = useSession();
   const params = useLocalSearchParams<LobbyPosition & { mine?: string }>();
-  const mine = !!user && params.mine === '1';
+  const mine = params.mine === '1';
   const [position, setPosition] = useState<LobbyPosition>(params);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -36,8 +37,9 @@ export default function Lobby() {
       setBusy(false);
     }
   }
-  return <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
+  const directory = <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
     position={user ? position : {}} login={login} busy={busy} error={error} />;
+  return mine ? <LoginGate page="mine">{directory}</LoginGate> : directory;
 }
 
 function Directory({ mine, signedIn, position, login, busy, error }: {
