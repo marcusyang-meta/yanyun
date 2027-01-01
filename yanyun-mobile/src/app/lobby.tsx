@@ -1,5 +1,6 @@
 import { loginWithDiscord } from '../auth';
 import { saveLobbyReturn, type LobbyPosition } from '../loginReturn';
+import { returnFromLobby } from '../lobbyReturn';
 import { useLobbyLive } from '../live';
 import LobbyAction from '../components/LobbyAction';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -55,13 +56,10 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
   const dismiss = useCallback(() => setEditor(null), []);
   usePreventRemove(editor !== null, dismiss);
   useFocusEffect(useCallback(() => {
-    if (editor === null) return;
-    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-      dismiss();
-      return true;
-    });
+    const listener = BackHandler.addEventListener('hardwareBackPress', () =>
+      returnFromLobby(router, mine, editor === null ? null : dismiss, 'hardware'));
     return () => listener.remove();
-  }, [editor, dismiss]));
+  }, [router, mine, editor, dismiss]));
   const [history, setHistory] = useState<string[]>([]);
   const [request, setRequest] = useState<string[]>(() => position.after ? [position.after] : []);
   const [pending, setPending] = useState(true);
@@ -109,8 +107,7 @@ function Directory({ mine, signedIn, position, login, busy, error }: {
     setOpen: (open: boolean) => setEditor(open ? id : null),
     done,
   });
-  const back = () => editor !== null ? dismiss() : router.canGoBack() ? router.back()
-    : router.replace(mine ? { pathname: '/', params: { tab: 'my' } } : '/');
+  const back = () => returnFromLobby(router, mine, editor === null ? null : dismiss, 'header');
   const button = (label: string, press: () => void) => (
     <Pressable accessibilityRole="button" style={s.button} onPress={press}>
       <Text style={s.link}>{label}</Text>
