@@ -444,6 +444,20 @@ describe('Astryx shell', () => {
     expect(text).not.toContain('HiddenName');
   });
 
+  it('ignores a lobby dialog left in history by a previous account', async () => {
+    await renderAt('/?tab=lobby', USER);
+    await act(async () => { container.querySelector<HTMLButtonElement>('.lobby-publish')!.click(); });
+    expect(container.querySelector('.lobby-form')).not.toBeNull();
+    expect(history.state.usr.lobbyDialog).not.toHaveProperty('discordId');
+    await act(async () => { root.unmount(); });
+    installFetch({ ...USER, discordId: 'another-account' });
+    root = createRoot(container);
+    await act(async () => { root.render(<App />); });
+    await vi.waitFor(() => expect(container.querySelector('.lobby-publish')).not.toBeNull());
+    expect(container.querySelector('.lobby-form')).toBeNull();
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toContain('LobbyMutation');
+  });
+
   it.each([/^(公开发车|Publish a squad)$/, /^(报名|Join)$/])(
     'restores the public squad dialog %s without leaving the lobby',
     async label => {

@@ -22,6 +22,10 @@ export function useDraft() {
     timeDraft, setTime, busy, beginSubmit, finishSubmit };
 }
 
+// History survives the reload triggered by a cookie account switch.
+// An opaque marker keeps dialogs within this signed-in shell.
+export const LobbySession = createContext('');
+
 export const PublishDraft = createContext<ReturnType<typeof useDraft> | null>(null);
 
 export function useLobbyDraft(publishing: boolean) {
