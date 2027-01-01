@@ -216,6 +216,14 @@ for (const loc of SUPPORTED_LOCALES) {
 }
   });
 
+  it('explains Companion uploads and separates the empty state in every locale', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const guide = CATALOG.personalHome.logsSubtitle[locale];
+      expect(guide).toMatch(/ ① .*Companion.* ② .+ ③ .+/u);
+      expect(CATALOG.personalHome.logsEmpty[locale]).toBeTruthy();
+    }
+  });
+
   it('serves schedule and tool names in every supported locale', async () => {
     for (const locale of SUPPORTED_LOCALES) {
       const response = await gql(`{ viewer {

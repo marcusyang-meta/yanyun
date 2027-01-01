@@ -19595,37 +19595,37 @@
       ],
       "types": []
     },
-    "/rQ4fj0UCVfGPwp9JhfCZA==": {
-      "description": "Section title for the personal home page, used above past combat logs the member uploaded or took part in.",
+    "OPRZpBtY3vXtYn3pE0iuhQ==": {
+      "description": "Heading of the personal combat log list.",
       "id": "identity/personalHome_logsTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Past combat logs",
+          "translation": "Combat logs",
           "variations": {}
         }
       ],
       "types": []
     },
-    "7B62nUifYeWDGTRGiZMuUw==": {
-      "description": "Section subtitle for the personal home page, used under the past-logs heading to explain the list holds logs uploaded from the companion or from squads the member took part in.",
+    "Tpm46YJaGqIt/lJ6JeOVbg==": {
+      "description": "Three-step guide for uploading a guild combat report with Companion, including access requirements.",
       "id": "identity/personalHome_logsSubtitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Uploaded from the companion, or from squads you took part in.",
+          "translation": "Upload guide ① Sign in to the Companion client with this account and authorize access. ② After combat, upload the log to the matching guild squad. ③ Return here to view it. You need access to the squad and your guild must have reports enabled.",
           "variations": {}
         }
       ],
       "types": []
     },
-    "7qLigBUPESk/AJgMeVrddQ==": {
-      "description": "Empty-state text for the personal home page, used when the member has no past combat log yet and should upload one from the companion.",
+    "bnc7+h4DVMCxp6qtt9tZ+w==": {
+      "description": "Empty personal combat log list explaining which reports will appear.",
       "id": "identity/personalHome_logsEmpty",
       "tokens": [],
       "translations": [
         {
-          "translation": "No combat logs yet. Finish a fight in the companion and upload it; it will show up here.",
+          "translation": "No logs yet. Your uploads and reports from squads you joined appear here.",
           "variations": {}
         }
       ],

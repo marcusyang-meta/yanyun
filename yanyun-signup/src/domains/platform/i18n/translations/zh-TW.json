@@ -12336,6 +12336,42 @@
         }
       ],
       "types": []
+    },
+    "OPRZpBtY3vXtYn3pE0iuhQ==": {
+      "description": "Heading of the personal combat log list.",
+      "id": "identity/personalHome_logsTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "戰鬥紀錄",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Tpm46YJaGqIt/lJ6JeOVbg==": {
+      "description": "Three-step guide for uploading a guild combat report with Companion, including access requirements.",
+      "id": "identity/personalHome_logsSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "上傳指南 ① 在 Companion 用戶端授權登入目前的帳號。 ② 完成戰鬥後，將紀錄上傳到對應的百業車隊。 ③ 回到這裡查看。你需要有權查看該車隊，且百業已開通戰報。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bnc7+h4DVMCxp6qtt9tZ+w==": {
+      "description": "Empty personal combat log list explaining which reports will appear.",
+      "id": "identity/personalHome_logsEmpty",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "尚無紀錄。這裡會顯示你上傳的戰報和你參加過的車隊戰報。",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

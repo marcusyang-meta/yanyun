@@ -5241,13 +5241,13 @@ export abstract class PersonalHomeFbtUtils {
 		return fbs._("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", null, { hk: "49h6QJ" });
 	}
 	static logsTitle(fbs: FbsRuntime) {
-		return fbs._("过去的战斗记录", null, { hk: "1tfxDf" });
+		return fbs._("战斗记录", null, { hk: "4sgLl8" });
 	}
 	static logsSubtitle(fbs: FbsRuntime) {
-		return fbs._("companion 上传的，或你参加过的记录。", null, { hk: "1X5iv3" });
+		return fbs._("上传指南 ① 在 Companion 客户端授权登录当前账号。 ② 完成战斗后，将记录上传到对应的百业车队。 ③ 返回这里查看。你需要有权访问该车队，且百业已开通战报。", null, { hk: "2ZrgZk" });
 	}
 	static logsEmpty(fbs: FbsRuntime) {
-		return fbs._("还没有战斗记录。用 companion 打完一场并上传后，会出现在这里。", null, { hk: "4dBojL" });
+		return fbs._("暂无记录。这里汇总你上传或参战的战报。", null, { hk: "GHhVi" });
 	}
 	static guildsTitle(fbs: FbsRuntime) {
 		return fbs._("我的百业", null, { hk: "18eKLG" });
