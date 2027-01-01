@@ -1,3 +1,4 @@
+import { itineraryPage } from '../../packages/itinerary';
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -29,7 +30,8 @@ export function useHomeData(options: HomeOptions) {
     try {
       const query: HomeOptions = JSON.parse(key);
       for (const lane of Object.keys(requested) as (keyof Pages)[]) {
-        query[lane] = requested[lane]?.at(-1);
+        const cursor = requested[lane]?.at(-1);
+        query[lane] = lane === 'mine' ? itineraryPage(cursor).guild : cursor;
       }
       const data = await fetchPersonalHome(query);
       if (request !== generation.current) return;

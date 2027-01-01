@@ -36,7 +36,7 @@ export default function Lobby() {
     }
   }
   return <Directory key={JSON.stringify([user?.discordId, mine])} mine={mine} signedIn={!!user}
-    position={user && !mine ? position : {}} login={login} busy={busy} error={error} />;
+    position={user ? position : {}} login={login} busy={busy} error={error} />;
 }
 
 function Directory({ mine, signedIn, position, login, busy, error }: {
