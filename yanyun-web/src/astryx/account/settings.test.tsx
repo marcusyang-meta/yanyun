@@ -67,6 +67,7 @@ function settingsPayload(platformTypename: string) {
 function platformPayload() {
   return {
     viewer: {
+      commonCancelLabel: 'CancelLabel',
       platformAdmin: {
         __typename: 'PlatformAdmin',
         title: 'PlatformTitle',
@@ -141,7 +142,7 @@ function platformPayload() {
         hasCardText: 'HasCard',
         noCardText: 'NoCard',
         trialUsedText: 'TrialUsed',
-        tenants: [],
+        tenants: [{ slug: 'river', guildName: 'River Guild', eventCount: 2 }],
         billing: {
           paygateEnabled: false,
           stripeConfigured: true,
@@ -442,7 +443,7 @@ describe('settings dialog', () => {
 });
 
 describe('platform admin', () => {
-  it('toggles paygate with exactly {enabled} and refetches', async () => {
+  async function renderPlatform() {
     const calls = installFetch();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -451,6 +452,32 @@ describe('platform admin', () => {
       root.render(<PlatformAdmin unknownErrorText="UnknownError" />);
     });
     await settle();
+    return calls;
+  }
+
+  it('labels the safe action as cancel and deletes only after explicit confirmation', async () => {
+    const calls = await renderPlatform();
+    const deletes = () => calls.filter(c => c.query.includes('mutation PlatformAdminPageDeleteTenantMutation'));
+    const open = async () => {
+      const trigger = buttonByText('DeleteTenantLabel');
+      trigger.focus();
+      await click(trigger);
+      const dialog = document.querySelector('[role="alertdialog"]')!;
+      expect(dialog.textContent).toContain('River Guild (river)');
+      return [...dialog.querySelectorAll('button')];
+    };
+    const buttons = await open();
+    const cancel = buttons.find(b => b.textContent === 'CancelLabel')!;
+    expect(document.activeElement).toBe(cancel);
+    await click(cancel);
+    expect(deletes()).toHaveLength(0);
+    const reopened = await open();
+    await click(reopened.find(b => b.textContent === 'DeleteTenantLabel')!);
+    expect(deletes().map(c => c.variables)).toEqual([{ slug: 'river' }]);
+  });
+
+  it('toggles paygate with exactly {enabled} and refetches', async () => {
+    const calls = await renderPlatform();
     expect(container.textContent).toContain('PaygateLabel');
     expect(container.textContent).toContain('PaygateOff');
 
