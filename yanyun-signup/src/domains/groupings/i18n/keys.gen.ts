@@ -107,6 +107,7 @@ export type GroupingsStringKey =
   | 'groupingDetail_nudgeCopyLabel'
   | 'groupingDetail_nudgeCopiedToast'
   | 'groupingForm_createTitle'
+  | 'groupingForm_audience'
   | 'groupingForm_editTitle'
   | 'groupingForm_typeLabel'
   | 'groupingForm_capacity'
@@ -458,6 +459,7 @@ export const GROUPINGS_STRING_KEYS: readonly GroupingsStringKey[] = [
   'groupingDetail_nudgeCopyLabel',
   'groupingDetail_nudgeCopiedToast',
   'groupingForm_createTitle',
+  'groupingForm_audience',
   'groupingForm_editTitle',
   'groupingForm_typeLabel',
   'groupingForm_capacity',

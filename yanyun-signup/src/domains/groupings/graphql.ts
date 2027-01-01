@@ -668,6 +668,20 @@ export function touchGuildRoster(ctx: Context, access: any) {
 
 export class GroupingListPageShell extends ShellBase {
   constructor(ctx: Context, slug: any, tab: any){ super(ctx, { slug, tab }); }
+  // The Web form and mobile block tree share the same write gate. A
+  // readable, unbound guild does not have a creation surface.
+  private creationContext() {
+    return this.memo('creationContext', async () => {
+      const slug = s(this.data.slug, 40);
+      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
+      if (!access.canWrite) return null;
+      const audience = this.t('groupingForm_audience', { name: access.tenant.guild_name || access.slug });
+      return { access, audience };
+    });
+  }
+  async genCreateAudience() {
+    return (await this.creationContext())?.audience ?? null;
+  }
   // Weekly squad image (free feature): the OG worker renders this
   // guild's open cars of the current platform week onto one card;
   // the list page only wires the share/download flow to these
@@ -847,9 +861,9 @@ export class GroupingListPageShell extends ShellBase {
     const v = clampBlocksVersion(blocksVersion);
     if (v < 6) return null;
     return this.memo(`createForm:${v}`, async () => {
-      const slug = s(this.data.slug, 40);
-      const access = await getGuildAccess(this.db, this.ctx.user, slug, this.ctx.request, undefined, loadersOf(this.ctx));
-      if (!access.canWrite) return null;
+      const creation = await this.creationContext();
+      if (!creation) return null;
+      const { access, audience } = creation;
       const dex = new DexPageShell(this.ctx, {});
       const [sectOptions, dungeons, templates, viewerNick] = await Promise.all([
         dex.genSectOptions(),
@@ -867,6 +881,7 @@ export class GroupingListPageShell extends ShellBase {
       ];
       const initialType = typeKeys.includes(this.data.tab) ? this.data.tab : 'ACTIVITY';
       const children: BlockShell[] = [
+        new TextBlockShell(this.ctx, { text: audience, variant: 'muted' }),
         new SegmentedBlockShell(this.ctx, {
           fieldKey: 'type', label: this.t('groupingForm_typeLabel'),
           options: typeKeys.map((key, i) => ({ value: key, label: this.t(typeLabelKeys[i]) })),
@@ -3183,6 +3198,7 @@ export const groupingsResolvers = {
     currentVersion: (p: any) => p.genCurrentVersion(),
     blocks: (p: any, args: any) => p.genBlocks(args),
     chromeBlocks: (p: GroupingListPageShell, args: { blocksVersion?: number; weekOffset?: number }) => p.genChromeBlocks(args),
+    createAudience: (p: GroupingListPageShell) => p.genCreateAudience(),
     createForm: (p: GroupingListPageShell, args: { blocksVersion?: number }) => p.genCreateForm(args),
     ...LIST_TEXT_RESOLVERS,
   },

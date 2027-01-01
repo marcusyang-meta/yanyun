@@ -547,6 +547,7 @@ type GroupingListPage {
   blocks(blocksVersion: Int, weekOffset: Int): [Block!]!
   chromeBlocks(blocksVersion: Int, weekOffset: Int): [Block!]!
   createForm(blocksVersion: Int): FormBlock
+  createAudience: String
   tabAllLabel: String!
   tabActivityLabel: String!
   tabTalentLabel: String!

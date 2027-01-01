@@ -1218,11 +1218,18 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
   },
   "groupingForm": {
     "createTitle": {
-      "zh-CN": "张贴告示",
-      "en": "Post a Notice",
-      "es": "Publicar aviso",
-      "fr": "Publier une annonce",
-      "zh-TW": "張貼告示"
+      "zh-CN": "百业发车",
+      "en": "Post a guild squad",
+      "es": "Crear grupo del gremio",
+      "fr": "Créer un groupe de guilde",
+      "zh-TW": "百業發車"
+    },
+    "audience": {
+      "zh-CN": "发布到「{name}」，不会出现在组队大厅。持分享链接可查看车队摘要。",
+      "en": "This squad will appear in {name}, outside the public lobby. Anyone with the share link can view a summary.",
+      "es": "Este grupo se publicará en «{name}» y no aparecerá en la sala pública. Cualquiera con el enlace podrá ver un resumen.",
+      "fr": "Ce groupe sera publié dans « {name} » et ne figurera pas dans le salon public. Toute personne ayant le lien pourra consulter un résumé.",
+      "zh-TW": "發佈到「{name}」，不會出現在組隊大廳。持分享連結可查看車隊摘要。"
     },
     "editTitle": {
       "zh-CN": "编辑告示",

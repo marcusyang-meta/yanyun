@@ -6457,13 +6457,25 @@
       ],
       "types": []
     },
-    "OJEb/PYLOog6TOsHT81a9Q==": {
+    "KyQvtvfB4udo4soRsqTuEA==": {
       "description": "Title text for the squad form, used as the heading when posting a new squad.",
       "id": "groupings/groupingForm_createTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "張貼告示",
+          "translation": "百業發車",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lTDYLCNSltc4RY9heW6wpw==": {
+      "description": "Hint text for the squad form, used to distinguish a guild squad from a public listing and explain link sharing, where {name} is the guild name.",
+      "id": "groupings/groupingForm_audience",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "發佈到「{name}」，不會出現在組隊大廳。持分享連結可查看車隊摘要。",
           "variations": {}
         }
       ],
