@@ -1,3 +1,4 @@
+import { pendingFirst } from '../../../packages/seasonChecklist';
 import { MembersPanel } from './MembersPanel';
 import { adminNavigation, type AdminPanel } from '../../../packages/adminNavigation';
 import { returnFromGuildChild } from '../guildReturn';
@@ -905,16 +906,18 @@ function SeasonPanel({ admin, unknownError, cancelLabel, run, onError }: {
     <View>
       {!!checklist && (
         <View>
-          <Text style={s.sectionTitle}>{checklist.title}</Text>
-          <Text style={s.muted}>{checklist.versionLabel}</Text>
-          {!!checklist.seasonLabel && <Text style={s.muted}>{checklist.seasonLabel}</Text>}
-          <Text style={s.muted}>{checklist.hint}</Text>
-          <Text style={[s.muted, { marginTop: 6 }]}>
-            {fill(checklist.progressTemplate ?? '', { done: checklist.doneCount ?? 0, total: checklist.totalCount ?? 0 })}
+          <Text accessibilityRole="header" style={s.sectionTitle}>
+            {[checklist.title, checklist.seasonLabel, fill(checklist.progressTemplate ?? '', {
+              done: checklist.doneCount, total: checklist.totalCount,
+            })].filter(Boolean).join(' · ')}
           </Text>
-          {(checklist.items ?? []).map((it: any) => (
+          <Text style={s.muted}>{checklist.versionLabel}</Text>
+          <Text style={s.muted}>{checklist.hint}</Text>
+          {pendingFirst(checklist.items ?? []).map((it: any) => (
             <Pressable
               key={it.key}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: it.checked }}
               style={s.memberRow}
               onPress={() => run(adminSetSeasonChecklistItem(slug, it.key, !it.checked))}
             >
