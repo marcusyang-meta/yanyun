@@ -1237,13 +1237,13 @@
       ],
       "types": []
     },
-    "V5ECTmEE7OoCZIjEI7WQCA==": {
-      "description": "Hint text for the language selector in profile settings, used to explain that the automatic choice follows the browser language while a manual choice is stored on the account and overrides it.",
+    "kgzX7djwWiVwxgAHuat4KQ==": {
+      "description": "Hint text for the profile language selector, used to explain automatic language detection in the app and browser and how a manual choice applies across devices.",
       "id": "identity/settings_languageHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "Langue de l’interface. Avec « Automatique », l’application suit la langue de votre navigateur ; un choix manuel est enregistré sur votre compte et a priorité.",
+          "translation": "En mode automatique, l’application suit la langue du système et le site suit celle du navigateur. Si vous choisissez une langue, elle est enregistrée dans votre compte et s’applique aux deux.",
           "variations": {}
         }
       ],
@@ -6301,13 +6301,13 @@
       ],
       "types": []
     },
-    "oLbWQ9fDtfNO3pFKIhnyuw==": {
-      "description": "Option label for the language selector, used for the choice that follows the browser language automatically.",
+    "zsz32wy8iEOmowlCsjj4hA==": {
+      "description": "Option label for the profile language selector, used to follow the system language in the app or the browser language on the web.",
       "id": "identity/settings_autoLabel",
       "tokens": [],
       "translations": [
         {
-          "translation": "Automatique (suivre le navigateur)",
+          "translation": "Automatique",
           "variations": {}
         }
       ],

@@ -58,8 +58,8 @@ export abstract class SettingsFbtUtils {
   static title(fbs: FbsAPI) { return fbs("个人资料", "Title text for the profile settings dialog, used as the dialog heading."); }
   static discordLabel(fbs: FbsAPI) { return fbs("Discord 账号", "Field label for the profile settings dialog, used for the read-only row that shows the signed-in Discord account."); }
   static languageLabel(fbs: FbsAPI) { return fbs("语言", "Field label for the profile settings dialog, used for the interface language selector."); }
-  static languageHint(fbs: FbsAPI) { return fbs("界面语言。选择「自动」时跟随浏览器语言；手动选择后保存在你的账号里，压过浏览器语言。", "Hint text for the language selector in profile settings, used to explain that the automatic choice follows the browser language while a manual choice is stored on the account and overrides it."); }
-  static autoLabel(fbs: FbsAPI) { return fbs("自动（跟随浏览器）", "Option label for the language selector, used for the choice that follows the browser language automatically."); }
+  static languageHint(fbs: FbsAPI) { return fbs("选择「自动」时，App 跟随系统语言，网页版跟随浏览器语言。手动选择的语言会保存到账号，在两端生效。", "Hint text for the profile language selector, used to explain automatic language detection in the app and browser and how a manual choice applies across devices."); }
+  static autoLabel(fbs: FbsAPI) { return fbs("自动", "Option label for the profile language selector, used to follow the system language in the app or the browser language on the web."); }
   static langZhCn(fbs: FbsAPI) { return fbs("简体中文", "Option label for the language selector, used for the Simplified Chinese choice."); }
   static langZhTw(fbs: FbsAPI) { return fbs("繁體中文", "Option label for the language selector, used for the Traditional Chinese choice."); }
   static langEn(fbs: FbsAPI) { return fbs("English", "Option label for the language selector, used for the English choice."); }
