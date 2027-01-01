@@ -11,6 +11,7 @@ export const HomeAnnouncementQuery = graphql`
 
 export const ViewerQuery = graphql`
   query documentsViewerQuery {
+    settingsPage { feedbackEntryLabel }
     viewer {
       myLocalePref
       myThemePref

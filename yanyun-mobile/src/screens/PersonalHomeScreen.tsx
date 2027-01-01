@@ -1,3 +1,4 @@
+import { accountGuilds } from '../../../packages/accountGuilds';
 import { itinerary, itineraryPage } from '../../../packages/itinerary';
 import { checkSeat, readSeat, receiptLine } from '../signupReceipt';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -454,11 +455,26 @@ export default function PersonalHomeScreen() {
                   {!!guilds.length && row(copy('Guild squads'), () => setTab('find'))}
                   {row(homeRecruit?.directoryTitle ?? text.pickerJoinOtherGuildLabel ?? '', recruit)}
                 </>}
-                {tab === 'account' && <>
+                {tab === 'account' && user && <>
+                  <View style={s.card}>
+                    {user.avatar ? <Image source={{ uri: user.avatar }} style={s.avatar} /> : (
+                      <View style={[s.avatar, s.avatarFallback]}>
+                        <Text style={s.actionTextSecondary}>{Array.from(user.name)[0]}</Text>
+                      </View>
+                    )}
+                    <View style={s.cardMain}>
+                      <Text style={s.cardTitle}>{user.name}</Text>
+                      {accountGuilds(guilds, user.name, text.pickerEmptyTitle ?? '').map((line, index) => (
+                        <Text key={index} style={s.cardMeta}>{line}</Text>
+                      ))}
+                    </View>
+                  </View>
                   {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
                   {row(copy('My gear'), () => setGearOpen(true))}
                   {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}
+                  <View style={s.accountGap} />
                   {row(text.userBarSettingsLabel ?? '', () => setTab('profile'))}
+                  {text.feedbackEntryLabel && row(text.feedbackEntryLabel, () => router.push('/feedback'))}
                 </>}
               </View>
               {needsHome && pending && <ActivityIndicator />}
@@ -614,6 +630,9 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   timeWeekday: { color: theme.accentText, fontSize: 12, fontWeight: '600' },
   timeClock: { color: theme.text, fontSize: 18, fontWeight: '700', lineHeight: 23, flexShrink: 0 },
   timeDate: { color: theme.textSecondary, fontSize: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22 },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accentMuted },
+  accountGap: { height: 1, backgroundColor: theme.border, marginVertical: 2 },
   cardMain: { flex: 1, minWidth: 0 },
   announcementBody: { color: theme.text, marginTop: 10, fontSize: 15, lineHeight: 22 },
   cardTitle: { color: theme.text, fontSize: 16, fontWeight: '600' },

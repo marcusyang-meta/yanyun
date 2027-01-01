@@ -18,14 +18,14 @@ vi.mock('./theme', () => ({ resolveThemeVariant: () => 'classic' }));
 function viewer(id: string | null) {
   const viewer: Record<string, unknown> = {};
   for (const root of getRequest(ViewerQuery).operation.selections) {
-    if (root.kind !== 'LinkedField') continue;
+    if (root.kind !== 'LinkedField' || root.name !== 'viewer') continue;
     for (const field of root.selections) {
       if (field.kind === 'ScalarField' || field.kind === 'LinkedField') viewer[field.name] = null;
     }
   }
   viewer.user = id && { discordId: id, name: id, avatar: null };
   viewer.guilds = [];
-  return { json: async () => ({ data: { viewer } }) };
+  return { json: async () => ({ data: { viewer, settingsPage: { feedbackEntryLabel: 'Feedback' } } }) };
 }
 
 it('isolates overlapping viewer checks, expiration and logout without a restart', async () => {
@@ -47,6 +47,7 @@ it('isolates overlapping viewer checks, expiration and logout without a restart'
     await setToken('fixtureA');
     await act(async () => root.render(<SessionProvider><Probe /></SessionProvider>));
     expect(session.user?.discordId).toBe('A');
+    expect(session.text.feedbackEntryLabel).toBe('Feedback');
     const initial = environment;
     const delayed = session.refresh();
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
