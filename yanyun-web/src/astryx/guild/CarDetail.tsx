@@ -129,11 +129,12 @@ export function useOneClickJoin({ unknown, show, refetch }: {
 
 type Show = (status: Notice['status'], title: string) => void;
 
-export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBack }: {
+export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unavailable, onBack }: {
   slug: string;
   carId: string;
   defaultNickname: string;
   unknownErrorText: string;
+  unavailable: React.ReactNode;
   onBack: () => void;
 }) {
   const navigate = useNavigate();
@@ -152,11 +153,11 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
 
-  const page: Rec | null = data?.groupingDetailPage ?? null;
+  const page: Rec | null = data?.viewer?.guild?.grouping ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? unknownErrorText;
 
   if (loading && !data) return <LoadingRows />;
-  if (error || !page) {
+  if (error) {
     return (
       <VStack gap={4}>
         <ErrorBanner title={unknown} />
@@ -164,14 +165,8 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, onBa
     );
   }
 
-  const g: Rec | null = page.grouping ?? null;
-  if (!g) {
-    return (
-      <VStack gap={4}>
-        <Text color="secondary">{page.detailNotFoundText}</Text>
-      </VStack>
-    );
-  }
+  if (!page?.grouping) return unavailable;
+  const g: Rec = page.grouping;
 
   const typeShort: Record<string, string> = {
     ACTIVITY: page.typeShortActivity, TALENT: page.typeShortTalent, RACE: page.typeShortRace,

@@ -24,6 +24,7 @@ function guildPayload() {
   return {
     viewer: {
       commonLoadingGuildText: 'LoadingGuild',
+      commonCarAccessText: 'UnavailableCar', commonCarBackLabel: 'ReturnToGuild',
       guild: {
         slug: 'alpha',
         name: 'Alpha Guild',
@@ -223,7 +224,11 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; allies?: u
         ? { errors: [{ message: opts.guild.message }] } : { data: opts.guild };
       if (q.includes('query CombatReportPageQuery')) return opts.reports?.shift();
       if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload(opts.cars) };
-      if (q.includes('query GroupingDetailQuery')) return { data: opts.detail ?? detailPayload() };
+      if (q.includes('query GroupingDetailQuery')) {
+        if (opts.detail instanceof Error) return { errors: [{ message: opts.detail.message }] };
+        const detail = (opts.detail ?? detailPayload()) as ReturnType<typeof detailPayload>;
+        return { data: { viewer: { ...detail.viewer, guild: { grouping: detail.groupingDetailPage } } } };
+      }
       if (q.includes('query SeatGridRosterQuery')) {
         return {
           data: {
@@ -382,6 +387,24 @@ afterEach(async () => {
 });
 
 describe('Astryx guild/car surfaces', () => {
+  it.each([true, false])('uses one unavailable car state with guild access=%s', async (allowed) => {
+    const { viewer } = guildPayload();
+    const guild = { viewer: { ...viewer, guild: allowed ? viewer.guild : null } };
+    installFetch({ guild, joinResults: [], detail: { groupingDetailPage: null } });
+    await renderGuild('/alpha/car/9', '9', true);
+    expect(container.textContent).toContain('UnavailableCar');
+    expect(container.textContent).not.toContain('MemberNotice');
+    await click(buttonByText('ReturnToGuild'));
+    expect(container.textContent).toContain(allowed ? 'NoCarsText' : 'MemberNotice');
+  });
+
+  it('keeps a failed detail request distinct from a missing car', async () => {
+    installFetch({ guild: guildPayload(), joinResults: [], detail: new Error('offline') });
+    await renderGuild('/alpha/car/9', '9');
+    expect(container.textContent).not.toContain('UnavailableCar');
+    expect(container.textContent).toContain('UnknownError');
+  });
+
   it('locked guild explains membership and waits for a return action', async () => {
     installFetch({
       guild: { viewer: { commonLoadingGuildText: 'LoadingGuild', guild: null } },
