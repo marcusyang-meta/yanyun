@@ -3600,6 +3600,9 @@ type GuildAdmin {
   adminStatsCarsLabel: String!
   adminStatsCompletedLabel: String!
   adminStatsSeatsLabel: String!
+  adminStatsAttendanceHint: String!
+  adminStatsChangeLabel: String!
+  adminStatsDetailsLabel: String!
   adminStatsFillRateLabel: String!
   adminStatsParticipantsLabel: String!
   adminStatsPerCapitaLabel: String!

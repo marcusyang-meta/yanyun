@@ -540,6 +540,7 @@ async function gqlS(query, { user = null, variables, vc } = {}) {
 }
 const statsQ = `{ viewer { guildAdmin(slug: "statsguild") { __typename ... on GuildAdmin {
   adminTabStatsLabel adminStatsTitle adminStatsMembersTitle adminStatsLeadersTitle adminStatsEmptyText adminStatsBoardEmptyText
+  adminStatsAttendanceHint adminStatsDetailsLabel adminStatsChangeLabel
   stats { ... on GuildAdminStats { weeks { weekStartUtc weekLabel isCurrent carsActivity carsTalent carsRace carsTower carsTotal completedCount totalSeats filledSeats fillRate participantCount participationCount perCapita }
           memberLeaders { discordId displayName seatCount }
           leaderLeaders { discordId displayName carCount } } }
@@ -1008,6 +1009,9 @@ describe('guildadmin', () => {
     r = await gqlS(statsQ, { user: ADMIN });
     const ga = r.data?.viewer?.guildAdmin;
     eq('统计: 管理员 -> GuildAdmin', ga?.__typename, 'GuildAdmin');
+    eq('统计 报名口径', ga?.adminStatsAttendanceHint, '实际出席率和缺席人数暂无数据。满员率按报名席位计算。');
+    eq('统计 周变化', ga?.adminStatsChangeLabel, '较上周');
+    eq('统计 周明细', ga?.adminStatsDetailsLabel, '每周明细与排行');
     eq('统计 W0 (本周)', JSON.stringify(weekNums(ga?.stats?.weeks?.[0] || {})),
       JSON.stringify({ carsActivity: 1, carsTalent: 1, carsRace: 0, carsTower: 1, carsTotal: 3, completedCount: 1, totalSeats: 25, filledSeats: 5, fillRate: 0.2, participantCount: 4, participationCount: 5, perCapita: 1.25 }));
     eq('统计 W1', JSON.stringify(weekNums(ga?.stats?.weeks?.[1] || {})),

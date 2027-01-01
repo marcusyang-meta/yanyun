@@ -119,6 +119,9 @@ export type GuildsStringKey =
   | 'guildAdmin_statsCars'
   | 'guildAdmin_statsCompleted'
   | 'guildAdmin_statsSeats'
+  | 'guildAdmin_statsAttendanceHint'
+  | 'guildAdmin_statsChangeLabel'
+  | 'guildAdmin_statsDetailsLabel'
   | 'guildAdmin_statsFillRate'
   | 'guildAdmin_statsParticipants'
   | 'guildAdmin_statsPerCapita'
@@ -582,6 +585,9 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_statsCars',
   'guildAdmin_statsCompleted',
   'guildAdmin_statsSeats',
+  'guildAdmin_statsAttendanceHint',
+  'guildAdmin_statsChangeLabel',
+  'guildAdmin_statsDetailsLabel',
   'guildAdmin_statsFillRate',
   'guildAdmin_statsParticipants',
   'guildAdmin_statsPerCapita',
