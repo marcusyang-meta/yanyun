@@ -452,6 +452,8 @@ export const lobbyRides = sqliteTable('lobby_rides', {
   host: text('host').notNull(),
   departure: integer('departure').notNull(),
   capacity: integer('capacity').notNull(),
+  rideType: text('ride_type', { enum: ['TALENT', 'RACE', 'EXPLORE'] }),
+  dungeonId: integer('dungeon_id'),
 }, t => [index('lobby_upcoming').on(t.departure, t.code), index('lobby_owner').on(t.ownerId)]);
 
 export const lobbyGuests = sqliteTable('lobby_guests', {
