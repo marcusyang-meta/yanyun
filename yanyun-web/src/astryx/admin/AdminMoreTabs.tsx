@@ -18,6 +18,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { executeOperation, useOperationQuery } from '../../lib/graphql';
+import { fillRateText, registrationChange } from '../../../../packages/guildStats';
 import { StatTiles, Tags } from '../shared';
 import { FormDialog, LockedCard, SelectField, runMutation } from '../guild/common';
 import {
@@ -890,8 +891,9 @@ export function StatsSection({ ctx }: { ctx: AdminCtx }) {
   const text = ctx.text;
   const stats: Rec | null = ctx.data.stats ?? null;
   if (!stats || stats.__typename !== 'GuildAdminStats') return null;
-  const weeks: Rec[] = stats.weeks ?? [];
-  const allEmpty = weeks.every((w) => w.carsTotal === 0);
+  const weeks = stats.weeks ?? [];
+  const change = registrationChange(weeks);
+  const allEmpty = weeks.every((w: Rec) => w.carsTotal === 0);
   const typeLine = (w: Rec) => ([
     [text.adminTypeActivityText, w.carsActivity],
     [text.adminTypeTalentText, w.carsTalent],
@@ -938,34 +940,56 @@ export function StatsSection({ ctx }: { ctx: AdminCtx }) {
   return (
     <VStack gap={5}>
       <AdminSection title={text.adminStatsTitle}>
-        {allEmpty ? <EmptyState title={text.adminStatsEmptyText} /> : weeks.map((w, i) => (
-          <VStack key={`${w.weekLabel}-${i}`} gap={3}>
-            <HStack gap={2} vAlign="center">
-              <Text weight="semibold">{w.weekLabel}</Text>
-              {w.isCurrent ? <Tags items={[text.adminStatsCurrentWeekLabel]} /> : null}
-            </HStack>
+        {allEmpty ? <EmptyState title={text.adminStatsEmptyText} /> : (
+          <VStack gap={3}>
+            <Text weight="semibold">{text.adminStatsCurrentWeekLabel} · {weeks[0].weekLabel}</Text>
             <StatTiles items={[
-              { label: text.adminStatsCarsLabel, value: String(w.carsTotal) },
-              { label: text.adminStatsCompletedLabel, value: String(w.completedCount) },
-              { label: text.adminStatsSeatsLabel, value: `${w.filledSeats}/${w.totalSeats}` },
-              {
-                label: text.adminStatsFillRateLabel,
-                value: `${Math.round((w.fillRate ?? 0) * 100)}%`,
-              },
-              { label: text.adminStatsParticipantsLabel, value: String(w.participantCount) },
-              { label: text.adminStatsPerCapitaLabel, value: trimNum(w.perCapita ?? 0) },
+              { label: text.adminStatsFillRateLabel, value: fillRateText(weeks[0]) },
+              { label: text.adminStatsParticipantsLabel, value: String(weeks[0].participantCount) },
+              { label: text.adminStatsSeatsLabel, value: `${weeks[0].filledSeats}/${weeks[0].totalSeats}` },
+              { label: text.adminStatsCarsLabel, value: String(weeks[0].carsTotal) },
             ]} />
-            {typeLine(w) ? <Text color="secondary">{typeLine(w)}</Text> : null}
+            {change && <Text>{text.adminStatsChangeLabel} · {text.adminStatsParticipantsLabel} {change.people} · {text.adminStatsSeatsLabel} {change.seats}</Text>}
+            <Text color="secondary">{text.adminStatsAttendanceHint}</Text>
           </VStack>
-        ))}
+        )}
       </AdminSection>
-      {board(
-        text.adminStatsMembersTitle, text.adminStatsSeatCountLabel,
-        stats.memberLeaders ?? [], 'seatCount',
-      )}
-      {board(
-        text.adminStatsLeadersTitle, text.adminStatsCarCountLabel,
-        stats.leaderLeaders ?? [], 'carCount',
+      {!allEmpty && (
+        <details>
+          <summary style={{ cursor: 'pointer', paddingBlock: 12 }}>{text.adminStatsDetailsLabel}</summary>
+          <VStack gap={5}>
+            <AdminSection title={text.adminStatsTitle}>
+              {weeks.map((w: any, i: number) => (
+                <VStack key={`${w.weekLabel}-${i}`} gap={3}>
+                  <HStack gap={2} vAlign="center">
+                    <Text weight="semibold">{w.weekLabel}</Text>
+                    {w.isCurrent ? <Tags items={[text.adminStatsCurrentWeekLabel]} /> : null}
+                  </HStack>
+                  <StatTiles items={[
+                    { label: text.adminStatsCarsLabel, value: String(w.carsTotal) },
+                    { label: text.adminStatsCompletedLabel, value: String(w.completedCount) },
+                    { label: text.adminStatsSeatsLabel, value: `${w.filledSeats}/${w.totalSeats}` },
+                    {
+                      label: text.adminStatsFillRateLabel,
+                      value: fillRateText(w),
+                    },
+                    { label: text.adminStatsParticipantsLabel, value: String(w.participantCount) },
+                    { label: text.adminStatsPerCapitaLabel, value: trimNum(w.perCapita ?? 0) },
+                  ]} />
+                  {typeLine(w) ? <Text color="secondary">{typeLine(w)}</Text> : null}
+                </VStack>
+              ))}
+            </AdminSection>
+            {board(
+              text.adminStatsMembersTitle, text.adminStatsSeatCountLabel,
+              stats.memberLeaders ?? [], 'seatCount',
+            )}
+            {board(
+              text.adminStatsLeadersTitle, text.adminStatsCarCountLabel,
+              stats.leaderLeaders ?? [], 'carCount',
+            )}
+          </VStack>
+        </details>
       )}
     </VStack>
   );
