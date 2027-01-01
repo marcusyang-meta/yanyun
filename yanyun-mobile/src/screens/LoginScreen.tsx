@@ -40,14 +40,14 @@ export function LoginGate({ page, children }: { page: LoginPage; children: React
 // subtitle, and a raised popover card with the primary login
 // button — same composition as the web modern login.
 export default function LoginScreen({ page }: { page?: LoginPage }) {
-  const guild = page === 'guild' || page === 'admin' || page === 'grouping';
+  const guild = page === 'guilds' || page === 'guild' || page === 'admin' || page === 'grouping';
   const { slug, id, section, tab, ride: targetRide, after } = useLocalSearchParams<LobbyPosition & {
     slug?: string; id?: string; section?: string; tab?: string;
   }>();
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { refresh, text } = useSession();
-  const { rides, failed } = usePublicSchedule(page === 'mine' ? {} : 'public');
+  const { rides, failed } = usePublicSchedule(page === 'mine' || page === 'guilds' ? {} : 'public');
   const ride = rides?.[0];
   const time = ride && new Date(ride.departure * 1000).toLocaleString([], {
     month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -73,7 +73,7 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
   return (
     <ScrollView style={s.root} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.content, { paddingTop: 56 + insets.top, paddingBottom: 26 + insets.bottom }]}>
-        <Text style={s.title}>{text.siteTitle ?? '百业集结'}</Text>
+        <Text style={s.title}>{page === 'guilds' ? copy('Guilds') : text.siteTitle ?? '百业集结'}</Text>
         <Text style={s.sub}>{(page === 'mine' ? copy('My public squads') : guild ? text.commonGuildAccessText : text.siteSubtitle) ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
 
         <View style={s.cardWrap}>
@@ -93,7 +93,7 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
                 : <Text style={s.btnText}>{text.loginButtonLabel ?? '使用 Discord 登录'}</Text>}
             </Pressable>
             {page && <Pressable accessibilityRole="button" onPress={() => router.replace('/')}
-              style={{ minHeight: 44, justifyContent: 'center' }}>
+              style={{ minHeight: 44, marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: theme.border, justifyContent: 'center' }}>
               <Text style={{ color: theme.accentText, textAlign: 'center' }}>{text.commonBackToHubLabel}</Text>
             </Pressable>}
             {!!error && <Text style={s.error}>{error}</Text>}
@@ -101,13 +101,13 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
             {!!text.footerDisclaimerText && <Text style={s.disclaimer}>{text.footerDisclaimerText}</Text>}
           </View>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={[s.cardWrap, s.preview]}>
+        {page !== 'guilds' && <Pressable accessibilityRole="button" onPress={() => router.push('/lobby')} style={[s.cardWrap, s.preview]}>
           <View style={{ flex: 1 }}>
             <Text style={s.previewTitle}>{copy('Public squads')}</Text>
             {detail && <Text style={s.previewDetail}>{detail}</Text>}
           </View>
           <Text accessible={false} style={s.chevron}>›</Text>
-        </Pressable>
+        </Pressable>}
       </View>
     </ScrollView>
   );
@@ -148,7 +148,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   btn: {
     position: 'relative', overflow: 'hidden', borderRadius: 10,
     borderWidth: 1, borderColor: theme.accent,
-    paddingVertical: 13, paddingHorizontal: 34, minWidth: 240, alignItems: 'center',
+    paddingVertical: 13, paddingHorizontal: 16, width: '100%', alignItems: 'center',
   },
   btnBusy: { opacity: 0.7 },
   btnText: {

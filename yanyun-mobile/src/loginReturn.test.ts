@@ -79,3 +79,10 @@ it('drops unknown panel names and action parameters without losing the admin pag
   });
   expect(await takeLoginReturn()).toEqual({ pathname: '/guild/[slug]/admin', params: { slug: 'alpha' } });
 });
+
+it('restores the guild directory without a stale guild or action', async () => {
+  await saveLoginReturn({ page: 'guilds', slug: 'old', tab: 'events', ride: 'old' });
+  expect(stored).not.toContain('old');
+  expect(await takeLoginReturn()).toEqual({ pathname: '/', params: { tab: 'guilds' } });
+  expect(await takeLoginReturn()).toBeNull();
+});
