@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGuildTabEntries, buildPersonalTabEntries, visibleGuildSection } from './guildTabEntries';
+import { buildGuildTabEntries, buildPersonalTabEntries, tabCaption, visibleGuildSection } from './guildTabEntries';
 
 const FULL_LABELS = [
   ['team', '组队'],
@@ -77,5 +77,32 @@ describe('buildPersonalTabEntries', () => {
     const entries = buildPersonalTabEntries({ tab, labels });
     expect(entries.map(entry => entry.key)).toEqual(['home', 'tools', 'lobby', 'guilds', 'account']);
     expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual([parent]);
+  });
+});
+
+describe('tabCaption', () => {
+  it.each([
+    ['组队大厅', '大厅', 54, 1, '组队大厅'],
+    ['组队大厅', '大厅', 54, 2, '大厅'],
+    ['组队大厅', '大厅', 68, 1.6, '大厅'],
+    ['Public squads', 'Lobby', 54, 1, 'Lobby'],
+    ['Public squads', 'Lobby', 68, 2, 'Lobby'],
+    ['Public squads', 'Lobby', 150, 2, 'Public squads'],
+  ] as const)('fits %s in a measured tab without changing its accessible name', (label, short, width, scale, expected) => {
+    const entry = { key: 'lobby', icon: 'lobby', label, active: true } as const;
+    const caption = tabCaption(entry, width, scale, short);
+    expect(caption.text).toBe(expected);
+    expect(entry.label).toBe(label);
+    expect(caption.maxScale).toBeGreaterThan(1);
+    expect(caption.maxScale).toBeLessThanOrEqual(1.5);
+  });
+
+  it('keeps both distinct English G labels readable in narrow slots', () => {
+    for (const label of ['Guilds', 'Guides']) {
+      const entry = { key: 'tools', icon: 'dex', label, active: false } as const;
+      const caption = tabCaption(entry, 54, 2, 'Lobby');
+      expect(caption.text).toBe(label);
+      expect(caption.maxScale * 40).toBeLessThanOrEqual(50);
+    }
   });
 });
