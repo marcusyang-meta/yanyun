@@ -4,7 +4,7 @@ import { adminNavigation, type AdminPanel } from '../../../packages/adminNavigat
 import { returnFromGuildChild } from '../guildReturn';
 import React, { Suspense, useCallback, useState } from 'react';
 import {
-  BackHandler, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
+  BackHandler, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -180,7 +180,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
         {tab === 'profile' && premiumActive && <PremiumActiveCard admin={admin} premium={premiumActive} />}
         {tab === 'profile' && <ProfilePanel admin={admin} run={run} flash={setNotice} />}
         {tab === 'discord' && <DiscordPanel admin={admin} run={run} premiumLocked={premiumLocked} unknownError={unknownError} onError={setError} />}
-        {tab === 'events' && <EventsPanel admin={admin} run={run} />}
+        {tab === 'events' && <EventsPanel admin={admin} run={run} cancelLabel={cancelLabel} />}
         {tab === 'guides' && (
           <Suspense fallback={<LoadingView />}>
             <GuidesPanel admin={admin} run={run} />
@@ -569,30 +569,66 @@ function EventForm({ admin, initial, statusEditable, submitLabel, onSubmit }: {
   );
 }
 
-function EventsPanel({ admin, run }: {
+function EventsPanel({ admin, run, cancelLabel }: {
+  cancelLabel: string;
   admin: Admin;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
   const s = useStyles(createStyles);
   const slug = admin.slug;
   const events = admin.events ?? [];
+  const [adding, setAdding] = useState(false);
+  const [menuId, setMenuId] = useState<string>();
+  const selected = events.find(ev => ev.id === menuId);
+  const close = () => setMenuId(undefined);
   return (
     <View>
-      <Text style={s.sectionTitle}>{admin.adminEventsTitle}</Text>
-      {events.length === 0 && <Text style={s.muted}>{admin.adminEventEmptyText}</Text>}
-      {events.map((ev) => (
-        <EventCard key={ev.id} admin={admin} ev={ev} run={run} />
-      ))}
-      <View style={s.card}>
-        <EventForm admin={admin} initial={{}} submitLabel={admin.adminAddLabel ?? ''}
-          onSubmit={(input) => run(adminCreateEvent(slug, input))} />
+      <View style={s.eventHeader}>
+        <Text accessibilityRole="header" style={[s.sectionTitle, s.eventHeading]}>{admin.adminEventsTitle}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: adding }}
+          style={[adding ? s.ghostBtn : s.saveBtn, s.eventMore]} onPress={() => setAdding(!adding)}>
+          <Text style={adding ? s.ghostBtnText : s.saveBtnText}>{adding ? cancelLabel : admin.adminAddLabel}</Text>
+        </Pressable>
       </View>
+      {adding && (
+        <View style={s.card}>
+          <EventForm admin={admin} initial={{}} submitLabel={admin.adminAddLabel ?? ''}
+            onSubmit={(input) => run(adminCreateEvent(slug, input), () => setAdding(false))} />
+        </View>
+      )}
+      {events.length === 0 && !adding && <Text style={s.muted}>{admin.adminEventEmptyText}</Text>}
+      {events.map((ev) => (
+        <EventCard key={ev.id} admin={admin} ev={ev} run={run} onMenu={() => setMenuId(ev.id)} />
+      ))}
+      {selected && (
+        <Modal visible transparent animationType="fade" onRequestClose={close}>
+          <View style={s.eventOverlay}>
+            <View style={[s.card, s.eventMenu]}>
+              <Text accessibilityRole="header" style={s.eventTitle}>{selected.title}</Text>
+              <Pressable accessibilityRole="button" style={s.ghostBtn} onPress={() => {
+                close();
+                void Share.share({ message: selected.signupsCsv ?? '' });
+              }}>
+                <Text style={s.ghostBtnText}>{admin.adminExportCsvLabel}</Text>
+              </Pressable>
+              <Confirmer admin={admin} onConfirm={() => {
+                close();
+                run(adminDeleteEvent(slug, selected.id));
+              }} />
+              <Pressable accessibilityRole="button" style={s.ghostBtn} onPress={close}>
+                <Text style={s.ghostBtnText}>{cancelLabel}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
 
-function EventCard({ admin, ev, run }: {
+function EventCard({ admin, ev, run, onMenu }: {
   admin: Admin; ev: AdminEventT;
+  onMenu: () => void;
   run: (p: Promise<AdminPayload>, onOk?: () => void) => void;
 }) {
   const s = useStyles(createStyles);
@@ -616,13 +652,13 @@ function EventCard({ admin, ev, run }: {
         <Text style={s.muted}>{ev.signupCount}/{ev.maxSlots}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        <Pressable style={s.ghostBtn} onPress={() => Share.share({ message: ev.signupsCsv ?? '' })}>
-          <Text style={s.ghostBtnText}>{admin.adminExportCsvLabel}</Text>
-        </Pressable>
-        <Pressable style={s.ghostBtn} onPress={() => setOpen(!open)}>
+        <Pressable style={s.ghostBtn} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
           <Text style={s.ghostBtnText}>{admin.adminEditLabel}</Text>
         </Pressable>
-        <Confirmer admin={admin} onConfirm={() => run(adminDeleteEvent(slug, ev.id))} />
+        <Pressable accessibilityRole="button" style={s.eventMore} onPress={onMenu}
+          accessibilityLabel={[ev.title, admin.adminExportCsvLabel, admin.adminDeleteLabel].join(' · ')}>
+          <Text style={s.eventTitle}>⋯</Text>
+        </Pressable>
       </View>
       {open && (
         <View style={{ marginTop: 12 }}>
@@ -1588,6 +1624,11 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   chipOn: { backgroundColor: theme.border, borderColor: theme.accent },
   chipText: { color: theme.textSecondary, fontSize: 12.5 },
   chipTextOn: { color: theme.accentText },
+  eventHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 8, gap: 10 },
+  eventHeading: { flex: 1, marginTop: 0, marginBottom: 0 },
+  eventMore: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  eventOverlay: { flex: 1, padding: 22, backgroundColor: 'rgba(0,0,0,0.42)', justifyContent: 'center', alignItems: 'center' },
+  eventMenu: { gap: 14, width: '100%', maxWidth: 400 },
   eventTitle: { color: theme.text, fontSize: 15 },
   statusChip: {
     fontSize: 11, color: theme.textSecondary,
