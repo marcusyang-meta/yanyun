@@ -9447,11 +9447,17 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     },
     "gearLabel": {
       "zh-CN": "装备与毕业",
-      "en": "Gear & graduation"
+      "en": "Gear & graduation",
+      "es": "Equipo final",
+      "fr": "Équipement final",
+      "zh-TW": "裝備與畢業"
     },
     "dexLabel": {
       "zh-CN": "图鉴攻略",
-      "en": "Compendium"
+      "en": "Compendium",
+      "es": "Guías de jefes",
+      "fr": "Guides des boss",
+      "zh-TW": "圖鑑攻略"
     }
   }
 };

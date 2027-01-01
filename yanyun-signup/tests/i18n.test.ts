@@ -205,6 +205,24 @@ for (const loc of SUPPORTED_LOCALES) {
 }
   });
 
+  it('serves schedule and tool names in every supported locale', async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const response = await gql(`{ viewer {
+        personalNavMyCarsLabel personalNavGearLabel personalNavDexLabel
+      } }`, { locale });
+      const viewer = response.data?.viewer;
+      for (const [field, key] of [
+        ['personalNavMyCarsLabel', 'myCarsTitle'],
+        ['personalNavGearLabel', 'gearLabel'],
+        ['personalNavDexLabel', 'dexLabel'],
+      ]) {
+        const label = CATALOG.personalHome[key][locale];
+        expect(label, field + ' ' + locale).toBeTruthy();
+        expect(viewer?.[field]).toBe(label);
+      }
+    }
+  });
+
   it('(g) en key coverage: every declared string has an en entry', async () => {
 /* ---------------- (g) en key-coverage gate ----------------
  * Every declared string (one hk per declaration in the compiled

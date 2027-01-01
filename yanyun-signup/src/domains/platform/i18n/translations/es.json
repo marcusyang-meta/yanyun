@@ -1,6 +1,30 @@
 {
   "fb-locale": "es",
   "translations": {
+    "qnojBwmoQGFDuZ061Tr7sA==": {
+      "description": "Button label for the personal home page, used to open the member's gear library and graduation calculator.",
+      "id": "identity/personalHome_gearLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Equipo final",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VWy+OBBoCUUVPDnTxLUVHg==": {
+      "description": "Button label for the personal home page, used to open the dungeon and boss compendium.",
+      "id": "identity/personalHome_dexLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Guías de jefes",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "xJmvXCRakogln2Q+haYDdg==": {
       "description": "Section title for the personal home page, used above squads the member has signed up for.",
       "id": "identity/personalHome_myCarsTitle",
