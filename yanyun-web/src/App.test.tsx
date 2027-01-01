@@ -840,6 +840,19 @@ describe('Astryx shell', () => {
     expect(location.search).toBe('?tab=lobby&mine=1&ride=one');
   });
 
+  it('opens only joined public squads from the itinerary without selecting a ride', async () => {
+    await renderAt('/?tab=my-cars', USER);
+    const filter = [...container.querySelectorAll('button')]
+      .find(item => /我参与的公开车|My public squads/.test(item.textContent ?? ''));
+    await act(async () => { filter!.click(); });
+    expect(location.search).toBe('?tab=lobby&mine=1');
+    expect(container.textContent).not.toContain('MyCarTitle');
+    const requests = lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
+      .filter(op => op.query.includes('query LobbyQuery'));
+    expect(requests.length).toBeGreaterThan(0);
+    for (const op of requests) expect(op.variables).toEqual({ mine: true });
+  });
+
   it('offers a single guild discovery entry to members', async () => {
     const text = await renderAt('/?tab=guilds', USER, [ALPHA, BETA]);
     expect(text.match(/百业内找车|Guild squads/g)).toHaveLength(1);
