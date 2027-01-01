@@ -58,7 +58,7 @@ function settingsPayload(platformTypename: string) {
       seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', goals: [] },
       accountPendingDeletion: null,
       calendarFeed: null,
-      agentGrants: { agentSectionTitle: 'AgentEntry' },
+      agentGrants: { agentSectionTitle: 'AgentEntry', agentHintText: 'AccessHint', agentEmptyText: 'NoActionNeeded', grants: [] },
     },
     gradPage: { gearMyLibTitle: 'GearLibTitle' },
   };
@@ -366,6 +366,17 @@ describe('settings dialog', () => {
     expect(container.textContent).toContain('SettingsTitle');
     await click(buttonByText('BrowserBack'));
     expect(container.querySelector('.dialog-shell')).toBeNull();
+  });
+
+  it('keeps agent access by account data and explains the empty state', async () => {
+    installFetch();
+    await renderSettings();
+    const text = container.textContent!;
+    expect(text.indexOf('FeedbackEntry')).toBeLessThan(text.indexOf('AgentEntry'));
+    expect(text.indexOf('AgentEntry')).toBeLessThan(text.indexOf('AccountSection'));
+    await click(buttonByText('AgentEntry'));
+    expect(container.textContent).toContain('NoActionNeeded');
+    expect(container.textContent).not.toContain('AccessHint');
   });
 
   it('gives each settings destination a single focusable, named row', async () => {
