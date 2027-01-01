@@ -60,6 +60,7 @@ import {
 } from './astryx/guildNav';
 import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
+import { privacyLoginReturn } from './lib/loginReturn';
 import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
 import { LobbyPage } from './astryx/LobbyPage';
 import { PersonalHomePage } from './astryx/PersonalHomePage';
@@ -457,6 +458,9 @@ function Shell() {
   ) : null;
 
   const path = location.pathname;
+  const loginTarget = path === '/privacy'
+    ? privacyLoginReturn(location.search, location.hash)
+    : path + location.search;
   // An unavailable link must never offer another guild's sections.
   const routeSlug = currentGuildSlug(path, hostSlug);
   const navGuild = viewer.guilds.find((guild) => guild.slug === (routeSlug ?? landingSlug)) ?? null;
@@ -561,7 +565,7 @@ function Shell() {
                 variant="primary"
                 size="md"
                 width="100%"
-                href={loginHref(path + location.search)}
+                href={loginHref(loginTarget)}
               />
             )}
             footerIcons={(
@@ -720,7 +724,7 @@ function Shell() {
       {sessionExpired && user ? (
         <SessionExpiredDialog
           viewer={viewer}
-          returnTo={location.pathname + location.search}
+          returnTo={loginTarget}
           onDismiss={() => setSessionExpired(false)}
         />
       ) : null}
