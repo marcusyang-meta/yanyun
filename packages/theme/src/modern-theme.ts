@@ -8,7 +8,7 @@ export const modernThemeDefinition = {
     heading: {family: '"PingFang SC"', fallbacks: '"Microsoft YaHei", system-ui, sans-serif'},
   },
   tokens: {
-    '--color-accent': modes('#4a42d4', '#6366f1'),
+    '--color-accent': modes('#4a42d4', '#585be6'),
     '--color-accent-muted': modes('#e4e2f0', '#23233f'),
     '--color-on-accent': modes('#ffffff', '#ffffff'),
     '--color-text-accent': modes('#4038b8', '#a5b4fc'),
@@ -42,7 +42,7 @@ export const modernThemeDefinition = {
     '--color-border-control': modes('rgba(74,64,48,.26)', 'rgba(255,255,255,.22)'),
     '--color-neutral': modes('rgba(43,40,32,.07)', 'rgba(244,244,246,.08)'),
     '--color-overlay-hover': modes('rgba(74,66,212,.05)', 'rgba(165,180,252,.08)'),
-    '--color-overlay-pressed': modes('rgba(74,66,212,.10)', 'rgba(165,180,252,.16)'),
+    '--color-overlay-pressed': modes('rgba(74,66,212,.10)', 'rgba(165,180,252,.13)'),
   },
   components: {
     // Layered surfaces: page sections read as raised panels on the
