@@ -808,9 +808,16 @@ describe('guildadmin', () => {
     const guideMut = `mutation($input: UpdateSchoolGuideInput!) { updateSchoolGuide(slug: "admintest", input: $input) { ok errorCode } }`;
     r = await gql(guideMut, { user: ADMIN, variables: { input: { school: '裂石·钧', build: '爆发流', attr: '力量 200', rate: '50%', bisJson: '{"b":2}', rotationJson: '{"r":1}' } } });
     eq('攻略 upsert ok', r.data?.updateSchoolGuide?.ok, true);
-    r = await gql(`{ viewer { guildAdmin(slug: "admintest") { ... on GuildAdmin { schoolGuides { schools { school builds { build bisJson } rotationJson } } } } } }`, { user: ADMIN });
+    r = await gql(guideMut, { user: MEMBER, variables: { input: { school: '裂石·钧', rotationJson: '' } } });
+    eq('member cannot change a guide', r.data?.updateSchoolGuide?.ok, false);
+    r = await gql(guideMut, { user: ADMIN, variables: { input: { school: '裂石·钧', build: '新流派' } } });
+    eq('add without replacing the rotation', r.data?.updateSchoolGuide?.ok, true);
+    r = await gql(`{ viewer { guildAdmin(slug: "admintest") { ... on GuildAdmin { adminGuideInvalidText adminGuidePreviewLabel schoolGuides { schools { school builds { build bisJson } rotationJson } } } } } }`, { user: ADMIN });
     const lg = r.data?.viewer?.guildAdmin?.schoolGuides?.schools?.find((x) => x.school === '裂石·钧');
-    eq('攻略读回 build', lg?.builds?.[0]?.build, '爆发流');
+    eq('preview label', !!r.data?.viewer?.guildAdmin?.adminGuidePreviewLabel, true);
+    eq('invalid input label', !!r.data?.viewer?.guildAdmin?.adminGuideInvalidText, true);
+    eq('preserve previous build', lg?.builds?.find((b: any) => b.build === '爆发流')?.bisJson, '{"b":2}');
+    eq('攻略读回 build', lg?.builds?.some((b: any) => b.build === '新流派'), true);
     eq('攻略读回 rotation', lg?.rotationJson, '{"r":1}');
     r = await gql(guideMut, { user: ADMIN, variables: { input: { school: '', build: 'x' } } });
     eq('缺流派 -> schoolRequired', r.data?.updateSchoolGuide?.errorCode, 'schoolRequired');

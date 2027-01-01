@@ -115,7 +115,9 @@ export abstract class GuildAdminFbtUtils {
   static resultProofLabel(fbs: FbsAPI) { return fbs("凭证链接", "Field label for the racing result editor, used for the proof link input."); }
   static resultNoteLabel(fbs: FbsAPI) { return fbs("备注", "Field label for the racing result editor, used for the note input."); }
   static guidesTitle(fbs: FbsAPI) { return fbs("流派攻略数据（BiS / 循环）", "Section heading for the guild admin guides tab, used above the per-sect guide data editor."); }
-  static guidesHint(fbs: FbsAPI) { return fbs("按流派填写：build 名称、属性行、占比行、BiS（JSON）与循环（JSON）。保存后流派页即时生效。", "Hint text for the guides tab, used to explain the per-sect fields, the JSON conventions for BiS and rotation data and the fallback to built-in data while empty."); }
+  static guidesHint(fbs: FbsAPI) { return fbs("保存前请核对输出轴预览。修改会影响所有百业。", "Hint explaining that saved guide changes affect all guilds."); }
+  static guidePreviewLabel(fbs: FbsAPI) { return fbs("发布预览", "Heading for the publication preview in the guild guide editor."); }
+  static guideInvalidText(fbs: FbsAPI) { return fbs("请检查 JSON 格式，需要对象或数组。", "Validation message for malformed guide JSON or a non-container root."); }
   static guideSchoolLabel(fbs: FbsAPI) { return fbs("流派", "Field label for the guide data editor, used for the sect selector."); }
   static guideBuildLabel(fbs: FbsAPI) { return fbs("Build 名称", "Field label for the guide data editor, used for the build name input."); }
   static guideAttrLabel(fbs: FbsAPI) { return fbs("属性行", "Field label for the guide data editor, used for the attribute lines input."); }

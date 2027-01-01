@@ -82,6 +82,8 @@ export type GuildsStringKey =
   | 'guildAdmin_resultNoteLabel'
   | 'guildAdmin_guidesTitle'
   | 'guildAdmin_guidesHint'
+  | 'guildAdmin_guidePreviewLabel'
+  | 'guildAdmin_guideInvalidText'
   | 'guildAdmin_guideSchoolLabel'
   | 'guildAdmin_guideBuildLabel'
   | 'guildAdmin_guideAttrLabel'
@@ -548,6 +550,8 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_resultNoteLabel',
   'guildAdmin_guidesTitle',
   'guildAdmin_guidesHint',
+  'guildAdmin_guidePreviewLabel',
+  'guildAdmin_guideInvalidText',
   'guildAdmin_guideSchoolLabel',
   'guildAdmin_guideBuildLabel',
   'guildAdmin_guideAttrLabel',

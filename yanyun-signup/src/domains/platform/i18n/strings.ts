@@ -2929,7 +2929,13 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("流派攻略数据（BiS / 循环）", null, { hk: "YEm37" });
 	}
 	static guidesHint(fbs: FbsRuntime) {
-		return fbs._("按流派填写：build 名称、属性行、占比行、BiS（JSON）与循环（JSON）。保存后流派页即时生效。", null, { hk: "1Cqxi3" });
+		return fbs._("保存前请核对输出轴预览。修改会影响所有百业。", null, { hk: "7a6Ia" });
+	}
+	static guidePreviewLabel(fbs: FbsRuntime) {
+		return fbs._("发布预览", null, { hk: "3RCMBU" });
+	}
+	static guideInvalidText(fbs: FbsRuntime) {
+		return fbs._("请检查 JSON 格式，需要对象或数组。", null, { hk: "YQfrA" });
 	}
 	static guideSchoolLabel(fbs: FbsRuntime) {
 		return fbs._("流派", null, { hk: "1L2k94" });
@@ -6270,6 +6276,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_resultNoteLabel": GuildAdminFbtUtils.resultNoteLabel,
 	"guildAdmin_guidesTitle": GuildAdminFbtUtils.guidesTitle,
 	"guildAdmin_guidesHint": GuildAdminFbtUtils.guidesHint,
+	"guildAdmin_guidePreviewLabel": GuildAdminFbtUtils.guidePreviewLabel,
+	"guildAdmin_guideInvalidText": GuildAdminFbtUtils.guideInvalidText,
 	"guildAdmin_guideSchoolLabel": GuildAdminFbtUtils.guideSchoolLabel,
 	"guildAdmin_guideBuildLabel": GuildAdminFbtUtils.guideBuildLabel,
 	"guildAdmin_guideAttrLabel": GuildAdminFbtUtils.guideAttrLabel,
