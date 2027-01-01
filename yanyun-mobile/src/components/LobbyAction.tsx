@@ -67,7 +67,7 @@ export default function LobbyAction({ ride, done, editor, open, setOpen, catalog
         Alert.alert(copy('Already booked this week. Continue?'), result.conflict ?? '', [
           { text: copy('Cancel'), style: 'cancel' },
           { text: copy('Continue'), onPress: () => void submit({ ...input, confirmWeekDuplicate: true }, origin) },
-        ]);
+        ], { cancelable: true });
       } else {
         Alert.alert(result.errorCode === 'hostLimit' ? copy('You can host three upcoming rides at different times.')
           : result.errorCode === 'invalid' ? copy('Check your name, title and party size.')
