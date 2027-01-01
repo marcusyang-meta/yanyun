@@ -134,7 +134,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack, unavaila
     { key: 'guides', label: admin.adminTabGuidesLabel, cap: 'guides' },
     { key: 'stats', label: admin.adminTabStatsLabel, cap: 'stats' },
     { key: 'insights', label: admin.adminTabInsightsLabel, surface: admin.reliability != null },
-    { key: 'tools', label: admin.adminTabToolsLabel, cap: 'tools' },
+    { key: 'tools', label: admin.adminLotteryTitle || admin.adminTabToolsLabel, cap: 'tools' },
     { key: 'season', label: admin.adminTabSeasonLabel, cap: 'season' },
     { key: 'recruit', label: admin.adminTabRecruitLabel, cap: 'recruit' },
   ];
@@ -1371,9 +1371,11 @@ function ToolsPanel({ admin, run }: {
       {source === 'GROUPING' ? (
         <>
           <Field label={admin.adminLotteryGroupingLabel}>
+            {events.length === 0 && <Text style={s.muted}>{admin.adminEventEmptyText}</Text>}
             <View style={s.chipWrap}>
               {events.map((ev: any) => (
-                <Pressable key={ev.id} style={[s.chip, sourceEventId === ev.id && s.chipOn]} onPress={() => setSourceEventId(ev.id)}>
+                <Pressable key={ev.id} accessibilityRole="radio" accessibilityState={{ checked: sourceEventId === ev.id }}
+                  style={[s.chip, sourceEventId === ev.id && s.chipOn]} onPress={() => setSourceEventId(ev.id)}>
                   <Text style={[s.chipText, sourceEventId === ev.id && s.chipTextOn]}>{ev.title}</Text>
                 </Pressable>
               ))}
