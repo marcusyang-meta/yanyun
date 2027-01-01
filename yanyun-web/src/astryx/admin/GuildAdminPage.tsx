@@ -137,13 +137,14 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     { key: 'guides', label: text.adminTabGuidesLabel, cap: 'guides' },
     { key: 'stats', label: text.adminTabStatsLabel, cap: 'stats' },
     { key: 'tools', label: text.adminLotteryTitle || text.adminTabToolsLabel, cap: 'tools' },
-    { key: 'ops', label: text.adminTabOpsLabel, surface: guildAdmin.ops != null || guildAdmin.seasonRollover != null },
+    { key: 'ops', label: text.adminTabOpsLabel, surface: guildAdmin.ops != null },
     { key: 'recaps', label: text.adminTabRecapsLabel, surface: guildAdmin.recaps != null },
     { key: 'combat', label: text.adminTabCombatReportsLabel, surface: guildAdmin.combatReports != null },
     { key: 'premium', label: text.adminPremiumTitle, surface: guildAdmin.premium != null },
     { key: 'settings', label: text.adminTabDiscordLabel, cap: 'discord' },
   ];
-  const { groups, group, active: activeTab } = adminNavigation(text, viewerCaps, allTabs, tab);
+  const { groups, group, active: activeTab } = adminNavigation(text, viewerCaps, allTabs,
+    tab === 'ops' && !guildAdmin.ops && guildAdmin.seasonRollover?.canExecute ? 'season' : tab);
   if (!group) {
     return (
       <Page titleLeading={back} title={text.adminTitle} contentWidth={640}>

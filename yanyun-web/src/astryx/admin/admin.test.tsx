@@ -226,6 +226,33 @@ describe('guild admin locked surface', () => {
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
+  it.each([false, true])('only offers rollover to an authorized administrator (%s)', async canExecute => {
+    const requests = installFetch({
+      slug: 'alpha', name: 'Guild A', viewerCapabilities: ['season'], adminTabSeasonLabel: 'Season',
+      adminGroupActivitiesLabel: 'Activities', seasonRollover: {
+        title: 'Copy season templates', canExecute, executeLabel: 'Copy now', hint: 'Originals remain',
+        rollover: { pendingCount: 1, pendingNames: ['Raid A'], previewText: '1 template', seasonText: 'Summer' },
+      },
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={[canExecute ? '/alpha/admin?tab=ops' : '/alpha/admin?tab=season']}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>);
+    });
+    await settle();
+    expect(container.textContent!.includes('Copy now')).toBe(canExecute);
+    if (canExecute) {
+      expect(container.textContent).toContain('Guild A · Summer');
+      expect(container.textContent).toContain('Raid A');
+      const copy = [...container.querySelectorAll('button')].find(btn => btn.textContent?.includes('Copy now'))!;
+      await act(async () => { copy.click(); });
+    }
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('returns from event actions with delete disarmed and no mutation', async () => {
     const requests = installFetch({
       slug: 'alpha', viewerCapabilities: ['events'], adminGroupActivitiesLabel: 'Activities',

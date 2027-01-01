@@ -1,7 +1,6 @@
 // Guild-admin tabs carried over from production beyond the core
 // set: events, school guides, tools (lottery), ops (churn /
-// targeted nudge / season
-// rollover / contribution points), recaps, combat reports and the
+// targeted nudge / contribution points), recaps, combat reports and the
 // weekly stats board. Variable shapes mirror guild/components/;
 // every string is backend copy.
 import { useState } from 'react';
@@ -601,54 +600,8 @@ export function ToolsTab({ ctx }: { ctx: AdminCtx }) {
 
 /* ================= Ops ================= */
 
-function RolloverSection({ ctx, title, hint, executeLabel, rollover }: {
-  ctx: AdminCtx;
-  title: string;
-  hint: string;
-  executeLabel: string;
-  rollover?: Rec | null;
-}) {
-  const [busy, setBusy] = useState(false);
-  const execute = async () => {
-    setBusy(true);
-    try {
-      const res = await runMutation('GuildAdminOpsRolloverMutation',
-        { slug: ctx.slug }, 'executeSeasonRollover');
-      if (res.ok) ctx.refresh();
-      else ctx.show('error', res.error || ctx.unknownError);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <AdminSection title={title} subtitle={hint}>
-      {rollover ? (
-        <VStack gap={1}>
-          <Text>{rollover.seasonText}</Text>
-          <Text weight="semibold">{rollover.previewText}</Text>
-          {(rollover.pendingNames ?? []).length > 0 ? (
-            <Text color="secondary">{(rollover.pendingNames as string[]).join(', ')}</Text>
-          ) : null}
-          <Text color="secondary">{rollover.gearNoteText}</Text>
-          <Text color="secondary">{rollover.thresholdNoteText}</Text>
-          {rollover.lastText ? <Text color="secondary">{rollover.lastText}</Text> : null}
-        </VStack>
-      ) : null}
-      <HStack gap={0} hAlign="start">
-        <ConfirmButton
-          label={executeLabel}
-          confirmLabel={ctx.confirmLabel}
-          isDisabled={busy}
-          onConfirm={() => { void execute(); }}
-        />
-      </HStack>
-    </AdminSection>
-  );
-}
-
 export function OpsTab({ ctx }: { ctx: AdminCtx }) {
   const ops: Rec | null = ctx.data.ops ?? null;
-  const seasonRollover: Rec | null = ctx.data.seasonRollover ?? null;
   const [eventId, setEventId] = useState('');
   const [segmentKind, setSegmentKind] = useState('all');
   const [segmentValue, setSegmentValue] = useState('');
@@ -656,24 +609,9 @@ export function OpsTab({ ctx }: { ctx: AdminCtx }) {
   const [previewBusy, setPreviewBusy] = useState(false);
   const [ruleDrafts, setRuleDrafts] = useState<Record<string, string>>({});
 
-  const freeRollover = seasonRollover ? (
-    <RolloverSection
-      ctx={ctx}
-      title={seasonRollover.title}
-      hint={seasonRollover.hint}
-      executeLabel={seasonRollover.executeLabel}
-      rollover={seasonRollover.rollover}
-    />
-  ) : null;
-
-  if (!ops) return freeRollover;
+  if (!ops) return null;
   if (ops.__typename === 'GuildAdminOpsLocked') {
-    return (
-      <VStack gap={5}>
-        <LockedCard title={ops.premiumTitle} body={ops.premiumBody} />
-        {freeRollover}
-      </VStack>
-    );
+    return <LockedCard title={ops.premiumTitle} body={ops.premiumBody} />;
   }
 
   const events: Rec[] = ops.nudgeEvents ?? [];
@@ -804,14 +742,6 @@ export function OpsTab({ ctx }: { ctx: AdminCtx }) {
           </VStack>
         ) : null}
       </AdminSection>
-
-      <RolloverSection
-        ctx={ctx}
-        title={ops.rolloverTitle}
-        hint={ops.rolloverHint}
-        executeLabel={ops.rolloverExecuteLabel}
-        rollover={ops.rollover}
-      />
 
       <AdminSection title={ops.pointsTitle} subtitle={ops.pointsHint}>
         {(ops.contributionRules as Rec[]).map((rule) => {
