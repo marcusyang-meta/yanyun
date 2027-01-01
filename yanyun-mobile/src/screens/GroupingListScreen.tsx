@@ -9,7 +9,7 @@ import { type Palette } from '../theme';
 import { PageBackdrop } from '../components/ui';
 import { ModeSwitcher } from '../components/ModeSwitcher';
 import { GuildTabBar, TAB_BAR_CLEARANCE } from '../components/GuildTabBar';
-import { buildGuildTabEntries } from '../guildTabEntries';
+import { buildGuildTabEntries, visibleGuildSection } from '../guildTabEntries';
 import { BLOCKS_VERSION } from '../config';
 import {
   CreateGroupingFormQuery, GroupingListBlocksQuery, ListPageTextQuery,
@@ -73,7 +73,7 @@ export default function GroupingListScreen({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const [section, setSection] = useState<SectionKey>(
+  const [requestedSection, setSection] = useState<SectionKey>(
     initialSection === 'reserved' || initialSection === 'allies' || initialSection === 'insights'
       ? initialSection
       : 'team',
@@ -149,6 +149,7 @@ export default function GroupingListScreen({
   // Floating capsule entries (IG-style main navigation): built from
   // the same shell labels the section pills used; null when the shell
   // composed no section set, in which case no capsule renders.
+  const section = visibleGuildSection(requestedSection, sectionLabels);
   const tabEntries = buildGuildTabEntries({ sectionLabels, section });
   const onTabSelect = (entry: { key: string }) => {
     setSection(entry.key as SectionKey);

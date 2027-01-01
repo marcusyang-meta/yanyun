@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGuildTabEntries, buildPersonalTabEntries } from './guildTabEntries';
+import { buildGuildTabEntries, buildPersonalTabEntries, visibleGuildSection } from './guildTabEntries';
 
 const FULL_LABELS = [
   ['team', '组队'],
@@ -9,6 +9,12 @@ const FULL_LABELS = [
 ] as const;
 
 describe('buildGuildTabEntries', () => {
+  it('resolves a requested section against the current guild only', () => {
+    expect(visibleGuildSection('allies', FULL_LABELS)).toBe('allies');
+    expect(visibleGuildSection('allies', [['team', '组队']])).toBe('team');
+    expect(visibleGuildSection('insights', null)).toBe('team');
+  });
+
   it('returns null without shell labels (no composed section set, no capsule)', () => {
     expect(buildGuildTabEntries({ sectionLabels: null, section: 'team' })).toBeNull();
   });
