@@ -61,10 +61,10 @@ export function LoginCard({ viewer, returnTo }: { viewer: Viewer; returnTo: stri
 }
 
 /** Login gate for member routes when viewer.user is null. */
-export function LoginGate({ viewer, returnTo, guild }: { viewer: Viewer; returnTo: string; guild?: boolean }) {
+export function LoginGate({ viewer, returnTo, guild, title }: { viewer: Viewer; returnTo: string; guild?: boolean; title?: string }) {
   const navigate = useNavigate();
   return (
-    <Page titleLeading={<ParentButton fallback="/" />} title={viewer.siteTitle} subtitle={guild ? viewer.commonGuildAccessText : viewer.siteSubtitle} contentWidth={640}>
+    <Page titleLeading={<ParentButton fallback="/" />} title={title ?? viewer.siteTitle} subtitle={guild ? viewer.commonGuildAccessText : viewer.siteSubtitle} contentWidth={640}>
       <LoginCard viewer={viewer} returnTo={returnTo} />
       {guild && <Button label={viewer.commonBackToHubLabel} variant="ghost" onClick={() =>
         hostGuildSlug() ? window.location.replace('https://yanyun.app/') : navigate('/', { replace: true })} />}
