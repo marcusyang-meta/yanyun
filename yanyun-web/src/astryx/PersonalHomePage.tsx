@@ -241,7 +241,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
       ? '只查你已加入的百业中还有空位的车，按发车时间排序。'
       : 'Open seats in your guilds only, earliest departure first.' },
     reserved: { title: home.reservedTitle, subtitle: home.reservedSubtitle },
-    logs: { title: home.logsTitle, subtitle: home.logsSubtitle },
+    logs: { title: home.logsTitle },
     gear: { title: viewer.personalNavGearLabel },
     dex: { title: viewer.personalNavDexLabel },
     guilds: { title: home.guildsTitle, subtitle: home.guildsSubtitle },
@@ -402,6 +402,13 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         ) : (
           <Text color="secondary">{home.logsEmptyText}</Text>
         )}
+        <Card elevation="low">
+          <VStack gap={2}>
+            {home.logsSubtitle.split(/ (?=[①②③])/u).map((line: string, index: number) =>
+              index === 0 ? <Text key={index} weight="semibold">{line}</Text>
+                : <Text key={index} color="secondary">{line}</Text>)}
+          </VStack>
+        </Card>
       </VStack>
 
       ) : null}

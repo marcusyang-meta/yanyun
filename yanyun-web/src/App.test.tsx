@@ -167,7 +167,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                 myCarsEmptyText: 'MyCarsEmpty',
                 reservedTitle: 'ReservedTitle', reservedSubtitle: 'ReservedSubtitle',
                 reservedEmptyText: 'ReservedEmpty',
-                logsTitle: 'LogsTitle', logsSubtitle: 'LogsSubtitle',
+                logsTitle: 'LogsTitle', logsSubtitle: 'Upload guide ① Companion ② Upload ③ View',
                 logsEmptyText: 'LogsEmpty',
                 guildsTitle: 'GuildsTitle', guildsSubtitle: 'GuildsSubtitle',
                 viewCarLabel: 'ViewCar', viewReportLabel: 'ViewReport',
@@ -666,6 +666,15 @@ describe('Astryx shell', () => {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
     expect(container.querySelector('.home-announcement')).toBeNull();
     expect(container.querySelector('a[href$="/news/"]')).toBeTruthy();
+  });
+
+  it('keeps upload instructions after the personal combat logs', async () => {
+    await renderAt('/?tab=logs', USER, [ALPHA]);
+    const logs = container.querySelector('#personal-logs')!;
+    expect(logs.textContent).toContain('BossName');
+    expect(logs.textContent).toContain('Upload guide');
+    expect(logs.textContent!.indexOf('BossName')).toBeLessThan(logs.textContent!.indexOf('Upload guide'));
+    expect(logs.textContent).not.toContain('LogsEmpty');
   });
 
   it('logged-in / shows the earliest booking and official links', async () => {
