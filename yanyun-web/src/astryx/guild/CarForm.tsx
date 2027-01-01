@@ -287,6 +287,9 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
         )}
       >
         <VStack gap={4}>
+          {!isEdit && text.createAudience ? (
+            <Text type="supporting" color="secondary">{text.createAudience}</Text>
+          ) : null}
           <NoticeBanner notice={notice} />
 
           {showTemplates ? (
