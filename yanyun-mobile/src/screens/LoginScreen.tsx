@@ -1,6 +1,6 @@
 import { returnFromAccountPage } from '../accountReturn';
 import { returnFromGuildChild } from '../guildReturn';
-import { saveLoginReturn, type LoginPage } from '../loginReturn';
+import { saveLoginReturn, type LoginPage, type LobbyPosition } from '../loginReturn';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { copy } from '../copy';
 import React, { useCallback, useState } from 'react';
@@ -41,11 +41,13 @@ export function LoginGate({ page, children }: { page: LoginPage; children: React
 // button — same composition as the web modern login.
 export default function LoginScreen({ page }: { page?: LoginPage }) {
   const guild = page === 'guild' || page === 'admin' || page === 'grouping';
-  const { slug, id, section } = useLocalSearchParams<{ slug?: string; id?: string; section?: string }>();
+  const { slug, id, section, ride: targetRide, after } = useLocalSearchParams<LobbyPosition & {
+    slug?: string; id?: string; section?: string;
+  }>();
   const theme = useTheme(); const s = useStyles(createStyles);
   const router = useRouter();
   const { refresh, text } = useSession();
-  const { rides, failed } = usePublicSchedule('public');
+  const { rides, failed } = usePublicSchedule(page === 'mine' ? {} : 'public');
   const ride = rides?.[0];
   const time = ride && new Date(ride.departure * 1000).toLocaleString([], {
     month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -60,7 +62,7 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
   const onLogin = async () => {
     setBusy(true); setError('');
     try {
-      await saveLoginReturn(page ? { page, slug, id, section } : null);
+      await saveLoginReturn(page ? { page, slug, id, section, ride: targetRide, after } : null);
       await loginWithDiscord();
       await refresh();
     } catch (e) {
@@ -72,7 +74,7 @@ export default function LoginScreen({ page }: { page?: LoginPage }) {
     <ScrollView style={s.root} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.content, { paddingTop: 56 + insets.top, paddingBottom: 26 + insets.bottom }]}>
         <Text style={s.title}>{text.siteTitle ?? '百业集结'}</Text>
-        <Text style={s.sub}>{(guild ? text.commonGuildAccessText : text.siteSubtitle) ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
+        <Text style={s.sub}>{(page === 'mine' ? copy('My public squads') : guild ? text.commonGuildAccessText : text.siteSubtitle) ?? '燕云十六声 · 国际服百业车队与攻略集散地 —— 择一业而入，共赴双十。'}</Text>
 
         <View style={s.cardWrap}>
           <View style={s.card}>

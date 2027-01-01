@@ -56,3 +56,12 @@ it('restores only the public recruitment slug and never replays an application',
   await saveLoginReturn({ page: 'recruit', slug: '../admin' });
   expect(await takeLoginReturn()).toBeNull();
 });
+
+it('restores joined squads only for an explicit signed-in list visit', async () => {
+  const ride = '1a5152d9-0173-4290-8155-124ddbda14c9';
+  const after = '1888888888:' + ride;
+  await saveLoginReturn({ page: 'mine', ride, after, slug: 'ignored' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/lobby', params: { mine: '1', ride, after } });
+  await saveLoginReturn({ page: 'mine', ride: '/admin', after: 'next?join=1' });
+  expect(await takeLoginReturn()).toEqual({ pathname: '/lobby', params: { mine: '1' } });
+});
