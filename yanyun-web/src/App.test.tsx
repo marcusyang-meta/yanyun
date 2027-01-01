@@ -196,7 +196,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                 reservedCars: [{ ...car('13', 'ReservedCarTitle', 'alpha', {
                   joinAction: { seatIndex: 3, defaultWeapon: null, autoSignup: null },
                   leaveAction: null, proxyAction: { seatIndex: 3 },
-                }), cancelReservedKind: 'stop', cancelReservedLabel: 'StopSeries', cancelReservedHint: 'StopHint' }],
+                }), seriesStateText: 'NextRunOff', cancelReservedKind: 'stop', cancelReservedLabel: 'StopSeries', cancelReservedHint: 'StopHint' }],
                 pastLogs: [{
                   encounterId: '21', groupingId: '9', guildSlug: 'alpha',
                   guildName: 'Alpha Guild', guildAvatarUrl: null,
@@ -1251,6 +1251,10 @@ describe('Astryx shell', () => {
   it('returns to the original fixed squad row', async () => {
     setMobileViewport(true);
     await renderAt('/alpha?tab=reserved', USER);
+    const row = container.querySelector('#guild-reserved li')!;
+    expect(row.textContent).toContain('1/1 Weekday 20:00');
+    expect(row.textContent).toContain('SeatsText');
+    expect(row.textContent!.indexOf('NextRunOff')).toBeGreaterThan(row.textContent!.indexOf('SeatsText'));
     scrollList(450);
     const car = container.querySelector<HTMLButtonElement>('#guild-reserved li button');
     await act(async () => { car!.click(); });
