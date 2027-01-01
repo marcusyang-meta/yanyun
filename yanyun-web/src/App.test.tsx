@@ -423,6 +423,15 @@ describe('Astryx shell', () => {
     expect(text).toContain('Open raid');
     expect(text).not.toMatch(/公开发车|Publish a squad|报名|Join/);
     expect(container.querySelector('a[href*="returnTo=%2F%3Ftab%3Dlobby"]')).toBeTruthy();
+    const card = container.querySelector<HTMLAnchorElement>('a.car-card-main')!;
+    expect(new URL(card.href).searchParams.get('returnTo')).toBe('/?tab=lobby&ride=one');
+  });
+
+  it.each(['one', 'gone'])('only focuses a public squad still listed after sign-in (%s)', async code => {
+    await renderAt('/?tab=lobby&ride=' + code, USER);
+    expect(document.activeElement?.classList.contains('car-card-grid')).toBe(code === 'one');
+    expect(container.querySelector('.lobby-form')).toBeNull();
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/LobbyMutation|GuildRouteQuery/);
   });
 
   it('logged-out member route renders the login gate with returnTo', async () => {
