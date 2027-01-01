@@ -1,3 +1,4 @@
+import { hasRotation } from '../../../packages/sectGuide';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSession } from '../session';
 import { rememberSect } from '../recentSect';
@@ -102,6 +103,7 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
     [text?.sectBisLegsWristsLabel, sect.bis.legsWrists],
   ] : [];
 
+  const rotationAvailable = hasRotation(sect.rotation);
   const rotItems: [string | null | undefined, string | null | undefined][] = sect.rotation ? [
     [text?.sectRotGreydustLabel, sect.rotation.greydust],
     [text?.sectRotOpenerLabel, sect.rotation.opener],
@@ -113,7 +115,7 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
   const tabs: ['bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad', string | null | undefined][] = [
     ['bis', text?.sectTabBisLabel],
     ['affix', text?.sectTabAffixLabel],
-    ['rot', text?.sectTabRotationLabel],
+    ['rot', rotationAvailable ? text.sectTabRotationLabel : `${text.sectTabRotationLabel} · ${text.sectNotRecordedText}`],
     ['rate', text?.sectTabRatesLabel],
     // Tuning/arsenal tabs temporarily hidden (marcus 2026-12-31).
   ];
@@ -209,16 +211,16 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
 
       {stab === 'rot' && (
         <View style={{ gap: 12 }}>
-          {!rotItems.some(([, c]) => c) && !sect.rotation?.videoUrl && (
+          {!rotationAvailable && (
             <Text style={s.emptySmall}>{text?.sectNoRotationText}</Text>
           )}
-          {rotItems.filter(([, c]) => c).map(([title, content]) => (
+          {rotItems.filter(([, c]) => c?.trim()).map(([title, content]) => (
             <View key={title ?? ''} style={s.card}>
               <Text style={s.cardTitle}>{title}</Text>
               <Text style={s.rotText}>{content}</Text>
             </View>
           ))}
-          {sect.rotation?.videoUrl && (
+          {!!sect.rotation?.videoUrl?.trim() && (
             <View style={s.card}>
               <Text style={s.cardTitle}>{text?.sectRotVideoLabel}</Text>
               <Text selectable style={s.videoText}>{sect.rotation.videoUrl}</Text>

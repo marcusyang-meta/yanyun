@@ -2017,6 +2017,7 @@ export const SectPageQuery = graphql`
   query documentsSectPageQuery {
     sectPage {
       sectGuideHint
+      sectNotRecordedText
       sectEmptyText
       sectBackLabel
       sectGroups { key label }
