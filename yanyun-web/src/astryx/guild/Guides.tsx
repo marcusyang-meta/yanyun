@@ -84,7 +84,7 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
     const d = allDungeons.find((x) => x.id === dungeonId);
     if (d) {
       return (
-        <VStack gap={4}>
+        <VStack id="personal-dex" gap={4}>
           <NoticeBanner notice={notice} />
           <SectionTitle
             title={d.name}
@@ -169,7 +169,7 @@ export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
   };
 
   return (
-    <VStack gap={5}>
+    <VStack id="personal-dex" gap={5}>
       <NoticeBanner notice={notice} />
       {categories.length === 0 ? <EmptyState title={dex.dexEmptyText} /> : null}
       {categories.map((cat) => (
