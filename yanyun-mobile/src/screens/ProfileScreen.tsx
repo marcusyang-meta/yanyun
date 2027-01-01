@@ -12,6 +12,7 @@ import * as Clipboard from 'expo-clipboard';
 import { appearanceForThemePref, resolveThemeVariant, type Appearance, type ThemeVariant, type Palette } from '../theme';
 import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { ProfilePageQuery } from '../documents';
+import MyGoalList from './MyGoalList';
 import {
   cancelAccountDeletionRemote,
   exportMyDataRemote,
@@ -467,6 +468,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
       </View>
 
       <View style={s.gearZone}>
+        <MyGoalList />
         <Pressable style={[s.entryRow, { marginTop: 8 }]} onPress={() => router.push('/feedback')}>
           <Text style={s.entryText}>{page.feedbackEntryLabel}</Text>
           <Text style={s.entryChevron}>›</Text>

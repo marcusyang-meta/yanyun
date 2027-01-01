@@ -1003,6 +1003,10 @@ export const UpdateGroupingMutation = graphql`
 
 /* Profile (identity/language; copy via the settingsPage shell) */
 
+export const MyGuildGoalsQuery = graphql`
+  query documentsMyGuildGoalsQuery { settingsPage { seasonGoals { entryLabel hint emptyText goals { id title guildSlug guildName statusLabel note dungeonName } } } }
+`;
+
 export const ProfilePageQuery = graphql`
   query documentsProfilePageQuery {
     viewer {
