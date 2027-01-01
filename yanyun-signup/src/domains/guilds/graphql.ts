@@ -426,8 +426,8 @@ export const guildsResolvers = {
         getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx)),
         ctxMemoOf(ctx, 'gameVersion', () => getGameVersion(db, loadersOf(ctx))),
       ]);
-      if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
-      if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
+      // Match viewer.guild: a denied read must not disclose whether the slug exists.
+      if (!a.exists || !a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
       touchGuildRoster(ctx, a);
       return new GuildPageShell(ctx, {
         slug: a.tenant.slug, name: a.tenant.guild_name, gameVersion, currentVersion: gameVersion, tabs: GUILD_TABS,

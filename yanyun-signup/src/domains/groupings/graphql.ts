@@ -1894,8 +1894,8 @@ export const groupingsResolvers = {
       const db = ctx.env.DB;
       // Tenant must exist; bound guilds are members-only (enforced server-side — non-members get no data).
       const a = await getGuildAccess(db, ctx.user, slug, ctx.request, undefined, loadersOf(ctx));
-      if (!a.exists) throw new Error(errText(ctx, 'guildNotFound'));
-      if (!a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
+      // Match viewer.guild: a denied read must not disclose whether the slug exists.
+      if (!a.exists || !a.canView) throw new Error(errText(ctx, 'memberOnlyView'));
       touchGuildRoster(ctx, a);
       return groupingListPage(ctx, a.tenant.slug, tab);
     },

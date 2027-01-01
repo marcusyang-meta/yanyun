@@ -204,10 +204,11 @@ for (const loc of SUPPORTED_LOCALES) {
 
 /* ---------------- (f) Spot-check matrix regression (common viewer fields x 5) ---------------- */
 for (const loc of SUPPORTED_LOCALES) {
-  const j = await gql(`{ viewer { siteTitle loginButtonLabel userBarSettingsLabel commonLoadingGuildText } }`, { locale: loc });
+  const j = await gql(`{ viewer { siteTitle loginButtonLabel userBarSettingsLabel commonLoadingGuildText commonGuildAccessText } }`, { locale: loc });
   eq(`viewer.siteTitle @${loc}`, j.data?.viewer?.siteTitle, CATALOG.site.title[loc]);
   eq(`viewer.loginButtonLabel @${loc}`, j.data?.viewer?.loginButtonLabel, CATALOG.login.button[loc]);
   eq(`viewer.userBarSettingsLabel @${loc}`, j.data?.viewer?.userBarSettingsLabel, CATALOG.userBar.settings[loc]);
+  eq(`viewer.commonGuildAccessText @${loc}`, j.data?.viewer?.commonGuildAccessText, CATALOG.errors.memberOnlyView[loc]);
   eq(`viewer.commonLoadingGuildText @${loc}`, j.data?.viewer?.commonLoadingGuildText, CATALOG.common.loadingGuild[loc]);
 }
   });

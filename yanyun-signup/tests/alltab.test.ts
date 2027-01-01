@@ -415,6 +415,25 @@ check('ALL blocks 已报名无 joinAction', cards.every((c: any) => c.joinAction
 check('ALL blocks 卡片带人数', cards.every((c: any) => typeof c.occupiedCount === 'number' && c.maxSlots > 0));
   });
 
+  it('returns the same guild gate for missing and inaccessible links', async () => {
+    const gate = `query($slug: String!) { viewer { commonGuildAccessText guild(slug: $slug) { name } } }`;
+    for (const user of [null, { userId: 999, discordId: 'U9', name: 'Visitor', guilds: [] }]) {
+      const denied = await gql(gate, { user, variables: { slug: SLUG } });
+      const missing = await gql(gate, { user, variables: { slug: 'not-a-guild' } });
+      expect(denied.errors).toBeUndefined();
+      expect(denied.data.viewer.guild).toBeNull();
+      expect(denied.data.viewer.commonGuildAccessText).toBeTruthy();
+      expect(missing).toEqual(denied);
+      for (const field of ['guildPage(slug: $slug)', 'groupingListPage(slug: $slug, tab: ALL)']) {
+        const legacy = `query($slug: String!) { ${field} { __typename } }`;
+        const refused = await gql(legacy, { user, variables: { slug: SLUG } });
+        expect(refused.errors).toHaveLength(1);
+        expect(refused.data).toBeNull();
+        expect(await gql(legacy, { user, variables: { slug: 'not-a-guild' } })).toEqual(refused);
+      }
+    }
+  });
+
   it('(e) gates: ALL changes no access verdict; ALL cannot be created', async () => {
 const listQ = `query($slug: String!, $tab: GroupingTab!) {
   groupingListPage(slug: $slug, tab: $tab) { tabAllLabel groupings { id } }
