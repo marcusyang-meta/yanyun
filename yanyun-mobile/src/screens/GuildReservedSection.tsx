@@ -21,6 +21,7 @@ import {
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
 import { useStyles } from '../appearance';
+import MyGoalList from './MyGoalList';
 
 export default function GuildReservedSection({ slug, refreshTick }: { slug: string; refreshTick: number }) {
   const s = useStyles(createStyles);
@@ -127,6 +128,7 @@ export default function GuildReservedSection({ slug, refreshTick }: { slug: stri
             {pages.length > 0 && <Pressable disabled={pending} style={{ padding: 14 }} onPress={() => setPages(pages.slice(0,-1))}><Text style={s.cardMeta}>{home.page.previousPage}</Text></Pressable>}
             {cars.at(-1)?.nextCursor && <Pressable disabled={pending} style={{ padding: 14 }} onPress={() => setPages([...pages, cars.at(-1)!.nextCursor!])}><Text style={s.cardMeta}>{home.page.nextPage}</Text></Pressable>}
           </View>
+          <MyGoalList slug={slug} />
         </View>
       )}
     </ScrollView>
