@@ -9279,20 +9279,29 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "No signed-up squad yet."
     },
     "reservedTitle": {
-      "zh-CN": "预约 / 固定车队",
-      "en": "Reserved / fixed squads"
+      "zh-CN": "固定车",
+      "en": "Weekly",
+      "es": "Semanales",
+      "fr": "Hebdo",
+      "zh-TW": "固定車"
     },
     "reservedSubtitle": {
-      "zh-CN": "你带队或开了自动报名的每周固定车，下一期在这里。",
-      "en": "The next instance of weekly fixed squads you lead or auto-sign-up for."
+      "zh-CN": "你带队或开启了自动报名的固定车。每张卡片的日期是本期发车日。",
+      "en": "Weekly squads you lead or auto-sign up for. The date on each card refers to the current run.",
+      "es": "Grupos semanales que lideras o en los que tienes activada la inscripción automática. La fecha indica la salida actual.",
+      "fr": "Vos groupes hebdomadaires avec inscription automatique ou dont vous êtes responsable. La date indiquée est celle de la sortie en cours.",
+      "zh-TW": "你帶隊或開啟了自動報名的固定車。每張卡片的日期是本期發車日。"
     },
     "disableAuto": {
       "zh-CN": "关闭我的自动报名",
       "en": "Turn off my auto-signup"
     },
     "disableAutoHint": {
-      "zh-CN": "下周起不再为你自动报名，本期座位不变。",
-      "en": "You will no longer be enrolled automatically. Your current seat stays booked."
+      "zh-CN": "下期起不再为你自动报名，本期座位不变。",
+      "en": "Auto-signup stops with the next run. Your current seat stays unchanged.",
+      "es": "La inscripción automática se desactivará a partir de la próxima salida. Tu plaza actual no cambiará.",
+      "fr": "L’inscription automatique sera désactivée à partir de la prochaine sortie. Votre place actuelle reste inchangée.",
+      "zh-TW": "下期起不再為你自動報名，本期座位不變。"
     },
     "previousPage": {
       "zh-CN": "上一页",
@@ -9462,13 +9471,33 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-CN": "取消预订",
       "en": "Cancel reservation"
     },
+    "reservedSeated": {
+      "zh-CN": "本期已报名",
+      "en": "This run: signed up",
+      "es": "Esta salida: con plaza",
+      "fr": "Cette sortie : inscrit",
+      "zh-TW": "本期已報名"
+    },
+    "reservedUnseated": {
+      "zh-CN": "本期未报名",
+      "en": "This run: no seat",
+      "es": "Esta salida: sin plaza",
+      "fr": "Cette sortie : sans place",
+      "zh-TW": "本期未報名"
+    },
     "reservedAutoState": {
-      "zh-CN": "已开启自动报名",
-      "en": "Auto-signup on"
+      "zh-CN": "下期自动报名已开启",
+      "en": "Next run: auto-signup on",
+      "es": "Próxima salida: inscripción automática activada",
+      "fr": "Prochaine sortie : inscription auto activée",
+      "zh-TW": "下期自動報名已開啟"
     },
     "reservedLeaderState": {
-      "zh-CN": "我带队的固定车",
-      "en": "Weekly series I lead"
+      "zh-CN": "我带队 · 下期自动报名未开启",
+      "en": "Leading · Next run: auto-signup off",
+      "es": "Líder · Próxima salida: inscripción automática desactivada",
+      "fr": "Chef · Prochaine sortie : inscription auto désactivée",
+      "zh-TW": "我帶隊 · 下期自動報名未開啟"
     },
     "reservedEmpty": {
       "zh-CN": "还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。",

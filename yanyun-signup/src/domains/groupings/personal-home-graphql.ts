@@ -120,6 +120,10 @@ export class PersonalHomeCarShell extends ShellBase {
   genSeatsText(){
     const occupied = Number(this.ev.signup_count || 0);
     const max = Number(this.ev.max_slots || 0);
+    if (this.data.reserved) {
+      const status = this.data.mine ? this.t('personalHome_reservedSeated') : this.t('personalHome_reservedUnseated');
+      return `${status} · ${occupied}/${max}`;
+    }
     if (this.data.mine) {
       return this.t('personalHome_seatedTemplate', { occupied, max });
     }

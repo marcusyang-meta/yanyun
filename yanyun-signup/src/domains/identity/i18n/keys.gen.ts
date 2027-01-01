@@ -201,6 +201,8 @@ export type IdentityStringKey =
   | 'personalHome_noPending'
   | 'personalHome_openSeats'
   | 'personalHome_reservedCancelLabel'
+  | 'personalHome_reservedSeated'
+  | 'personalHome_reservedUnseated'
   | 'personalHome_reservedAutoState'
   | 'personalHome_reservedLeaderState'
   | 'personalHome_reservedEmpty'
@@ -421,6 +423,8 @@ export const IDENTITY_STRING_KEYS: readonly IdentityStringKey[] = [
   'personalHome_noPending',
   'personalHome_openSeats',
   'personalHome_reservedCancelLabel',
+  'personalHome_reservedSeated',
+  'personalHome_reservedUnseated',
   'personalHome_reservedAutoState',
   'personalHome_reservedLeaderState',
   'personalHome_reservedEmpty',

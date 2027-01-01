@@ -5109,16 +5109,16 @@ export abstract class PersonalHomeFbtUtils {
 		return fbs._("还没有报名的车。", null, { hk: "2GhcKp" });
 	}
 	static reservedTitle(fbs: FbsRuntime) {
-		return fbs._("预约 / 固定车队", null, { hk: "wQoWV" });
+		return fbs._("固定车", null, { hk: "4j3jtn" });
 	}
 	static reservedSubtitle(fbs: FbsRuntime) {
-		return fbs._("你带队或开了自动报名的每周固定车，下一期在这里。", null, { hk: "8x6AS" });
+		return fbs._("你带队或开启了自动报名的固定车。每张卡片的日期是本期发车日。", null, { hk: "1tKkNa" });
 	}
 	static disableAuto(fbs: FbsRuntime) {
 		return fbs._("关闭我的自动报名", null, { hk: "vHeO9" });
 	}
 	static disableAutoHint(fbs: FbsRuntime) {
-		return fbs._("下周起不再为你自动报名，本期座位不变。", null, { hk: "130M0J" });
+		return fbs._("下期起不再为你自动报名，本期座位不变。", null, { hk: "430icU" });
 	}
 	static previousPage(fbs: FbsRuntime) {
 		return fbs._("上一页", null, { hk: "2CZiPE" });
@@ -5246,11 +5246,17 @@ export abstract class PersonalHomeFbtUtils {
 	static reservedCancelLabel(fbs: FbsRuntime) {
 		return fbs._("取消预订", null, { hk: "3fuo8" });
 	}
+	static reservedSeated(fbs: FbsRuntime) {
+		return fbs._("本期已报名", null, { hk: "3ryikt" });
+	}
+	static reservedUnseated(fbs: FbsRuntime) {
+		return fbs._("本期未报名", null, { hk: "N7t87" });
+	}
 	static reservedAutoState(fbs: FbsRuntime) {
-		return fbs._("已开启自动报名", null, { hk: "1PC86s" });
+		return fbs._("下期自动报名已开启", null, { hk: "147BLO" });
 	}
 	static reservedLeaderState(fbs: FbsRuntime) {
-		return fbs._("我带队的固定车", null, { hk: "3ZSE5w" });
+		return fbs._("我带队 · 下期自动报名未开启", null, { hk: "4cMlh6" });
 	}
 	static reservedEmpty(fbs: FbsRuntime) {
 		return fbs._("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", null, { hk: "49h6QJ" });
@@ -6995,6 +7001,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"personalHome_noPending": PersonalHomeFbtUtils.noPending,
 	"personalHome_openSeats": PersonalHomeFbtUtils.openSeats,
 	"personalHome_reservedCancelLabel": PersonalHomeFbtUtils.reservedCancelLabel,
+	"personalHome_reservedSeated": PersonalHomeFbtUtils.reservedSeated,
+	"personalHome_reservedUnseated": PersonalHomeFbtUtils.reservedUnseated,
 	"personalHome_reservedAutoState": PersonalHomeFbtUtils.reservedAutoState,
 	"personalHome_reservedLeaderState": PersonalHomeFbtUtils.reservedLeaderState,
 	"personalHome_reservedEmpty": PersonalHomeFbtUtils.reservedEmpty,

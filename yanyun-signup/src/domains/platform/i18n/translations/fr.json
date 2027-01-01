@@ -9492,6 +9492,90 @@
         }
       ],
       "types": []
+    },
+    "9cemakuKBps8RMKNMaQqlA==": {
+      "description": "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for.",
+      "id": "identity/personalHome_reservedTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Hebdo",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PUUyZl77CNLO3LU+BWFYOw==": {
+      "description": "The member has a seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedSeated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cette sortie : inscrit",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gXEmyW2KmyU+XD+0Q0wlQg==": {
+      "description": "The member has no seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedUnseated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cette sortie : sans place",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OTScmJDr+/2o6qjmKBI/MQ==": {
+      "description": "State text for the reserved series card, used when the member opted into auto-signup for the weekly series.",
+      "id": "identity/personalHome_reservedAutoState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Prochaine sortie : inscription auto activée",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3sp18gl0d285nmqkWkYT1Q==": {
+      "description": "State text for the reserved series card, used when the member leads the weekly series.",
+      "id": "identity/personalHome_reservedLeaderState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Chef · Prochaine sortie : inscription auto désactivée",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Sip8k77OZwXZptDQjCXHkg==": {
+      "description": "Confirm disabling future automatic signups without giving up the current seat.",
+      "id": "identity/personalHome_disableAutoHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "L’inscription automatique sera désactivée à partir de la prochaine sortie. Votre place actuelle reste inchangée.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "s+m6tSShVCPM5/g4yypYKA==": {
+      "description": "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for.",
+      "id": "identity/personalHome_reservedSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Vos groupes hebdomadaires avec inscription automatique ou dont vous êtes responsable. La date indiquée est celle de la sortie en cours.",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

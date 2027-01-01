@@ -81,6 +81,7 @@ function makeDb() {
     ev(112, GID.alpha, '我已报名的固定车', {
       creator_user_id: ME.userId, recurrence_id: 1802, starts_at_utc: NOW + 2 * 86400,
     }),
+    ev(113, GID.alpha, '下期自动报名的车', { recurrence_id: 1803, starts_at_utc: NOW + 8 * 86400 }),
   ];
   const signups = [
     { id: 1, event_id: 102, nickname: '别人', uid: 's1', weapon: '破竹·樽', discord_id: 'UOTHER', created_by_discord_id: 'UOTHER' },
@@ -137,8 +138,8 @@ function makeDb() {
           ...e,
           signup_count: signups.filter((s) => s.event_id === e.id).length,
           viewer_seated: signups.some((s) => s.event_id === e.id && s.discord_id === discordId) ? 1 : 0,
-          viewer_reserved: e.recurrence_id === 1801 || e.recurrence_id === 1802 ? 1 : 0,
-          viewer_auto_signup: e.recurrence_id === 1802 ? 1 : 0,
+          viewer_reserved: [1801, 1802, 1803].includes(e.recurrence_id) ? 1 : 0,
+          viewer_auto_signup: [1802, 1803].includes(e.recurrence_id) ? 1 : 0,
           viewer_series_leader: e.recurrence_id === 1801 ? 1 : 0,
         }));
       return all(rows.filter(e => find ? !e.viewer_seated && !e.viewer_reserved && e.signup_count < e.max_slots
@@ -242,7 +243,7 @@ const HOME_Q = `{ viewer { personalHomeNavLabel personalModeLabel guildModeLabel
   title findTitle logsTitle
   findCars { guildSlug metaText seatsText grouping { id title joinAction { seatIndex } } }
   myCars { guildSlug seatsText grouping { id title leaveAction { nickname } } }
-  reservedCars { guildSlug metaText seriesStateText cancelReservedKind cancelReservedLabel grouping { id title joinAction { seatIndex } } }
+  reservedCars { guildSlug metaText seatsText seriesStateText cancelReservedKind cancelReservedLabel grouping { id title joinAction { seatIndex } } }
   pastLogs { encounterId groupingId guildSlug bossName carTitle resultText sourceText metaText }
   page { joinLabel }
 } } }`;
@@ -253,7 +254,7 @@ describe('personal home', () => {
     eq('anonymous personalHome null', r.data?.viewer?.personalHome, null);
     eq('nav label still served', r.data?.viewer?.personalHomeNavLabel, '主页');
     eq('mode labels served', [r.data?.viewer?.personalModeLabel, r.data?.viewer?.guildModeLabel], ['个人', '百业']);
-    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavReservedLabel, r.data?.viewer?.personalNavLogsLabel], ['组队大厅', '预约 / 固定车队', '战斗记录']);
+    eq('personal nav labels served', [r.data?.viewer?.personalNavFindLabel, r.data?.viewer?.personalNavReservedLabel, r.data?.viewer?.personalNavLogsLabel], ['组队大厅', '固定车', '战斗记录']);
   });
 
   it('member composition: find / my / logs across member guilds only', async () => {
@@ -273,12 +274,18 @@ describe('personal home', () => {
     // seated or not — excluding seated ones left a single car.
     eq('reserved cars are every fixed series next instance',
       (home?.reservedCars || []).map((c: any) => c.grouping.title),
-      ['我带的车', '我已报名的固定车']);
+      ['我带的车', '我已报名的固定车', '下期自动报名的车']);
     eq('reserved meta names the series relationship',
-      (home?.reservedCars?.[0]?.metaText || '').startsWith('预约 / 固定车队'), true);
+      (home?.reservedCars?.[0]?.metaText || '').startsWith('固定车'), true);
+    eq('reserved attendance is independent from the next opt-in',
+      (home?.reservedCars || []).map((c: any) => c.seatsText), ['本期未报名 · 0/5', '本期已报名 · 1/5', '本期未报名 · 0/5']);
     eq('reserved series state and cancel semantics',
       (home?.reservedCars || []).map((c: any) => [c.seriesStateText, c.cancelReservedKind, c.cancelReservedLabel]),
-      [['我带队的固定车', 'stop', '停止每周固定'], ['已开启自动报名', 'auto', '关闭我的自动报名']]);
+      [
+        ['我带队 · 下期自动报名未开启', 'stop', '停止每周固定'],
+        ['下期自动报名已开启', 'auto', '关闭我的自动报名'],
+        ['下期自动报名已开启', 'auto', '关闭我的自动报名'],
+      ]);
     eq('reserved car still joinable in place',
       home?.reservedCars?.[0]?.grouping?.joinAction?.seatIndex, 0);
     eq('seated car leave action composed',
