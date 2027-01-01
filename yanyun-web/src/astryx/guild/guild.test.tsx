@@ -109,6 +109,7 @@ function groupingsPayload(cars: unknown[] = []) {
           seatToastJoined: 'JoinedToast',
           seatToastJoinFailedTemplate: 'JoinFailed {error}',
           seatWeekDuplicateTitle: 'WeekDupTitle',
+          createAudience: 'AudienceLabel',
           newCarLabel: 'NewCarLabel', formCreateTitle: 'CreateTitle', formCancelLabel: 'CancelCreate',
           sealText: 'S',
           crossCarAdvice: null,
@@ -545,6 +546,7 @@ describe('Astryx guild/car surfaces', () => {
     const marker = proxy ? 'ProxyRecent' : 'CreateTitle';
     expect(container.textContent).toContain(marker);
     if (proxy) await click(container.querySelector<HTMLElement>('.picker-scroll li')!);
+    else expect(container.querySelector('.dialog-scroll')?.textContent).toContain('AudienceLabel');
     await click(buttonByText('BrowserBack'));
     expect(container.querySelector('.dialog-shell')).toBeNull();
     expect(container.textContent).toContain('GuildRide');

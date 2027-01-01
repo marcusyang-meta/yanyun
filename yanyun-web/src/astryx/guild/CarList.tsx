@@ -166,13 +166,15 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
         <Button label="‹" aria-label={page.prevWeekLabel} variant="ghost" size="sm" onClick={() => setFilters(tab, weekOffset - 1)} />
         <Text color="secondary">{weekRangeLabel(weekOffset)}</Text>
         <Button label="›" aria-label={page.nextWeekLabel} variant="ghost" size="sm" onClick={() => setFilters(tab, weekOffset + 1)} />
-        <Button
-          label={page.newCarLabel}
-          variant="secondary"
-          size="md"
-          icon={<Icon icon={PlusIcon} size="sm" />}
-          onClick={() => dialog.open({ mode: 'create' })}
-        />
+        {page.createAudience ? (
+          <Button
+            label={page.newCarLabel}
+            variant="secondary"
+            size="md"
+            icon={<Icon icon={PlusIcon} size="sm" />}
+            onClick={() => dialog.open({ mode: 'create' })}
+          />
+        ) : null}
       </HStack>
 
       {advice?.__typename === 'SchedulingAdviceLocked' ? (
@@ -384,7 +386,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
-      {dialog.target?.mode === 'create' ? (
+      {dialog.target?.mode === 'create' && page.createAudience ? (
         <CarForm
           slug={slug}
           mode="create"

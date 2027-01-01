@@ -241,7 +241,7 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
                   tabTowerLabel: 'TowerTab', tabExploreLabel: 'ExploreTab',
                   dayGroupHeaderTemplate: '{month}/{day} {weekday}',
                   weekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-                  emptyInteractiveText: 'NoCarsText', newCarLabel: 'NewCarLabel',
+                  emptyInteractiveText: 'NoCarsText', newCarLabel: 'NewCarLabel', createAudience: 'AudienceLabel',
                   crossCarAdvice: null, groupingTemplates: [],
                   groupings: [],
                 },
