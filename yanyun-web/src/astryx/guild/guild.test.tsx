@@ -212,7 +212,8 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
     const results = items.map((item) => {
       calls.push(item);
       const q = item.query;
-      if (q.includes('query GuildRouteQuery')) return { data: opts.guild };
+      if (q.includes('query GuildRouteQuery')) return opts.guild instanceof Error
+        ? { errors: [{ message: opts.guild.message }] } : { data: opts.guild };
       if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload(opts.cars) };
       if (q.includes('query GroupingDetailQuery')) return { data: opts.detail ?? detailPayload() };
       if (q.includes('query SeatGridRosterQuery')) {
@@ -265,18 +266,20 @@ async function settle() {
   });
 }
 
-async function renderGuild(path: string, carId?: string) {
+async function renderGuild(path: string, carId?: string, fromHome = false) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root.render(
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={fromHome
+        ? ['/', { pathname: path, state: { personalLink: true } }]
+        : [path]}>
         <Routes>
           <Route path="/" element={<div>HomeMarker</div>} />
           <Route
             path="/alpha"
-            element={<GuildPage viewer={viewer} slug="alpha" carId={carId} />}
+            element={<GuildPage viewer={viewer} slug="alpha" />}
           />
           <Route
             path="/alpha/car/:carId"
@@ -381,9 +384,30 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).not.toContain('InsightsTitle');
   });
 
-  it('keeps the selected week when filtering by activity', async () => {
+  it('retains the exit when the guild query fails before the car loads', async () => {
+    installFetch({ guild: new Error('offline'), joinResults: [] });
+    await renderGuild('/alpha/car/9', '9', true);
+    expect(container.textContent).toContain('UnknownError');
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]')!);
+    expect(container.textContent).toContain('HomeMarker');
+  });
+
+  it.each([true, false])('returns from car detail with a personal origin=%s', async (fromHome) => {
     installFetch({ guild: guildPayload(), joinResults: [] });
-    await renderGuild('/alpha');
+    await renderGuild('/alpha/car/9', '9', fromHome);
+    expect(container.textContent).not.toContain('BackToListLabel');
+    const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
+    expect(back).toBeTruthy();
+    await click(back!);
+    expect(container.textContent).toContain(fromHome ? 'HomeMarker' : 'NoCarsText');
+  });
+
+  it('restores the week and activity after returning from a car', async () => {
+    installFetch({
+      guild: guildPayload(), joinResults: [],
+      cars: [{ id: '9', title: 'Explore', type: 'EXPLORE', status: 'open', seatedMembers: [] }],
+    });
+    await renderGuild('/alpha', '9');
     const toolbar = () => container.querySelector('.car-toolbar')!;
     const next = () => toolbar().querySelector<HTMLElement>('[aria-label="NextWeek"]')!;
     const week = () => next().previousElementSibling?.textContent;
@@ -393,6 +417,9 @@ describe('Astryx guild/car surfaces', () => {
     expect(selected).toBeTruthy();
     expect(selected).not.toBe(initial);
     await click(buttonByText('ExploreTab'));
+    expect(week()).toBe(selected);
+    await click(container.querySelector<HTMLElement>('.car-card-main')!);
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]')!);
     expect(week()).toBe(selected);
     expect(toolbar().querySelector('[aria-checked="true"]')?.textContent).toBe('ExploreTab');
   });
