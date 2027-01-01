@@ -110,6 +110,8 @@ export class GuildOfficerMemberShell extends ShellBase {
 }
 
 const OFFICER_PAGE_TEXT_SPEC: [string, string][] = [
+  ['memberSearchLabel', 'officer_memberSearch'],
+  ['noMatchesText', 'officer_noMatches'],
   ['notesTitle', 'officer_notesTitle'],
   ['notesHint', 'officer_notesHint'],
   ['notesEmptyText', 'officer_notesEmpty'],

@@ -3410,7 +3410,7 @@ export abstract class GuildAdminFbtUtils {
 		return fbs._("招新与新人", null, { hk: "4kxP8w" });
 	}
 	static tabOfficer(fbs: FbsRuntime) {
-		return fbs._("军官工具", null, { hk: "16xzS9" });
+		return fbs._("成员管理", null, { hk: "4CMtcd" });
 	}
 	static tabGovernance(fbs: FbsRuntime) {
 		return fbs._("治理", null, { hk: "39il6d" });
@@ -3748,6 +3748,12 @@ export abstract class RecruitFbtUtils {
 	}
 }
 export abstract class OfficerFbtUtils {
+	static memberSearch(fbs: FbsRuntime) {
+		return fbs._("搜索成员", null, { hk: "2SvoVQ" });
+	}
+	static noMatches(fbs: FbsRuntime) {
+		return fbs._("没有找到匹配的成员", null, { hk: "2GBVRn" });
+	}
 	static notesTitle(fbs: FbsRuntime) {
 		return fbs._("成员备注", null, { hk: "2YE3NF" });
 	}
@@ -6514,6 +6520,8 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"recruit_adminNewcomersEmpty": RecruitFbtUtils.adminNewcomersEmpty,
 	"recruit_adminRecruitOpenLabel": RecruitFbtUtils.adminRecruitOpenLabel,
 	"recruit_adminRecruitOpenHint": RecruitFbtUtils.adminRecruitOpenHint,
+	"officer_memberSearch": OfficerFbtUtils.memberSearch,
+	"officer_noMatches": OfficerFbtUtils.noMatches,
 	"officer_notesTitle": OfficerFbtUtils.notesTitle,
 	"officer_notesHint": OfficerFbtUtils.notesHint,
 	"officer_notesEmpty": OfficerFbtUtils.notesEmpty,

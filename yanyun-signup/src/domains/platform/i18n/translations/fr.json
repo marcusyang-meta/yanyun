@@ -1,6 +1,42 @@
 {
   "fb-locale": "fr",
   "translations": {
+    "HEFA+b40sVHXtT9XOqC2fQ==": {
+      "description": "Tab for finding and managing guild members.",
+      "id": "guilds/guildAdmin_tabOfficer",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Gestion des membres",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ANTTtbz83lZFYr9kAoLRgQ==": {
+      "description": "Search field for guild members by display name.",
+      "id": "guilds/officer_memberSearch",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Rechercher un membre",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VqhInZjiaBHV7lG6DQD1iQ==": {
+      "description": "No guild members match the search text.",
+      "id": "guilds/officer_noMatches",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aucun membre correspondant",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "qnojBwmoQGFDuZ061Tr7sA==": {
       "description": "Button label for the personal home page, used to open the member's gear library and graduation calculator.",
       "id": "identity/personalHome_gearLabel",

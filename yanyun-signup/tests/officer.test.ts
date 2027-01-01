@@ -384,12 +384,14 @@ it('F12: verdict + roster + shape', async () => {
 /* ================= F12: admin surface reads, member surfaces carry nothing ================= */
 const officerPageQ = `query($slug: String!) { viewer { guildAdmin(slug: $slug) { __typename
   ... on GuildAdmin { adminTabOfficerLabel officer {
-    notesTitle notesHint memberNoNotesText goalsTitle goalsEmptyText hasGoals
+    memberSearchLabel noMatchesText notesTitle notesHint memberNoNotesText goalsTitle goalsEmptyText hasGoals
     members { discordId displayName notes { id body authorText } goals { id title status } } } } } } }`;
 it('F12: admin surface reads, member surfaces carry nothing', async () => {
   const page = await gql(officerPageQ, { user: adminA, variables: { slug: 'alpha' } });
   const off = page.data?.viewer?.guildAdmin?.officer;
-  eq('管理面页签文案', page.data?.viewer?.guildAdmin?.adminTabOfficerLabel, '军官工具');
+  eq('管理面页签文案', page.data?.viewer?.guildAdmin?.adminTabOfficerLabel, '成员管理');
+  eq('成员搜索文案', off?.memberSearchLabel, '搜索成员');
+  eq('搜索无结果', off?.noMatchesText, '没有找到匹配的成员');
   eq('备注区标题文案', off?.notesTitle, '成员备注');
   eq('备注区提示文案 (仅管理员可见)', off?.notesHint, '备注仅百业管理员可见，成员本人看不到关于自己的备注。');
   const m1 = (off?.members || []).find((m) => m.discordId === 'M1') || {};

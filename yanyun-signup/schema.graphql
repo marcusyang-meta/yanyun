@@ -2842,6 +2842,8 @@ type GuildOfficerMember {
 }
 
 type GuildOfficerPage {
+  memberSearchLabel: String!
+  noMatchesText: String!
   # 文案 (officer 目录, 后端按请求 locale 生成; 前端零字符串)
   notesTitle: String!
   notesHint: String!
