@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exportMyDataRemote } from './api';
 import { loginWithDiscord, runAccountAction } from './auth';
 
 const { open, getToken, setToken } = vi.hoisted(() => ({
@@ -105,4 +106,18 @@ describe('profile actions', () => {
     expect(action).toHaveBeenCalledTimes(outcome === 'same' ? 2 : 1);
     expect(open).toHaveBeenCalledTimes(1);
   });
+});
+
+it('uses the same bearer without cookies for the owner check and the actual export', async () => {
+  check.mockResolvedValueOnce(owner('A')).mockResolvedValueOnce(Response.json({
+    data: { exportMyData: { ok: true, json: '{}', filename: 'fixture.json', error: null, errorCode: null } },
+  }));
+  expect(await runAccountAction('A', active, exportMyDataRemote, fresh())).toMatchObject({ ok: true });
+  expect(check).toHaveBeenCalledTimes(2);
+  for (const call of [1, 2]) {
+    expect(check).toHaveBeenNthCalledWith(call, 'https://fixture.invalid/graphql', expect.objectContaining({
+      credentials: 'omit', redirect: 'error',
+      headers: expect.objectContaining({ authorization: 'Bearer original' }),
+    }));
+  }
 });
