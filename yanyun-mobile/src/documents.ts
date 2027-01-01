@@ -680,6 +680,8 @@ export const SeatReceiptQuery = graphql`
 export const DetailPageTextQuery = graphql`
   query documentsDetailPageTextQuery($slug: String!, $id: ID!) {
     viewer {
+      commonCarAccessText
+      commonCarBackLabel
       commonUnknownErrorText
       commonConfirmLabel
       commonCancelLabel
