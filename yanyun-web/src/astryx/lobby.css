@@ -13,6 +13,14 @@
   font: inherit;
 }
 
+.car-chip.lobby-status {
+  background: var(--color-accent-muted);
+  color: var(--color-text-accent);
+  font-size: 13px;
+}
+
+.lobby-secondary { justify-self: end; }
+
 .lobby-roster {
   margin-top: 8px;
   overflow-wrap: anywhere;

@@ -13,7 +13,7 @@ import './lobby.css';
 type Result = { ok: boolean; errorCode?: string; conflict?: string };
 const labels = (zh: boolean) => ({
   PUBLISH: zh ? '公开发车' : 'Publish a squad', JOIN: zh ? '报名' : 'Join',
-  LEAVE: zh ? '退出车队' : 'Leave squad', CANCEL: zh ? '取消发车' : 'Cancel ride',
+  LEAVE: zh ? '退出本次' : 'Leave this ride', CANCEL: zh ? '取消整车' : 'Cancel this ride',
 });
 
 function LobbyField({ name, label, limit, busy }: { name: string; label: string; limit: number; busy: boolean }) {
@@ -60,8 +60,8 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
       if (active.current !== location.key && !result.ok) return;
       if (result.ok) {
         close();
-        done({ PUBLISH: zh ? '已发布' : 'Published', JOIN: zh ? '报名成功' : 'Joined',
-          LEAVE: zh ? '已退出' : 'Booking removed', CANCEL: zh ? '已取消发车' : 'Ride cancelled' }[action]);
+        done({ PUBLISH: zh ? '已公开发车' : 'Published', JOIN: zh ? '报名成功' : 'Joined',
+          LEAVE: zh ? '已退出本次' : 'Booking removed', CANCEL: zh ? '整车已取消' : 'Ride cancelled' }[action]);
       } else if (result.errorCode === 'alreadyBookedThisWeek' && !duplicate) {
         setDuplicate({ input, detail: result.conflict });
       } else {
@@ -78,7 +78,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     }
   }
   return <>
-    <Button label={label} onClick={show} size="md" variant={ride && action !== 'JOIN' ? 'secondary' : 'primary'} />
+    <Button label={label} onClick={show} size="md" variant={ride && action !== 'JOIN' ? 'ghost' : 'primary'} />
     {open && <FormDialog isOpen title={label} onClose={() => { if (!lock.current) close(); }}>
       <form className="lobby-form" onSubmit={event => {
         event.preventDefault();

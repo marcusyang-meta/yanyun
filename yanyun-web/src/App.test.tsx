@@ -128,6 +128,11 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       } } };
       if (query.includes('query LobbyQuery')) return { data: { lobbyRides: [
         { code: 'one', title: 'Open raid', host: 'Guide', capacity: 5, occupied: 1, departure: Math.floor(Date.now() / 1000) + 7200 },
+        // Even stale membership fields must stay hidden from a signed-out viewer.
+        { code: 'two', title: 'Booked raid', host: 'Guide', capacity: 5, occupied: 2, joined: true,
+          departure: Math.floor(Date.now() / 1000) + 8100, guestNames: ['HiddenName'] },
+        { code: 'three', title: 'Hosted raid', host: 'Me', capacity: 5, occupied: 2, hosting: true,
+          departure: Math.floor(Date.now() / 1000) + 9000, guestNames: ['RosterName'] },
       ] } };
       if (query.includes('query PersonalHomeQuery')) {
         const car = (id: string, title: string, guildSlug: string, extra: object) => ({
@@ -388,6 +393,10 @@ describe('Astryx shell', () => {
     expect(text.slice(text.lastIndexOf('NavFindLabel'))).not.toMatch(/HomeNavLabel|我参与的公开车|My public squads|刷新|Refresh/);
     expect(text).toMatch(/公开发车|Publish a squad/);
     expect(text).toMatch(/报名|Join/);
+    const cards = container.querySelectorAll('.car-card-grid');
+    expect(cards[1].textContent).toMatch(/(已报名|Joined).*Booked raid.*(退出本次|Leave this ride)/);
+    expect(cards[2].textContent).toMatch(/(我带队|Hosting).*Hosted raid.*RosterName.*(取消整车|Cancel this ride)/);
+    expect(text).not.toContain('HiddenName');
   });
 
   it.each([/^(公开发车|Publish a squad)$/, /^(报名|Join)$/])(
@@ -432,7 +441,7 @@ describe('Astryx shell', () => {
   it('lets guests browse public squads and keeps the login return path', async () => {
     const text = await renderAt('/?tab=lobby', null);
     expect(text).toContain('Open raid');
-    expect(text).not.toMatch(/公开发车|Publish a squad|报名|Join/);
+    expect(text).not.toMatch(/公开发车|Publish a squad|报名|Join|我带队|Hosting|RosterName|HiddenName/);
     expect(container.querySelector('a[href*="returnTo=%2F%3Ftab%3Dlobby"]')).toBeTruthy();
     const card = container.querySelector<HTMLAnchorElement>('a.car-card-main')!;
     expect(new URL(card.href).searchParams.get('returnTo')).toBe('/?tab=lobby&ride=one');
