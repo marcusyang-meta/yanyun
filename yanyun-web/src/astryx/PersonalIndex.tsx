@@ -103,10 +103,10 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
       </>}
       {tab === 'tools' && <Entries>
         {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
-        {entry(WrenchScrewdriverIcon, zh ? '流派与配装指南' : 'Builds and gear guide', () => navigate('/?tab=gear'))}
+        {entry(WrenchScrewdriverIcon, viewer.personalNavGearLabel, () => navigate('/?tab=gear'))}
       </Entries>}
       {tab === 'account' && <Entries>
-        {entry(CalendarDaysIcon, zh ? '我的行程' : 'My schedule', () => navigate('/?tab=my-cars'))}
+        {entry(CalendarDaysIcon, viewer.personalNavMyCarsLabel, () => navigate('/?tab=my-cars'))}
         {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}
         {entry(DocumentTextIcon, viewer.personalNavLogsLabel, () => navigate('/?tab=logs'))}
         {entry(Cog6ToothIcon, viewer.userBarSettingsLabel, () => openSettings())}

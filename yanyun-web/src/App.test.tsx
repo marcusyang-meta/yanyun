@@ -557,6 +557,8 @@ describe('Astryx shell', () => {
 
   it('keeps public and private bookings accessible via the schedule', async () => {
     const text = await renderAt('/?tab=my-cars', USER);
+    expect(text).toContain('NavMyCarsLabel');
+    expect(text).not.toContain('MyCarsTitle');
     expect(text).toContain('MyCarTitle');
     expect(text).toContain('Open raid');
     expect(text).not.toContain('FindCarTitle');
