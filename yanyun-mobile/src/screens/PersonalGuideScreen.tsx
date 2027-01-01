@@ -3,9 +3,9 @@
 // guild (previously the shortcut borrowed the first guild's tab,
 // so its name showed). Same guild-agnostic views the guild page
 // embeds, with a direct route back to Tools.
-import React, { Suspense, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { Suspense, useCallback, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Palette } from '../theme';
 import { PageBackdrop } from '../components/ui';
@@ -19,6 +19,21 @@ import SectView from './SectView';
 export default function PersonalGuideScreen({ kind }: { kind: 'sect' | 'dex' }) {
   const s = useStyles(createStyles);
   const router = useRouter();
+  const { dungeon, boss, sect } = useLocalSearchParams<{ dungeon?: string; boss?: string; sect?: string }>();
+  const goBack = useCallback(() => {
+    if (router.canGoBack()) return router.back();
+    if (kind === 'sect' && sect) return router.replace('/sect');
+    if (kind === 'dex' && boss && dungeon) return router.replace({ pathname: '/dex', params: { dungeon } });
+    if (kind === 'dex' && (boss || dungeon)) return router.replace('/dex');
+    router.replace({ pathname: '/', params: { tab: 'tools' } });
+  }, [router, kind, boss, dungeon, sect]);
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [goBack]));
   const insets = useSafeAreaInsets();
   const { text } = useSession();
   const [epoch, setEpoch] = useState(0);
@@ -31,7 +46,7 @@ export default function PersonalGuideScreen({ kind }: { kind: 'sect' | 'dex' }) 
       <View style={[s.head, { paddingTop: 12 + insets.top }]}>
         <View style={s.titleRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={copy('Back')} hitSlop={10}
-            onPress={() => router.canGoBack() ? router.back() : router.replace({ pathname: '/', params: { tab: 'tools' } })}>
+            onPress={goBack}>
             <Text style={s.back}>‹</Text>
           </Pressable>
           <Text style={s.title}>{title}</Text>
