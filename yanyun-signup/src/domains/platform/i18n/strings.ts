@@ -447,7 +447,7 @@ export abstract class GroupingDetailFbtUtils {
 		return fbs._("更多操作", null, { hk: "42reSL" });
 	}
 	static notFound(fbs: FbsRuntime) {
-		return fbs._("车队不存在或已解散", null, { hk: "JkZQr" });
+		return fbs._("车队不存在或无权查看", null, { hk: "3F0hGt" });
 	}
 	static backToList(fbs: FbsRuntime) {
 		return fbs._("返回车队列表", null, { hk: "6cH9r" });

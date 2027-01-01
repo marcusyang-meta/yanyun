@@ -79,7 +79,7 @@ export abstract class GroupingListFbtUtils {
 
 export abstract class GroupingDetailFbtUtils {
   static moreActions(fbs: FbsAPI) { return fbs("更多操作", "Button label for the squad detail page, used to open the overflow menu of further squad and seat actions."); }
-  static notFound(fbs: FbsAPI) { return fbs("车队不存在或已解散", "Error text for the squad detail page, used when the squad does not exist or has been disbanded."); }
+  static notFound(fbs: FbsAPI) { return fbs("车队不存在或无权查看", "Error text for the squad detail page, used when the squad is missing or inaccessible."); }
   static backToList(fbs: FbsAPI) { return fbs("返回车队列表", "Back link for the squad detail page, used at the top of the page to return to the squad list."); }
   static share(fbs: FbsAPI) { return fbs("🔗 分享车队", "Button label for the squad detail page, used to copy the squad's short share link."); }
   static shareImage(fbs: FbsAPI) { return fbs("🖼 分享图", "Button label for the squad detail page and the public squad share page, used to share the squad's card image together with its short link, for posting into chat groups that render no link previews."); }

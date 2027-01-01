@@ -344,6 +344,22 @@ describe('shareaccess: GraphQL surfaces', () => {
 
   const DETAIL_Q = `query($slug: String, $id: ID!) { groupingDetailPage(slug: $slug, id: $id) { grouping { title seats { nickname occupied } } } }`;
 
+  const GUILD_DETAIL_Q = `query($slug: String!, $id: ID!) {
+    viewer { commonCarAccessText commonCarBackLabel guild(slug: $slug) { grouping(id: $id) { grouping { title } } } }
+  }`;
+
+  it('keeps inaccessible, foreign, malformed and missing car links opaque', async () => {
+    for (const [user, id] of [[NONMEMBER, '401'], [MEMBER, '501'], [MEMBER, '401x'], [MEMBER, '999']] as const) {
+      const { data, errors } = await gql(GUILD_DETAIL_Q, { slug: SLUG, id }, user);
+      expect(errors).toBeUndefined();
+      expect(data.viewer.commonCarAccessText).toBe('车队不存在或无权查看');
+      expect(data.viewer.commonCarBackLabel).toBe('返回车队列表');
+      expect(data.viewer.guild?.grouping ?? null).toBeNull();
+    }
+    const result = await gql(GUILD_DETAIL_Q, { slug: SLUG, id: '401' }, MEMBER);
+    expect(result.data.viewer.guild.grouping.grouping.title).toBe('周六双十本401');
+  });
+
   it('canonical detail stays gated: anonymous + non-member get nothing', async () => {
     const anon = await gql(DETAIL_Q, { slug: SLUG, id: '401' });
     check('匿名详情 -> errors (groupingNotFound)', !!anon.errors, JSON.stringify(anon).slice(0, 200));

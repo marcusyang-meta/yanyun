@@ -877,11 +877,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "更多操作"
     },
     "notFound": {
-      "zh-CN": "车队不存在或已解散",
-      "en": "This squad does not exist or has been disbanded",
-      "es": "Este equipo no existe o ya se disolvió",
-      "fr": "Cette équipe n’existe pas ou a été dissoute",
-      "zh-TW": "車隊不存在或已解散"
+      "zh-CN": "车队不存在或无权查看",
+      "en": "This squad does not exist or you do not have access.",
+      "es": "Este equipo no existe o no tienes acceso.",
+      "fr": "Cette équipe n’existe pas ou vous n’y avez pas accès.",
+      "zh-TW": "車隊不存在或無權查看"
     },
     "backToList": {
       "zh-CN": "返回车队列表",

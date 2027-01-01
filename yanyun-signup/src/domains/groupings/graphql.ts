@@ -1012,7 +1012,9 @@ export function groupingListPage(ctx: Context, slug: any, tab: any) {
 export async function groupingDetailPageForGuild(
   ctx: Context, slug: string, id: string, access: Parameters<typeof touchGuildRoster>[1],
 ) {
-  const ev = await getEventRow(ctx.env.DB, parseInt(id, 10) || 0);
+  // Do not let a malformed deep link resolve a valid numeric prefix.
+  if (!/^[0-9]+$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
+  const ev = await getEventRow(ctx.env.DB, Number(id));
   if (!ev) return null;
   const evTenant = await getTenantRowById(ctx.env.DB, ev.tenant).catch(() => null);
   if (!evTenant || evTenant.slug !== slug) return null;

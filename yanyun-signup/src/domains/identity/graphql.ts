@@ -412,6 +412,8 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['commonBackToHubLabel', 'common_backToHub'],
   ['commonLoadingGuildText', 'common_loadingGuild'],
   ['commonGuildAccessText', 'errors_memberOnlyView'],
+  ['commonCarAccessText', 'groupingDetail_notFound'],
+  ['commonCarBackLabel', 'groupingDetail_backToList'],
   ['commonGuildSectionUnavailableText', 'common_guildSectionUnavailable'],
   // Site footer: unofficial disclaimer + terms/privacy entry labels
   ['footerDisclaimerText', 'legal_disclaimer'],
