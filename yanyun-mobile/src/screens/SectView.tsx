@@ -1,5 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useSession } from '../session';
+import { rememberSect } from '../recentSect';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLazyLoadQuery } from 'react-relay';
@@ -83,6 +85,10 @@ function SectList({ sectSlug, setSectSlug }: { sectSlug: string | null; setSectS
 
 function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
   const s = useStyles(createStyles);
+  const userId = useSession().user?.discordId;
+  useEffect(() => {
+    if (userId) void rememberSect(userId, sect.slug);
+  }, [userId, sect.slug]);
   const [stab, setStab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
 
   const bisSlots: [string | null | undefined, readonly string[]][] = sect.bis ? [

@@ -67,7 +67,7 @@ describe('buildPersonalTabEntries', () => {
     expect(entries.filter(entry => entry.active).map(entry => entry.key)).toEqual(['guilds']);
   });
   it.each([
-    ['home', 'home'], ['recruit', 'home'], ['dex', 'tools'], ['find', 'guilds'],
+    ['home', 'home'], ['recruit', 'home'], ['dex', 'tools'], ['quick', 'tools'], ['find', 'guilds'],
     ['my', 'account'], ['logs', 'account'], ['profile', 'account'],
   ])('keeps four destinations and selects the parent of %s', (tab, parent) => {
     const entries = buildPersonalTabEntries({ tab, labels });

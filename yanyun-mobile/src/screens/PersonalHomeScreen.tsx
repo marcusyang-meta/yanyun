@@ -11,9 +11,14 @@ import { type Palette } from '../theme';
 import { PageBackdrop, AccentFill, GuildMark } from '../components/ui';
 import { useSession } from '../session';
 import {
-  fetchHomeAnnouncement, joinGrouping, leaveGrouping,
+  fetchToolLinks, fetchHomeAnnouncement, joinGrouping, leaveGrouping,
   type PersonalHomeCar,
 } from '../api';
+import { Ionicons } from '@expo/vector-icons';
+import { recentSect } from '../recentSect';
+import GearQuick from '../gear/GearQuick';
+import { GearToastHost } from '../gear/bits';
+import { AsyncBoundary, LoadingView } from '../components/AsyncBoundary';
 import { usePublicSchedule } from '../usePublicSchedule';
 import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
@@ -65,6 +70,35 @@ function HomeAnnouncement() {
   );
 }
 
+function ToolLinks({ userId, onQuick }: { userId: string; onQuick: () => void }) {
+  const s = useStyles(createStyles);
+  const router = useRouter();
+  const [links, setLinks] = useState<{ quick?: string; last?: { name: string; slug: string } }>({});
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void Promise.all([recentSect(userId), fetchToolLinks()]).then(([slug, data]) => {
+      if (active) setLinks({
+        quick: data?.gradPage.gearQuickTitle,
+        last: data?.sectPage.sects.find(sect => sect.slug === slug),
+      });
+    }).catch(() => { if (active) setLinks({}); });
+    return () => { active = false; };
+  }, [userId]));
+  const { quick, last } = links;
+  return <>
+    {last && <Pressable accessibilityRole="button" style={s.card}
+      onPress={() => router.push({ pathname: '/sect', params: { sect: last.slug } })}>
+      <Ionicons name="time-outline" size={20} color={s.actionTextSecondary.color} />
+      <Text style={[s.cardTitle, s.cardMain]}>{last.name}</Text>
+      <Text style={s.actionTextSecondary}>›</Text>
+    </Pressable>}
+    {quick && <Pressable accessibilityRole="button" style={s.card} onPress={onQuick}>
+      <Text style={[s.cardTitle, s.cardMain]}>{quick}</Text>
+      <Text style={s.actionTextSecondary}>›</Text>
+    </Pressable>}
+  </>;
+}
+
 export default function PersonalHomeScreen() {
   const s = useStyles(createStyles);
   const router = useRouter();
@@ -107,13 +141,14 @@ export default function PersonalHomeScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    params.tab && ['my', 'find', 'logs', 'dex', 'profile', 'tools', 'guilds', 'account', 'recruit'].includes(params.tab)
+    params.tab && ['my', 'find', 'logs', 'dex', 'profile', 'tools', 'quick', 'guilds', 'account', 'recruit'].includes(params.tab)
       ? params.tab : 'home',
   );
   useEffect(() => {
     if (tab !== 'my' && pages.mine?.length) requestPages(current => ({ ...current, mine: [] }));
   }, [tab, pages.mine, requestPages]);
   const [gearOpen, setGearOpen] = useState(false);
+  const [quickEpoch, setQuickEpoch] = useState(0);
   const needsHome = ['my', 'find', 'logs'].includes(tab);
   const [recruitOrigin, setRecruitOrigin] = useState<'home' | 'guilds'>(params.tab === 'recruit' ? 'guilds' : 'home');
   const rootTab = personalRoot(tab, recruitOrigin);
@@ -394,7 +429,13 @@ export default function PersonalHomeScreen() {
                 {tab === 'tools' && <>
                   {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
                   {row(text.personalNavGearLabel ?? '', () => router.push('/sect'))}
+                  {user && <ToolLinks key={user.discordId} userId={user.discordId} onQuick={() => setTab('quick')} />}
                 </>}
+                {tab === 'quick' && <AsyncBoundary key={quickEpoch} onRetry={() => setQuickEpoch(n => n + 1)}>
+                  <React.Suspense fallback={<LoadingView />}>
+                    <GearQuick whites={null} standalone />
+                  </React.Suspense>
+                </AsyncBoundary>}
                 {tab === 'guilds' && <>
                   {guilds.map(g => row(g.name || g.slug, () => router.push({
                     pathname: '/guild/[slug]', params: {
@@ -523,6 +564,7 @@ export default function PersonalHomeScreen() {
         </View>
       </ScrollView>
       <GuildTabBar entries={entries} onSelect={entry => setTab(entry.key)} />
+      {tab === 'quick' && <GearToastHost />}
       {gearOpen && <GearLibraryDialog onClose={() => setGearOpen(false)} />}
     </View>
   );
