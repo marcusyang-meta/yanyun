@@ -469,10 +469,6 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
   background: var(--color-background-muted);
   color: var(--color-text-secondary);
 }
-.car-chip-closed {
-  background: var(--color-background-muted);
-  color: var(--color-text-secondary);
-}
 .car-meta {
   display: block;
   font-size: 13px;
@@ -484,16 +480,13 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 }
 .car-seat-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 8px 12px;
+  margin-top: 6px;
 }
-/* Fixed seat-line columns: avatar stack, count, and seats-left
-   reserve the same width on every card (empty placeholders keep
-   the slots), and the progress track is a fixed width, so bars
-   start and end at the same x regardless of member count,
-   seats-left copy, or the action column beside the card body. */
-.car-avatars { display: inline-flex; align-items: center; flex: none; width: 136px; }
+.car-avatars { display: inline-flex; align-items: center; flex: none; }
+.car-avatars:empty { display: none; }
 .car-avatars .car-avatar { margin-left: -7px; border: 2px solid var(--color-background-card); border-radius: 50%; }
 .car-avatars .car-avatar:first-child { margin-left: 0; }
 .car-avatar-more {
@@ -511,7 +504,6 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 }
 .car-seats-num {
   flex: none;
-  width: 44px;
   font-size: 13.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -522,12 +514,9 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
   color: color-mix(in srgb, var(--color-text-secondary) 72%, transparent);
 }
 .car-seats-left {
-  flex: none;
-  width: 68px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
+  color: var(--color-text-primary);
 }
 .car-bar {
   display: block;
@@ -596,11 +585,9 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
   .car-time-clock { font-size: 21px; }
   .car-title { white-space: normal; font-size: 15.5px; line-height: 1.35; }
   .car-title-row { flex-wrap: wrap; row-gap: 6px; }
-  .car-seat-line { flex-wrap: wrap; gap: 10px; margin-top: 11px; }
-  .car-avatars { width: auto; }
-  .car-seats-num { width: auto; }
-  .car-seats-left { width: auto; }
-  .car-bar { flex-basis: 96px; }
+  .car-bar { flex: 1 1 56px; }
+  .car-card-actions { flex-direction: row; }
+  .car-card-actions > button { min-height: 44px; flex: 1; width: auto; }
   .car-card-action { width: 100%; }
   .car-card-action > * { width: 100%; justify-content: center; text-align: center; }
 }

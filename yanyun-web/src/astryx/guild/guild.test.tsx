@@ -668,6 +668,9 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).toContain('+1');
     expect(text).toContain('3/10');
     expect(text).toContain('Left7');
+    const first = container.querySelector('.car-card-main')!.textContent!;
+    expect(first.indexOf('RowCarTitle')).toBeLessThan(first.indexOf('Left7'));
+    expect(first.indexOf('Left7')).toBeLessThan(first.indexOf('DungeonName'));
     // Day group count from the backend template.
     expect(text).toContain('Count3');
     // Inline sign-up only where joinAction composed; seated viewer
@@ -677,7 +680,7 @@ describe('Astryx guild/car surfaces', () => {
     expect(text).toContain('LeaveLabel');
     expect(text).not.toContain('SeatedLabel');
     expect(text).not.toContain('OpenLabel');
-    expect(text).toContain('ClosedLabel');
+    expect(text.split('ClosedLabel')).toHaveLength(2);
     expect(container.querySelector('.car-card-closed')).not.toBeNull();
     // No viewer/back row (sidebar brand is the hub link).
     expect(text).not.toContain('BackLabel');
