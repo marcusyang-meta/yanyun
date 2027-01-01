@@ -9170,16 +9170,22 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "en": "This authorization request is missing required parameters or has expired. Please start again from your agent."
     },
     "sectionTitle": {
-      "zh-CN": "我的 Agent 授权",
-      "en": "My Agent Grants"
+      "zh-CN": "账号安全 · Agent 授权",
+      "en": "Account security · Agent access",
+      "es": "Seguridad de la cuenta · Agentes",
+      "fr": "Sécurité du compte · Agents",
+      "zh-TW": "帳號安全 · Agent 授權"
     },
     "hint": {
       "zh-CN": "通过 OAuth 授权给 Agent（如 Muse）的访问权会列在这里。吊销后，该 Agent 的访问与刷新令牌立即失效。",
       "en": "Access granted to agents (such as Muse) via OAuth is listed here. Revoking a grant immediately invalidates that agent's access and refresh tokens."
     },
     "emptyText": {
-      "zh-CN": "还没有授权任何 Agent。",
-      "en": "No agent has been authorized yet."
+      "zh-CN": "未授权任何 Agent，无需操作。",
+      "en": "No agents have access. No action is needed.",
+      "es": "Ningún agente tiene acceso. No tienes que hacer nada.",
+      "fr": "Aucun agent n’a accès à votre compte. Aucune action requise.",
+      "zh-TW": "尚未授權任何 Agent，無需操作。"
     },
     "scopesReadLabel": {
       "zh-CN": "只读",

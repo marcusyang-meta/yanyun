@@ -187,9 +187,9 @@ export abstract class AgentFbtUtils {
   static consentDeny(fbs: FbsAPI) { return fbs("拒绝", "Button label for the agent OAuth consent page, used to deny the authorization request."); }
   static consentErrorTitle(fbs: FbsAPI) { return fbs("授权请求无效", "Title text for the agent OAuth error page, used when an authorization request is malformed or expired."); }
   static consentErrorBody(fbs: FbsAPI) { return fbs("这个授权请求缺少必要参数或已失效，请回到你的 Agent 重新发起。", "Body text for the agent OAuth error page, used to tell the member to restart the authorization from their agent."); }
-  static sectionTitle(fbs: FbsAPI) { return fbs("我的 Agent 授权", "Title text for the agent grants section in personal settings, used as the heading above the member's authorized agent clients."); }
+  static sectionTitle(fbs: FbsAPI) { return fbs("账号安全 · Agent 授权", "Title of the account security section for OAuth agent access in settings."); }
   static hint(fbs: FbsAPI) { return fbs("通过 OAuth 授权给 Agent（如 Muse）的访问权会列在这里。吊销后，该 Agent 的访问与刷新令牌立即失效。", "Hint text for the agent grants section in personal settings, used to explain that revoking a grant immediately invalidates the agent's access and refresh tokens."); }
-  static emptyText(fbs: FbsAPI) { return fbs("还没有授权任何 Agent。", "Empty-state text for the agent grants section in personal settings, used when the member has no active agent grants."); }
+  static emptyText(fbs: FbsAPI) { return fbs("未授权任何 Agent，无需操作。", "Empty agent grants state reassuring the account owner that nothing needs to be done."); }
   static scopesReadLabel(fbs: FbsAPI) { return fbs("只读", "Scope label for the agent grants section in personal settings, used for a grant that can only read."); }
   static scopesSignupLabel(fbs: FbsAPI) { return fbs("只读 + 报名", "Scope label for the agent grants section in personal settings, used for a grant that can read and sign up."); }
   static scopesCreateLabel(fbs: FbsAPI) { return fbs("只读 + 建车", "Scope label for the agent grants section in personal settings, used for a grant that can read and create squads."); }

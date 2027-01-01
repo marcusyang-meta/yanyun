@@ -5029,13 +5029,13 @@ export abstract class AgentFbtUtils {
 		return fbs._("这个授权请求缺少必要参数或已失效，请回到你的 Agent 重新发起。", null, { hk: "24SXkc" });
 	}
 	static sectionTitle(fbs: FbsRuntime) {
-		return fbs._("我的 Agent 授权", null, { hk: "4hl3sZ" });
+		return fbs._("账号安全 · Agent 授权", null, { hk: "1o9dEs" });
 	}
 	static hint(fbs: FbsRuntime) {
 		return fbs._("通过 OAuth 授权给 Agent（如 Muse）的访问权会列在这里。吊销后，该 Agent 的访问与刷新令牌立即失效。", null, { hk: "4tr8CE" });
 	}
 	static emptyText(fbs: FbsRuntime) {
-		return fbs._("还没有授权任何 Agent。", null, { hk: "unELY" });
+		return fbs._("未授权任何 Agent，无需操作。", null, { hk: "lSSWV" });
 	}
 	static scopesReadLabel(fbs: FbsRuntime) {
 		return fbs._("只读", null, { hk: "4kpnLD" });
