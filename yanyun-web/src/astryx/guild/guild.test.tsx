@@ -869,6 +869,22 @@ describe('Astryx guild/car surfaces', () => {
     expect(seatRow?.closest('.astryx-card')).not.toBeNull();
   });
 
+  it('heads the detail with the ride and prioritizes my seat before next week', async () => {
+    const detail = detailPayload();
+    const car = detail.groupingDetailPage.grouping;
+    car.seats.push({ ...car.seats[0], index: 1, mine: true, nickname: 'MySeat', uid: 'u2' });
+    Object.assign(car.seats[1], { actions: { cancelLabel: 'DuplicateLeave' } });
+    Object.assign(car, { occupiedCount: 2, leaveAction: { uid: 'u2', nickname: 'MySeat' } });
+    installFetch({ guild: guildPayload(), joinResults: [], detail });
+    await renderGuild('/alpha/car/9', '9');
+    expect(container.querySelector('h1')?.textContent).toBe('CarTitle');
+    expect(container.querySelector('.seat-row')?.textContent).toContain('MySeat');
+    expect(container.querySelector('.seat-row-mine .seat-menu')).toBeNull();
+    expect(container.textContent!.indexOf('Leader')).toBeLessThan(container.textContent!.indexOf('AutoSignupLabel'));
+    await click(buttonByText('LeaveTitle'));
+    expect(document.body.textContent).toContain('Leave MySeat?');
+  });
+
   it('own seat carries the always-visible menu affordance', async () => {
     const detail = detailPayload();
     detail.groupingDetailPage.grouping.seats = [{

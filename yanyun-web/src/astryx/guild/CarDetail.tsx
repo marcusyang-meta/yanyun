@@ -129,11 +129,12 @@ export function useOneClickJoin({ unknown, show, refetch }: {
 
 type Show = (status: Notice['status'], title: string) => void;
 
-export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unavailable, onBack }: {
+export function CarDetail({ slug, carId, frame, defaultNickname, unknownErrorText, unavailable, onBack }: {
   slug: string;
   carId: string;
   defaultNickname: string;
   unknownErrorText: string;
+  frame: (content: React.ReactNode, title?: string) => React.ReactElement;
   unavailable: React.ReactNode;
   onBack: () => void;
 }) {
@@ -164,16 +165,16 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
   const page: Rec | null = data?.viewer?.guild?.grouping ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? unknownErrorText;
 
-  if (loading && !data) return <LoadingRows />;
+  if (loading && !data) return frame(<LoadingRows />);
   if (error) {
-    return (
+    return frame(
       <VStack gap={4}>
         <ErrorBanner title={unknown} />
       </VStack>
     );
   }
 
-  if (!page?.grouping) return unavailable;
+  if (!page?.grouping) return frame(unavailable);
   const g: Rec = page.grouping;
   const open = (action: DetailAction) => dialog.open({ mode: 'detail', action, slug, id: g.id });
   const action = dialog.target?.mode === 'detail' && dialog.target.slug === slug
@@ -230,13 +231,12 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
     });
   };
 
-  return (
+  return frame(
     <VStack gap={4}>
       <NoticeBanner notice={notice} />
 
       <VStack gap={2}>
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Heading level={2}>{g.title}</Heading>
           <Tags items={[typeShort[g.type] ?? g.type].filter(Boolean)} />
         </HStack>
         {g.startTimeText ? (
@@ -346,17 +346,6 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
         />
       ) : null}
 
-      {page.autoSignup ? (
-        <AutoSignupControl
-          key={String(page.autoSignup.enabled)}
-          page={page}
-          g={g}
-          unknown={unknown}
-          show={show}
-          refetch={refetch}
-        />
-      ) : null}
-
       {oneClick.weekConfirmDialog}
       {dialog.signup && dialog.matches(slug, g) ? (
         <JoinDialog
@@ -412,6 +401,17 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
         proxyAction={g.proxyAction ?? null}
         oneClick={oneClick}
       />
+
+      {page.autoSignup ? (
+        <AutoSignupControl
+          key={String(page.autoSignup.enabled)}
+          page={page}
+          g={g}
+          unknown={unknown}
+          show={show}
+          refetch={refetch}
+        />
+      ) : null}
 
       {page.schedulingAdvice ? (
         <SchedulingAdvice
@@ -512,7 +512,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
           onDone={() => { dialog.close(); refetch(); }}
         />
       ) : null}
-    </VStack>
+    </VStack>, g.title,
   );
 }
 
@@ -1060,7 +1060,8 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
   };
 
   const isCompact = useCompact();
-  const occupiedCount = cells.filter((c) => c.occupied).length;
+  const occupied = cells.filter(seat => seat.occupied).sort((a, b) => Number(!!b.mine) - Number(!!a.mine));
+  const occupiedCount = occupied.length;
   // Empty seats collapse into one invite row: eight identical
   // "empty seat" rows read as noise, and the seat index carries
   // no meaning until someone sits, so joining takes the first
@@ -1091,7 +1092,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
             </div>
           </HStack>
           <List density="compact" hasDividers edge="flush">
-            {cells.filter((seat) => seat.occupied).map((seat) => (
+            {occupied.map((seat) => (
               <ListItem
                 key={seat.index}
                 align="center"
@@ -1116,7 +1117,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
                     ) : null}
                   </HStack>
                 )}
-                endContent={seat.actions ? (
+                endContent={seat.actions && !(seat.mine && car.leaveAction) ? (
                   // Wrapper carries the hover-reveal class: MoreMenu's
                   // own className lands on its popover root, not the
                   // trigger, so it cannot anchor row-hover CSS.
