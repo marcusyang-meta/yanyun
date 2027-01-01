@@ -65,7 +65,7 @@ function settingsPayload(platformTypename: string) {
       },
       agentGrants: { agentSectionTitle: 'AgentEntry', agentHintText: 'AccessHint', agentEmptyText: 'NoActionNeeded', grants: [] },
     },
-    gradPage: { gearMyLibTitle: 'GearLibTitle' },
+    gradPage: { gearMyLibTitle: 'GearLibTitle', gradCloseLabel: 'Close settings' },
   };
 }
 
@@ -406,6 +406,7 @@ describe('settings dialog', () => {
     await click(buttonByText('BrowserForward'));
     expect(container.textContent).toContain('FeedbackTitle');
     expect(container.querySelector('textarea')?.value).toBe('draft');
+    expect(buttonByText('✕').getAttribute('aria-label')).toBe('Close settings');
     await click(buttonByText('✕'));
     expect(container.querySelector('.dialog-shell')).toBeNull();
     await click(buttonByText('BrowserForward'));
