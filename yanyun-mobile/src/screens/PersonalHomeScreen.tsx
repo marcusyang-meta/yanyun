@@ -315,12 +315,12 @@ export default function PersonalHomeScreen() {
                   {row(copy('Guild recruitment'), recruit)}
                 </>}
                 {tab === 'my' && <>
-                  <Text style={s.sectionTitle}>{copy('My schedule')}</Text>
+                  <Text style={s.sectionTitle}>{text.personalNavMyCarsLabel ?? ''}</Text>
                   {row([copy('My public squads'), firstPublic?.title].filter(Boolean).join(' · '), showPublic)}
                 </>}
                 {tab === 'tools' && <>
                   {row(text.personalNavDexLabel ?? '', () => router.push('/dex'))}
-                  {row(copy('Builds and gear calculator'), () => router.push('/sect'))}
+                  {row(text.personalNavGearLabel ?? '', () => router.push('/sect'))}
                 </>}
                 {tab === 'guilds' && <>
                   {guilds.map(g => row(g.name || g.slug, () => router.push({
@@ -333,7 +333,7 @@ export default function PersonalHomeScreen() {
                   {row(copy('Guild recruitment'), recruit)}
                 </>}
                 {tab === 'account' && <>
-                  {row(copy('My schedule'), () => setTab('my'))}
+                  {row(text.personalNavMyCarsLabel ?? '', () => setTab('my'))}
                   {row(copy('My gear'), () => setGearOpen(true))}
                   {row(text.personalNavLogsLabel ?? '', () => setTab('logs'))}
                   {row(text.userBarSettingsLabel ?? '', () => setTab('profile'))}
