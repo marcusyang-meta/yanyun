@@ -4,6 +4,7 @@
 // roster OCR import) and insights. Behavior and variable shapes
 // mirror the production components under guild/components/; every
 // string is backend copy from the GuildAdmin payload.
+import { pendingFirst } from '../../../../packages/seasonChecklist';
 import { searchMembers } from '../../../../packages/members';
 import { Fragment, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -530,16 +531,13 @@ export function SeasonTab({ ctx }: { ctx: AdminCtx }) {
   return (
     <VStack gap={5}>
       <AdminSection
-        title={checklist.title}
-        subtitle={`${checklist.seasonLabel ?? ''} · ${checklist.versionLabel ?? ''}`}
+        title={[checklist.title, checklist.seasonLabel, fill(checklist.progressTemplate ?? '', {
+          done: checklist.doneCount, total: checklist.totalCount,
+        })].filter(Boolean).join(' · ')}
+        subtitle={checklist.versionLabel}
       >
         <Text color="secondary">{checklist.hint}</Text>
-        <Text>
-          {fill(checklist.progressTemplate ?? '', {
-            done: checklist.doneCount, total: checklist.totalCount,
-          })}
-        </Text>
-        {(checklist.items ?? []).map((item: Rec) => (
+        {pendingFirst<Rec & { checked: boolean }>(checklist.items ?? []).map(item => (
           <VStack key={item.key} gap={0}>
             <CheckboxInput
               label={item.title}
