@@ -432,11 +432,11 @@ function Shell() {
           ? <CreateGuildPage viewer={viewer} />
           : <LoginGate viewer={viewer} returnTo="/create" />}
       />
-      <Route path="/gear" element={<Navigate to="/?tab=gear" replace />} />
+      <Route path="/gear" element={<Navigate to={personalLoginReturn(location.search, 'gear')} replace />} />
       {/* Personal sect/dex are personal-home tabs (same ?tab=
           section method as guild mode), no guild context. */}
-      <Route path="/sect" element={<Navigate to="/?tab=gear" replace />} />
-      <Route path="/dex" element={<Navigate to="/?tab=dex" replace />} />
+      <Route path="/sect" element={<Navigate to={personalLoginReturn(location.search, 'gear')} replace />} />
+      <Route path="/dex" element={<Navigate to={personalLoginReturn(location.search, 'dex')} replace />} />
       <Route path="/:slug/car/:carId" element={<SlugCarRoute render={guildRoute} />} />
       <Route path="/:slug/car/:carId/report" element={<SlugCarRoute render={reportRoute} />} />
       <Route path="/:slug/admin" element={<SlugRoute render={adminRoute} />} />

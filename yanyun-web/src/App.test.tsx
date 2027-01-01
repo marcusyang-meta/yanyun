@@ -548,6 +548,19 @@ describe('Astryx shell', () => {
     expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/PersonalHomeQuery|GuildRouteQuery|Mutation/);
   });
 
+  it.each([
+    ['/sect?sect=blade&section=rot&tab=account', '/?tab=gear&sect=blade&section=rot'],
+    ['/gear?sect=blade&section=grad&accountflow=export', '/?tab=gear&sect=blade&section=grad'],
+    ['/dex?dungeon=12&boss=3&section=talent&returnTo=//other.invalid', '/?tab=dex&dungeon=12&boss=3&section=talent'],
+    ['/dex?dungeon=-1&boss=//other.invalid&section=talent', '/?tab=dex'],
+  ])('preserves only matching read-only details from the legacy tool link %s', async (path, target) => {
+    await renderAt(path, null);
+    expect(location.pathname + location.search).toBe(target);
+    const login = container.querySelector<HTMLAnchorElement>('a[href^="/auth/discord/login"]')!;
+    expect(new URL(login.href).searchParams.get('returnTo')).toBe(target);
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/GuildRouteQuery|Mutation/);
+  });
+
   it('logged-out member route renders the login gate with returnTo', async () => {
     const text = await renderAt('/alpha/car/9', null);
     expect(text).toContain('LoginCardTitle');

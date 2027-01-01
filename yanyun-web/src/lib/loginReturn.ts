@@ -1,8 +1,8 @@
 // Reconstruct personal destinations rather than replaying arbitrary URL
 // parameters (including accountflow, actions, drafts or nested redirects).
-export function personalLoginReturn(search: string) {
+export function personalLoginReturn(search: string, legacyTool?: 'gear' | 'dex') {
   const input = new URLSearchParams(search);
-  const tab = input.get('tab');
+  const tab = legacyTool ?? input.get('tab');
   if (!tab || !['tools', 'gear', 'dex', 'guilds', 'find', 'account', 'my-cars', 'logs', 'lobby'].includes(tab)) return '/';
   const target = new URLSearchParams({ tab });
   const keep = (key: string, pattern: RegExp) => {
