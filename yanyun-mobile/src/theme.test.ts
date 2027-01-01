@@ -59,7 +59,7 @@ describe('appearance seeding and mode resolution', () => {
 describe('modern palettes', () => {
   it('carries the web modern tokens in both modes', () => {
     expect(palettes.light.accent).toBe('#4a42d4');
-    expect(palettes.dark.accent).toBe('#6366f1');
+    expect(palettes.dark.accent).toBe('#585be6');
     expect(palettes.light.bg).toBe('#e9e6df');
     expect(palettes.dark.bg).toBe('#0b0b0f');
     expect(palettes.light.card).toBe('#f7f4ec');
