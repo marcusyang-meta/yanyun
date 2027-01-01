@@ -11,14 +11,22 @@ const panels = [
   { key: 'events', cap: 'events', label: 'Schedule' },
   { key: 'stats', cap: 'stats', label: 'Reports' },
   { key: 'discord', cap: 'discord', label: 'Discord' },
+  { key: 'reminders', cap: 'discord', label: 'Departure reminders' },
 ];
 
 describe('guild admin groups', () => {
   it('preserves the requested panel while grouping destinations consistently', () => {
     const nav = adminNavigation(labels, panels.map(panel => panel.cap), panels, 'discord');
     expect(nav.groups.map(g => g.label)).toEqual(['Members', 'Activities', 'Data', 'Settings']);
-    expect(nav.group?.tabs.map(t => t.key)).toEqual(['profile', 'discord']);
+    expect(nav.group?.tabs.map(t => t.key)).toEqual(['profile', 'discord', 'reminders']);
     expect(nav.active).toBe('discord');
+  });
+
+  it('keeps reminder deep links in Settings and hides both Discord panels without access', () => {
+    expect(adminNavigation(labels, ['discord'], panels, 'reminders').active).toBe('reminders');
+    const restricted = adminNavigation(labels, ['profile'], panels, 'reminders');
+    expect(restricted.active).toBe('profile');
+    expect(restricted.group?.tabs.map(tab => tab.key)).toEqual(['profile']);
   });
 
   it('omits ungranted panels and groups without a visible destination', () => {
