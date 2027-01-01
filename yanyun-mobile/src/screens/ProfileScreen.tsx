@@ -1,5 +1,5 @@
 import React, { Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { returnFromAccountPage } from '../accountReturn';
 import { copy } from '../copy';
@@ -192,29 +192,51 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
   const [calResetDone, setCalResetDone] = useState(false);
   const [calError, setCalError] = useState('');
   const [calBusy, setCalBusy] = useState(false);
+  // A settings refresh may lag behind a successful rotation.
+  const [rotation, setRotation] = useState<{ previous: string; next?: string }>();
+  const feedUrl = calFeed?.calendarUrl;
+  const copyUrl = rotation && rotation.previous === feedUrl ? rotation.next : feedUrl;
   const doCopyCalUrl = async () => {
-    if (!calFeed?.calendarUrl) return;
+    if (!copyUrl || calBusy || !active()) return;
+    setCalBusy(true);
+    setCalError('');
+    setCalCopied(false);
+    setCalResetDone(false);
     try {
-      await Clipboard.setStringAsync(calFeed.calendarUrl);
-      setCalCopied(true);
-    } catch { /* the URL stays selectable on screen for a manual copy */ }
+      const copied = await Clipboard.setStringAsync(copyUrl, {
+        android: { isSensitive: true }, ios: { localOnly: true },
+      });
+      if (copied) setCalCopied(true);
+      else setCalError(viewer.commonUnknownErrorText);
+    } catch {
+      setCalError(viewer.commonUnknownErrorText);
+    } finally { setCalBusy(false); }
   };
   const doResetCalUrl = async () => {
-    if (calBusy) return;
+    if (!feedUrl || calBusy || !active()) return;
     setCalError('');
+    setCalCopied(false);
+    setCalResetDone(false);
     setCalBusy(true);
     try {
       const payload = await runAccountAction(user?.discordId, active, resetCalendarFeedRemote);
       if (payload?.ok) {
+        setRotation({ previous: feedUrl, next: payload.calendarFeed?.calendarUrl });
         setCalResetDone(true);
-        setCalCopied(false);
         refetchSelf();
       } else {
-        setCalError(payload?.error || viewer?.commonUnknownErrorText || '');
+        setCalError(payload?.error || viewer.commonUnknownErrorText);
       }
     } catch {
-      setCalError(viewer?.commonUnknownErrorText || '');
+      setCalError(viewer.commonUnknownErrorText);
     } finally { setCalBusy(false); }
+  };
+  const confirmCalendarReset = () => {
+    if (!calFeed || calBusy) return;
+    Alert.alert(calFeed.calendarResetLabel, calFeed.calendarHintText, [
+      { text: viewer.commonCancelLabel, style: 'cancel' },
+      { text: calFeed.calendarResetLabel, style: 'destructive', onPress: () => void doResetCalUrl() },
+    ]);
   };
 
   const doCancelDeletion = async () => {
@@ -451,20 +473,18 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
         </Pressable>
       </View>
 
-      {/* Calendar subscription: the member's personal iCal feed.
-          The section exists only when the backend composed it (a
-          signed-in member); the URL is the credential, so it renders
-          only here, in the owner's own profile. */}
+      {/* The feed URL is a credential. Only expose the explicit copy action. */}
       {calFeed && (
         <View style={s.gearZone}>
           <Text style={s.langLabel}>{calFeed.calendarSectionTitle}</Text>
           <Text style={s.calHint}>{calFeed.calendarHintText}</Text>
-          <Text style={s.calUrl} selectable>{calFeed.calendarUrl}</Text>
           <View style={s.calRow}>
-            <Pressable style={s.calCopyBtn} onPress={() => void doCopyCalUrl()}>
+            <Pressable accessibilityRole="button" disabled={calBusy || !copyUrl}
+              style={[s.calCopyBtn, (calBusy || !copyUrl) && s.btnDisabled]} onPress={() => void doCopyCalUrl()}>
               <Text style={s.calCopyText}>{calFeed.calendarCopyLabel}</Text>
             </Pressable>
-            <Pressable style={[s.calResetBtn, calBusy && s.btnDisabled]} onPress={() => void doResetCalUrl()} disabled={calBusy}>
+            <Pressable accessibilityRole="button" disabled={calBusy}
+              style={[s.calResetBtn, s.calResetAction, calBusy && s.btnDisabled]} onPress={confirmCalendarReset}>
               <Text style={s.calResetText}>{calFeed.calendarResetLabel}</Text>
             </Pressable>
           </View>
@@ -673,17 +693,13 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   },
   cancelDeletionText: { color: theme.accentText, fontSize: 13.5 },
   calHint: { color: theme.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 12 },
-  calUrl: {
-    color: theme.text, fontSize: 12.5,
-    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
-    backgroundColor: theme.surface, paddingVertical: 10, paddingHorizontal: 12,
-    marginBottom: 10,
-  },
-  calRow: { flexDirection: 'row', gap: 8 },
+  calRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   calCopyBtn: {
-    flex: 1, borderWidth: 1, borderColor: theme.accent, borderRadius: 8,
-    paddingVertical: 10, alignItems: 'center',
+    flexGrow: 1, minHeight: 44, justifyContent: 'center',
+    borderWidth: 1, borderColor: theme.accent, borderRadius: 8,
+    padding: 10, alignItems: 'center',
   },
+  calResetAction: { flexBasis: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
   calCopyText: { color: theme.accentText, fontSize: 13.5 },
   calResetBtn: {
     flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 8,
