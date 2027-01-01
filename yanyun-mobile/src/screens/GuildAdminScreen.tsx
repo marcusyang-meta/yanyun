@@ -1,3 +1,4 @@
+import { returnFromGuildChild } from '../guildReturn';
 import React, { Suspense, useState } from 'react';
 import {
   Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
@@ -81,7 +82,7 @@ function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; re
       <View style={s.lockWrap}>
         <Text style={s.lockTitle}>{ga?.adminLockedTitle ?? ''}</Text>
         <Text style={s.lockBody}>{ga?.adminLockedBody ?? ''}</Text>
-        <Pressable style={s.ghostBtn} onPress={() => router.back()}>
+        <Pressable style={s.ghostBtn} onPress={() => returnFromGuildChild(router, slug)}>
           <Text style={s.ghostBtnText}>{ga?.adminBackLinkLabel ?? ''}</Text>
         </Pressable>
       </View>
@@ -89,13 +90,13 @@ function AdminLoader({ slug, epoch, refresh }: { slug: string; epoch: number; re
   }
   return (
     <ConfirmCtx.Provider value={confirmLabel}>
-      <AdminMain key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} router={router} />
+      <AdminMain key={epoch} admin={ga as Admin} unknownError={unknownError} cancelLabel={cancelLabel} refresh={refresh} onBack={() => returnFromGuildChild(router, slug)} />
     </ConfirmCtx.Provider>
   );
 }
 
-function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
-  admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; router: ReturnType<typeof useRouter>;
+function AdminMain({ admin, unknownError, cancelLabel, refresh, onBack }: {
+  admin: Admin; unknownError: string; cancelLabel: string; refresh: () => void; onBack: () => void;
 }) {
   const s = useStyles(createStyles);
   const [tab, setTab] = useState<'profile' | 'discord' | 'events' | 'guides' | 'stats' | 'insights' | 'tools' | 'season' | 'recruit'>('profile');
@@ -132,7 +133,7 @@ function AdminMain({ admin, unknownError, cancelLabel, refresh, router }: {
   return (
     <ScrollView contentContainerStyle={s.content}>
       <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
+        <Pressable onPress={onBack} hitSlop={8}>
           <Text style={s.back}>‹</Text>
         </Pressable>
         <Text style={s.title}>{admin.adminTitle}</Text>

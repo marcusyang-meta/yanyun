@@ -1,3 +1,4 @@
+import { returnFromGuildChild } from '../guildReturn';
 import { readSeat, receiptLine } from '../signupReceipt';
 import { copy } from '../copy';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -181,7 +182,7 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
         try {
           const r = await disbandGrouping(a.groupingId);
           if (!r.ok) { Alert.alert(await failText('disband', r.error)); return; }
-          router.back();
+          returnFromGuildChild(router, slug);
         } catch { Alert.alert(await failText('disband')); }
       })();
     },
@@ -216,7 +217,7 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
         {/* Guild-mode corner, same as the list: no stale site
             header + duplicate guild name above the car. */}
         <View style={s.headRow}>
-          <Pressable onPress={() => router.back()} hitSlop={10}>
+          <Pressable onPress={() => returnFromGuildChild(router, slug)} hitSlop={10}>
             <Text style={s.back}>‹</Text>
           </Pressable>
           <ModeSwitcher mode="guild" guildSlug={slug} />
@@ -1110,7 +1111,7 @@ function DetailBlocks({
     // Chrome tree landings: back is a NavigateRoute the host maps
     // to the router; share image downloads the OG card natively.
     navigateRoute: ({ route }) => {
-      if (route === 'back') router.back();
+      if (route === 'back') returnFromGuildChild(router, slug);
     },
     shareImage: ({ imageUrl, linkUrl, title }) => {
       if (shareImageBusy) return;
