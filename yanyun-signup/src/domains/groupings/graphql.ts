@@ -1555,6 +1555,8 @@ export class GroupingDetailPageShell extends ShellBase {
         grouping.genJoinAction(), grouping.genLeaveAction(), grouping.genProxyAction(),
       ]);
       const actionEntries: BlockShell[] = [];
+      const rosterActions: BlockShell[] = [];
+      let disband: ActionButtonBlockShell | undefined;
       if (join) {
         actionEntries.push(new ActionButtonBlockShell(this.ctx, {
           labelRef: ['groupingList_join'], style: 'primary',
@@ -1571,7 +1573,7 @@ export class GroupingDetailPageShell extends ShellBase {
         }));
       }
       if (proxy) {
-        actionEntries.push(new ActionButtonBlockShell(this.ctx, {
+        (v >= 8 ? rosterActions : actionEntries).push(new ActionButtonBlockShell(this.ctx, {
           labelRef: ['seat_proxyTab'], style: v >= 8 ? 'compact' : 'ghost',
           action: new ProxyJoinActionShell(this.ctx, {
             groupingId: String(ev.id), seatIndex: proxy.seatIndex,
@@ -1620,18 +1622,18 @@ export class GroupingDetailPageShell extends ShellBase {
               action: new UncompleteActionShell(this.ctx, { groupingId: String(ev.id) }),
             }));
           } else {
-            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
-              labelRef: ['groupingDetail_edit'], style: 'menu',
+            rosterActions.push(new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_edit'], style: 'compact',
               action: new EditActionShell(this.ctx, { groupingId: String(ev.id) }),
             }));
             menuChildren.push(new ActionButtonBlockShell(this.ctx, {
               labelRef: ['groupingDetail_complete'], style: 'menu',
               action: new CompleteActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
             }));
-            menuChildren.push(new ActionButtonBlockShell(this.ctx, {
-              labelRef: ['groupingDetail_disband'], style: 'menuDanger',
+            disband = new ActionButtonBlockShell(this.ctx, {
+              labelRef: ['groupingDetail_disband'], style: 'compactDanger',
               action: new DisbandActionShell(this.ctx, { groupingId: String(ev.id), title: ev.title }),
-            }));
+            });
           }
         }
         actionEntries.push(new ActionButtonBlockShell(this.ctx, {
@@ -1639,7 +1641,7 @@ export class GroupingDetailPageShell extends ShellBase {
           action: new ShareActionShell(this.ctx, { text: shareUrl, url: shareUrl }),
         }));
         if (menuChildren.length) {
-          actionEntries.push(new MenuBlockShell(this.ctx, {
+          rosterActions.push(new MenuBlockShell(this.ctx, {
             label: this.t('groupingDetail_moreActions'), children: menuChildren,
           }));
         }
@@ -1692,6 +1694,9 @@ export class GroupingDetailPageShell extends ShellBase {
       // Vocabulary v5 actually served (Phase 1): the roster section
       // is a CardBlock for v5+ clients; older clients keep the
       // SectionBlock tree byte-identically (no FallbackBlock noise).
+      if (rosterActions.length) {
+        blocks.push(new RowBlockShell(this.ctx, { align: 'center', gap: 'sm', children: rosterActions }));
+      }
       const rosterChildren = [
         new SectionHeaderBlockShell(this.ctx, { textRef: ['appBlocks_rosterTitle'] }),
         new SeatGridBlockShell(this.ctx, { entries }),
@@ -1736,6 +1741,10 @@ export class GroupingDetailPageShell extends ShellBase {
             if (lines.length > 1) blocks.push(new SectionBlockShell(this.ctx, { title: null, children: lines }));
           }
         } catch { /* advice is additive: never break the detail blocks */ }
+      }
+      if (disband) {
+        blocks.push(new SpacerBlockShell(this.ctx, { size: 18 }));
+        blocks.push(new CardBlockShell(this.ctx, { title: null, variant: 'muted', children: [disband] }));
       }
       if (v < 8 && manage.canManage && access.canWrite) {
         // Manage entries as one wrapping row, like web's action row
