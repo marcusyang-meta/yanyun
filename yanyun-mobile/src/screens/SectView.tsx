@@ -93,6 +93,7 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
   }, [userId, sect.slug]);
   const [stab, setStab] = useState<'bis' | 'affix' | 'rot' | 'rate' | 'tiaolv' | 'grad'>('bis');
 
+  const [expanded, setExpanded] = useState<string[]>([]);
   const bisSlots: [string | null | undefined, readonly string[]][] = sect.bis ? [
     [text?.sectBisMainWeaponLabel, sect.bis.mainWeapon],
     [text?.sectBisOffWeaponLabel, sect.bis.offWeapon],
@@ -154,40 +155,54 @@ function SectDetail({ sect, text }: { sect: SectRow; text: SectData }) {
       {stab === 'affix' && (
         <View style={{ gap: 12 }}>
           {!sect.gradBuilds.length && <Text style={s.emptySmall}>{text?.sectAffixEmptyText}</Text>}
-          {sect.gradBuilds.map((b) => (
-            <View key={b.name + '|' + b.setName} style={s.card}>
-              <View style={s.affixHead}>
-                <Text style={s.affixBuildName}>{b.name}</Text>
-                <View style={s.catChip}>
-                  <Text style={s.catChipText}>{b.cat}</Text>
+          {sect.gradBuilds.map((b) => {
+            const key = b.name + '|' + b.setName;
+            const open = expanded.includes(key);
+            return (
+              <View key={key} style={s.card}>
+                <View style={s.affixHead}>
+                  <Text style={s.affixBuildName}>{text.sectAffixSetLabel} · {b.setName}</Text>
+                  {!!b.cat && <View style={s.catChip}>
+                    <Text style={s.catChipText}>{b.cat}</Text>
+                  </View>}
                 </View>
+                <Text style={s.affixRecipe}>{b.recipe}</Text>
+                <Text style={s.affixMeta}>
+                  {b.name}
+                  {b.bowLabel ? ` · ${text.sectAffixBowLabel} ${b.bowLabel}` : ''}
+                  {b.dingyinName ? ` · ${text.sectAffixDingyinLabel} ${b.dingyinName}` : ''}
+                </Text>
+                {b.targets.length > 0 && (
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+                    style={s.affixToggle} onPress={() => setExpanded(prev => prev.includes(key)
+                      ? prev.filter(id => id !== key) : [...prev, key])}>
+                    <Text style={s.affixName}>{text.sectAffixColAffixLabel} · {b.totalBars}</Text>
+                    <Text style={s.affixName}>{open ? '⌃' : '⌄'}</Text>
+                  </Pressable>
+                )}
+                {open && <>
+                  <View style={[s.affixRow, s.affixRowHead]}>
+                    <Text style={[s.affixCellLabel, s.affixHeadText]}>{text?.sectAffixColAffixLabel}</Text>
+                    <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColCountLabel}</Text>
+                    <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColMaxLabel}</Text>
+                    <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColCyLabel}</Text>
+                  </View>
+                  {b.targets.map((t) => (
+                    <View key={t.label} style={s.affixRow}>
+                      <Text style={s.affixCellLabel}>
+                        <Text style={s.affixName}>{t.label}</Text>
+                        {t.flexLabels.length > 0 && <Text style={s.affixFlex}>（{t.flexLabels.join(' / ')}）</Text>}
+                      </Text>
+                      <Text style={s.affixCellNum}>{t.count}</Text>
+                      <Text style={s.affixCellNum}>{t.maxValue != null ? fmtVal(t.maxValue) + t.unit : '—'}</Text>
+                      <Text style={s.affixCellNum}>{t.cyValue != null ? fmtVal(t.cyValue) + t.unit : '—'}</Text>
+                    </View>
+                  ))}
+                </>}
+                {!!b.note && <Text style={s.affixNote}>{b.note}</Text>}
               </View>
-              <Text style={s.affixMeta}>
-                <Text style={s.affixMetaLabel}>{text?.sectAffixSetLabel} </Text>{b.setName}
-                {b.bowLabel ? <><Text style={s.affixMetaLabel}>{' · '}{text?.sectAffixBowLabel} </Text>{b.bowLabel}</> : null}
-                {b.dingyinName ? <><Text style={s.affixMetaLabel}>{' · '}{text?.sectAffixDingyinLabel} </Text>{b.dingyinName}</> : null}
-              </Text>
-              <Text style={s.affixRecipe}>{b.recipe}</Text>
-              <View style={[s.affixRow, s.affixRowHead]}>
-                <Text style={[s.affixCellLabel, s.affixHeadText]}>{text?.sectAffixColAffixLabel}</Text>
-                <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColCountLabel}</Text>
-                <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColMaxLabel}</Text>
-                <Text style={[s.affixCellNum, s.affixHeadText]}>{text?.sectAffixColCyLabel}</Text>
-              </View>
-              {b.targets.map((t) => (
-                <View key={t.label} style={s.affixRow}>
-                  <Text style={s.affixCellLabel}>
-                    <Text style={s.affixName}>{t.label}</Text>
-                    {t.flexLabels.length > 0 && <Text style={s.affixFlex}>（{t.flexLabels.join(' / ')}）</Text>}
-                  </Text>
-                  <Text style={s.affixCellNum}>{t.count}</Text>
-                  <Text style={s.affixCellNum}>{t.maxValue != null ? fmtVal(t.maxValue) + t.unit : '—'}</Text>
-                  <Text style={s.affixCellNum}>{t.cyValue != null ? fmtVal(t.cyValue) + t.unit : '—'}</Text>
-                </View>
-              ))}
-              {b.note && <Text style={s.affixNote}>{b.note}</Text>}
-            </View>
-          ))}
+            );
+          })}
           {sect.gradBuilds.length > 0 && <Text style={s.affixSource}>{text?.sectAffixSourceText}</Text>}
         </View>
       )}
@@ -301,17 +316,17 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   rateNote: { color: theme.textSecondary, fontSize: 13, lineHeight: 22, marginTop: 4 },
   // Graduation-affix tab mirrors Web: build card + composition table
   affixHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 },
-  affixBuildName: { color: theme.accent, fontSize: 15, fontWeight: '600' },
+  affixBuildName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   catChip: { borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 9 },
   catChipText: { color: theme.accentText, fontSize: 11 },
   affixMeta: { color: theme.textSecondary, fontSize: 12.5, lineHeight: 24 },
-  affixMetaLabel: { color: theme.accentText },
-  affixRecipe: { color: theme.text, fontSize: 12.5, lineHeight: 22, marginTop: 2, marginBottom: 8 },
+  affixToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  affixRecipe: { color: theme.text, fontSize: 14, lineHeight: 22, marginTop: 2, marginBottom: 8 },
   affixRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border },
   affixRowHead: { borderBottomColor: theme.border },
   affixHeadText: { color: theme.textSecondary, fontSize: 11.5 },
   affixCellLabel: { flex: 1, color: theme.text, fontSize: 12.5 },
-  affixCellNum: { width: 52, textAlign: 'right', color: theme.text, fontSize: 12.5 },
+  affixCellNum: { width: '20%', fontVariant: ['tabular-nums'], textAlign: 'right', color: theme.text, fontSize: 12.5 },
   affixName: { color: theme.accentText },
   affixFlex: { color: theme.textSecondary, fontSize: 11.5 },
   affixNote: { color: theme.textSecondary, fontSize: 12, lineHeight: 20, marginTop: 8 },
