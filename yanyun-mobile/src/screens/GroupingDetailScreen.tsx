@@ -823,6 +823,7 @@ function JoinModal({
   const recentIds = new Set(recent.map((m) => m.discordId));
   const rest = q ? filtered : roster.filter((m) => !recentIds.has(m.discordId));
   const pickMember = (m: RosterMember) => {
+    if (joining) return;
     setSelected(m);
     if (!sect && m.lastWeapon) setSect(m.lastWeapon);
   };
@@ -854,6 +855,13 @@ function JoinModal({
     </Pressable>
   );
 
+  const proxy = mode === 'proxy';
+  const car = page?.grouping;
+  const departure = [car?.startDateText, car?.startClockText].filter(Boolean).join(' ');
+  const submitLabel = proxy && selected
+    ? [page?.seatProxyTabLabel, selected.displayName].join(' · ')
+    : page?.seatConfirmJoinLabel;
+  const disabled = joining || (proxy && !selected);
   const doJoin = async (confirmWeekDuplicate = false) => {
     if (!sect) { setNotice(page?.seatToastSect ?? ''); return; }
     if (mode === 'proxy' && !selected) { setNotice(page?.seatProxyPickRequired ?? ''); return; }
@@ -915,13 +923,15 @@ function JoinModal({
           <Text style={s.formTitle}>
             {page?.seatModalTitleTemplate ? fill(page.seatModalTitleTemplate, { n: seat + 1 }) : `报名 · ${seat + 1} 号位`}
           </Text>
-          {!!page?.seatModalSubtitle && <Text style={s.formSub}>{page.seatModalSubtitle}</Text>}
+          <Text style={s.formSub}>
+            {proxy ? [car?.title, departure].filter(Boolean).join(' · ') : page?.seatModalSubtitle}
+          </Text>
           <View style={[s.chips, { marginBottom: 2 }]}>
             {(['self', 'proxy'] as const).map((m) => (
               <Pressable
                 key={m}
                 style={[s.chip, mode === m && s.chipOn]}
-                onPress={() => setMode(m)}
+                disabled={joining} onPress={() => setMode(m)}
               >
                 {mode === m && <AccentFill />}
                 <Text style={[s.chipText, mode === m && s.chipTextOn]}>
@@ -930,7 +940,9 @@ function JoinModal({
               </Pressable>
             ))}
           </View>
-          <Text style={s.label}>{page?.seatNameLabel ?? '昵称'}</Text>
+          <Text style={s.label} accessibilityLiveRegion="polite">
+            {proxy ? selected?.displayName ?? page?.seatProxyPickRequired : page?.seatNameLabel}
+          </Text>
           {mode === 'self' ? (
             <View>
               <View style={s.lockedNameBox}>
@@ -1023,10 +1035,14 @@ function JoinModal({
             <Pressable style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page?.seatCancelLabel ?? '取消'}</Text>
             </Pressable>
-            <Pressable style={[s.submitBtn, joining && { opacity: 0.6 }]} onPress={() => { void doJoin(); }} disabled={joining}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={joining ? page?.seatJoiningLabel : submitLabel}
+              style={[s.submitBtn, { flexShrink: 1 }, disabled && { opacity: 0.6 }]}
+              onPress={() => { void doJoin(); }} disabled={disabled}>
               <AccentFill />
-              <Text style={s.submitText}>
-                {joining ? (page?.seatJoiningLabel ?? '报名中…') : (page?.seatConfirmJoinLabel ?? '确认报名')}
+              <Text style={[s.submitText, { maxWidth: '100%' }]} numberOfLines={1}>
+                {joining ? page?.seatJoiningLabel : submitLabel}
               </Text>
             </Pressable>
           </View>
