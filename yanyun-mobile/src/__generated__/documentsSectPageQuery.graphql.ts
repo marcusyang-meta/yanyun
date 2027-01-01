@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b7866ca3e2ce4c4f8a3069922f5edd8d>>
+ * @generated SignedSource<<59885cab7490fcbcf92ff7a8c44c7cf0>>
  * @lightSyntaxTransform
  */
 
@@ -35,6 +35,7 @@ export type documentsSectPageQuery$data = {
     readonly sectNoBisText: string;
     readonly sectNoRatesText: string;
     readonly sectNoRotationText: string;
+    readonly sectNotRecordedText: string;
     readonly sectRateAccuracyLabel: string;
     readonly sectRateCritDamageLabel: string;
     readonly sectRateCritLabel: string;
@@ -139,6 +140,13 @@ v3 = [
         "args": null,
         "kind": "ScalarField",
         "name": "sectGuideHint",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "sectNotRecordedText",
         "storageKey": null
       },
       {
@@ -694,16 +702,16 @@ return {
     "selections": (v3/*:: as any*/)
   },
   "params": {
-    "cacheID": "397cd1bdfbf71299e093c42c798c4e61",
+    "cacheID": "1f2d252bddcfa8cc4757c4794f9dc877",
     "id": null,
     "metadata": {},
     "name": "documentsSectPageQuery",
     "operationKind": "query",
-    "text": "query documentsSectPageQuery {\n  sectPage {\n    sectGuideHint\n    sectEmptyText\n    sectBackLabel\n    sectGroups {\n      key\n      label\n    }\n    sectTabBisLabel\n    sectTabRotationLabel\n    sectTabRatesLabel\n    sectTabTiaolvLabel\n    sectTabGradLabel\n    sectNoBisText\n    sectNoRotationText\n    sectNoRatesText\n    sectRotGreydustLabel\n    sectRotOpenerLabel\n    sectRotLoopLabel\n    sectRotKeyPointsLabel\n    sectRotInnerSkillsLabel\n    sectRotVideoLabel\n    sectRateAccuracyLabel\n    sectRateCritLabel\n    sectRateCritDamageLabel\n    sectBisMainWeaponLabel\n    sectBisOffWeaponLabel\n    sectBisAccessoriesLabel\n    sectBisHeadBodyLabel\n    sectBisLegsWristsLabel\n    sectTabAffixLabel\n    sectAffixEmptyText\n    sectAffixSetLabel\n    sectAffixBowLabel\n    sectAffixDingyinLabel\n    sectAffixColAffixLabel\n    sectAffixColCountLabel\n    sectAffixColMaxLabel\n    sectAffixColCyLabel\n    sectAffixSourceText\n    sects {\n      slug\n      groupKey\n      name\n      weapons\n      buildType\n      bis {\n        mainWeapon\n        offWeapon\n        accessories\n        headBody\n        legsWrists\n      }\n      rotation {\n        greydust\n        opener\n        loop\n        keyPoints\n        innerSkills\n        videoUrl\n      }\n      rateTargets {\n        accuracy\n        crit\n        critDamage\n        note\n      }\n      gradBuilds {\n        name\n        cat\n        setName\n        bowLabel\n        recipe\n        note\n        dingyinName\n        totalBars\n        targets {\n          label\n          count\n          maxValue\n          cyValue\n          unit\n          flexLabels\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsSectPageQuery {\n  sectPage {\n    sectGuideHint\n    sectNotRecordedText\n    sectEmptyText\n    sectBackLabel\n    sectGroups {\n      key\n      label\n    }\n    sectTabBisLabel\n    sectTabRotationLabel\n    sectTabRatesLabel\n    sectTabTiaolvLabel\n    sectTabGradLabel\n    sectNoBisText\n    sectNoRotationText\n    sectNoRatesText\n    sectRotGreydustLabel\n    sectRotOpenerLabel\n    sectRotLoopLabel\n    sectRotKeyPointsLabel\n    sectRotInnerSkillsLabel\n    sectRotVideoLabel\n    sectRateAccuracyLabel\n    sectRateCritLabel\n    sectRateCritDamageLabel\n    sectBisMainWeaponLabel\n    sectBisOffWeaponLabel\n    sectBisAccessoriesLabel\n    sectBisHeadBodyLabel\n    sectBisLegsWristsLabel\n    sectTabAffixLabel\n    sectAffixEmptyText\n    sectAffixSetLabel\n    sectAffixBowLabel\n    sectAffixDingyinLabel\n    sectAffixColAffixLabel\n    sectAffixColCountLabel\n    sectAffixColMaxLabel\n    sectAffixColCyLabel\n    sectAffixSourceText\n    sects {\n      slug\n      groupKey\n      name\n      weapons\n      buildType\n      bis {\n        mainWeapon\n        offWeapon\n        accessories\n        headBody\n        legsWrists\n      }\n      rotation {\n        greydust\n        opener\n        loop\n        keyPoints\n        innerSkills\n        videoUrl\n      }\n      rateTargets {\n        accuracy\n        crit\n        critDamage\n        note\n      }\n      gradBuilds {\n        name\n        cat\n        setName\n        bowLabel\n        recipe\n        note\n        dingyinName\n        totalBars\n        targets {\n          label\n          count\n          maxValue\n          cyValue\n          unit\n          flexLabels\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "b8b2c7960541a2b9d87511629337827a";
+(node as any).hash = "ae65d25747016f4db1b6ce0d6a27ffea";
 
 export default node;
