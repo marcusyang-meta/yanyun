@@ -2461,6 +2461,9 @@ export const GuildAdminQuery = graphql`
           adminStatsCarsLabel
           adminStatsCompletedLabel
           adminStatsSeatsLabel
+          adminStatsAttendanceHint
+          adminStatsChangeLabel
+          adminStatsDetailsLabel
           adminStatsFillRateLabel
           adminStatsParticipantsLabel
           adminStatsPerCapitaLabel

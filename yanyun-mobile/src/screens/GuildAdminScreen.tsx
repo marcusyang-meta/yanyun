@@ -1,5 +1,6 @@
 import { pendingFirst } from '../../../packages/seasonChecklist';
 import { MembersPanel } from './MembersPanel';
+import { fillRateText, registrationChange } from '../../../packages/guildStats';
 import { adminNavigation, type AdminPanel } from '../../../packages/adminNavigation';
 import { returnFromGuildChild } from '../guildReturn';
 import React, { Suspense, useCallback, useState } from 'react';
@@ -1117,6 +1118,7 @@ function StatsPanel({ admin, premiumLocked, unknownError, onError }: {
   onError: (m: string) => void;
 }) {
   const s = useStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
   const statsResult: any = (admin as any).stats ?? null;
   if (statsResult?.__typename !== 'GuildAdminStats') {
     return premiumLocked
@@ -1125,6 +1127,7 @@ function StatsPanel({ admin, premiumLocked, unknownError, onError }: {
   }
   const stats = statsResult;
   const weeks = stats?.weeks ?? [];
+  const change = registrationChange(weeks);
   const allEmpty = weeks.every((w: any) => w.carsTotal === 0);
   const typeLine = (w: any) => [
     [admin.adminTypeActivityText, w.carsActivity],
@@ -1138,43 +1141,61 @@ function StatsPanel({ admin, premiumLocked, unknownError, onError }: {
       <Text style={s.sectionTitle}>{admin.adminStatsTitle}</Text>
       {allEmpty ? (
         <Text style={s.muted}>{admin.adminStatsEmptyText}</Text>
-      ) : weeks.map((w: any, i: number) => (
-        <View key={w.weekLabel + i} style={s.card}>
-          <View style={s.statWeekHead}>
-            <Text style={s.eventTitle}>{w.weekLabel}</Text>
-            {w.isCurrent && (
-              <View style={s.statChip}>
-                <Text style={s.statChipText}>{admin.adminStatsCurrentWeekLabel}</Text>
-              </View>
-            )}
-          </View>
+      ) : (
+        <View style={[s.card, { gap: 12 }]}>
+          <Text style={s.eventTitle}>{admin.adminStatsCurrentWeekLabel} · {weeks[0].weekLabel}</Text>
           <View style={s.statMetrics}>
-            <StatMetric label={admin.adminStatsCarsLabel} value={String(w.carsTotal)} />
-            <StatMetric label={admin.adminStatsCompletedLabel} value={String(w.completedCount)} />
-            <StatMetric label={admin.adminStatsSeatsLabel} value={`${w.filledSeats}/${w.totalSeats}`} />
-            <StatMetric label={admin.adminStatsParticipantsLabel} value={String(w.participantCount)} />
-            <StatMetric label={admin.adminStatsPerCapitaLabel} value={String(Math.round(w.perCapita * 100) / 100)} />
+            <StatMetric label={admin.adminStatsFillRateLabel} value={fillRateText(weeks[0])} />
+            <StatMetric label={admin.adminStatsParticipantsLabel} value={String(weeks[0].participantCount)} />
+            <StatMetric label={admin.adminStatsSeatsLabel} value={`${weeks[0].filledSeats}/${weeks[0].totalSeats}`} />
           </View>
-          <View style={s.statFillRow}>
-            <Text style={s.statMetricLabel}>{admin.adminStatsFillRateLabel}</Text>
-            <StatBar ratio={w.fillRate} />
-            <Text style={s.statCount}>{`${Math.round(w.fillRate * 100)}%`}</Text>
-          </View>
-          {!!typeLine(w) && <Text style={[s.muted, { marginTop: 8 }]}>{typeLine(w)}</Text>}
+          {change && <Text style={s.muted}>{admin.adminStatsChangeLabel} · {admin.adminStatsParticipantsLabel} {change.people} · {admin.adminStatsSeatsLabel} {change.seats}</Text>}
+          <Text style={s.muted}>{admin.adminStatsAttendanceHint}</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} style={[s.ghostBtn, { minHeight: 44, justifyContent: 'center' }]}
+            onPress={() => setExpanded(value => !value)}>
+            <Text style={s.ghostBtnText}>{admin.adminStatsDetailsLabel} {expanded ? '−' : '+'}</Text>
+          </Pressable>
         </View>
-      ))}
-      <StatBoard
-        title={admin.adminStatsMembersTitle}
-        unitLabel={admin.adminStatsSeatCountLabel}
-        emptyText={admin.adminStatsBoardEmptyText}
-        rows={(stats?.memberLeaders ?? []).map((m: any) => ({ discordId: m.discordId, displayName: m.displayName, count: m.seatCount }))}
-      />
-      <StatBoard
-        title={admin.adminStatsLeadersTitle}
-        unitLabel={admin.adminStatsCarCountLabel}
-        emptyText={admin.adminStatsBoardEmptyText}
-        rows={(stats?.leaderLeaders ?? []).map((m: any) => ({ discordId: m.discordId, displayName: m.displayName, count: m.carCount }))}
-      />
+      )}
+      {!allEmpty && expanded && <>
+        {weeks.map((w: any, i: number) => (
+          <View key={w.weekLabel + i} style={s.card}>
+            <View style={s.statWeekHead}>
+              <Text style={s.eventTitle}>{w.weekLabel}</Text>
+              {w.isCurrent && (
+                <View style={s.statChip}>
+                  <Text style={s.statChipText}>{admin.adminStatsCurrentWeekLabel}</Text>
+                </View>
+              )}
+            </View>
+            <View style={s.statMetrics}>
+              <StatMetric label={admin.adminStatsCarsLabel} value={String(w.carsTotal)} />
+              <StatMetric label={admin.adminStatsCompletedLabel} value={String(w.completedCount)} />
+              <StatMetric label={admin.adminStatsSeatsLabel} value={`${w.filledSeats}/${w.totalSeats}`} />
+              <StatMetric label={admin.adminStatsParticipantsLabel} value={String(w.participantCount)} />
+              <StatMetric label={admin.adminStatsPerCapitaLabel} value={String(Math.round(w.perCapita * 100) / 100)} />
+            </View>
+            <View style={s.statFillRow}>
+              <Text style={s.statMetricLabel}>{admin.adminStatsFillRateLabel}</Text>
+              <StatBar ratio={w.fillRate} />
+              <Text style={s.statCount}>{fillRateText(w)}</Text>
+            </View>
+            {!!typeLine(w) && <Text style={[s.muted, { marginTop: 8 }]}>{typeLine(w)}</Text>}
+          </View>
+        ))}
+        <StatBoard
+          title={admin.adminStatsMembersTitle}
+          unitLabel={admin.adminStatsSeatCountLabel}
+          emptyText={admin.adminStatsBoardEmptyText}
+          rows={(stats?.memberLeaders ?? []).map((m: any) => ({ discordId: m.discordId, displayName: m.displayName, count: m.seatCount }))}
+        />
+        <StatBoard
+          title={admin.adminStatsLeadersTitle}
+          unitLabel={admin.adminStatsCarCountLabel}
+          emptyText={admin.adminStatsBoardEmptyText}
+          rows={(stats?.leaderLeaders ?? []).map((m: any) => ({ discordId: m.discordId, displayName: m.displayName, count: m.carCount }))}
+        />
+      </>}
     </View>
   );
 }
