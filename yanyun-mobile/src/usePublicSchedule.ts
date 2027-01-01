@@ -5,32 +5,35 @@ import { fetchLobby } from './api';
 
 // The public and guild APIs fail independently. Never infer an empty
 // agenda from a failed fetch or retain guest names in this preview.
-export function usePublicSchedule(account?: string, after?: string) {
+export function usePublicSchedule(scope: 'public' | { account?: string }, after?: string) {
+  const mine = scope !== 'public';
+  const account = mine ? scope.account : undefined;
+  const enabled = !mine || !!account;
   const current = useRef<() => void>(() => {});
   const refresh = useCallback(() => current.current(), []);
-  useLobbyLive(refresh, !!account);
+  useLobbyLive(refresh, enabled);
   const [snapshot, setSnapshot] = useState<{
-    account: string; after?: string;
+    mine: boolean; account?: string; after?: string;
     rides?: Pick<Awaited<ReturnType<typeof fetchLobby>>[number],
       'code' | 'title' | 'departure' | 'host' | 'occupied' | 'capacity' | 'next'>[];
   }>();
   useFocusEffect(useCallback(() => {
-    if (!account) return;
+    if (!enabled) return;
     let generation = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = () => {
       clearTimeout(timer);
       const request = ++generation;
-      fetchLobby(true, after).then(rows => {
+      fetchLobby(mine, after).then(rows => {
         if (request !== generation) return;
         const rides = rows.map(({ code, title, departure, host, occupied, capacity, next }) =>
           ({ code, title, departure, host, occupied, capacity, next }));
-        setSnapshot({ account, after, rides });
+        setSnapshot({ mine, account, after, rides });
         if (rides.length) {
           const delay = rides[0].departure * 1000 - Date.now();
           timer = setTimeout(load, Math.min(2147483647, Math.max(1000, delay + 500)));
         }
-      }).catch(() => { if (request === generation) setSnapshot({ account, after }); });
+      }).catch(() => { if (request === generation) setSnapshot({ mine, account, after }); });
     };
     current.current = load;
     load();
@@ -39,7 +42,7 @@ export function usePublicSchedule(account?: string, after?: string) {
       current.current = () => {};
       clearTimeout(timer);
     };
-  }, [account, after]));
-  const currentPage = snapshot?.account === account && snapshot?.after === after ? snapshot : undefined;
+  }, [account, after, enabled, mine]));
+  const currentPage = snapshot?.mine === mine && snapshot.account === account && snapshot?.after === after ? snapshot : undefined;
   return { rides: currentPage?.rides, failed: !!currentPage && !currentPage.rides, refresh };
 }

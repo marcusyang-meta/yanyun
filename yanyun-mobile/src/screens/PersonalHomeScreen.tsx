@@ -79,7 +79,7 @@ export default function PersonalHomeScreen() {
     ...dateRange(day), guild, free, dungeon,
   });
   const position = itineraryPage(pages.mine?.at(-1));
-  const { rides, failed: publicFailed, refresh: refreshPublic } = usePublicSchedule(user?.discordId, position.lobby);
+  const { rides, failed: publicFailed, refresh: refreshPublic } = usePublicSchedule({ account: user?.discordId }, position.lobby);
   const trips = itinerary(home?.myCars ?? [], rides ?? [], position,
     car => departure(car.grouping.startsAt), home?.myCars.at(-1)?.nextCursor);
   const page = home?.page;
