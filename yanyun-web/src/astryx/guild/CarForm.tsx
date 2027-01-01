@@ -274,7 +274,7 @@ export function CarForm({ slug, text, mode, groupingId, initial, defaultType, de
         width={640}
         footer={(
           <HStack gap={2} hAlign="end">
-            <Button label={text.formCancelLabel} variant="ghost" size="md" isDisabled={busy} onClick={onClose} />
+            <Button label={text.formCancelLabel} variant="secondary" size="md" isDisabled={busy} onClick={onClose} />
             <Button
               label={busy ? text.formSubmittingLabel : isEdit ? text.formSubmitEditLabel : text.formSubmitCreateLabel}
               variant="primary"
