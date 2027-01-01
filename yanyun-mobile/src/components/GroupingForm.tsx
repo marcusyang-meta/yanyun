@@ -797,10 +797,10 @@ export default function GroupingForm({
           )}
 
           <View style={s.btns}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{text.formCancelLabel}</Text>
             </Pressable>
-            <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
+            <Pressable accessibilityRole="button" style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
               <AccentFill />
               <Text style={s.submitText}>
                 {busy ? text.formSubmittingLabel : isEdit ? text.formSubmitEditLabel : text.formSubmitCreateLabel}
