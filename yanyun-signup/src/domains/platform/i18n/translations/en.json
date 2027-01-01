@@ -19895,25 +19895,25 @@
       ],
       "types": []
     },
-    "02sTCSuDyEcEGFL/PD453g==": {
+    "9cemakuKBps8RMKNMaQqlA==": {
       "description": "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for.",
       "id": "identity/personalHome_reservedTitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "Reserved / fixed squads",
+          "translation": "Weekly",
           "variations": {}
         }
       ],
       "types": []
     },
-    "Dn3UseqXwXtlDXnassnkiw==": {
+    "s+m6tSShVCPM5/g4yypYKA==": {
       "description": "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for.",
       "id": "identity/personalHome_reservedSubtitle",
       "tokens": [],
       "translations": [
         {
-          "translation": "The next instance of weekly fixed squads you lead or auto-sign-up for.",
+          "translation": "Weekly squads you lead or auto-sign up for. The date on each card refers to the current run.",
           "variations": {}
         }
       ],
@@ -19943,25 +19943,49 @@
       ],
       "types": []
     },
-    "H1LVc/47zvm5RNHRxna4hQ==": {
-      "description": "State text for the reserved series card, used when the member opted into auto-signup for the weekly series.",
-      "id": "identity/personalHome_reservedAutoState",
+    "PUUyZl77CNLO3LU+BWFYOw==": {
+      "description": "The member has a seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedSeated",
       "tokens": [],
       "translations": [
         {
-          "translation": "Auto-signup on",
+          "translation": "This run: signed up",
           "variations": {}
         }
       ],
       "types": []
     },
-    "j383nCP37H94vrGA1JVT1w==": {
+    "gXEmyW2KmyU+XD+0Q0wlQg==": {
+      "description": "The member has no seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedUnseated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "This run: no seat",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OTScmJDr+/2o6qjmKBI/MQ==": {
+      "description": "State text for the reserved series card, used when the member opted into auto-signup for the weekly series.",
+      "id": "identity/personalHome_reservedAutoState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Next run: auto-signup on",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3sp18gl0d285nmqkWkYT1Q==": {
       "description": "State text for the reserved series card, used when the member leads the weekly series.",
       "id": "identity/personalHome_reservedLeaderState",
       "tokens": [],
       "translations": [
         {
-          "translation": "Weekly series I lead",
+          "translation": "Leading · Next run: auto-signup off",
           "variations": {}
         }
       ],
@@ -19979,13 +20003,13 @@
       ],
       "types": []
     },
-    "sijZuWdfHgTrRe/JOLaaIg==": {
+    "Sip8k77OZwXZptDQjCXHkg==": {
       "description": "Confirm disabling future automatic signups without giving up the current seat.",
       "id": "identity/personalHome_disableAutoHint",
       "tokens": [],
       "translations": [
         {
-          "translation": "You will no longer be enrolled automatically. Your current seat stays booked.",
+          "translation": "Auto-signup stops with the next run. Your current seat stays unchanged.",
           "variations": {}
         }
       ],

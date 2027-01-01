@@ -216,10 +216,10 @@ export abstract class PersonalHomeFbtUtils {
   static myCarsTitle(fbs: FbsAPI) { return fbs("我的行程", "Section title for the personal home page, used above squads the member has signed up for."); }
   static myCarsSubtitle(fbs: FbsAPI) { return fbs("你已报名的车，按发车时间排。", "Section subtitle for the personal home page, used under the my-squads heading to explain the list holds squads the member joined, ordered by departure time."); }
   static myCarsEmpty(fbs: FbsAPI) { return fbs("还没有报名的车。", "Empty-state text for the personal home page, used when the member has no upcoming signed-up squad."); }
-  static reservedTitle(fbs: FbsAPI) { return fbs("预约 / 固定车队", "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for."); }
-  static reservedSubtitle(fbs: FbsAPI) { return fbs("你带队或开了自动报名的每周固定车，下一期在这里。", "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for."); }
+  static reservedTitle(fbs: FbsAPI) { return fbs("固定车", "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for."); }
+  static reservedSubtitle(fbs: FbsAPI) { return fbs("你带队或开启了自动报名的固定车。每张卡片的日期是本期发车日。", "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for."); }
   static disableAuto(fbs: FbsAPI) { return fbs("关闭我的自动报名", "Action on a weekly series that turns off only the viewer's automatic signup."); }
-  static disableAutoHint(fbs: FbsAPI) { return fbs("下周起不再为你自动报名，本期座位不变。", "Confirm disabling future automatic signups without giving up the current seat."); }
+  static disableAutoHint(fbs: FbsAPI) { return fbs("下期起不再为你自动报名，本期座位不变。", "Confirm disabling future automatic signups without giving up the current seat."); }
   static previousPage(fbs: FbsAPI) { return fbs("上一页", "Personal squad dashboard: Previous."); }
   static nextPage(fbs: FbsAPI) { return fbs("下一页", "Personal squad dashboard: Next."); }
   static findNow(fbs: FbsAPI) { return fbs("去组队大厅找车", "Personal squad dashboard: Find a squad."); }
@@ -262,8 +262,10 @@ export abstract class PersonalHomeFbtUtils {
   static noPending(fbs: FbsAPI) { return fbs("所有成员已确认", "Personal squad dashboard: All teammates confirmed."); }
   static openSeats(fbs: FbsAPI) { return fbs("剩余席位", "Personal squad dashboard: Open seats."); }
   static reservedCancelLabel(fbs: FbsAPI) { return fbs("取消预订", "Button label for the reserved series card, used to cancel the reservation: turn off auto-signup, or stop the weekly series for its leader."); }
-  static reservedAutoState(fbs: FbsAPI) { return fbs("已开启自动报名", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
-  static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队的固定车", "State text for the reserved series card, used when the member leads the weekly series."); }
+  static reservedSeated(fbs: FbsAPI) { return fbs("本期已报名", "The member has a seat for the displayed instance of the weekly series."); }
+  static reservedUnseated(fbs: FbsAPI) { return fbs("本期未报名", "The member has no seat for the displayed instance of the weekly series."); }
+  static reservedAutoState(fbs: FbsAPI) { return fbs("下期自动报名已开启", "State text for the reserved series card, used when the member opted into auto-signup for the weekly series."); }
+  static reservedLeaderState(fbs: FbsAPI) { return fbs("我带队 · 下期自动报名未开启", "State text for the reserved series card, used when the member leads the weekly series."); }
   static reservedEmpty(fbs: FbsAPI) { return fbs("还没有预约或固定车队。开车时打开每周固定，或报名时勾选自动报名，就会出现在这里。", "Empty-state text for the personal home page, used when the member has no reserved or recurring squad yet and should enable weekly recurrence or auto-signup."); }
   static logsTitle(fbs: FbsAPI) { return fbs("战斗记录", "Heading of the personal combat log list."); }
   static logsSubtitle(fbs: FbsAPI) { return fbs("上传指南 ① 在 Companion 客户端授权登录当前账号。 ② 完成战斗后，将记录上传到对应的百业车队。 ③ 返回这里查看。你需要有权访问该车队，且百业已开通战报。", "Three-step guide for uploading a guild combat report with Companion, including access requirements."); }

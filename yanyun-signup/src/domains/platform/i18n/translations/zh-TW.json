@@ -12432,6 +12432,90 @@
         }
       ],
       "types": []
+    },
+    "9cemakuKBps8RMKNMaQqlA==": {
+      "description": "Section title for the personal home page, used above the next instance of weekly recurring squads the member leads or opted into auto-signup for.",
+      "id": "identity/personalHome_reservedTitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "固定車",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PUUyZl77CNLO3LU+BWFYOw==": {
+      "description": "The member has a seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedSeated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "本期已報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gXEmyW2KmyU+XD+0Q0wlQg==": {
+      "description": "The member has no seat for the displayed instance of the weekly series.",
+      "id": "identity/personalHome_reservedUnseated",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "本期未報名",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OTScmJDr+/2o6qjmKBI/MQ==": {
+      "description": "State text for the reserved series card, used when the member opted into auto-signup for the weekly series.",
+      "id": "identity/personalHome_reservedAutoState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "下期自動報名已開啟",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3sp18gl0d285nmqkWkYT1Q==": {
+      "description": "State text for the reserved series card, used when the member leads the weekly series.",
+      "id": "identity/personalHome_reservedLeaderState",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "我帶隊 · 下期自動報名未開啟",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Sip8k77OZwXZptDQjCXHkg==": {
+      "description": "Confirm disabling future automatic signups without giving up the current seat.",
+      "id": "identity/personalHome_disableAutoHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "下期起不再為你自動報名，本期座位不變。",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "s+m6tSShVCPM5/g4yypYKA==": {
+      "description": "Section subtitle for the personal home page, used under the reserved-squads heading to explain the list holds the next instance of weekly series the member leads or auto-signs-up for.",
+      "id": "identity/personalHome_reservedSubtitle",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "你帶隊或開啟了自動報名的固定車。每張卡片的日期是本期發車日。",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }
