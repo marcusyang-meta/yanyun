@@ -155,7 +155,7 @@ export default function GroupingDetailScreen({ slug, id, nick, proxySeat, joinSe
           Alert.alert(d?.viewer?.guild?.grouping?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
             { text: d?.viewer?.commonCancelLabel ?? '', style: 'cancel' },
             { text: d?.viewer?.commonConfirmLabel ?? '', onPress: () => { void doOneClickJoin(a, true); } },
-          ]);
+          ], { cancelable: true });
           return;
         }
         Alert.alert('', r.error ?? '');
@@ -886,7 +886,7 @@ function JoinModal({
               text: data.viewer?.commonConfirmLabel ?? '',
               onPress: () => { if (isCurrent()) void doJoin(true); },
             },
-          ]);
+          ], { cancelable: true });
           return;
         }
         if (r.errorCode === 'signupAnswerRequired' || r.errorCode === 'signupAnswerInvalid') {

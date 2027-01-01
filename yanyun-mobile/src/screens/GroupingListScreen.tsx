@@ -347,7 +347,7 @@ function ListBlocks({
           Alert.alert(page?.seatWeekDuplicateTitle ?? '', r.error ?? '', [
             { text: page?.confirmCancelLabel ?? '', style: 'cancel' },
             { text: page?.confirmOkLabel ?? '', onPress: () => { void doCardJoin(a, true); } },
-          ]);
+          ], { cancelable: true });
           return;
         }
         Alert.alert('', r.error ?? '');
