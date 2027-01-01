@@ -696,16 +696,12 @@ describe('Astryx shell', () => {
     expect(logs.textContent).not.toContain('LogsEmpty');
   });
 
-  it('shows current guide coverage and returns from the equipment shortcut', async () => {
+  it('shows current guide coverage without equipment shortcuts', async () => {
     await renderAt('/?tab=dex', USER);
     const dex = container.querySelector('#personal-dex')!;
     expect(dex.textContent).toContain('Version 2');
     expect(dex.textContent).toContain('Mechanics 0/2');
-    const gear = Array.from(dex.querySelectorAll('button')).find(b => b.textContent?.includes('NavGearLabel'));
-    await act(async () => { gear!.click(); });
-    expect(location.search).toBe('?tab=gear');
-    await moveHistory(-1);
-    expect(location.search).toBe('?tab=dex');
+    expect(dex.textContent).not.toContain('NavGearLabel');
   });
 
   it('logged-in / shows the earliest booking and official links', async () => {
@@ -727,7 +723,9 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.sidebar-nav')?.getAttribute('data-mode'))
       .toBe('personal');
     expect(sidebar).toMatch(/首页|Home/);
-    expect(sidebar).toMatch(/工具|Tools/);
+    expect(sidebar).toMatch(/攻略|Guides/);
+    expect(sidebar).toContain('NavFindLabel');
+    expect(text).not.toMatch(/玩家社区|Community|DirectoryTitle/);
     expect(sidebar).toMatch(/百业|Guilds/);
     expect(sidebar).toMatch(/我的|Me/);
     expect(sidebar).not.toContain('TeamTab');
@@ -886,12 +884,12 @@ describe('Astryx shell', () => {
       ?.textContent).toContain('Alpha Guild');
   });
 
-  it('mobile tab bar in personal mode is four personal destinations', async () => {
+  it('mobile tab bar in personal mode has five destinations', async () => {
     setMobileViewport(true);
     await renderAt('/', USER, [ALPHA, BETA]);
     const values = [...container.querySelectorAll('.glass-tabbar [data-tab-value]')]
       .map((tab) => tab.getAttribute('data-tab-value'));
-    expect(values).toEqual(['home', 'tools', 'guilds', 'account']);
+    expect(values).toEqual(['home', 'tools', 'lobby', 'guilds', 'account']);
     expect(container.querySelector('.mobile-switcher-bar')).toBeNull();
   });
 
@@ -981,36 +979,21 @@ describe('Astryx shell', () => {
     for (const op of requests) expect(op.variables).toEqual({ mine: true });
   });
 
-  it('offers a single guild discovery entry to members', async () => {
-    const text = await renderAt('/?tab=guilds', USER, [ALPHA, BETA]);
-    expect(text.match(/百业内找车|Guild squads/g)).toHaveLength(1);
+  it.each(['guilds', 'find'])('starts at guild selection for %s without a private search shortcut', async tab => {
+    const text = await renderAt('/?tab=' + tab, USER, [ALPHA, BETA]);
+    expect(location.search).toBe('?tab=guilds');
+    expect(text).not.toMatch(/百业内找车|Guild squads|FindCarTitle/);
     expect(text).toContain('Beta Guild');
-    expect(text.indexOf('Beta Guild')).toBeLessThan(text.search(/百业内找车|Guild squads/));
   });
 
-  it('keeps guild discovery separate from public squads', async () => {
-    const text = await renderAt('/?tab=find', USER);
-    expect(text).toContain('FindCarTitle');
-    expect(text).not.toContain('Open raid');
-  });
-
-  it('applies guild discovery filters to the server query and resets them in place', async () => {
-    const text = await renderAt('/?tab=find', USER, [ALPHA, BETA]);
-    expect(text.search(/只查你已加入|Open seats in your guilds/)).toBeGreaterThan(-1);
-    expect(text.indexOf('Tomorrow')).toBeLessThan(text.indexOf('FindCarTitle'));
-    const latest = () => lastFetch!.mock.calls.flatMap(([, init]) => JSON.parse(init.body))
-      .filter(item => item.query.includes('query PersonalHomeQuery')).at(-1).variables;
-    const click = async (el: HTMLElement) => {
-      await act(async () => { el.click(); });
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
-    };
-    await click([...container.querySelectorAll('form button')].find(el => el.textContent === 'Tomorrow') as HTMLElement);
-    expect(latest()).toMatchObject({ from: expect.any(Number), until: expect.any(Number), free: 1 });
-    await click(container.querySelector('form input[type=checkbox]')!);
-    expect(latest().free).toBe(2);
-    await click([...container.querySelectorAll('form button')].find(el => el.textContent === 'ClearFilters') as HTMLElement);
-    expect(latest()).toEqual({ free: 1 });
-    expect(location.search).toBe('?tab=find');
+  it('switches from personal public bookings to the unfiltered lobby', async () => {
+    setMobileViewport(true);
+    await renderAt('/?tab=lobby&mine=1', USER);
+    const button = container.querySelector<HTMLElement>('.glass-tabbar [data-tab-value="lobby"]')!;
+    await act(async () => button.click());
+    expect(location.search).toBe('?tab=lobby');
+    expect(container.querySelector('#personal-lobby')).toBeTruthy();
+    expect(container.textContent).not.toContain('FindCarTitle');
   });
 
   it('keeps the settings return path for logged-out visitors', async () => {
@@ -1121,8 +1104,8 @@ describe('Astryx shell', () => {
   });
 
   it.each([
-    ['/?tab=lobby', '/'], ['/?tab=lobby&mine=1', '/?tab=my-cars'],
-    ['/?tab=my-cars', '/?tab=account'], ['/?tab=find', '/?tab=guilds'],
+    ['/?tab=lobby&mine=1', '/?tab=my-cars'],
+    ['/?tab=my-cars', '/?tab=account'],
     ['/?tab=tools&calculator=quick', '/?tab=tools'],
     ['/?tab=dex&dungeon=12&boss=3', '/?tab=dex&dungeon=12'],
     ['/?tab=dex&boss=3', '/?tab=dex'], ['/?tab=gear&sect=test', '/?tab=gear'],
@@ -1195,20 +1178,11 @@ describe('Astryx shell', () => {
     expect(container.textContent).toContain('EmptyBiS');
   });
 
-  it('resolves only a current sect belonging to the signed-in player on Tools', async () => {
-    localStorage.setItem('yy_recent_sect.7', 'blade');
-    localStorage.setItem('yy_recent_sect.42', 'removed');
-    const text = await renderAt('/?tab=tools', USER);
-    expect(text).not.toContain('Blade guide');
-    expect(text).toContain('Rate calculator');
-  });
-
-  it('opens the latest valid sect directly from Tools', async () => {
+  it('keeps guides focused on the dungeon index, including after a previous equipment visit', async () => {
     localStorage.setItem('yy_recent_sect.42', 'blade');
-    await renderAt('/?tab=tools', USER);
-    const row = [...container.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === 'Blade guide');
-    await act(async () => { row!.click(); });
-    expect(location.search).toBe('?tab=gear&sect=blade');
+    const text = await renderAt('/?tab=tools', USER);
+    expect(text).toContain('NavDexLabel');
+    expect(text).not.toMatch(/Blade guide|Rate calculator|NavGearLabel/);
   });
 
   const mobileScroller = () => container.querySelector<HTMLElement>('.mobile-scroll')!;
@@ -1290,7 +1264,6 @@ describe('Astryx shell', () => {
   it.each([
     ['guilds', 'Alpha Guild', '/alpha'],
     ['my-cars', 'MyCarTitle', '/alpha/car/12'],
-    ['find', 'FindCarTitle', '/beta/car/11'],
   ])('restores the %s scroll offset on history return', async (tab, title, destination) => {
     setMobileViewport(true);
     await renderAt('/?tab=' + tab, USER, [ALPHA, BETA]);

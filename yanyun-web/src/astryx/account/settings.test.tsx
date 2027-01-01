@@ -383,7 +383,8 @@ describe('settings dialog', () => {
   it('gives each settings destination a single focusable, named row', async () => {
     installFetch();
     await renderSettings();
-    for (const title of ['GearLibTitle', 'GoalsEntry', 'AgentEntry', 'FeedbackEntry']) {
+    expect(container.textContent).not.toContain('GearLibTitle');
+    for (const title of ['GoalsEntry', 'AgentEntry', 'FeedbackEntry']) {
       const button = buttonByText(title);
       expect(button.tabIndex).toBe(0);
       expect(button.closest('li')?.querySelectorAll('button')).toHaveLength(1);

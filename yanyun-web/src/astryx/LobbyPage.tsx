@@ -66,7 +66,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   }, [notice]);
   const title = mine ? myPublicSquadsLabel() : viewer.personalNavFindLabel;
   const subtitle = zh ? '发车时间已换算为本地时间' : 'Times shown in your local time';
-  const back = <ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />;
+  const back = (mine || !viewer.user || location.state?.personalLink) && <ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />;
   const content = (
     <>
       {notice && <div role="status">{notice}</div>}

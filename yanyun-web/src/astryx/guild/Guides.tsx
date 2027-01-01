@@ -53,7 +53,7 @@ function useGuideRoute() {
 
 /* ================= Boss dex ================= */
 
-export function DexSection({ unknownErrorText, gearLabel, openGear }: { unknownErrorText: string; gearLabel: string; openGear: () => void }) {
+export function DexSection({ unknownErrorText }: { unknownErrorText: string }) {
   const { data, error, loading } = useOperationQuery<Rec>('BossDexQuery');
   const { notice, show } = useNotice();
   const { params, open } = useGuideRoute();
@@ -176,7 +176,6 @@ export function DexSection({ unknownErrorText, gearLabel, openGear }: { unknownE
       <VStack gap={2}>
         <HStack vAlign="center" gap={2} wrap="wrap">
           <Text weight="semibold">{dex.currentVersion}</Text>
-          <Button label={gearLabel} variant="secondary" size="md" onClick={openGear} />
         </HStack>
         {coverage.total ? (
           <HStack gap={3} wrap="wrap">
