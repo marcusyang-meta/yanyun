@@ -486,6 +486,22 @@ describe('Astryx shell', () => {
     expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/LobbyMutation|GuildRouteQuery/);
   });
 
+  it.each([
+    ['/?tab=tools&calculator=quick', '/?tab=tools&calculator=quick'],
+    ['/?tab=gear&sect=lieshi-xiao&section=rate', '/?tab=gear&sect=lieshi-xiao&section=rate'],
+    ['/?tab=dex&dungeon=12&boss=3&section=talent', '/?tab=dex&dungeon=12&boss=3&section=talent'],
+    ['/?tab=my-cars&accountflow=delete&returnTo=//outside.invalid', '/?tab=my-cars'],
+    ['/?tab=gear&sect=//outside.invalid&section=rate', '/?tab=gear'],
+    ['/?tab=https://outside.invalid', '/'],
+    ['/privacy?src=profile#s1', '/privacy?src=profile#s1'],
+    ['/privacy?src=//outside.invalid&accountflow=export#//outside.invalid', '/privacy'],
+  ])('retains only a local read-only sign-in destination for %s', async (path, target) => {
+    await renderAt(path, null);
+    const login = container.querySelector<HTMLAnchorElement>('a[href^="/auth/discord/login"]')!;
+    expect(new URL(login.href).searchParams.get('returnTo')).toBe(target);
+    expect(JSON.stringify(lastFetch?.mock.calls)).not.toMatch(/PersonalHomeQuery|GuildRouteQuery|Mutation/);
+  });
+
   it('logged-out member route renders the login gate with returnTo', async () => {
     const text = await renderAt('/alpha/car/9', null);
     expect(text).toContain('LoginCardTitle');

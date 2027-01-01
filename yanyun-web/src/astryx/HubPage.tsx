@@ -9,6 +9,7 @@ import { ParentButton, usePersonalLink } from './PersonalNavigation';
 // composed.
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { personalLoginReturn } from '../lib/loginReturn';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -85,6 +86,7 @@ export function emptyLobbyText() {
 }
 
 function Landing({ viewer }: { viewer: Viewer }) {
+  const { search } = useLocation();
   const navigate = usePersonalLink();
   const { data, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>('LobbyQuery', { mine: false });
   const ride = data?.lobbyRides[0];
@@ -103,7 +105,7 @@ function Landing({ viewer }: { viewer: Viewer }) {
   ];
   return (
     <Page title={viewer.siteTitle} subtitle={viewer.siteSubtitle} contentWidth={960}>
-      <LoginCard viewer={viewer} returnTo="/" />
+      <LoginCard viewer={viewer} returnTo={personalLoginReturn(search)} />
       <List>
         <ListItem align="center" onClick={() => navigate('/?tab=lobby')}
           label={<VStack gap={1}>
