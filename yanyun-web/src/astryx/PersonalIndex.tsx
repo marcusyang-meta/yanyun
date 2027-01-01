@@ -154,7 +154,7 @@ export function PersonalIndex({ tab, viewer, feedbackLabel }: {
       {tab === 'home' && <>
         <VStack gap={3}>
           <SectionTitle title={zh ? '下一趟' : 'Up next'} action={
-            <Button label={viewer.personalNavMyCarsLabel} variant="ghost" size="sm"
+            <Button label={viewer.personalNavMyCarsLabel} variant="secondary" size="md" style={{ minHeight: 44 }}
               icon={<Icon icon={CalendarDaysIcon} size="sm" />} onClick={() => navigate('/?tab=my-cars')} />
           } />
           <ScheduleLink viewer={viewer} />

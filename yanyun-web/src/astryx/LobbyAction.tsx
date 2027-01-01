@@ -110,7 +110,7 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
   }
   return <>
     {ride ? (
-      <Button label={label} onClick={show} size="md" variant={action === 'JOIN' ? 'primary' : 'ghost'} />
+      <Button label={label} onClick={show} size="md" style={{ minHeight: 44 }} variant={action === 'JOIN' ? 'primary' : 'secondary'} />
     ) : (
       <Button label={label} onClick={show} size="md" variant="secondary" className="lobby-publish"
         icon={<Icon icon={PlusIcon} size="sm" color="inherit" />} />
