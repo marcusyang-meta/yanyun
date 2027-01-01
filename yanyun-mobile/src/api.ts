@@ -151,6 +151,7 @@ export type SiteText = {
   footerDisclaimerText?: string | null;
   footerTermsLabel?: string | null;
   footerPrivacyLabel?: string | null;
+  feedbackEntryLabel?: string | null;
   userBarSettingsLabel?: string | null;
   userBarLogoutLabel?: string | null;
   userBarLoggingOutLabel?: string | null;
@@ -265,6 +266,7 @@ export async function fetchViewer(): Promise<ViewerData> {
       footerDisclaimerText: viewer?.footerDisclaimerText,
       footerTermsLabel: viewer?.footerTermsLabel,
       footerPrivacyLabel: viewer?.footerPrivacyLabel,
+      feedbackEntryLabel: data?.settingsPage?.feedbackEntryLabel,
       userBarSettingsLabel: viewer?.userBarSettingsLabel,
       userBarLogoutLabel: viewer?.userBarLogoutLabel,
       userBarLoggingOutLabel: viewer?.userBarLoggingOutLabel,

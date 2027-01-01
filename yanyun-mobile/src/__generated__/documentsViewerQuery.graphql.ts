@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7cc60f069e37a4dfde84dab532bea47a>>
+ * @generated SignedSource<<a5a7312ada5cfe33b5cd87369ffdf0f6>>
  * @lightSyntaxTransform
  */
 
@@ -11,6 +11,9 @@ import { ConcreteRequest } from 'relay-runtime';
 export type RecruitApplicationStatus = "APPROVED" | "PENDING" | "REJECTED" | "%future added value";
 export type documentsViewerQuery$variables = Record<PropertyKey, never>;
 export type documentsViewerQuery$data = {
+  readonly settingsPage: {
+    readonly feedbackEntryLabel: string;
+  };
   readonly viewer: {
     readonly commonBackToHubLabel: string;
     readonly commonGuildAccessText: string;
@@ -146,6 +149,24 @@ v3 = {
   "storageKey": null
 },
 v4 = [
+  {
+    "alias": null,
+    "args": null,
+    "concreteType": "SettingsPage",
+    "kind": "LinkedField",
+    "name": "settingsPage",
+    "plural": false,
+    "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "feedbackEntryLabel",
+        "storageKey": null
+      }
+    ],
+    "storageKey": null
+  },
   {
     "alias": null,
     "args": null,
@@ -780,16 +801,16 @@ return {
     "selections": (v4/*:: as any*/)
   },
   "params": {
-    "cacheID": "285ff68785de023e05c134eb0a07d93a",
+    "cacheID": "ee437734f006a47285b6d842c4e52b7f",
     "id": null,
     "metadata": {},
     "name": "documentsViewerQuery",
     "operationKind": "query",
-    "text": "query documentsViewerQuery {\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    commonUpdateRequiredActionLabel\n    commonUpdateRequiredUnavailableHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    commonGuildAccessText\n    commonGuildSectionUnavailableText\n    commonBackToHubLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    pickerJoinOtherGuildLabel\n    personalHomeNavLabel\n    personalModeLabel\n    guildModeLabel\n    personalNavMyCarsLabel\n    personalNavFindLabel\n    personalNavReservedLabel\n    personalNavLogsLabel\n    personalNavGearLabel\n    personalNavDexLabel\n    personalNavGuildsLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeTabAlliesLabel\n      homeTabInsightsLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsViewerQuery {\n  settingsPage {\n    feedbackEntryLabel\n  }\n  viewer {\n    myLocalePref\n    myThemePref\n    commonUnknownErrorText\n    commonRenderErrorTemplate\n    commonRenderErrorHint\n    commonUpdateRequiredActionLabel\n    commonUpdateRequiredUnavailableHint\n    siteTitle\n    siteSubtitle\n    loginCardTitle\n    loginCardBody1\n    loginCardBody2\n    loginButtonLabel\n    loginPrivacyText\n    footerDisclaimerText\n    footerTermsLabel\n    footerPrivacyLabel\n    userBarSettingsLabel\n    userBarLogoutLabel\n    userBarLoggingOutLabel\n    commonGuildAccessText\n    commonGuildSectionUnavailableText\n    commonBackToHubLabel\n    pickerMyGuildsLabel\n    pickerMyGuildsEnLabel\n    pickerEmptyTitle\n    pickerEmptyBody\n    pickerCreateGuildLabel\n    pickerCreateGuildMoreLabel\n    pickerJoinOtherGuildLabel\n    personalHomeNavLabel\n    personalModeLabel\n    guildModeLabel\n    personalNavMyCarsLabel\n    personalNavFindLabel\n    personalNavReservedLabel\n    personalNavLogsLabel\n    personalNavGearLabel\n    personalNavDexLabel\n    personalNavGuildsLabel\n    user {\n      name\n      discordId\n      avatar\n    }\n    guilds {\n      slug\n      name\n      slogan\n      gameVersion\n      memberCount\n      avatarUrl\n      viewerNick\n      homeTabTeamLabel\n      homeTabDexLabel\n      homeTabSectLabel\n      homeTabAlliesLabel\n      homeTabInsightsLabel\n      homeInsightsRaceTitle\n      raceSeasonBoard {\n        __typename\n      }\n      pageBackLabel\n    }\n    homeRecruit {\n      directoryTitle\n      homeBody\n      homeLoginHint\n      applySectionTitle\n      messageLabel\n      messagePlaceholder\n      submitLabel\n      submittingLabel\n      myApplicationTitle\n      pendingHint\n      approvedNextStepText\n      rejectedHint\n      checklistTitle\n      guilds {\n        slug\n        name\n        slogan\n        avatarUrl\n        myApplicationSection {\n          application {\n            id\n            applicantName\n            message\n            status\n            statusLabel\n            createdAtText\n            reviewedByName\n            reviewedAtText\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "cd9511e89a92a53fb0e9dbf60de00adc";
+(node as any).hash = "45539ccf96f652cd0d4904b56c3b4890";
 
 export default node;
