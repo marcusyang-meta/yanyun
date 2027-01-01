@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -34,7 +35,7 @@ import { appearanceForThemePref, type Appearance } from '../../lib/appearance';
 import { ErrorBanner, LoadingRows, Tags } from '../shared';
 import { avatarToneClass } from '../avatarTone';
 import {
-  MultilineText, NoticeBanner, SelectField, copyText,
+  MultilineText, NoticeBanner, SelectField,
   runMutation, useNotice, type Rec,
 } from '../guild/common';
 import { downloadText } from '../admin/shared';
@@ -349,22 +350,39 @@ function SettingsPages(props: SettingsHostProps & {
   /* ---- calendar feed ---- */
   const calFeed: Rec | null = page.calendarFeed ?? null;
   const [calBusy, setCalBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const calendar = useNotice();
+  // Never copy a revoked URL while the settings refetch is in flight or offline.
+  const [rotation, setRotation] = useState<{ previous: string; next?: string }>();
+  const feedUrl = calFeed?.calendarUrl;
+  const copyUrl = rotation && rotation.previous === feedUrl ? rotation.next : feedUrl;
   const copyCalUrl = async () => {
-    const ok = await copyText(calFeed?.calendarUrl || '');
-    if (ok) show('success', calFeed?.calendarCopiedText);
-    else show('error', unknown);
+    if (calBusy || !copyUrl) return;
+    setCalBusy(true);
+    try {
+      // A fallback textarea would put the credential back in the document.
+      await navigator.clipboard.writeText(copyUrl);
+      calendar.show('success', calFeed?.calendarCopiedText);
+    } catch {
+      calendar.show('error', unknown);
+    } finally {
+      setCalBusy(false);
+    }
   };
   const resetCalUrl = async () => {
-    if (calBusy) return;
+    if (calBusy || !confirmReset || !feedUrl) return;
+    setConfirmReset(false);
     setCalBusy(true);
+    calendar.clear();
     const res = await runMutation('SettingsDialogResetCalendarMutation',
       {}, 'resetCalendarFeedToken');
     setCalBusy(false);
     if (res.ok) {
-      show('success', calFeed?.calendarResetDoneText);
+      setRotation({ previous: feedUrl, next: res.payload?.calendarFeed?.calendarUrl });
+      calendar.show('success', calFeed?.calendarResetDoneText);
       refetch();
     } else {
-      show('error', res.error || unknown);
+      calendar.show('error', res.error || unknown);
     }
   };
 
@@ -473,29 +491,30 @@ function SettingsPages(props: SettingsHostProps & {
         <VStack gap={2}>
           <Heading level={3}>{calFeed.calendarSectionTitle}</Heading>
           <Text color="secondary">{calFeed.calendarHintText}</Text>
-          <TextInput
-            label={calFeed.calendarSectionTitle}
-            isLabelHidden
-            value={calFeed.calendarUrl}
-            width="100%"
-            onChange={() => {}}
-          />
-          <HStack gap={2}>
+          <HStack gap={2} wrap="wrap">
             <Button
               label={calFeed.calendarCopyLabel}
-              variant="secondary"
-              size="md"
+              variant="primary"
+              isDisabled={calBusy || !copyUrl}
               onClick={() => { void copyCalUrl(); }}
             />
             <Button
               label={calFeed.calendarResetLabel}
-              variant="ghost"
-              size="md"
+              variant="secondary"
               isDisabled={calBusy}
-              isLoading={calBusy}
-              onClick={() => { void resetCalUrl(); }}
+              onClick={() => setConfirmReset(true)}
             />
           </HStack>
+          <NoticeBanner notice={calendar.notice} />
+          <AlertDialog
+            isOpen={confirmReset}
+            title={calFeed.calendarResetLabel}
+            description={calFeed.calendarHintText}
+            cancelLabel={props.data.viewer.commonCancelLabel}
+            actionLabel={calFeed.calendarResetLabel}
+            onOpenChange={setConfirmReset}
+            onAction={() => { void resetCalUrl(); }}
+          />
         </VStack>
       ) : null}
 
