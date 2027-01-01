@@ -1107,6 +1107,41 @@ describe('Astryx shell', () => {
     expect(location.search).toBe('?tab=gear&sect=blade');
   });
 
+  const mobileScroller = () => container.querySelector<HTMLElement>('.mobile-scroll')!;
+  function scrollList(top: number) {
+    mobileScroller().scrollTop = top;
+    mobileScroller().dispatchEvent(new Event('scroll'));
+  }
+  const moveHistory = async (delta: number) => act(async () => {
+    const changed = new Promise<void>(resolve => {
+      window.addEventListener('popstate', () => resolve(), { once: true });
+    });
+    history.go(delta);
+    await changed;
+  });
+
+  it('keeps each team offset when switching guilds from another section', async () => {
+    setMobileViewport(true);
+    await renderAt('/alpha', USER, [ALPHA, BETA]);
+    scrollList(320);
+    const reserved = container.querySelector<HTMLElement>('.glass-tabbar [data-tab-value="reserved"]');
+    await act(async () => { reserved!.click(); });
+    expect(location.search).toBe('?tab=reserved');
+    await act(async () => { container.querySelector<HTMLElement>('.guild-switcher')!.click(); });
+    const beta = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .find((item) => item.textContent?.includes('Beta Guild'));
+    await act(async () => { beta!.click(); });
+    expect(location.pathname).toBe('/beta');
+    await vi.waitFor(() => expect(container.querySelector('#guild-team')).toBeTruthy());
+    expect(mobileScroller().scrollTop).toBe(0);
+    scrollList(640);
+    await moveHistory(-1);
+    expect(location.pathname).toBe('/alpha');
+    await vi.waitFor(() => expect(mobileScroller().scrollTop).toBe(320));
+    await moveHistory(1);
+    await vi.waitFor(() => expect(mobileScroller().scrollTop).toBe(640));
+  });
+
   it('restores the selected boss section after navigating back and forward', async () => {
     setMobileViewport(true);
     await renderAt('/?tab=dex', USER);
@@ -1114,22 +1149,34 @@ describe('Astryx shell', () => {
       const node = [...container.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === text);
       await act(async () => { node!.click(); });
     };
-    const move = async (delta: number) => act(async () => {
-      const changed = new Promise<void>(resolve => {
-        window.addEventListener('popstate', () => resolve(), { once: true });
-      });
-      history.go(delta);
-      await changed;
-    });
+    scrollList(780);
     await clickText('Mountain');
+    scrollList(490);
     await clickText('Tiger');
     await clickText('Talents');
     expect(location.search).toBe('?tab=dex&dungeon=12&boss=3&section=talent');
-    await move(-1);
+    await moveHistory(-1);
     expect(container.textContent).toContain('Dragon');
-    await move(1);
+    expect(mobileScroller().scrollTop).toBe(490);
+    await moveHistory(-1);
+    expect(mobileScroller().scrollTop).toBe(780);
+    await moveHistory(1);
+    expect(mobileScroller().scrollTop).toBe(490);
+    await moveHistory(1);
     expect(location.search).toBe('?tab=dex&dungeon=12&boss=3&section=talent');
     expect(container.textContent).not.toContain('Dragon');
+  });
+
+  it('returns to the original fixed squad row', async () => {
+    setMobileViewport(true);
+    await renderAt('/alpha?tab=reserved', USER);
+    scrollList(450);
+    const car = container.querySelector<HTMLButtonElement>('#guild-reserved li button');
+    await act(async () => { car!.click(); });
+    expect(location.pathname).toBe('/alpha/car/13');
+    await moveHistory(-1);
+    expect(location.search).toBe('?tab=reserved');
+    await vi.waitFor(() => expect(mobileScroller().scrollTop).toBe(450));
   });
 
   it.each([
@@ -1139,22 +1186,14 @@ describe('Astryx shell', () => {
   ])('restores the %s scroll offset on history return', async (tab, title, destination) => {
     setMobileViewport(true);
     await renderAt('/?tab=' + tab, USER, [ALPHA, BETA]);
-    const scroll = () => container.querySelector<HTMLElement>('.mobile-scroll')!;
-    scroll().scrollTop = 480;
-    scroll().dispatchEvent(new Event('scroll'));
+    scrollList(480);
     const row = [...container.querySelectorAll<HTMLElement>('#personal-' + tab + ' *')]
       .find((child) => child.textContent === title);
     await act(async () => { row!.click(); });
     expect(location.pathname).toBe(destination);
-    expect(scroll().scrollTop).toBe(0);
-    await act(async () => {
-      const returned = new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true });
-      });
-      history.back();
-      await returned;
-    });
-    await vi.waitFor(() => expect(scroll().scrollTop).toBe(480));
+    expect(mobileScroller().scrollTop).toBe(0);
+    await moveHistory(-1);
+    await vi.waitFor(() => expect(mobileScroller().scrollTop).toBe(480));
   });
 
   it('currentGuildSlug resolves guild routes and rejects platform routes', () => {

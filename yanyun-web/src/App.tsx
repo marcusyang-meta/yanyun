@@ -235,7 +235,9 @@ function Shell() {
   // before restoring an offset, otherwise the loading view clamps it to 0.
   // Dialog entries overlay the same page and share its scroll position.
   const scrollKey: string = location.state?.carDialog?.originKey ?? location.state?.settings?.originKey ?? location.state?.lobbyDialog?.originKey ?? location.key;
-  const listOffsets = useRef<Record<string, { key: string; top: number }>>({});
+  // Distinct visits to the same list must survive Back and Forward.
+  const listOffsets = useRef(new Map<string, number>());
+  useLayoutEffect(() => { listOffsets.current.clear(); }, [signedInUser?.discordId]);
   useLayoutEffect(() => {
     const mobile = document.querySelector('.mobile-scroll');
     if (mobile) mobile.scrollTop = 0;
@@ -244,20 +246,30 @@ function Shell() {
     // A specific ride link scrolls to its target inside LobbyPage.
     if (tab === 'lobby' && params.get('ride')) return;
     const slug = currentGuildSlug(location.pathname, hostSlug);
-    const team = slug && location.pathname.replace(/\/$/, '') === (hostSlug ? '' : '/' + slug)
-      && (!tab || tab === 'team');
-    const list = team ? 'guild-team' : location.pathname === '/' && !hostSlug
-      && (tab === 'guilds' || tab === 'find' || tab === 'my-cars' || tab === 'lobby') ? 'personal-' + tab : null;
+    const guildRoot = slug && location.pathname.replace(/\/$/, '') === (hostSlug ? '' : '/' + slug);
+    let list: string | undefined;
+    if (guildRoot) {
+      if (!tab || tab === 'team') list = 'guild-team';
+      else if (tab === 'reserved') list = 'guild-reserved';
+    } else if (location.pathname === '/' && !hostSlug) {
+      if (tab === 'guilds' || tab === 'find' || tab === 'my-cars' || tab === 'lobby') list = 'personal-' + tab;
+      else if (tab === 'dex' && !params.get('boss')) list = 'personal-dex';
+    }
     if (!list) return;
     const scroller = mobile ?? document.scrollingElement;
     if (!scroller) return;
     const target = mobile ?? window;
-    const saved = listOffsets.current[list];
-    const remember = () => { listOffsets.current[list] = { key: scrollKey, top: scroller.scrollTop }; };
+    const offsets = listOffsets.current;
+    const saved = offsets.get(scrollKey);
+    const remember = () => {
+      offsets.set(scrollKey, scroller.scrollTop);
+      // Replaced filters and discarded Forward entries are no longer reachable.
+      if (offsets.size > 50) offsets.delete(offsets.keys().next().value!);
+    };
     const restore = () => {
       if (!scroller.querySelector(`#${list}:not([aria-busy="true"])`)) return;
       observer.disconnect();
-      scroller.scrollTop = saved?.key === scrollKey ? saved.top : 0;
+      scroller.scrollTop = saved ?? 0;
       target.addEventListener('scroll', remember);
     };
     const observer = new MutationObserver(restore);
