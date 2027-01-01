@@ -265,6 +265,29 @@ describe('guild admin locked surface', () => {
     expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
   });
 
+  it.each([true, false])('uses server copy for lottery navigation and squad choices (available=%s)', async available => {
+    const requests = installFetch({
+      slug: 'alpha', viewerCapabilities: ['tools'], adminGroupActivitiesLabel: 'Activities',
+      adminTabToolsLabel: 'Generic tools', adminLotteryTitle: 'Lottery', adminLotteryGroupingLabel: 'Choose squad',
+      adminEventEmptyText: 'No squads', adminLotterySourceLabel: 'Participants',
+      adminLotterySourceGroupingText: 'Squad', adminLotterySourceMembersText: 'Members',
+      events: available ? [{ id: '1', title: 'Sunday' }] : [],
+    });
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => root.render(
+      <MemoryRouter initialEntries={['/alpha/admin?tab=tools']}>
+        <GuildAdminPage viewer={viewer} slug="alpha" />
+      </MemoryRouter>,
+    ));
+    await settle();
+    expect(container.textContent).toContain('Lottery');
+    expect(container.textContent).not.toMatch(/Generic tools|Select an option/);
+    expect(container.textContent).toContain(available ? 'Choose squad' : 'No squads');
+    expect(requests.some(request => request.query.includes('mutation '))).toBe(false);
+  });
+
   it('keeps a locked extension visible and corrects a missing panel on a restricted account', async () => {
     installFetch({
       slug: 'alpha', viewerCapabilities: [], adminGroupMembersLabel: 'MemberGroup',

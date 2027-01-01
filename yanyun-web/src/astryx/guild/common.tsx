@@ -176,7 +176,8 @@ export function ConfirmDialog({ isOpen, title, message, okLabel, cancelLabel, bu
 }
 
 /** Controlled single-select field over backend-labelled options. */
-export function SelectField({ label, value, options, onChange, isDisabled, isLabelHidden }: {
+export function SelectField({ label, value, options, onChange, isDisabled, isLabelHidden, placeholder }: {
+  placeholder?: string;
   label: string;
   value: string;
   options: Array<{ value: string; label: string }>;
@@ -187,6 +188,7 @@ export function SelectField({ label, value, options, onChange, isDisabled, isLab
   return (
     <Selector
       label={label}
+      placeholder={placeholder}
       isLabelHidden={isLabelHidden}
       value={value}
       options={options}
