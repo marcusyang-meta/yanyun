@@ -491,7 +491,8 @@ describe('Astryx shell', () => {
     },
   );
 
-  it('retains the public draft and omits the dungeon when exploring', async () => {
+  it('retains the public draft across pages and omits the dungeon when exploring', async () => {
+    history.pushState({}, '', '/?tab=guilds');
     await renderAt('/?tab=lobby', USER);
     const open = container.querySelector<HTMLButtonElement>('.lobby-publish')!;
     const field = (name: string) => container.querySelector<HTMLInputElement>('.lobby-form [name=' + name + ']')!;
@@ -521,7 +522,18 @@ describe('Astryx shell', () => {
       history.back();
       await popped;
     });
-    await act(async () => { open.click(); });
+    const move = async (delta: number) => act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      history.go(delta);
+      await popped;
+    });
+    await move(-1);
+    expect(location.search).toBe('?tab=guilds');
+    expect(container.querySelector('.lobby-publish')).toBeNull();
+    await move(1);
+    await act(async () => { container.querySelector<HTMLButtonElement>('.lobby-publish')!.click(); });
+    expect(JSON.stringify(history.state)).not.toMatch(/River|Custom/);
+    expect(field('nickname').value).toBe('River');
     expect(field('title').value).toBe('Custom');
     expect(field('time').value).toBe(time);
     await act(async () => { container.querySelector<HTMLFormElement>('.lobby-form')!.requestSubmit(); });

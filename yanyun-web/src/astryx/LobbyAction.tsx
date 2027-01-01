@@ -7,6 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
+import { useLobbyDraft } from './lobbyDraft';
 import { LobbyRidePicker } from './LobbyRidePicker';
 import { initialSelection, publicRideFields, rideDescription, suggestedTitle, type LobbyCatalog } from '../../../packages/lobbyRide';
 import { executeOperation, type OperationQueryState } from '../lib/graphql';
@@ -39,12 +40,8 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
   done: (message: string) => void;
   catalog: OperationQueryState<LobbyCatalog>;
 }) {
-  // Keep the draft in the lobby, outside the unmounted dialog. Never put
-  // names, titles or a pending mutation in the URL or browser history.
-  const [selection, setSelection] = useState(initialSelection);
-  const [nicknameDraft, setNickname] = useState('');
-  const [customTitle, setTitle] = useState<string | null>(null);
-  const [timeDraft, setTime] = useState('');
+  const { selection, setSelection, nicknameDraft, setNickname, customTitle, setTitle,
+    timeDraft, setTime, busy, beginSubmit, finishSubmit } = useLobbyDraft(!ride);
   const text = catalog.data?.lobbyForm;
   const titleDraft = customTitle ?? suggestedTitle(nicknameDraft, selection.rideType, text);
   const description = ride && rideDescription(ride, catalog.data);
@@ -58,11 +55,9 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
   const show = () => navigate(location, {
     state: { ...location.state, lobbyDialog: { action, code: ride?.code, originKey: location.key } },
   });
-  const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<Issues>({});
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState<{ input: object; detail?: string }>();
-  const lock = useRef(false);
   // Browser Back remains available during a request. A late response must
   // never pop a subsequent page or restore a duplicate-booking prompt.
   const active = useRef<string | null>(null);
@@ -78,9 +73,7 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
   if (action === 'JOIN' && ride && ride.occupied >= ride.capacity) return <Text>{zh ? '已满' : 'Full'}</Text>;
   const close = () => { if (active.current === location.key) navigate(-1); };
   async function submit(input: object) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
+    if (!beginSubmit()) return;
     setError('');
     try {
       const { updateLobby: result } = await executeOperation<{ updateLobby: Result }>('LobbyMutation', { input });
@@ -104,8 +97,7 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
     } catch {
       if (active.current === location.key) setError(zh ? '未收到结果，请先核对我的行程' : 'Check your bookings before retrying.');
     } finally {
-      lock.current = false;
-      setBusy(false);
+      finishSubmit();
     }
   }
   return <>
@@ -117,7 +109,7 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
     )}
     {open && <FormDialog isOpen title={label}
       subtitle={!ride ? (zh ? '所有人可见 · 车队标题、你的游戏昵称和发车时间' : 'Everyone can see the squad title, your game name and departure.') : undefined}
-      onClose={() => { if (!lock.current) close(); }}>
+      onClose={() => { if (!busy) close(); }}>
       <form className="lobby-form" noValidate onInput={event => {
         const field = (event.target as HTMLInputElement).name as keyof Issues;
         if (issues[field]) setIssues({ ...issues, [field]: undefined });
