@@ -5,12 +5,14 @@ import { fetchLobby } from './api';
 
 // The public and guild APIs fail independently. Never infer an empty
 // agenda from a failed fetch or retain guest names in this preview.
-export function usePublicSchedule(account?: string) {
+export function usePublicSchedule(account?: string, after?: string) {
   const current = useRef<() => void>(() => {});
   const refresh = useCallback(() => current.current(), []);
   useLobbyLive(refresh, !!account);
   const [snapshot, setSnapshot] = useState<{
-    account: string; rides?: { title: string; departure: number }[];
+    account: string; after?: string;
+    rides?: Pick<Awaited<ReturnType<typeof fetchLobby>>[number],
+      'code' | 'title' | 'departure' | 'host' | 'occupied' | 'capacity' | 'next'>[];
   }>();
   useFocusEffect(useCallback(() => {
     if (!account) return;
@@ -19,15 +21,16 @@ export function usePublicSchedule(account?: string) {
     const load = () => {
       clearTimeout(timer);
       const request = ++generation;
-      fetchLobby(true).then(rows => {
+      fetchLobby(true, after).then(rows => {
         if (request !== generation) return;
-        const rides = rows.map(({ title, departure }) => ({ title, departure }));
-        setSnapshot({ account, rides });
+        const rides = rows.map(({ code, title, departure, host, occupied, capacity, next }) =>
+          ({ code, title, departure, host, occupied, capacity, next }));
+        setSnapshot({ account, after, rides });
         if (rides.length) {
           const delay = rides[0].departure * 1000 - Date.now();
           timer = setTimeout(load, Math.min(2147483647, Math.max(1000, delay + 500)));
         }
-      }).catch(() => { if (request === generation) setSnapshot({ account }); });
+      }).catch(() => { if (request === generation) setSnapshot({ account, after }); });
     };
     current.current = load;
     load();
@@ -36,6 +39,7 @@ export function usePublicSchedule(account?: string) {
       current.current = () => {};
       clearTimeout(timer);
     };
-  }, [account]));
-  return { rides: snapshot?.account === account ? snapshot?.rides : undefined, refresh };
+  }, [account, after]));
+  const currentPage = snapshot?.account === account && snapshot?.after === after ? snapshot : undefined;
+  return { rides: currentPage?.rides, failed: !!currentPage && !currentPage.rides, refresh };
 }
