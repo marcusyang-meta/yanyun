@@ -1043,6 +1043,9 @@ export abstract class BossFbtUtils {
 	}
 }
 export abstract class SectFbtUtils {
+	static stats(fbs: FbsRuntime) {
+		return fbs._("属性参考", null, { hk: "2v2lnd" });
+	}
 	static notRecorded(fbs: FbsRuntime) {
 		return fbs._("未收录", null, { hk: "16bnuP" });
 	}
@@ -5642,6 +5645,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"boss_dangerKey": BossFbtUtils.dangerKey,
 	"boss_dangerNormal": BossFbtUtils.dangerNormal,
 	"boss_sourceNoteLabel": BossFbtUtils.sourceNoteLabel,
+	"sect_stats": SectFbtUtils.stats,
 	"sect_notRecorded": SectFbtUtils.notRecorded,
 	"sect_guideHint": SectFbtUtils.guideHint,
 	"sect_empty": SectFbtUtils.empty,

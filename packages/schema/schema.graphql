@@ -1823,6 +1823,7 @@ type SectPage {
   # UI 文案 (shell gen 方法按请求 locale 生成)
   sectGuideHint: String!
   sectNotRecordedText: String!
+  sectStatsLabel: String!
   sectEmptyText: String!
   sectBackLabel: String!
   sectTabBisLabel: String!
