@@ -20,6 +20,7 @@ function settingsPayload(platformTypename: string) {
   return {
     viewer: {
       commonUnknownErrorText: 'UnknownError',
+      commonCancelLabel: 'CancelLabel',
       platformAdmin: { __typename: platformTypename },
     },
     settingsPage: {
@@ -57,7 +58,11 @@ function settingsPayload(platformTypename: string) {
       freshAuthAt: Math.floor(Date.now() / 1000),
       seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', goals: [] },
       accountPendingDeletion: null,
-      calendarFeed: null,
+      calendarFeed: {
+        calendarSectionTitle: 'Calendar', calendarHintText: 'Resetting invalidates the old link.',
+        calendarUrl: 'https://calendar.example/before', calendarCopyLabel: 'CopyLink',
+        calendarCopiedText: 'LinkCopied', calendarResetLabel: 'ResetLink', calendarResetDoneText: 'ResetDone',
+      },
       agentGrants: { agentSectionTitle: 'AgentEntry', agentHintText: 'AccessHint', agentEmptyText: 'NoActionNeeded', grants: [] },
     },
     gradPage: { gearMyLibTitle: 'GearLibTitle' },
@@ -176,6 +181,11 @@ function installFetch(platformTypename = 'PlatformAdminLocked') {
       const q = item.query;
       if (q.includes('query SettingsDialogQuery')) {
         return { data: settingsPayload(platformTypename) };
+      }
+      if (q.includes('mutation SettingsDialogResetCalendarMutation')) {
+        return { data: { resetCalendarFeedToken: {
+          ok: true, calendarFeed: { calendarUrl: 'https://calendar.example/after' },
+        } } };
       }
       if (q.includes('query PlatformAdminPageQuery')) {
         return { data: platformPayload() };
@@ -317,6 +327,34 @@ afterEach(async () => {
 });
 
 describe('settings dialog', () => {
+  it('keeps the calendar URL private and rotates it only on confirmation', async () => {
+    const calls = installFetch();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const resets = () => calls.filter(c => c.query.includes('mutation SettingsDialogResetCalendarMutation'));
+    await renderSettings();
+    expect(document.body.innerHTML).not.toContain('calendar.example');
+    await click(buttonByText('CopyLink'));
+    expect(writeText).toHaveBeenLastCalledWith('https://calendar.example/before');
+
+    const openReset = async () => {
+      const trigger = buttonByText('ResetLink');
+      trigger.focus();
+      await click(trigger);
+      const dialog = document.querySelector('[role="alertdialog"]')!;
+      expect(dialog.textContent).toContain('Resetting invalidates the old link.');
+      return [...dialog.querySelectorAll('button')];
+    };
+    await click((await openReset()).find(b => b.textContent === 'CancelLabel')!);
+    expect(resets()).toHaveLength(0);
+    await click((await openReset()).find(b => b.textContent === 'ResetLink')!);
+    expect(resets()).toHaveLength(1);
+    // The mocked settings refetch still returns the old link.
+    await click(buttonByText('CopyLink'));
+    expect(writeText).toHaveBeenLastCalledWith('https://calendar.example/after');
+    expect(document.body.innerHTML).not.toContain('calendar.example');
+  });
+
   it.each(['/?tab=account', '/settings', '/alpha/car/9'])(
     'requires an explicit export after an account return to %s', async path => {
       const calls = installFetch();
