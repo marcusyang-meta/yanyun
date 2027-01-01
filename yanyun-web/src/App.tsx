@@ -133,15 +133,16 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 // location means closing the dialog or going Back cannot reopen it.
 function SettingsLanding() {
   const { openSettings } = useSettingsHost();
-  const navigate = useNavigate();
+  const entered = useRef(false);
   useEffect(() => {
+    if (entered.current) return;
+    entered.current = true;
     if (hostGuildSlug()) {
       window.location.replace('https://yanyun.app/settings');
       return;
     }
-    openSettings();
-    navigate('/?tab=account', { replace: true });
-  }, [navigate, openSettings]);
+    openSettings('main', '/?tab=account');
+  }, [openSettings]);
   return null;
 }
 
@@ -229,13 +230,15 @@ function Shell() {
   const hostSlug = hostGuildSlug();
   // The directory can mount after its query resolves. Wait for the rows
   // before restoring an offset, otherwise the loading view clamps it to 0.
+  // Settings entries overlay the same page and share its scroll position.
+  const scrollKey: string = location.state?.settings?.originKey ?? location.key;
   const directoryOffset = useRef<{ key: string; top: number } | null>(null);
   useLayoutEffect(() => {
     const scroller = document.querySelector('.mobile-scroll');
     if (!scroller) return;
     scroller.scrollTop = 0;
     if (location.pathname !== '/' || new URLSearchParams(location.search).get('tab') !== 'guilds') return;
-    const key = location.key;
+    const key = scrollKey;
     const saved = directoryOffset.current;
     const restore = () => {
       if (!scroller.querySelector('#personal-guilds')) return;
@@ -251,7 +254,7 @@ function Shell() {
       observer.disconnect();
       scroller.removeEventListener('scroll', remember);
     };
-  }, [location.key, location.pathname, location.search, isMobile, signedInUser?.discordId]);
+  }, [scrollKey, location.pathname, location.search, isMobile, signedInUser?.discordId]);
 
   // Guild subdomain: in-app links compose /{slug}/...; strip that
   // prefix back off so the address bar keeps the clean shapes.

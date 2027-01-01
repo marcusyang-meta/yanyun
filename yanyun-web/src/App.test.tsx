@@ -606,7 +606,13 @@ describe('Astryx shell', () => {
     expect(location.pathname + location.search).toBe('/?tab=account');
     const close = [...container.querySelectorAll('button')].find(el => el.textContent === '✕');
     expect(close).toBeTruthy();
-    await act(async () => { close!.click(); });
+    await act(async () => {
+      const returned = new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+      });
+      close!.click();
+      await returned;
+    });
     expect(container.querySelector('.dialog-shell')).toBeNull();
     expect(location.pathname + location.search).toBe('/?tab=account');
   });

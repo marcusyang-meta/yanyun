@@ -11,6 +11,7 @@ import {
   createContext, useCallback, useContext, useEffect, useRef, useState,
   type ReactNode,
 } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -49,7 +50,7 @@ export interface SettingsUser {
 }
 
 interface SettingsHostApi {
-  openSettings: (page?: DialogPage | null) => void;
+  openSettings: (page?: DialogPage | null, landing?: string) => void;
 }
 
 const SettingsHostContext = createContext<SettingsHostApi>({ openSettings: () => {} });
@@ -77,57 +78,49 @@ export interface SettingsHostProps {
 }
 
 export function SettingsHost(props: SettingsHostProps) {
-  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Store only the displayed page and its origin. Direct entries (such
+  // as gear from Account) have no profile page behind them.
+  const current: { page: DialogPage; nested: boolean; originKey: string } | undefined = location.state?.settings;
   const [accountFlow, setAccountFlow] = useState<AccountFlow | null>(null);
-  const [pageReq, setPageReq] = useState<DialogPage | null>(null);
-  const [seq, setSeq] = useState(0);
+  const openSettings = useCallback((page?: DialogPage | null, landing?: string) => {
+    const target = landing ?? location.pathname + location.search + location.hash;
+    if (landing) navigate(landing, { replace: true });
+    navigate(target, {
+      state: { ...location.state, settings: { page: page ?? 'main', nested: false, originKey: location.key } },
+    });
+  }, [navigate, location]);
 
-  // Fresh-OAuth return landing: reopen with the flow (export/delete
-  // resume in the dialog; agent lands on the agent page), then
-  // scrub the marker from the URL.
+  // Fresh OAuth actions stay in memory for this visit only. Back and
+  // Forward can reopen the dialog but never replay an export or deletion.
+  useEffect(() => {
+    if (!current) setAccountFlow(null);
+  }, [current]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const flow = params.get('accountflow');
     if (flow !== 'export' && flow !== 'delete' && flow !== 'agent') return;
-    if (flow === 'agent') {
-      setPageReq('agent');
-      setSeq((n) => n + 1);
-    } else {
-      setAccountFlow(flow);
-    }
-    setOpen(true);
     params.delete('accountflow');
     const qs = params.toString();
-    window.history.replaceState(
-      null, '',
-      window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash,
-    );
-  }, []);
-
-  const openSettings = useCallback((page?: DialogPage | null) => {
-    if (page) {
-      setPageReq(page);
-      setSeq((n) => n + 1);
-    } else {
-      setPageReq(null);
-    }
-    setOpen(true);
-  }, []);
+    if (flow !== 'agent') setAccountFlow(flow);
+    openSettings(flow === 'agent' ? 'agent' : 'main',
+      window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+  }, [openSettings]);
 
   return (
     <SettingsHostContext.Provider value={{ openSettings }}>
       {props.children}
-      {open ? (
+      {current ? (
         <SettingsDialog
-          key={seq}
           {...props}
           initialFlow={accountFlow}
-          initialPage={pageReq}
-          onClose={() => {
-            setOpen(false);
-            setAccountFlow(null);
-            setPageReq(null);
-          }}
+          view={current.page}
+          pushPage={(page) => navigate(location, {
+            state: { ...location.state, settings: { ...current, page, nested: true } },
+          })}
+          onBack={current.nested ? () => navigate(-1) : undefined}
+          onClose={() => navigate(current.nested ? -2 : -1)}
         />
       ) : null}
     </SettingsHostContext.Provider>
@@ -136,20 +129,15 @@ export function SettingsHost(props: SettingsHostProps) {
 
 function SettingsDialog(props: SettingsHostProps & {
   initialFlow: AccountFlow | null;
-  initialPage: DialogPage | null;
+  view: DialogPage;
+  pushPage: (page: DialogPage) => void;
+  onBack?: () => void;
   onClose: () => void;
 }) {
   const { data, error, loading, refetch } = useOperationQuery<Rec>('SettingsDialogQuery');
   const page: Rec | null = data?.settingsPage ?? null;
   const unknown = data?.viewer?.commonUnknownErrorText ?? props.unknownErrorText;
-  const [pageStack, setPageStack] = useState<DialogPage[]>(
-    () => (props.initialPage && props.initialPage !== 'main'
-      ? ['main', props.initialPage] : ['main']),
-  );
-  const view = pageStack[pageStack.length - 1];
-  const pushPage = (p: DialogPage) => setPageStack((s) => [...s, p]);
-  const popPage = () => setPageStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
-
+  const { view } = props;
   const title = !page ? ''
     : view === 'feedback' ? page.feedbackTitle
       : view === 'gear' ? data?.gradPage?.gearMyLibTitle
@@ -169,13 +157,13 @@ function SettingsDialog(props: SettingsHostProps & {
     >
       <div className="dialog-shell">
         <HStack gap={2} vAlign="center">
-          {view !== 'main' ? (
+          {props.onBack ? (
             <Button
               label={String(page?.accountBackLabel ?? '').replace(/^[‹←<\s]+/, '')}
               icon={<Icon icon={ChevronLeftIcon} size="sm" />}
               variant="ghost"
               size="md"
-              onClick={popPage}
+              onClick={props.onBack}
             />
           ) : null}
           <StackItem size="fill"><Heading level={2}>{title}</Heading></StackItem>
@@ -191,8 +179,6 @@ function SettingsDialog(props: SettingsHostProps & {
               page={page}
               unknown={unknown}
               refetch={refetch}
-              view={view}
-              pushPage={pushPage}
             />
           ) : null}
         </div>
@@ -203,7 +189,6 @@ function SettingsDialog(props: SettingsHostProps & {
 
 function SettingsPages(props: SettingsHostProps & {
   initialFlow: AccountFlow | null;
-  onClose: () => void;
   data: Rec;
   page: Rec;
   unknown: string;
@@ -597,13 +582,13 @@ function SettingsPages(props: SettingsHostProps & {
           label={props.termsLabel}
           variant="ghost"
           size="sm"
-          onClick={() => { props.onClose(); props.onOpenLegal('/terms'); }}
+          onClick={() => props.onOpenLegal('/terms')}
         />
         <Button
           label={props.privacyLabel}
           variant="ghost"
           size="sm"
-          onClick={() => { props.onClose(); props.onOpenLegal('/privacy'); }}
+          onClick={() => props.onOpenLegal('/privacy')}
         />
       </HStack>
 
