@@ -4,7 +4,8 @@
 // nested in the sect page like production, plus the graduation
 // tab (GradCalc + gear bench) and per-sect recipes. All copy is
 // backend-served; inputs are controlled.
-import { useState } from 'react';
+import { rememberSect } from '../../lib/recentSect';
+import { useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
@@ -390,17 +391,21 @@ function MechanicCheatSheet({ page, table }: { page: Rec; table: Rec | null }) {
 
 /* ================= Sect ================= */
 
-export function SectSection({ unknownErrorText }: { unknownErrorText: string }) {
+export function SectSection({ unknownErrorText, userId }: { unknownErrorText: string; userId?: string }) {
   const { data, error, loading } = useOperationQuery<Rec>('SectDetailQuery');
   const { params, open } = useGuideRoute();
   const sectSlug = params.get('sect');
   const page: Rec | null = data?.sectPage ?? null;
+  const sect = sectSlug ? page?.sects?.find((s: Rec) => s.slug === sectSlug) : null;
+  const selected = sect?.slug;
+  useEffect(() => {
+    if (userId && selected) rememberSect(userId, selected);
+  }, [userId, selected]);
 
   if (loading && !data) return <LoadingRows />;
   if (error || !page) return <ErrorBanner title={unknownErrorText} />;
 
   const sects: Rec[] = page.sects ?? [];
-  const sect = sectSlug ? sects.find((s) => s.slug === sectSlug) : null;
   if (sect) {
     return (
       <SectPage

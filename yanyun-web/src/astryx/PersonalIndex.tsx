@@ -1,10 +1,13 @@
 import { useLobbyLive } from './guild/common';
-import { usePersonalLink } from './PersonalNavigation';
+import { useLocation } from 'react-router-dom';
+import { recentSect } from '../lib/recentSect';
+import { GearQuick } from './gear/GearQuickRefs';
+import { ParentButton, usePersonalLink } from './PersonalNavigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
 import {
-  ArrowUpRightIcon, BookOpenIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
+  ArrowUpRightIcon, BookOpenIcon, CalculatorIcon, ClockIcon, CalendarDaysIcon, ChevronDownIcon, ChevronRightIcon,
   Cog6ToothIcon, DocumentTextIcon, GiftIcon, GlobeAltIcon, NewspaperIcon,
   UserGroupIcon, WrenchScrewdriverIcon, ArchiveBoxIcon,
 } from '@heroicons/react/24/outline';
@@ -130,9 +133,32 @@ function HomeAnnouncement({ site }: { site: string }) {
   );
 }
 
+function ToolLinks({ viewer }: { viewer: Viewer }) {
+  const navigate = usePersonalLink();
+  const { data } = useOperationQuery<{
+    gradPage: { gearQuickTitle: string };
+    sectPage: { sects: { slug: string; name: string }[] };
+  }>('ToolLinksQuery');
+  const slug = recentSect(viewer.user?.discordId);
+  const last = data?.sectPage?.sects.find(sect => sect.slug === slug);
+  const quick = data?.gradPage?.gearQuickTitle;
+  return <Entries>
+    {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
+    {entry(WrenchScrewdriverIcon, viewer.personalNavGearLabel, () => navigate('/?tab=gear'))}
+    {last && entry(ClockIcon, last.name, () => navigate('/?tab=gear&sect=' + encodeURIComponent(last.slug)))}
+    {quick && entry(CalculatorIcon, quick, () => navigate('/?tab=tools&calculator=quick'))}
+  </Entries>;
+}
+
 export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'account'; viewer: Viewer }) {
   const navigate = usePersonalLink();
   const { openSettings } = useSettingsHost();
+  const { search } = useLocation();
+  if (tab === 'tools' && new URLSearchParams(search).get('calculator') === 'quick') {
+    return <Page titleLeading={<ParentButton />} title={personalLabels().tools} contentWidth={720}>
+      <GearQuick unknownErrorText={viewer.commonUnknownErrorText} whites={null} standalone />
+    </Page>;
+  }
   const zh = effectiveLocaleTag().startsWith('zh');
   return (
     <Page title={personalLabels()[tab]} contentWidth={720}>
@@ -154,10 +180,7 @@ export function PersonalIndex({ tab, viewer }: { tab: 'home' | 'tools' | 'accoun
           </Entries>
         </VStack>
       </>}
-      {tab === 'tools' && <Entries>
-        {entry(BookOpenIcon, viewer.personalNavDexLabel, () => navigate('/?tab=dex'))}
-        {entry(WrenchScrewdriverIcon, viewer.personalNavGearLabel, () => navigate('/?tab=gear'))}
-      </Entries>}
+      {tab === 'tools' && <ToolLinks viewer={viewer} />}
       {tab === 'account' && <Entries>
         {entry(CalendarDaysIcon, viewer.personalNavMyCarsLabel, () => navigate('/?tab=my-cars'))}
         {entry(ArchiveBoxIcon, zh ? '我的装备' : 'My gear', () => openSettings('gear'))}

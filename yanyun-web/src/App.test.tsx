@@ -117,6 +117,13 @@ function installFetch(user: unknown, guilds?: unknown[], sessionCheckUser?: unkn
       if (query.includes('query SessionCheckQuery')) {
         return { data: { viewer: { user: sessionCheckUser === undefined ? user : sessionCheckUser } } };
       }
+      if (query.includes('query ToolLinksQuery')) return { data: {
+        gradPage: { gearQuickTitle: 'Rate calculator' },
+        sectPage: { sects: [{ slug: 'blade', name: 'Blade guide' }] },
+      } };
+      if (query.includes('query GearQuickQuery')) return { data: { gradPage: {
+        gearQuickTitle: 'Rate calculator', gearQuickSyncLabel: 'Sync bench', gearCalcLabel: 'Calculate',
+      } } };
       if (query.includes('query BossDexQuery')) return { data: { dexPage: {
         categories: [{ category: 'Raid', dungeons: [{ id: '12', name: 'Mountain', bosses: [
           { id: '3', name: 'Tiger' }, { id: '4', name: 'Dragon' },
@@ -858,6 +865,7 @@ describe('Astryx shell', () => {
   it.each([
     ['/?tab=lobby', '/'], ['/?tab=lobby&mine=1', '/?tab=my-cars'],
     ['/?tab=my-cars', '/?tab=account'], ['/?tab=find', '/?tab=guilds'],
+    ['/?tab=tools&calculator=quick', '/?tab=tools'],
     ['/?tab=dex&dungeon=12&boss=3', '/?tab=dex&dungeon=12'],
     ['/?tab=dex&boss=3', '/?tab=dex'], ['/?tab=gear&sect=test', '/?tab=gear'],
     ['/create', '/?tab=guilds'], ['/recruit', '/?tab=guilds'], ['/alpha', '/?tab=guilds'],
@@ -888,6 +896,22 @@ describe('Astryx shell', () => {
       await returned;
     });
     expect(location.pathname + location.search).toBe('/alpha?tab=team');
+  });
+
+  it('resolves only a current sect belonging to the signed-in player on Tools', async () => {
+    localStorage.setItem('yy_recent_sect.7', 'blade');
+    localStorage.setItem('yy_recent_sect.42', 'removed');
+    const text = await renderAt('/?tab=tools', USER);
+    expect(text).not.toContain('Blade guide');
+    expect(text).toContain('Rate calculator');
+  });
+
+  it('opens the latest valid sect directly from Tools', async () => {
+    localStorage.setItem('yy_recent_sect.42', 'blade');
+    await renderAt('/?tab=tools', USER);
+    const row = [...container.querySelectorAll<HTMLElement>('*')].find(el => el.textContent === 'Blade guide');
+    await act(async () => { row!.click(); });
+    expect(location.search).toBe('?tab=gear&sect=blade');
   });
 
   it('restores the selected boss section after navigating back and forward', async () => {
