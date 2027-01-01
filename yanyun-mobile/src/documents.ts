@@ -1998,6 +1998,7 @@ export const SectOptionsQuery = graphql`
 export const SectPageQuery = graphql`
   query documentsSectPageQuery {
     sectPage {
+      sectGuideHint
       sectEmptyText
       sectBackLabel
       sectGroups { key label }
