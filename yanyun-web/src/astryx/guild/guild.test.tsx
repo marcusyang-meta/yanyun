@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { CombatReportPage } from './CombatReport';
 import { GuildPage } from './GuildPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -14,6 +15,7 @@ import { GuildPage } from './GuildPage';
 const viewer = {
   user: { discordId: '42', name: 'Member Name', avatar: null },
   commonUnknownErrorText: 'UnknownError',
+  reportUnavailableTitle: 'UnavailableTitle', reportLoadErrorTitle: 'FailedTitle', reportRetryLabel: 'RetryLabel',
 } as never;
 
 function guildPayload() {
@@ -203,7 +205,7 @@ function detailPayload() {
 
 interface Call { query: string; variables: Record<string, unknown> }
 
-function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown }) {
+function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unknown[]; detail?: unknown; reports?: unknown[] }) {
   const calls: Call[] = [];
   let joinIndex = 0;
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
@@ -214,6 +216,7 @@ function installFetch(opts: { guild: unknown; joinResults: unknown[]; cars?: unk
       const q = item.query;
       if (q.includes('query GuildRouteQuery')) return opts.guild instanceof Error
         ? { errors: [{ message: opts.guild.message }] } : { data: opts.guild };
+      if (q.includes('query CombatReportPageQuery')) return opts.reports?.shift();
       if (q.includes('query ViewerGuildGroupingsQuery')) return { data: groupingsPayload(opts.cars) };
       if (q.includes('query GroupingDetailQuery')) return { data: opts.detail ?? detailPayload() };
       if (q.includes('query SeatGridRosterQuery')) {
@@ -285,6 +288,7 @@ async function renderGuild(path: string, carId?: string, fromHome = false) {
         : [path]}>
         <HistoryButtons />
         <Routes>
+          <Route path="/alpha/car/9/report" element={<CombatReportPage viewer={viewer} slug="alpha" carId="9" />} />
           <Route path="/" element={<div>HomeMarker</div>} />
           <Route
             path="/alpha"
@@ -399,6 +403,27 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain('UnknownError');
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]')!);
     expect(container.textContent).toContain('HomeMarker');
+  });
+
+  it('retries report errors and renders an empty report without a lock', async () => {
+    installFetch({ guild: guildPayload(), joinResults: [], reports: [
+      { errors: [{ message: 'failure' }] },
+      { data: { combatReportPage: { __typename: 'GroupingCombatReportEmpty', title: 'NoUploads', body: 'HelpText' } } },
+    ] });
+    await renderGuild('/alpha/car/9/report');
+    expect(container.textContent).toContain('FailedTitle');
+    await click(buttonByText('RetryLabel'));
+    expect(container.textContent).toContain('NoUploads');
+    expect(container.textContent).toContain('HelpText');
+  });
+
+  it('keeps an exit for an absent report without offering a futile retry', async () => {
+    installFetch({ guild: guildPayload(), joinResults: [], reports: [{ data: { combatReportPage: null } }] });
+    await renderGuild('/alpha/car/9/report', '9');
+    expect(container.textContent).toContain('UnavailableTitle');
+    expect(container.textContent).not.toContain('RetryLabel');
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]')!);
+    expect(container.textContent).toContain('CarTitle');
   });
 
   it.each([true, false])('returns from car detail with a personal origin=%s', async (fromHome) => {

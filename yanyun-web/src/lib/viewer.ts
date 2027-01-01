@@ -114,6 +114,9 @@ export interface Viewer {
   pickerCreateGuildLabel: string;
   pickerCreateGuildMoreLabel: string;
   pickerJoinOtherGuildLabel: string;
+  reportUnavailableTitle: string;
+  reportLoadErrorTitle: string;
+  reportRetryLabel: string;
   commonUnknownErrorText: string;
   personalHomeNavLabel: string;
   personalModeLabel: string;
