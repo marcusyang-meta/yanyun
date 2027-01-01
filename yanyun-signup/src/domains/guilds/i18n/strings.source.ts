@@ -153,6 +153,9 @@ export abstract class GuildAdminFbtUtils {
   static statsCars(fbs: FbsAPI) { return fbs("开车", "Metric label for the statistics tab, used for the squads created count."); }
   static statsCompleted(fbs: FbsAPI) { return fbs("完成", "Metric label for the statistics tab, used for the squads completed count."); }
   static statsSeats(fbs: FbsAPI) { return fbs("席位", "Metric label for the statistics tab, used for the seats filled count."); }
+  static statsAttendanceHint(fbs: FbsAPI) { return fbs("实际出席率和缺席人数暂无数据。满员率按报名席位计算。", "Explain why guild seat bookings cannot measure actual attendance."); }
+  static statsChangeLabel(fbs: FbsAPI) { return fbs("较上周", "Label for changes in guild registrations since last week."); }
+  static statsDetailsLabel(fbs: FbsAPI) { return fbs("每周明细与排行", "Toggle the guild weekly details and leaderboards."); }
   static statsFillRate(fbs: FbsAPI) { return fbs("满员率", "Metric label for the statistics tab, used for the seat fill rate."); }
   static statsParticipants(fbs: FbsAPI) { return fbs("参与人数", "Metric label for the statistics tab, used for the participant count."); }
   static statsPerCapita(fbs: FbsAPI) { return fbs("人均参与", "Metric label for the statistics tab, used for the per-member participation figure."); }

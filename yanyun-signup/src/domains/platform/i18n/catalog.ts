@@ -6098,6 +6098,27 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Places",
       "zh-TW": "席位"
     },
+    "statsAttendanceHint": {
+      "zh-CN": "实际出席率和缺席人数暂无数据。满员率按报名席位计算。",
+      "en": "Attendance and absence counts are unavailable. Fill rate uses booked seats.",
+      "es": "Sin datos de asistencia ni ausencias. La ocupación se basa en las plazas reservadas.",
+      "fr": "Présences et absences indisponibles. Le taux de remplissage repose sur les places réservées.",
+      "zh-TW": "實際出席率和缺席人數暫無資料。滿員率按報名席位計算。"
+    },
+    "statsChangeLabel": {
+      "zh-CN": "较上周",
+      "en": "Change from last week",
+      "es": "Cambio desde la semana pasada",
+      "fr": "Évolution depuis la semaine dernière",
+      "zh-TW": "較上週"
+    },
+    "statsDetailsLabel": {
+      "zh-CN": "每周明细与排行",
+      "en": "Weekly details and rankings",
+      "es": "Detalles semanales y clasificaciones",
+      "fr": "Détails et classements par semaine",
+      "zh-TW": "每週明細與排行"
+    },
     "statsFillRate": {
       "zh-CN": "满员率",
       "en": "Fill rate",

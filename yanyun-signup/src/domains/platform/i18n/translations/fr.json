@@ -9708,6 +9708,42 @@
         }
       ],
       "types": []
+    },
+    "ciiv7eEygslaf0fNMd60LA==": {
+      "description": "Explain why guild seat bookings cannot measure actual attendance.",
+      "id": "guilds/guildAdmin_statsAttendanceHint",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Présences et absences indisponibles. Le taux de remplissage repose sur les places réservées.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zU5TpbAwlVXl6ofSz/vx+g==": {
+      "description": "Label for changes in guild registrations since last week.",
+      "id": "guilds/guildAdmin_statsChangeLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Évolution depuis la semaine dernière",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "BTkD7ew2XJKfBDoZ9irc8A==": {
+      "description": "Toggle the guild weekly details and leaderboards.",
+      "id": "guilds/guildAdmin_statsDetailsLabel",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Détails et classements par semaine",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

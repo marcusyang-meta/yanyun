@@ -3042,6 +3042,15 @@ export abstract class GuildAdminFbtUtils {
 	static statsSeats(fbs: FbsRuntime) {
 		return fbs._("席位", null, { hk: "4gR2r6" });
 	}
+	static statsAttendanceHint(fbs: FbsRuntime) {
+		return fbs._("实际出席率和缺席人数暂无数据。满员率按报名席位计算。", null, { hk: "yZ1L9" });
+	}
+	static statsChangeLabel(fbs: FbsRuntime) {
+		return fbs._("较上周", null, { hk: "Bb6l8" });
+	}
+	static statsDetailsLabel(fbs: FbsRuntime) {
+		return fbs._("每周明细与排行", null, { hk: "1ZNzpe" });
+	}
 	static statsFillRate(fbs: FbsRuntime) {
 		return fbs._("满员率", null, { hk: "3exrAe" });
 	}
@@ -6298,6 +6307,9 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"guildAdmin_statsCars": GuildAdminFbtUtils.statsCars,
 	"guildAdmin_statsCompleted": GuildAdminFbtUtils.statsCompleted,
 	"guildAdmin_statsSeats": GuildAdminFbtUtils.statsSeats,
+	"guildAdmin_statsAttendanceHint": GuildAdminFbtUtils.statsAttendanceHint,
+	"guildAdmin_statsChangeLabel": GuildAdminFbtUtils.statsChangeLabel,
+	"guildAdmin_statsDetailsLabel": GuildAdminFbtUtils.statsDetailsLabel,
 	"guildAdmin_statsFillRate": GuildAdminFbtUtils.statsFillRate,
 	"guildAdmin_statsParticipants": GuildAdminFbtUtils.statsParticipants,
 	"guildAdmin_statsPerCapita": GuildAdminFbtUtils.statsPerCapita,
