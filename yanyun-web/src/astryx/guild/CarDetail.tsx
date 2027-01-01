@@ -6,8 +6,8 @@
 // share link/image. Presence of server-composed action objects is
 // the permission verdict; the client holds no permission logic.
 // All copy is backend-served.
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -29,7 +29,7 @@ import { avatarToneClass } from '../avatarTone';
 import {
   ErrorBanner, LoadingRows, SectionTitle, StatusLine, Tags, useCompact,
 } from '../shared';
-import { useCarDialog, useCurrentCarVisit } from './useCarDialog';
+import { type DetailAction, useCarDialog, useCurrentCarVisit } from './useCarDialog';
 import { CarForm } from './CarForm';
 import {
   ConfirmDialog, FormDialog, LockedCard, MultilineText, NoticeBanner, SelectField,
@@ -144,13 +144,21 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
   });
   useGuildLiveRefetch(slug, refetch);
 
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmComplete, setConfirmComplete] = useState(false);
-  const [showEdit, setShowEdit] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [overflowDialog, setOverflowDialog] = useState<string | null>(null);
   const dialog = useCarDialog();
-  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const location = useLocation();
+  // Cloning and disbanding return to the list. Wait for the modal's
+  // Back to finish before using the detail's original return path.
+  const [returnKey, setReturnKey] = useState<string>();
+  useEffect(() => {
+    if (!returnKey || dialog.target) return;
+    setReturnKey(undefined);
+    if (returnKey === location.key) onBack();
+  }, [returnKey, location.key, dialog.target, onBack]);
+  const finish = () => {
+    setReturnKey(location.state.carDialog.originKey);
+    dialog.close();
+  };
   const oneClick = useOneClickJoin({ unknown: unknownErrorText, show, refetch });
 
   const page: Rec | null = data?.viewer?.guild?.grouping ?? null;
@@ -167,6 +175,9 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
 
   if (!page?.grouping) return unavailable;
   const g: Rec = page.grouping;
+  const open = (action: DetailAction) => dialog.open({ mode: 'detail', action, slug, id: g.id });
+  const action = dialog.target?.mode === 'detail' && dialog.target.slug === slug
+    && dialog.target.id === g.id ? dialog.target.action : null;
 
   const typeShort: Record<string, string> = {
     ACTIVITY: page.typeShortActivity, TALENT: page.typeShortTalent, RACE: page.typeShortRace,
@@ -264,7 +275,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
             label={page.seatLeaveConfirmTitle}
             variant="secondary"
             size="md"
-            onClick={() => setLeaveConfirm(true)}
+            onClick={() => open('leave')}
           />
         ) : null}
         {g.proxyAction ? (
@@ -290,37 +301,37 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
           />
         ) : null}
         {ma && !completed ? (
-          <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => setShowEdit(true)} />
+          <Button label={ma.editLabel} variant="secondary" size="md" onClick={() => open('edit')} />
         ) : null}
         <MoreMenu
           label={page.detailMoreActionsLabel}
           size="md"
           items={[
-            ...(page.templateSave ? [{ id: 'template', label: page.templateSave.buttonLabel, onClick: () => setOverflowDialog('template') }] : []),
-            ...(page.merge ? [{ id: 'merge', label: page.merge.buttonLabel, onClick: () => setOverflowDialog('merge') }] : []),
-            ...(page.cloneAction ? [{ id: 'clone', label: page.cloneAction.buttonLabel, onClick: () => setOverflowDialog('clone') }] : []),
-            ...(page.recurrence ? [{ id: 'recurrence', label: page.recurrence.buttonLabel, onClick: () => setOverflowDialog('recurrence') }] : []),
-            ...(page.nudgeCopy ? [{ id: 'nudge', label: page.nudgeCopy.buttonLabel, onClick: () => setOverflowDialog('nudge') }] : []),
-            ...(ma && !completed ? [{ id: 'complete', label: busy ? ma.completingLabel : ma.completeLabel, isDisabled: busy, onClick: () => setConfirmComplete(true) }] : []),
+            ...(page.templateSave ? [{ id: 'template', label: page.templateSave.buttonLabel, onClick: () => open('template') }] : []),
+            ...(page.merge ? [{ id: 'merge', label: page.merge.buttonLabel, onClick: () => open('merge') }] : []),
+            ...(page.cloneAction ? [{ id: 'clone', label: page.cloneAction.buttonLabel, onClick: () => open('clone') }] : []),
+            ...(page.recurrence ? [{ id: 'recurrence', label: page.recurrence.buttonLabel, onClick: () => open('recurrence') }] : []),
+            ...(page.nudgeCopy ? [{ id: 'nudge', label: page.nudgeCopy.buttonLabel, onClick: () => open('nudge') }] : []),
+            ...(ma && !completed ? [{ id: 'complete', label: busy ? ma.completingLabel : ma.completeLabel, isDisabled: busy, onClick: () => open('complete') }] : []),
             ...(ma && completed ? [{ id: 'restore', label: ma.restoreLabel, isDisabled: busy, onClick: () => { void act(runMutation('GroupingDetailReopenMutation', { id: g.id }, 'reopenGrouping'), page.detailToastRestored, page.detailToastRestoreFailedTemplate); } }] : []),
-            ...(ma && !completed ? [{ id: 'disband', label: busy ? ma.disbandingLabel : ma.disbandLabel, variant: 'destructive' as const, isDisabled: busy, onClick: () => setConfirmDelete(true) }] : []),
+            ...(ma && !completed ? [{ id: 'disband', label: busy ? ma.disbandingLabel : ma.disbandLabel, variant: 'destructive' as const, isDisabled: busy, onClick: () => open('disband') }] : []),
           ]}
         />
       </HStack>
-      {overflowDialog === 'template' && page.templateSave ? (
-        <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} startOpen onClosed={() => setOverflowDialog(null)} />
+      {action === 'template' && page.templateSave ? (
+        <TemplateSaveButton page={page} g={g} unknown={unknown} show={show} startOpen onClosed={dialog.close} />
       ) : null}
-      {overflowDialog === 'merge' && page.merge ? (
-        <MergeButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={() => setOverflowDialog(null)} />
+      {action === 'merge' && page.merge ? (
+        <MergeButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={dialog.close} />
       ) : null}
-      {overflowDialog === 'clone' && page.cloneAction ? (
-        <CloneButton page={page} g={g} unknown={unknown} show={show} onDone={onBack} startOpen onClosed={() => setOverflowDialog(null)} />
+      {action === 'clone' && page.cloneAction ? (
+        <CloneButton page={page} g={g} unknown={unknown} show={show} onDone={finish} startOpen onClosed={dialog.close} />
       ) : null}
-      {overflowDialog === 'recurrence' && page.recurrence ? (
-        <RecurrenceButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={() => setOverflowDialog(null)} />
+      {action === 'recurrence' && page.recurrence ? (
+        <RecurrenceButton page={page} g={g} unknown={unknown} show={show} refetch={refetch} startOpen onClosed={dialog.close} />
       ) : null}
-      {overflowDialog === 'nudge' && page.nudgeCopy ? (
-        <NudgeButton page={page} show={show} startOpen onClosed={() => setOverflowDialog(null)} />
+      {action === 'nudge' && page.nudgeCopy ? (
+        <NudgeButton page={page} show={show} startOpen onClosed={dialog.close} />
       ) : null}
 
       {page.allySharing && !completed ? (
@@ -362,7 +373,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
           onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
-      {leaveConfirm && g.leaveAction ? (
+      {action === 'leave' && g.leaveAction ? (
         <ConfirmDialog
           isOpen
           title={page.seatLeaveConfirmTitle}
@@ -373,7 +384,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
           cancelLabel={page.confirmCancelLabel}
           busy={busy}
           onOk={() => {
-            setLeaveConfirm(false);
+            dialog.close();
             void act(
               runMutation('SeatGridLeaveMutation',
                 { input: { groupingId: g.id, uid: g.leaveAction.uid } },
@@ -382,7 +393,7 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
               page.seatToastLeaveFailedTemplate,
             );
           }}
-          onCancel={() => setLeaveConfirm(false)}
+          onCancel={dialog.close}
         />
       ) : null}
 
@@ -448,47 +459,46 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
         </VStack>
       ) : null}
 
-      {ma ? (
+      {ma && !completed && action === 'disband' ? (
         <ConfirmDialog
-          isOpen={confirmDelete}
+          isOpen
           title={ma.disbandConfirmTitle}
           message={fill(ma.disbandConfirmMessageTemplate ?? '', { title: g.title })}
           okLabel={page.confirmOkLabel}
           cancelLabel={page.confirmCancelLabel}
           busy={busy}
           onOk={() => {
-            setConfirmDelete(false);
             void act(
               runMutation('GroupingDetailDeleteMutation', { id: g.id }, 'disbandGrouping'),
               page.detailToastDisbanded,
               page.detailToastDisbandFailedTemplate,
-              onBack,
+              finish,
             );
           }}
-          onCancel={() => setConfirmDelete(false)}
+          onCancel={dialog.close}
         />
       ) : null}
-      {ma ? (
+      {ma && !completed && action === 'complete' ? (
         <ConfirmDialog
-          isOpen={confirmComplete}
+          isOpen
           title={ma.completeConfirmTitle}
           message={fill(ma.completeConfirmMessageTemplate ?? '', { title: g.title })}
           okLabel={page.confirmOkLabel}
           cancelLabel={page.confirmCancelLabel}
           busy={busy}
           onOk={() => {
-            setConfirmComplete(false);
+            dialog.close();
             void act(
               runMutation('GroupingDetailCompleteMutation', { id: g.id }, 'completeGrouping'),
               page.detailToastCompleted,
               page.detailToastCompleteFailedTemplate,
             );
           }}
-          onCancel={() => setConfirmComplete(false)}
+          onCancel={dialog.close}
         />
       ) : null}
 
-      {showEdit && ma ? (
+      {action === 'edit' && ma && !completed ? (
         <CarForm
           slug=""
           mode="edit"
@@ -498,8 +508,8 @@ export function CarDetail({ slug, carId, defaultNickname, unknownErrorText, unav
             title: g.title ?? '', type: g.type,
             startsAt: g.startsAt ?? '', maxSlots: g.maxSlots ?? null,
           }}
-          onClose={() => setShowEdit(false)}
-          onDone={() => { setShowEdit(false); refetch(); }}
+          onClose={dialog.close}
+          onDone={() => { dialog.close(); refetch(); }}
         />
       ) : null}
     </VStack>
@@ -615,7 +625,6 @@ function CloneButton({ page, g, unknown, show, onDone, startOpen, onClosed }: {
         if (skipped.length) {
           show('info', fill(ca.toastSkippedTemplate ?? '', { names: skipped.join('、') }));
         }
-        setOpen(false);
         onDone();
       } else {
         show('error', failureText(ca.toastFailedTemplate, res.error, unknown));
@@ -1021,7 +1030,9 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
 }) {
   const dialog = useCarDialog();
   const groupingId = car.id;
-  const [leaveSeat, setLeaveSeat] = useState<Rec | null>(null);
+  const target = dialog.target;
+  const leaveSeat = target?.mode === 'remove' && target.slug === slug && target.id === groupingId
+    && seats.find(seat => seat.index === target.seat && seat.occupied && seat.actions);
   const [busy, setBusy] = useState(false);
 
   const seatMap = new Map(seats.map((s) => [s.index, s]));
@@ -1038,7 +1049,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
         { input: { groupingId, uid: leaveSeat.uid } }, 'leaveGrouping');
       if (res.ok) {
         show('success', page.seatToastLeft);
-        setLeaveSeat(null);
+        dialog.close();
         refetch();
       } else {
         show('error', failureText(page.seatToastLeaveFailedTemplate, res.error, unknown));
@@ -1118,7 +1129,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
                         label: seat.actions.cancelLabel,
                         variant: 'destructive',
                         isDisabled: busy,
-                        onClick: () => setLeaveSeat(seat),
+                        onClick: () => dialog.open({ mode: 'remove', slug, id: groupingId, seat: seat.index }),
                       }]}
                     />
                   </span>
@@ -1190,7 +1201,7 @@ function SeatGrid({ slug, car, seats, status, maxSlots, defaultNickname, page, u
           cancelLabel={page.confirmCancelLabel}
           busy={busy}
           onOk={() => { void confirmLeave(); }}
-          onCancel={() => setLeaveSeat(null)}
+          onCancel={dialog.close}
         />
       ) : null}
     </VStack>
