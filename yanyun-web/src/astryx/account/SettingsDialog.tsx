@@ -464,7 +464,6 @@ function SettingsPages(props: SettingsHostProps & {
       <List density="balanced" hasDividers edge="outset">
         {entryRow(props.data.gradPage?.gearMyLibTitle, 'gear')}
         {entryRow(page.seasonGoals?.entryLabel, 'goals')}
-        {page.agentGrants ? entryRow(page.agentGrants.agentSectionTitle, 'agent') : null}
         {entryRow(page.feedbackEntryLabel, 'feedback')}
         {props.data.viewer?.platformAdmin?.__typename === 'PlatformAdmin'
           ? entryRow('[intern only] internal settings', 'internal')
@@ -500,6 +499,12 @@ function SettingsPages(props: SettingsHostProps & {
           </HStack>
         </VStack>
       ) : null}
+
+      {page.agentGrants && (
+        <List density="balanced" edge="outset">
+          {entryRow(page.agentGrants.agentSectionTitle, 'agent')}
+        </List>
+      )}
 
       <VStack gap={3}>
         <Heading level={3} ref={accountHeading} tabIndex={-1}>{page.accountSectionTitle}</Heading>
@@ -910,8 +915,8 @@ function AgentPage({ page, unknown, show, notice, refetch, startReauth }: {
   return (
     <VStack gap={3}>
       <NoticeBanner notice={notice} />
-      <Text color="secondary">{section?.agentHintText}</Text>
-      {grants.length === 0 ? <EmptyState title={section?.agentEmptyText} /> : null}
+      {grants.length === 0 ? <EmptyState title={section?.agentEmptyText} />
+        : <Text color="secondary">{section?.agentHintText}</Text>}
       {grants.map((g) => (
         <Card key={g.id} padding={4} elevation="low">
           <VStack gap={2}>
