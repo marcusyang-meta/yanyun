@@ -54,3 +54,30 @@ it.each([Home, Guild])('clears private trips immediately on a direct account swi
     vi.unstubAllGlobals();
   }
 });
+
+it('retries fixed squads on a guild reconnect and ignores an older response', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const node = document.createElement('div');
+  const root = createRoot(node);
+  function Reserved({ tick }: { tick: number }) {
+    const { home, failed } = useHomeData({ guild: 'alpha', seriesOnly: true }, tick);
+    return <div>{failed ? 'offline' : home?.reservedTitle}</div>;
+  }
+  let finish!: (home: { reservedTitle: string }) => void;
+  fixture.fetch.mockReset().mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce({ reservedTitle: 'current' });
+  try {
+    await act(async () => root.render(<Reserved tick={0} />));
+    expect(node.textContent).toBe('offline');
+    await act(async () => root.render(<Reserved tick={1} />));
+    await act(async () => root.render(<Reserved tick={2} />));
+    expect(node.textContent).toBe('current');
+    await act(async () => finish({ reservedTitle: 'stale' }));
+    expect(node.textContent).toBe('current');
+    expect(fixture.fetch).toHaveBeenCalledTimes(3);
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

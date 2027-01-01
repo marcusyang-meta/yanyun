@@ -22,7 +22,7 @@ import { useHomeData } from '../useHomeData';
 import { copy } from '../copy';
 import { useStyles } from '../appearance';
 
-export default function GuildReservedSection({ slug }: { slug: string }) {
+export default function GuildReservedSection({ slug, refreshTick }: { slug: string; refreshTick: number }) {
   const s = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -30,7 +30,7 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const { home, load, failed, pending, pages: { reserved: pages = [] }, requestPages } =
-    useHomeData({ seriesOnly: true, guild: slug });
+    useHomeData({ seriesOnly: true, guild: slug }, refreshTick);
   const setPages = (reserved: string[]) => requestPages({ reserved });
   const changeSeries = async (car: PersonalHomeCar) => {
     if (lock.current) return;
@@ -60,13 +60,18 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
         paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
       }}
     >
+      {failed && (
+        <View style={s.section}>
+          <Text accessibilityRole="alert" style={s.cardMeta}>{copy('Could not connect. Check your connection.')}</Text>
+          <Pressable accessibilityRole="button" style={s.retry} disabled={pending} onPress={() => void load()}>
+            <Text style={s.stateText}>{home?.page.retryHome || copy('Retry')}</Text>
+          </Pressable>
+        </View>
+      )}
       {!home ? (
-        failed
-          ? <Text accessibilityRole="button" onPress={() => void load()} style={s.emptyText}>{copy('Retry')}</Text>
-          : <ActivityIndicator style={s.loading} />
+        !failed && <ActivityIndicator style={s.loading} />
       ) : (
         <View style={s.section}>
-          {failed && <Text accessibilityRole="button" style={s.cancelText} onPress={() => void load()}>{home.page.retryHome}</Text>}
           <Text style={s.sectionTitle}>{home.reservedTitle}</Text>
           <Text style={s.sectionSub}>{home.reservedSubtitle}</Text>
           {cars.length > 0 ? (
@@ -116,7 +121,7 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
               })}
             </View>
           ) : (
-            <Text style={s.emptyText}>{home.reservedEmptyText}</Text>
+            !failed && <Text style={s.emptyText}>{home.reservedEmptyText}</Text>
           )}
           <View style={s.cardFoot}>
             {pages.length > 0 && <Pressable disabled={pending} style={{ padding: 14 }} onPress={() => setPages(pages.slice(0,-1))}><Text style={s.cardMeta}>{home.page.previousPage}</Text></Pressable>}
@@ -129,6 +134,7 @@ export default function GuildReservedSection({ slug }: { slug: string }) {
 }
 
 const createStyles = (theme: Palette) => StyleSheet.create({
+  retry: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44, minWidth: 44 },
   loading: { marginTop: 48 },
   section: { marginTop: 18 },
   sectionTitle: { color: theme.text, fontSize: 20, fontWeight: '700' },

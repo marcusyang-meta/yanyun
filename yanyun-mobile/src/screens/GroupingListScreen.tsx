@@ -73,9 +73,6 @@ export default function GroupingListScreen({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { guilds, text } = useSession();
-  const returnToTeam = useCallback(() => {
-    router.setParams({ section: 'team', sectionNotice: routeSection });
-  }, [router, routeSection]);
   const [tab, setTab] = useState<TabKey>('ALL');
   const [weekOffset, setWeekOffset] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -125,6 +122,16 @@ export default function GroupingListScreen({
   // labels are null when the surface does not exist for this
   // guild (paygate verdict), and no entry renders then.
   const guildItem = guilds.find((g) => g.slug === slug);
+  // Keep a newer denial across tab switches until the session supplies
+  // a fresh guild snapshot. Never share the verdict across memberships.
+  const [denied, setDenied] = useState({ guildItem, keys: [] as string[] });
+  const onUnavailable = useCallback(() => {
+    if (!routeSection || routeSection === 'team') return;
+    setDenied(previous => ({
+      guildItem,
+      keys: [...(previous.guildItem === guildItem ? previous.keys : []), routeSection],
+    }));
+  }, [guildItem, routeSection]);
   const insightsLabel = guildItem?.raceSeasonBoard?.__typename === 'RaceSeasonBoard'
     ? guildItem.homeTabInsightsLabel
     : null;
@@ -147,13 +154,14 @@ export default function GroupingListScreen({
   // Floating capsule entries (IG-style main navigation): built from
   // the same shell labels the section pills used; null when the shell
   // composed no section set, in which case no capsule renders.
-  const section = visibleGuildSection(routeSection || 'team', sectionLabels);
+  const labels = sectionLabels?.filter(([key]) => guildItem !== denied.guildItem || !denied.keys.includes(key)) ?? null;
+  const section = visibleGuildSection(routeSection || 'team', labels);
   useEffect(() => {
-    if (routeSection && routeSection !== section) returnToTeam();
-  }, [section, routeSection, returnToTeam]);
-  // A newer section response can invalidate the session's cached label.
-  const tabEntries = buildGuildTabEntries({ sectionLabels, section })
-    ?.filter((entry) => section !== 'team' || entry.key === 'team' || entry.key !== unavailable);
+    if (routeSection && routeSection !== section) {
+      router.setParams({ section: 'team', sectionNotice: routeSection });
+    }
+  }, [section, routeSection, router]);
+  const tabEntries = buildGuildTabEntries({ sectionLabels: labels, section });
   const onTabSelect = (entry: { key: string }) => {
     router.setParams({ section: entry.key, sectionNotice: undefined });
   };
@@ -204,21 +212,21 @@ export default function GroupingListScreen({
 
 
       {section === 'reserved' && (
-        <GuildReservedSection slug={slug} />
+        <GuildReservedSection slug={slug} refreshTick={refreshTick} />
       )}
 
       {section === 'allies' && (
-        <AsyncBoundary key={`allies:${epoch}`} onRetry={retry}>
+        <AsyncBoundary key={`allies:${epoch}`} onRetry={retry} retrySignal={refreshTick}>
           <Suspense fallback={<LoadingView />}>
-            <GuildAlliesSection slug={slug} onUnavailable={returnToTeam} />
+            <GuildAlliesSection slug={slug} onUnavailable={onUnavailable} />
           </Suspense>
         </AsyncBoundary>
       )}
 
       {section === 'insights' && (
-        <AsyncBoundary key={`insights:${epoch}`} onRetry={retry}>
+        <AsyncBoundary key={`insights:${epoch}`} onRetry={retry} retrySignal={refreshTick}>
           <Suspense fallback={<LoadingView />}>
-            <GuildInsightsSection slug={slug} onUnavailable={returnToTeam} />
+            <GuildInsightsSection slug={slug} onUnavailable={onUnavailable} />
           </Suspense>
         </AsyncBoundary>
       )}
@@ -240,10 +248,11 @@ function GuildVersionLive({ slug, fallbackVersion }: { slug: string; fallbackVer
   const data = useLazyLoadQuery<documentsListPageTextQuery>(
     ListPageTextQuery,
     { slug, tab: 'ACTIVITY' },
-    { fetchPolicy: 'store-or-network' },
+    // The version is decorative. A separate network failure here would
+    // unmount even sections with their own offline recovery controls.
+    { fetchPolicy: 'store-only' },
   );
-  if (!data.viewer?.guild) return null;
-  const version = data.viewer.guild.groupings?.currentVersion ?? fallbackVersion;
+  const version = data.viewer?.guild?.groupings?.currentVersion ?? fallbackVersion;
   return version ? <Text style={s.versionLine}>{version}</Text> : null;
 }
 
