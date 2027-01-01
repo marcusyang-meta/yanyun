@@ -479,8 +479,13 @@ function Shell() {
     : inNavGuild && !path.endsWith('/admin')
       ? (tabParam && navSections.some(({ key }) => key === tabParam) ? tabParam : 'team')
       : '';
+  // Compare destinations, not the highlighted parent. A child such as the
+  // calculator still needs to be able to navigate to the Tools index.
+  const navigateTab = (target: string) => {
+    if (target !== path + location.search) navigate(target);
+  };
   const goSection = (key: SectionKey) => {
-    if (navGuild) navigate(guildSectionPath(navGuild.slug, key, hostSlug));
+    if (navGuild) navigateTab(guildSectionPath(navGuild.slug, key, hostSlug));
   };
   // Personal navigation owns the guild directory. Inside a guild,
   // keep its local sections and a visible way back to the directory.
@@ -491,7 +496,7 @@ function Shell() {
     { key: 'tools', label: labels.tools, icon: WrenchIcon },
     { key: 'guilds', label: labels.guilds, icon: UserGroupIcon },
     { key: 'account', label: labels.account, icon: UserCircleIcon },
-  ].map(item => ({ ...item, go: () => navigate(item.key === 'home' ? '/' : '/?tab=' + item.key) }));
+  ].map(item => ({ ...item, go: () => navigateTab(item.key === 'home' ? '/' : '/?tab=' + item.key) }));
 
 
   const guildHeader = user && mode === 'guild' ? (

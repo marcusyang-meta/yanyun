@@ -761,6 +761,23 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.mobile-switcher-bar')).toBeNull();
   });
 
+  it('returns from the calculator to Tools without stacking repeated tab selections', async () => {
+    setMobileViewport(true);
+    await renderAt('/?tab=tools&calculator=quick', USER);
+    const tools = () => container.querySelector<HTMLElement>('.glass-tabbar [data-tab-value="tools"]')!;
+    await act(async () => { tools().click(); });
+    expect(location.search).toBe('?tab=tools');
+    const key = history.state.key;
+    await act(async () => { tools().click(); });
+    expect(history.state.key).toBe(key);
+    await act(async () => {
+      const popped = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
+      history.back();
+      await popped;
+    });
+    expect(location.search).toBe('?tab=tools&calculator=quick');
+  });
+
   it('keeps public and private bookings accessible via the schedule', async () => {
     const text = await renderAt('/?tab=my-cars', USER);
     expect(text).toContain('NavMyCarsLabel');
