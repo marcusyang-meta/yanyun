@@ -163,18 +163,26 @@ function SettingsDialog(props: SettingsHostProps & {
       aria-label={title || props.unknownErrorText}
     >
       <div className="dialog-shell">
-        <HStack gap={2} vAlign="center">
+        <HStack gap={2} vAlign="center" className={props.onBack ? 'dialog-back-header' : undefined}>
           {props.onBack ? (
-            <Button
-              label={String(page?.accountBackLabel ?? '').replace(/^[‹←<\s]+/, '')}
-              icon={<Icon icon={ChevronLeftIcon} size="sm" />}
-              variant="ghost"
-              size="md"
-              onClick={props.onBack}
-            />
+            <StackItem size="static">
+              <Button
+                label={String(page?.accountBackLabel ?? '').replace(/^[‹←<\s]+/, '')}
+                icon={<Icon icon={ChevronLeftIcon} size="sm" />}
+                variant="secondary"
+                size="md"
+                style={{ minHeight: 44 }}
+                onClick={props.onBack}
+              />
+            </StackItem>
           ) : null}
-          <StackItem size="fill"><Heading level={2}>{title}</Heading></StackItem>
-          <Button label="✕" variant="ghost" size="md" onClick={props.onClose} />
+          <StackItem size="fill" className="dialog-header-title">
+            <Heading level={2}>{title}</Heading>
+          </StackItem>
+          <StackItem size="static">
+            <Button label="✕" aria-label={data?.gradPage?.gradCloseLabel ?? data?.viewer?.commonCancelLabel}
+              variant="secondary" size="md" style={{ minHeight: 44, minWidth: 44 }} onClick={props.onClose} />
+          </StackItem>
         </HStack>
         <div className="dialog-scroll">
           {loading && !data ? <LoadingRows /> : null}

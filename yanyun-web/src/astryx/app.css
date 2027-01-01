@@ -47,6 +47,20 @@ a:where(:not(.astryx-button)) { color: inherit; }
   flex: 1 1 auto;
   min-height: 0;
 }
+.dialog-header-title {
+  overflow-wrap: anywhere;
+}
+/* Keep longer localized titles on their own line below both controls. */
+@media (max-width: 389px) {
+  .dialog-shell .dialog-back-header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .dialog-back-header .dialog-header-title {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 .dialog-scroll {
   overflow-y: auto;
   min-height: 0;
