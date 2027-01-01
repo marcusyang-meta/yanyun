@@ -2149,6 +2149,7 @@ export const CreateGuildMutation = graphql`
 export const GuildAdminQuery = graphql`
   query documentsGuildAdminQuery($slug: String!) {
     viewer {
+      commonGuildSectionUnavailableText
       commonUnknownErrorText
       commonConfirmLabel
       commonCancelLabel
@@ -2280,6 +2281,11 @@ export const GuildAdminQuery = graphql`
             ... on GuildAdminCustomDomain { status hostname statusText guidanceText dnsCnameName dnsCnameValue dnsTxtName dnsTxtValue boundAtText }
             ... on GuildAdminCustomDomainLocked { premiumTitle premiumBody }
           }
+          viewerCapabilities
+          adminGroupMembersLabel
+          adminGroupActivitiesLabel
+          adminGroupDataLabel
+          adminGroupSettingsLabel
           adminTabProfileLabel
           adminTabDiscordLabel
           adminTabEventsLabel

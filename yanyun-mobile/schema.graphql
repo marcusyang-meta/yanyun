@@ -2810,6 +2810,10 @@ type GuildAdmin {
   adminInsightsRaceBestLabel: String!
   adminTitle: String!
   adminBackLinkLabel: String!
+  adminGroupMembersLabel: String!
+  adminGroupActivitiesLabel: String!
+  adminGroupDataLabel: String!
+  adminGroupSettingsLabel: String!
   adminTabProfileLabel: String!
   adminTabDiscordLabel: String!
   adminTabEventsLabel: String!
