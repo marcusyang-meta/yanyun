@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { returnFromAccountPage } from '../accountReturn';
@@ -21,7 +21,7 @@ import {
   updateMyLocale,
   updateMyTheme,
 } from '../api';
-import { reauthWithDiscord } from '../auth';
+import { runAccountAction } from '../auth';
 import { emitLocaleChanged, writePrefMirror } from '../locale';
 import { useSession } from '../session';
 import type { documentsProfilePageQuery } from '../__generated__/documentsProfilePageQuery.graphql';
@@ -103,15 +103,14 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     fetchQuery(environment, ProfilePageQuery, {}).toPromise().catch(() => {});
   };
 
-  // Sensitive actions need a fresh Discord OAuth stamp (server-side
-  // gate): when stale, run the same auth round trip as login first —
-  // the callback stamps fresh_auth_at; the mutation re-checks anyway.
-  const ensureFresh = async (): Promise<boolean> => {
-    if (authFresh) return true;
-    const ok = await reauthWithDiscord();
-    if (ok) refetchSelf();
-    return ok;
-  };
+  const account = useRef(user?.discordId);
+  useLayoutEffect(() => {
+    account.current = user?.discordId;
+    return () => { account.current = undefined; };
+  }, [user?.discordId]);
+  const active = () => !!user && account.current === user.discordId;
+  const freshness = { freshAuthAt: page?.freshAuthAt };
+  const reauthHint = page?.accountReauthHint || viewer?.commonUnknownErrorText || '';
 
   const deliverExport = async (json: string, filename: string) => {
     try {
@@ -119,11 +118,12 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
       file.create({ overwrite: true });
       file.write(json);
       if (await Sharing.isAvailableAsync()) {
+        if (!active()) return;
         await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: filename });
         return;
       }
     } catch { /* fall through to the plain text share below */ }
-    await Share.share({ message: json });
+    if (active()) await Share.share({ message: json });
   };
 
   const doExport = async () => {
@@ -131,12 +131,10 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     setAcctError('');
     setAcctBusy(true);
     try {
-      await ensureFresh();
-      let payload = await exportMyDataRemote();
-      if (!payload.ok && payload.errorCode === 'accountReauthRequired') {
-        if (await reauthWithDiscord()) payload = await exportMyDataRemote();
-      }
+      const payload = await runAccountAction(user?.discordId, active, exportMyDataRemote, freshness);
+      if (!payload) { setAcctError(reauthHint); return; }
       if (payload.ok && payload.json) {
+        refetchSelf();
         await deliverExport(payload.json, payload.filename || 'yanyun-data-export.json');
       } else {
         setAcctError(payload.error || viewer?.commonUnknownErrorText || '');
@@ -151,11 +149,9 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     setAcctError('');
     setAcctBusy(true);
     try {
-      await ensureFresh();
-      let payload = await requestAccountDeletionRemote(typedName);
-      if (!payload.ok && payload.errorCode === 'accountReauthRequired') {
-        if (await reauthWithDiscord()) payload = await requestAccountDeletionRemote(typedName);
-      }
+      const payload = await runAccountAction(user?.discordId, active,
+        () => requestAccountDeletionRemote(typedName), freshness);
+      if (!payload) { setAcctError(reauthHint); return; }
       if (payload.ok) {
         setAcctView('main');
         setTypedName('');
@@ -192,13 +188,13 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     setCalError('');
     setCalBusy(true);
     try {
-      const payload = await resetCalendarFeedRemote();
-      if (payload.ok) {
+      const payload = await runAccountAction(user?.discordId, active, resetCalendarFeedRemote);
+      if (payload?.ok) {
         setCalResetDone(true);
         setCalCopied(false);
         refetchSelf();
       } else {
-        setCalError(payload.error || viewer?.commonUnknownErrorText || '');
+        setCalError(payload?.error || viewer?.commonUnknownErrorText || '');
       }
     } catch {
       setCalError(viewer?.commonUnknownErrorText || '');
@@ -210,12 +206,12 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
     setAcctError('');
     setAcctBusy(true);
     try {
-      const payload = await cancelAccountDeletionRemote();
-      if (payload.ok) {
+      const payload = await runAccountAction(user?.discordId, active, cancelAccountDeletionRemote);
+      if (payload?.ok) {
         setAcctNotice(page?.accountDeletionCancelledText || '');
         refetchSelf();
       } else {
-        setAcctError(payload.error || viewer?.commonUnknownErrorText || '');
+        setAcctError(payload?.error || viewer?.commonUnknownErrorText || '');
       }
     } catch {
       setAcctError(viewer?.commonUnknownErrorText || '');
@@ -315,6 +311,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
 
   const doSignOut = async () => {
     if (loggingOut) return;
+    account.current = undefined;
     setLoggingOut(true);
     await signOut();
     router.replace('/');
@@ -501,6 +498,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
             <Text style={s.langLabel}>{page.accountUsernameLabel}</Text>
             <TextInput
               style={s.nameInput}
+              editable={!acctBusy}
               value={typedName}
               onChangeText={setTypedName}
               placeholder={user?.name || ''}
@@ -511,6 +509,7 @@ function ProfileInner({ topInset, bottomInset, embedded = false }: { topInset: n
             <View style={s.confirmRow}>
               <Pressable
                 style={s.backBtn}
+                disabled={acctBusy}
                 onPress={() => { setAcctView('main'); setAcctError(''); }}
               >
                 <Text style={s.backText}>{page.accountBackLabel}</Text>
