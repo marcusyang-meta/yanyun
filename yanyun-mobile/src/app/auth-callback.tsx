@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { setToken } from '../storage';
@@ -14,17 +14,27 @@ export default function AuthCallback() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ token?: string }>();
   const router = useRouter();
-  const { refresh } = useSession();
+  const { ready, user, refresh } = useSession();
+  const started = useRef(false);
 
   useEffect(() => {
+    if (!ready || started.current) return;
+    started.current = true;
+    // A profile recheck can also reach the router through Android Linking.
+    // Only the initiating screen may verify it. Never sign in over that user.
+    if (user) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+      return;
+    }
     (async () => {
-      if (params.token) {
+      if (typeof params.token === 'string' && params.token) {
         await setToken(params.token);
         await refresh();
       }
       router.replace('/');
     })();
-  }, [params.token, refresh, router]);
+  }, [params.token, ready, user, refresh, router]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
