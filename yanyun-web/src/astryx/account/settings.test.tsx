@@ -6,6 +6,7 @@
 // sentinels proving text comes from the payload.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { SettingsHost, useSettingsHost } from './SettingsDialog';
 import { PlatformAdmin } from './PlatformAdmin';
@@ -236,7 +237,12 @@ async function click(el: HTMLElement) {
 
 function OpenButton() {
   const { openSettings } = useSettingsHost();
-  return <button type="button" onClick={() => openSettings()}>OpenSettingsMarker</button>;
+  const navigate = useNavigate();
+  return <>
+    <button type="button" onClick={() => openSettings()}>OpenSettingsMarker</button>
+    <button type="button" onClick={() => navigate(-1)}>BrowserBack</button>
+    <button type="button" onClick={() => navigate(1)}>BrowserForward</button>
+  </>;
 }
 
 async function renderSettings() {
@@ -246,7 +252,7 @@ async function renderSettings() {
   root = createRoot(container);
   await act(async () => {
     root.render(
-      <SettingsHost
+      <MemoryRouter><SettingsHost
         user={{ discordId: '42', name: 'Member Name', avatar: null }}
         unknownErrorText="UnknownError"
         termsLabel="TermsLabel"
@@ -261,7 +267,7 @@ async function renderSettings() {
         onThemeConfirmed={() => {}}
       >
         <OpenButton />
-      </SettingsHost>,
+      </SettingsHost></MemoryRouter>,
     );
   });
   await settle();
@@ -301,6 +307,23 @@ afterEach(async () => {
 });
 
 describe('settings dialog', () => {
+  it('restores the active dialog page on history traversal and closes to its origin', async () => {
+    installFetch();
+    await renderSettings();
+    await click(buttonByText('FeedbackEntry'));
+    expect(container.textContent).toContain('FeedbackTitle');
+    await click(buttonByText('BrowserBack'));
+    expect(container.textContent).toContain('SettingsTitle');
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain('FeedbackTitle');
+    await click(buttonByText('✕'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain('SettingsTitle');
+    await click(buttonByText('BrowserBack'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+  });
+
   it('gives each settings destination a single focusable, named row', async () => {
     installFetch();
     await renderSettings();
