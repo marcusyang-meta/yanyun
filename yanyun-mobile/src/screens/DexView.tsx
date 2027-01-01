@@ -1,3 +1,5 @@
+import { dexCoverage } from '../../../packages/dexCoverage';
+import { useSession } from '../session';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { Suspense, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -97,6 +99,8 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
 }) {
   const theme = useTheme(); const s = useStyles(createStyles);
   const data = useLazyLoadQuery<documentsDexPageQuery>(DexPageQuery, {}, { fetchPolicy: 'store-or-network' });
+  const router = useRouter();
+  const { text } = useSession();
   const dex = data.dexPage;
   const categories = dex?.categories ?? [];
   const allDungeons: DungeonRow[] = categories.flatMap((c) => c.dungeons);
@@ -169,8 +173,22 @@ function DexList({ dungeonId, setDungeonId, onBoss, notify }: {
     );
   };
 
+  const coverage = dexCoverage(dex?.current ?? [], allDungeons);
   return (
     <View>
+      <View style={s.summary}>
+        <Text style={s.h2}>{dex?.currentVersion}</Text>
+        <Pressable style={s.gearLink} accessibilityRole="button" onPress={() => router.push('/sect')}>
+          <Text style={s.secTitle}>{text.personalNavGearLabel} ›</Text>
+        </Pressable>
+      </View>
+      {coverage.total ? (
+        <View style={s.summary}>
+          <Text style={s.meta}>{dex?.dexPartMechanicsLabel} {coverage.mechanics}/{coverage.total}</Text>
+          <Text style={s.meta}>{dex?.dexPartShoutsLabel} {coverage.shouts}/{coverage.total}</Text>
+          <Text style={s.meta}>{dex?.dexPartTalentsLabel} {coverage.talents}/{coverage.total}</Text>
+        </View>
+      ) : categories.length ? <Text style={s.meta}>{dex?.dexEmptyText}</Text> : null}
       {categories.map((cat) => (
         <View key={cat.category} style={{ marginBottom: 8 }}>
           <View style={s.secHead}>
@@ -370,6 +388,8 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   h2: { color: theme.accentText, fontSize: 24, letterSpacing: 2, marginBottom: 4 },
   meta: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   // Section header mirrors Web SecHead: 16px bright gold + 11px sub + 1px gold rule
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
+  gearLink: { minHeight: 44, justifyContent: 'center', marginLeft: 'auto' },
   secHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 20, marginBottom: 12 },
   secTitle: { color: theme.accentText, fontSize: 16, letterSpacing: 2 },
   secSub: { color: theme.textSecondary, fontSize: 11 },

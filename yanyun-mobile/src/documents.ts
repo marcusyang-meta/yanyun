@@ -1229,6 +1229,7 @@ export const UnregisterPushTokenMutation = graphql`
 export const DexPageQuery = graphql`
   query documentsDexPageQuery {
     dexPage {
+      current { id }
       dexBackLabel
       dexBossesLineTemplate
       dexNoBossDataText

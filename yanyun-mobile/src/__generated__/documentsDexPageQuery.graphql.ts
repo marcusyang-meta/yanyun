@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2f09bd9afca3b07286b468a3c5217aa1>>
+ * @generated SignedSource<<5658fa38e43b503acdbc8000440e497e>>
  * @lightSyntaxTransform
  */
 
@@ -37,6 +37,9 @@ export type documentsDexPageQuery$data = {
       readonly season: string;
       readonly seasonName: string;
     }>;
+    readonly current: ReadonlyArray<{
+      readonly id: string;
+    }>;
     readonly currentVersion: string;
     readonly dexBackLabel: string;
     readonly dexBossUnit: string;
@@ -69,14 +72,14 @@ var v0 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "category",
+  "name": "id",
   "storageKey": null
 },
 v1 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "id",
+  "name": "category",
   "storageKey": null
 },
 v2 = {
@@ -95,6 +98,18 @@ v3 = [
     "name": "dexPage",
     "plural": false,
     "selections": [
+      {
+        "alias": null,
+        "args": null,
+        "concreteType": "Dungeon",
+        "kind": "LinkedField",
+        "name": "current",
+        "plural": true,
+        "selections": [
+          (v0/*:: as any*/)
+        ],
+        "storageKey": null
+      },
       {
         "alias": null,
         "args": null,
@@ -243,7 +258,7 @@ v3 = [
         "name": "categories",
         "plural": true,
         "selections": [
-          (v0/*:: as any*/),
+          (v1/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -273,7 +288,7 @@ v3 = [
             "name": "dungeons",
             "plural": true,
             "selections": [
-              (v1/*:: as any*/),
+              (v0/*:: as any*/),
               (v2/*:: as any*/),
               {
                 "alias": null,
@@ -289,7 +304,7 @@ v3 = [
                 "name": "level",
                 "storageKey": null
               },
-              (v0/*:: as any*/),
+              (v1/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -298,7 +313,7 @@ v3 = [
                 "name": "bosses",
                 "plural": true,
                 "selections": [
-                  (v1/*:: as any*/),
+                  (v0/*:: as any*/),
                   (v2/*:: as any*/),
                   {
                     "alias": null,
@@ -385,16 +400,16 @@ return {
     "selections": (v3/*:: as any*/)
   },
   "params": {
-    "cacheID": "5e5c5b7839cca3d054272d962a8889fa",
+    "cacheID": "4325529a70fc932ebfafca8c268becb3",
     "id": null,
     "metadata": {},
     "name": "documentsDexPageQuery",
     "operationKind": "query",
-    "text": "query documentsDexPageQuery {\n  dexPage {\n    dexBackLabel\n    dexBossesLineTemplate\n    dexNoBossDataText\n    dexEmptyText\n    dexCurrentGuidesTemplate\n    dexCatSubTemplate\n    dexCatSubCurrentTemplate\n    dexSize10Label\n    dexSize5Label\n    dexSizeNTemplate\n    dexBossUnit\n    dexPartMechanicsLabel\n    dexPartShoutsLabel\n    dexPartTalentsLabel\n    dexLabelAllTemplate\n    dexLabelPartsTemplate\n    dexLabelPendingTemplate\n    dexLabelNoBossesText\n    dexSealBossText\n    currentVersion\n    categories {\n      category\n      season\n      seasonName\n      isCurrent\n      dungeons {\n        id\n        name\n        playerCount\n        level\n        category\n        bosses {\n          id\n          name\n          mechanics {\n            title\n          }\n          talents {\n            code\n          }\n          shouts {\n            text\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "query documentsDexPageQuery {\n  dexPage {\n    current {\n      id\n    }\n    dexBackLabel\n    dexBossesLineTemplate\n    dexNoBossDataText\n    dexEmptyText\n    dexCurrentGuidesTemplate\n    dexCatSubTemplate\n    dexCatSubCurrentTemplate\n    dexSize10Label\n    dexSize5Label\n    dexSizeNTemplate\n    dexBossUnit\n    dexPartMechanicsLabel\n    dexPartShoutsLabel\n    dexPartTalentsLabel\n    dexLabelAllTemplate\n    dexLabelPartsTemplate\n    dexLabelPendingTemplate\n    dexLabelNoBossesText\n    dexSealBossText\n    currentVersion\n    categories {\n      category\n      season\n      seasonName\n      isCurrent\n      dungeons {\n        id\n        name\n        playerCount\n        level\n        category\n        bosses {\n          id\n          name\n          mechanics {\n            title\n          }\n          talents {\n            code\n          }\n          shouts {\n            text\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "a1f08069b98321d5d1e89bee0fac8587";
+(node as any).hash = "299cf4b99f8608cbce943924e357f9c6";
 
 export default node;
