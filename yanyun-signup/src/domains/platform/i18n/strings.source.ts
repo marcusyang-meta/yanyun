@@ -322,6 +322,7 @@ export abstract class PlatformAdminFbtUtils {
   static runLabel(fbs: FbsAPI) { return fbs("执行", "Button label for running a backfill on the platform admin page, used on the one-off tool actions."); }
   static dryRunLabel(fbs: FbsAPI) { return fbs("仅试运行（不写库）", "Checkbox label for dry-run mode on the platform admin page, used beside backfill actions to report without writing."); }
   static deleteTenantLabel(fbs: FbsAPI) { return fbs("删除百业", "Button label for deleting a guild on the platform admin page, used on the destructive per-tenant action."); }
+  static deleteBossLabel(fbs: FbsAPI) { return fbs("删除首领", "Button and confirmation title for deleting one boss from the platform guide catalog."); }
   static grantLabel(fbs: FbsAPI) { return fbs("授予", "Button label for granting Premium on the platform admin page, used on the per-guild manual entitlement grant action."); }
   static revokeLabel(fbs: FbsAPI) { return fbs("撤销", "Button label for revoking Premium on the platform admin page, used on the per-guild manual entitlement revoke action."); }
   static subdomainLabel(fbs: FbsAPI) { return fbs("平台子域名", "Label text for the platform subdomain switch on the platform admin page, used beside the per-guild subdomain enable toggle."); }

@@ -4651,6 +4651,7 @@ type PlatformAdmin {
   runLabel: String!
   dryRunLabel: String!
   deleteTenantLabel: String!
+  deleteBossLabel: String!
   grantLabel: String!
   revokeLabel: String!
   subdomainLabel: String!

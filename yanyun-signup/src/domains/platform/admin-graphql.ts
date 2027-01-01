@@ -146,6 +146,7 @@ const PLATFORM_ADMIN_TEXT_SPEC: [string, string][] = [
   ['runLabel', 'platformAdmin_runLabel'],
   ['dryRunLabel', 'platformAdmin_dryRunLabel'],
   ['deleteTenantLabel', 'platformAdmin_deleteTenantLabel'],
+  ['deleteBossLabel', 'platformAdmin_deleteBossLabel'],
   ['grantLabel', 'platformAdmin_grantLabel'],
   ['revokeLabel', 'platformAdmin_revokeLabel'],
   ['subdomainLabel', 'platformAdmin_subdomainLabel'],

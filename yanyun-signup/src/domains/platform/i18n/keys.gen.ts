@@ -273,6 +273,7 @@ export type PlatformStringKey =
   | 'platformAdmin_runLabel'
   | 'platformAdmin_dryRunLabel'
   | 'platformAdmin_deleteTenantLabel'
+  | 'platformAdmin_deleteBossLabel'
   | 'platformAdmin_grantLabel'
   | 'platformAdmin_revokeLabel'
   | 'platformAdmin_subdomainLabel'
@@ -581,6 +582,7 @@ export const PLATFORM_STRING_KEYS: readonly PlatformStringKey[] = [
   'platformAdmin_runLabel',
   'platformAdmin_dryRunLabel',
   'platformAdmin_deleteTenantLabel',
+  'platformAdmin_deleteBossLabel',
   'platformAdmin_grantLabel',
   'platformAdmin_revokeLabel',
   'platformAdmin_subdomainLabel',

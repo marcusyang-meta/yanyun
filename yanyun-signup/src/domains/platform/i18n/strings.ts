@@ -4472,6 +4472,9 @@ export abstract class PlatformAdminFbtUtils {
 	static deleteTenantLabel(fbs: FbsRuntime) {
 		return fbs._("删除百业", null, { hk: "hMoir" });
 	}
+	static deleteBossLabel(fbs: FbsRuntime) {
+		return fbs._("删除首领", null, { hk: "HudUG" });
+	}
 	static grantLabel(fbs: FbsRuntime) {
 		return fbs._("授予", null, { hk: "2s1eys" });
 	}
@@ -6759,6 +6762,7 @@ export const STRING_FNS: Record<string, StringFn> = {
 	"platformAdmin_runLabel": PlatformAdminFbtUtils.runLabel,
 	"platformAdmin_dryRunLabel": PlatformAdminFbtUtils.dryRunLabel,
 	"platformAdmin_deleteTenantLabel": PlatformAdminFbtUtils.deleteTenantLabel,
+	"platformAdmin_deleteBossLabel": PlatformAdminFbtUtils.deleteBossLabel,
 	"platformAdmin_grantLabel": PlatformAdminFbtUtils.grantLabel,
 	"platformAdmin_revokeLabel": PlatformAdminFbtUtils.revokeLabel,
 	"platformAdmin_subdomainLabel": PlatformAdminFbtUtils.subdomainLabel,

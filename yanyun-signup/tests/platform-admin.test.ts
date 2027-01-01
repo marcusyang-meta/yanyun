@@ -132,7 +132,7 @@ const ADMIN_Q = `query {
       backupsTitle backupsEmpty backupsUnavailableText
       rosterTitle rosterNote backfillsTitle
       saveLabel testLabel runLabel dryRunLabel
-      deleteTenantLabel grantLabel revokeLabel
+      deleteTenantLabel deleteBossLabel grantLabel revokeLabel
       subdomainLabel customDomainLabel
       enabledText disabledText webhookSetText webhookUnsetText
       runBackupLabel downloadLabel exportLabel
@@ -201,6 +201,8 @@ describe('platform-admin surface', () => {
     const pa = res.data.viewer.platformAdmin;
     eq('typename', pa.__typename, 'PlatformAdmin');
     eq('entry label', pa.entryLabel, '平台管理');
+    eq('guild action', pa.deleteTenantLabel, '删除百业');
+    eq('boss action', pa.deleteBossLabel, '删除首领');
     eq('tenants', pa.tenants.map((t: any) => t.slug), ['alpha', 'beta']);
     eq('paygate off by default', pa.billing.paygateEnabled, false);
     eq('stripe unconfigured', pa.billing.stripeConfigured, false);
