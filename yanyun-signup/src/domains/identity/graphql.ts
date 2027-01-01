@@ -411,6 +411,7 @@ export const VIEWER_TEXT_RESOLVERS = defineTextGens(ViewerShell, [
   ['commonUpdateRequiredUnavailableHint', 'common_updateRequiredUnavailable'],
   ['commonBackToHubLabel', 'common_backToHub'],
   ['commonLoadingGuildText', 'common_loadingGuild'],
+  ['commonGuildAccessText', 'errors_memberOnlyView'],
   // Site footer: unofficial disclaimer + terms/privacy entry labels
   ['footerDisclaimerText', 'legal_disclaimer'],
   ['footerTermsLabel', 'legal_termsLink'],

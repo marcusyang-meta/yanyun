@@ -3330,6 +3330,7 @@ type Viewer {
   commonUpdateRequiredUnavailableHint: String!
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
+  commonGuildAccessText: String!
 }
 
 extend type Query {

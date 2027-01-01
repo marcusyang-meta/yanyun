@@ -2713,6 +2713,7 @@ type Viewer {
   commonUpdateRequiredUnavailableHint: String!
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
+  commonGuildAccessText: String!
 }
 
 input CreateGuildInput {
