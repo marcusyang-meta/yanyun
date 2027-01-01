@@ -275,6 +275,8 @@ export type GuildsStringKey =
   | 'recruit_adminNewcomersEmpty'
   | 'recruit_adminRecruitOpenLabel'
   | 'recruit_adminRecruitOpenHint'
+  | 'officer_memberSearch'
+  | 'officer_noMatches'
   | 'officer_notesTitle'
   | 'officer_notesHint'
   | 'officer_notesEmpty'
@@ -736,6 +738,8 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'recruit_adminNewcomersEmpty',
   'recruit_adminRecruitOpenLabel',
   'recruit_adminRecruitOpenHint',
+  'officer_memberSearch',
+  'officer_noMatches',
   'officer_notesTitle',
   'officer_notesHint',
   'officer_notesEmpty',

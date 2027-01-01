@@ -6698,9 +6698,11 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "zh-TW": "招新與新人"
     },
     "tabOfficer": {
-      "zh-CN": "军官工具",
-      "en": "Officer tools",
-      "zh-TW": "軍官工具"
+      "zh-CN": "成员管理",
+      "en": "Member management",
+      "es": "Gestión de miembros",
+      "fr": "Gestion des membres",
+      "zh-TW": "成員管理"
     },
     "tabGovernance": {
       "zh-CN": "治理",
@@ -7341,6 +7343,20 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "officer": {
+    "memberSearch": {
+      "zh-CN": "搜索成员",
+      "en": "Search members",
+      "es": "Buscar miembros",
+      "fr": "Rechercher un membre",
+      "zh-TW": "搜尋成員"
+    },
+    "noMatches": {
+      "zh-CN": "没有找到匹配的成员",
+      "en": "No matching members",
+      "es": "No hay miembros que coincidan",
+      "fr": "Aucun membre correspondant",
+      "zh-TW": "找不到相符的成員"
+    },
     "notesTitle": {
       "zh-CN": "成员备注",
       "en": "Member notes",

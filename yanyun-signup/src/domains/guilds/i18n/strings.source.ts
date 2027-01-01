@@ -275,7 +275,7 @@ export abstract class GuildAdminFbtUtils {
   static lotteryStatusDrawn(fbs: FbsAPI) { return fbs("已开奖", "Status label for lottery cards, used for a lottery that has been drawn."); }
   static lotteryEntryCount(fbs: FbsAPI, p?: StringParams) { return fbs([fbs.param("count", pv(p, "count")), " 人参与"], "Count text for lottery cards, used to show the participant count, where {count} is the number of participants."); }
   static tabRecruit(fbs: FbsAPI) { return fbs("招新与新人", "Tab label for the guild admin page, used to switch to the recruiting and newcomers tab."); }
-  static tabOfficer(fbs: FbsAPI) { return fbs("军官工具", "Tab label for the guild admin page, used to switch to the officer tools tab."); }
+  static tabOfficer(fbs: FbsAPI) { return fbs("成员管理", "Tab for finding and managing guild members."); }
   static tabGovernance(fbs: FbsAPI) { return fbs("治理", "Tab label for the guild admin page, used to switch to the governance tab with officer grants, the officer private board and the guild audit log."); }
 }
 
@@ -315,6 +315,8 @@ export abstract class RecruitFbtUtils {
 }
 
 export abstract class OfficerFbtUtils {
+  static memberSearch(fbs: FbsAPI) { return fbs("搜索成员", "Search field for guild members by display name."); }
+  static noMatches(fbs: FbsAPI) { return fbs("没有找到匹配的成员", "No guild members match the search text."); }
   static notesTitle(fbs: FbsAPI) { return fbs("成员备注", "Title text for the member notes section in the guild admin officer tab, used as the section heading."); }
   static notesHint(fbs: FbsAPI) { return fbs("备注仅百业管理员可见，成员本人看不到关于自己的备注。", "Hint text for the member notes section, used to state that notes are visible only to guild admins and never to the member they describe."); }
   static notesEmpty(fbs: FbsAPI) { return fbs("本百业暂无成员名册。", "Empty-state text for the member notes section, used when the guild roster is empty."); }
