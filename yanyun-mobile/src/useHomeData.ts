@@ -9,7 +9,7 @@ import { useSession } from './session';
 
 type Pages = Partial<Record<'mine' | 'leading' | 'find' | 'reserved', string[]>>;
 
-export function useHomeData(options: HomeOptions) {
+export function useHomeData(options: HomeOptions, guildRefreshTick?: number) {
   const [home, setHome] = useState<PersonalHomeData | null>(null);
   const [synced, setSynced] = useState<Date>();
   const [failed, setFailed] = useState(false);
@@ -56,16 +56,18 @@ export function useHomeData(options: HomeOptions) {
   useFocusEffect(useCallback(() => {
     focusedLoad.current = load;
     void load();
-    const listener = AppState.addEventListener('change', state => {
+    // The guild socket already signals foreground, reconnect and
+    // grouping changes. Personal home has no such subscription.
+    const listener = guildRefreshTick === undefined && AppState.addEventListener('change', state => {
       if (state === 'active') void load();
     });
     const unsubscribe = onLocaleChanged(() => { void load(); });
     return () => {
       focusedLoad.current = null;
       generation.current++;
-      listener.remove();
+      if (listener) listener.remove();
       unsubscribe();
     };
-  }, [load]));
+  }, [load, guildRefreshTick]));
   return { home, pages, requestPages, synced, failed, pending, load: reload, matchesFilters: filters === loadedFilters };
 }

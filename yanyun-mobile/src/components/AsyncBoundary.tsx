@@ -27,7 +27,7 @@ import { useStyles } from '../appearance';
 // placeholders; before session copy is ready the button shows an
 // ellipsis and the hint waits for the server text).
 export class AsyncBoundary extends React.Component<
-  { children: React.ReactNode; onRetry: () => void },
+  { children: React.ReactNode; onRetry: () => void; retrySignal?: number },
   { error: Error | null }
 > {
   state: { error: Error | null } = { error: null };
@@ -36,12 +36,24 @@ export class AsyncBoundary extends React.Component<
     return { error };
   }
 
+  componentDidUpdate(previous: Readonly<AsyncBoundary['props']>) {
+    // Restore a failed query on reconnect without remounting a healthy
+    // form or bypassing a required update.
+    const { error } = this.state;
+    if (error && previous.retrySignal !== this.props.retrySignal && !isUpdateRequiredError(error)) {
+      this.setState({ error: null });
+    }
+  }
+
   render() {
     if (this.state.error) {
       if (isUpdateRequiredError(this.state.error)) {
         return <UpdateRequiredView message={this.state.error.message} />;
       }
-      return <BoundaryError message={String(this.state.error.message || this.state.error)} onRetry={this.props.onRetry} />;
+      const error = this.state.error;
+      const offline = this.props.retrySignal !== undefined &&
+        (error.name === 'AbortError' || /network request failed|failed to fetch|load failed/i.test(error.message));
+      return <BoundaryError offline={offline} message={String(error.message || error)} onRetry={this.props.onRetry} />;
     }
     return this.props.children;
   }
@@ -78,17 +90,17 @@ export function UpdateRequiredView({ message }: { message: string }) {
   );
 }
 
-function BoundaryError({ message, onRetry }: { message: string; onRetry: () => void }) {
+function BoundaryError({ offline, message, onRetry }: { offline: boolean; message: string; onRetry: () => void }) {
   const styles = useStyles(createStyles);
   const { text } = useSession();
   const tpl = text.commonRenderErrorTemplate;
   const main = tpl ? tpl.split('{message}').join(message) : '加载失败，请检查网络后重试';
   return (
     <View style={styles.box}>
-      <Text style={styles.text}>{main}</Text>
-      {!!text.commonRenderErrorHint && <Text style={styles.hint}>{text.commonRenderErrorHint}</Text>}
-      <Pressable style={styles.btn} onPress={onRetry}>
-        <Text style={styles.btnText}>重试</Text>
+      <Text style={styles.text}>{offline ? copy('Could not connect. Check your connection.') : main}</Text>
+      {!offline && !!text.commonRenderErrorHint && <Text style={styles.hint}>{text.commonRenderErrorHint}</Text>}
+      <Pressable accessibilityRole="button" style={styles.btn} onPress={onRetry}>
+        <Text style={styles.btnText}>{copy('Retry')}</Text>
       </Pressable>
     </View>
   );
