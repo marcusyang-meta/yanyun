@@ -529,43 +529,39 @@ function SectPage({ sect, text, unknownErrorText }: {
             <Card key={`${b.name}|${b.setName}`} padding={4} elevation="low">
               <VStack gap={2}>
                 <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text weight="semibold">{b.name}</Text>
+                  <Text weight="semibold">{text.sectAffixSetLabel} · {b.setName}</Text>
                   <Tags items={[b.cat].filter(Boolean)} />
                 </HStack>
-                <Text color="secondary">
-                  {text.sectAffixSetLabel} {b.setName}
+                {b.recipe ? <MultilineText text={b.recipe} /> : null}
+                <Text type="supporting" color="secondary">
+                  {b.name}
                   {b.bowLabel ? ` · ${text.sectAffixBowLabel} ${b.bowLabel}` : ''}
                   {b.dingyinName ? ` · ${text.sectAffixDingyinLabel} ${b.dingyinName}` : ''}
                 </Text>
-                {b.recipe ? <MultilineText text={b.recipe} color="secondary" /> : null}
-                <List density="compact" hasDividers edge="outset">
-                  {(b.targets ?? []).map((t: Rec) => (
-                    <ListItem
-                      key={t.label}
-                      align="center"
-                      label={(
-                        <Text weight="semibold">
-                          {t.label}
-                          {(t.flexLabels ?? []).length > 0
-                            ? ` (${(t.flexLabels as string[]).join(' / ')})` : ''}
-                        </Text>
-                      )}
-                      endContent={(
-                        <HStack gap={3} vAlign="center">
-                          <Text color="secondary" hasTabularNumbers>
-                            {text.sectAffixColCountLabel} {t.count}
-                          </Text>
-                          <Text color="secondary" hasTabularNumbers>
-                            {text.sectAffixColMaxLabel} {t.maxValue != null ? fmtVal(t.maxValue) + t.unit : '—'}
-                          </Text>
-                          <Text color="secondary" hasTabularNumbers>
-                            {text.sectAffixColCyLabel} {t.cyValue != null ? fmtVal(t.cyValue) + t.unit : '—'}
-                          </Text>
-                        </HStack>
-                      )}
-                    />
-                  ))}
-                </List>
+                {b.targets?.length > 0 && (
+                  <details className="sect-affix">
+                    <summary>{text.sectAffixColAffixLabel} · {b.totalBars}</summary>
+                    <table aria-label={b.setName}>
+                      <thead><tr>
+                        <th scope="col">{text.sectAffixColAffixLabel}</th>
+                        <th scope="col">{text.sectAffixColCountLabel}</th>
+                        <th scope="col">{text.sectAffixColMaxLabel}</th>
+                        <th scope="col">{text.sectAffixColCyLabel}</th>
+                      </tr></thead>
+                      <tbody>{b.targets.map((t: Rec) => (
+                        <tr key={t.label}>
+                          <th scope="row">
+                            {t.label}
+                            {t.flexLabels?.length > 0 && ` (${t.flexLabels.join(' / ')})`}
+                          </th>
+                          <td>{t.count}</td>
+                          <td>{t.maxValue != null ? fmtVal(t.maxValue) + t.unit : '—'}</td>
+                          <td>{t.cyValue != null ? fmtVal(t.cyValue) + t.unit : '—'}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </details>
+                )}
                 {b.note ? <Text type="supporting" color="secondary">{b.note}</Text> : null}
               </VStack>
             </Card>

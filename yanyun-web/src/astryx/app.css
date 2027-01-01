@@ -665,3 +665,25 @@ html[data-theme="dark"] .car-cards .car-card:hover { background: #1f1f28; }
 }
 .home-announcement summary::-webkit-details-marker { display: none; }
 .home-announcement[open] summary > :last-child { transform: rotate(180deg); }
+
+.sect-affix summary {
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+.sect-affix table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.sect-affix :is(th, td) {
+  padding: 8px 4px;
+  text-align: end;
+  border-bottom: 1px solid var(--color-border);
+}
+.sect-affix th { overflow-wrap: anywhere; }
+.sect-affix th:first-child { text-align: start; width: 40%; }
+.sect-affix thead { color: var(--color-text-secondary); }
+.sect-affix td { white-space: nowrap; }
