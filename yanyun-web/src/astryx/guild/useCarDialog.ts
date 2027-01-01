@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Rec } from './common';
 
@@ -11,18 +11,24 @@ type Target = Cancellation | { mode: 'create' } | {
   slug: string;
   id: string;
   seat: number;
-} | { mode: 'invite'; slug: string; id: string; seat: number };
+} | { mode: 'invite'; slug: string; id: string; seat: number }
+  | { mode: 'detail'; slug: string; id: string; action: DetailAction }
+  | { mode: 'remove'; slug: string; id: string; seat: number };
+
+export type DetailAction = 'leave' | 'edit' | 'complete' | 'disband'
+  | 'template' | 'merge' | 'clone' | 'recurrence' | 'nudge';
 
 // Bind an async result to both the mounted component and history entry.
 // A dismissed clone dialog can unmount while the car stays visible.
 export function useCurrentCarVisit() {
   const { key } = useLocation();
-  const active = useRef<string | null>(null);
+  // Forward can reuse a location key after Back. It is a new visit.
+  const visit = useMemo(() => ({ active: false }), [key]);
   useLayoutEffect(() => {
-    active.current = key;
-    return () => { active.current = null; };
-  }, [key]);
-  return () => active.current === key;
+    visit.active = true;
+    return () => { visit.active = false; };
+  }, [visit]);
+  return () => visit.active;
 }
 
 // Store the entry point only. Reopening an entry must use the live car

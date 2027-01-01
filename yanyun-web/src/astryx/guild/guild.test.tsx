@@ -509,7 +509,39 @@ describe('Astryx guild/car surfaces', () => {
     expect(container.textContent).toContain(fromHome ? 'HomeMarker' : 'NoCarsText');
   });
 
-  it('does not pop the guild list again after a delayed disband succeeds', async () => {
+  it.each(['LeaveTitle', 'Disband', 'Finish', 'Clone'])(
+    'restores the %s dialog over the car without executing it', async entry => {
+      const detail = detailPayload();
+      Object.assign(detail.groupingDetailPage.grouping, { leaveAction: { uid: 'self', nickname: 'Nick' } });
+      Object.assign(detail.groupingDetailPage, {
+        detailMoreActionsLabel: 'ManageCar',
+        cloneAction: { buttonLabel: 'Clone', dialogTitle: 'CloneTitle', defaultStartsAt: '1800000000' },
+        manageActions: { editLabel: 'Edit', completeLabel: 'Finish', disbandLabel: 'Disband',
+          completeConfirmTitle: 'Complete?', disbandConfirmTitle: 'Disband?' },
+      });
+      const calls = installFetch({ guild: guildPayload(), joinResults: [], detail });
+      await renderGuild('/alpha/car/9', '9', true);
+      if (entry === 'LeaveTitle') await click(buttonByText(entry));
+      else {
+        await click(container.querySelector<HTMLElement>('[aria-label="ManageCar"]')!);
+        await click([...document.querySelectorAll<HTMLElement>('[role=menuitem],button')]
+          .find(el => el.textContent === entry)!);
+      }
+      expect(container.querySelector('.dialog-shell')).toBeTruthy();
+      await click(buttonByText('BrowserBack'));
+      expect(container.querySelector('.dialog-shell')).toBeNull();
+      expect(container.textContent).toContain('CarTitle');
+      await click(buttonByText('BrowserForward'));
+      expect(container.querySelector('.dialog-shell')).toBeTruthy();
+      await click(buttonByText('CancelLabel'));
+      expect(container.querySelector('.dialog-shell')).toBeNull();
+      expect(calls.filter(c => c.query.includes('mutation '))).toHaveLength(0);
+      await click(buttonByText('BrowserBack'));
+      expect(container.textContent).toContain('HomeMarker');
+    },
+  );
+
+  it.each(['submitted', 'dismissed', 'revisited'])('returns only from the original disband dialog (%s)', async scenario => {
     let finish!: () => void;
     const disband = new Promise<void>(resolve => { finish = resolve; });
     const detail = detailPayload();
@@ -527,12 +559,16 @@ describe('Astryx guild/car surfaces', () => {
       .find(el => el.textContent === 'Disband');
     await click(action!);
     await click(buttonByText('OkLabel'));
-    await click(buttonByText('BrowserBack'));
-    expect(container.textContent).toContain('GuildRide');
+    if (scenario !== 'submitted') {
+      await click(buttonByText('BrowserBack'));
+      expect(container.textContent).toContain('CarTitle');
+      await click(buttonByText(scenario === 'dismissed' ? 'BrowserBack' : 'BrowserForward'));
+    }
     await act(async () => { finish(); });
     await settle();
-    expect(calls.some(c => c.query.includes('GroupingDetailDeleteMutation'))).toBe(true);
-    expect(container.textContent).toContain('GuildRide');
+    expect(calls.filter(c => c.query.includes('GroupingDetailDeleteMutation'))).toHaveLength(1);
+    if (scenario === 'revisited') expect(container.querySelector('.dialog-shell')).toBeTruthy();
+    else expect(container.textContent).toContain('GuildRide');
   });
 
   it('restores the week and activity after returning from a car', async () => {
