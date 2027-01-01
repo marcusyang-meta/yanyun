@@ -49,6 +49,10 @@ export abstract class GuildAdminFbtUtils {
   static lockedTitle(fbs: FbsAPI) { return fbs("无权管理这个百业", "Title text for the guild admin locked page, used as the heading shown to viewers without admin access."); }
   static lockedBody(fbs: FbsAPI) { return fbs("只有该百业所绑 Discord 服务器的管理员（服务器主或拥有管理权限）可以进入管理页。", "Body text for the guild admin locked page, used to explain that only administrators of the guild's bound Discord server may enter."); }
   static backLink(fbs: FbsAPI) { return fbs("返回百业", "Back link for the guild admin page, used at the top of the page to return to the guild home."); }
+  static groupMembers(fbs: FbsAPI) { return fbs("成员", "Navigation group for members in guild administration."); }
+  static groupActivities(fbs: FbsAPI) { return fbs("活动", "Navigation group for activities in guild administration."); }
+  static groupData(fbs: FbsAPI) { return fbs("数据", "Navigation group for data in guild administration."); }
+  static groupSettings(fbs: FbsAPI) { return fbs("设置", "Navigation group for settings in guild administration."); }
   static tabProfile(fbs: FbsAPI) { return fbs("资料", "Tab label for the guild admin page, used to switch to the profile settings tab."); }
   static tabDiscord(fbs: FbsAPI) { return fbs("Discord", "Tab label for the guild admin page, used to switch to the Discord integration tab."); }
   static tabEvents(fbs: FbsAPI) { return fbs("活动", "Tab label for the guild admin page, used to switch to the events tab."); }

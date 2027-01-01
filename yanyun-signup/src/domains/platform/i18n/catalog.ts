@@ -5449,6 +5449,34 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
       "fr": "Retour à la guilde",
       "zh-TW": "返回百業"
     },
+    "groupMembers": {
+      "zh-CN": "成员",
+      "en": "Members",
+      "es": "Miembros",
+      "fr": "Membres",
+      "zh-TW": "成員"
+    },
+    "groupActivities": {
+      "zh-CN": "活动",
+      "en": "Activities",
+      "es": "Actividades",
+      "fr": "Activités",
+      "zh-TW": "活動"
+    },
+    "groupData": {
+      "zh-CN": "数据",
+      "en": "Data",
+      "es": "Datos",
+      "fr": "Données",
+      "zh-TW": "數據"
+    },
+    "groupSettings": {
+      "zh-CN": "设置",
+      "en": "Settings",
+      "es": "Ajustes",
+      "fr": "Paramètres",
+      "zh-TW": "設定"
+    },
     "tabProfile": {
       "zh-CN": "资料",
       "en": "Profile",

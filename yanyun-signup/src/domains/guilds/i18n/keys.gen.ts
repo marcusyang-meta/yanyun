@@ -15,6 +15,10 @@ export type GuildsStringKey =
   | 'guildAdmin_lockedTitle'
   | 'guildAdmin_lockedBody'
   | 'guildAdmin_backLink'
+  | 'guildAdmin_groupMembers'
+  | 'guildAdmin_groupActivities'
+  | 'guildAdmin_groupData'
+  | 'guildAdmin_groupSettings'
   | 'guildAdmin_tabProfile'
   | 'guildAdmin_tabDiscord'
   | 'guildAdmin_tabEvents'
@@ -472,6 +476,10 @@ export const GUILDS_STRING_KEYS: readonly GuildsStringKey[] = [
   'guildAdmin_lockedTitle',
   'guildAdmin_lockedBody',
   'guildAdmin_backLink',
+  'guildAdmin_groupMembers',
+  'guildAdmin_groupActivities',
+  'guildAdmin_groupData',
+  'guildAdmin_groupSettings',
   'guildAdmin_tabProfile',
   'guildAdmin_tabDiscord',
   'guildAdmin_tabEvents',

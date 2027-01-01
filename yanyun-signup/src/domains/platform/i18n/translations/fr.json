@@ -6985,6 +6985,54 @@
       ],
       "types": []
     },
+    "7vdeVBmu8IHqPGmuLe86Dw==": {
+      "description": "Navigation group for members in guild administration.",
+      "id": "guilds/guildAdmin_groupMembers",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Membres",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JmhhQUW8SHlpTUBE2Sy9sA==": {
+      "description": "Navigation group for activities in guild administration.",
+      "id": "guilds/guildAdmin_groupActivities",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Activités",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "D+DQdipkADUdZSHyORD2SA==": {
+      "description": "Navigation group for data in guild administration.",
+      "id": "guilds/guildAdmin_groupData",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Données",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CxblMT4TxRphKePApphQeg==": {
+      "description": "Navigation group for settings in guild administration.",
+      "id": "guilds/guildAdmin_groupSettings",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Paramètres",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
     "WZed59HEyX9RXqsXztYyLA==": {
       "description": "Tab label for the guild admin page, used to switch to the profile settings tab.",
       "id": "guilds/guildAdmin_tabProfile",
