@@ -538,6 +538,10 @@ describe('Astryx shell', () => {
       .find((node) => node.textContent === 'PrivacyLabel');
     await act(async () => { link!.click(); });
     expect(location.pathname).toBe('/privacy');
+    const section = container.querySelector<HTMLAnchorElement>('a[href="/privacy#s1"]');
+    await act(async () => { section!.click(); });
+    expect(location.hash).toBe('#s1');
+    expect(document.activeElement?.textContent).toBe('Heading1');
     const button = container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]');
     const traverse = (action: () => void) => act(async () => {
       const done = new Promise<void>((resolve) => {
@@ -549,11 +553,18 @@ describe('Astryx shell', () => {
     await traverse(() => button!.click());
     expect(location.pathname + location.search).toBe('/?tab=guilds');
     await traverse(() => history.forward());
-    expect(location.pathname).toBe('/privacy');
+    expect(location.pathname + location.hash).toBe('/privacy#s1');
   });
 
-  it('legal page renders backend sections', async () => {
-    const text = await renderAt('/privacy', null);
+  it('keeps privacy anchors off the terms page', async () => {
+    await renderAt('/terms#s1', null);
+    expect(container.querySelector('.privacy-index')).toBeNull();
+    expect(container.querySelector('#s1')).toBeNull();
+  });
+
+  it('focuses the requested privacy heading after loading the policy', async () => {
+    const text = await renderAt('/privacy#s1', null);
+    expect(document.activeElement?.id).toBe('s1');
     expect(text).toContain('LegalTitle');
     expect(text).toContain('Heading1');
     expect(text).toContain('BodyText1');

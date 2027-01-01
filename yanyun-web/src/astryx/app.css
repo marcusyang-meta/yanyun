@@ -81,6 +81,27 @@ a:where(:not(.astryx-button)) { color: inherit; }
 
 /* Legal body copy keeps its backend line breaks. */
 .legal-body { white-space: pre-wrap; }
+.privacy-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(144px, 30%), 1fr));
+  gap: 0 16px;
+  padding-block: 4px;
+  border-block: 1px solid var(--color-border);
+}
+.privacy-section {
+  scroll-margin-top: 16px;
+  outline-offset: 4px;
+}
+.privacy-section:focus { color: var(--color-text-accent); }
+.privacy-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-accent);
+  font-size: 14px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
 
 /* Gear OCR image ingress + review (no Astryx component): click/drop
    zones for single and batch recognition, the batch thumbnail with

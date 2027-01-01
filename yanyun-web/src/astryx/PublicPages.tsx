@@ -2,8 +2,8 @@
 // copy arrives from the page shells (LegalPageQuery /
 // CarSharePageQuery / BuildSharePageQuery); unknown share codes
 // render the shell's not-found state.
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -32,6 +32,16 @@ interface LegalPageData {
 
 export function LegalPage({ viewer, kind }: { viewer: Viewer; kind: 'TERMS' | 'PRIVACY' }) {
   const { data, error, loading } = useOperationQuery<LegalPageData>('LegalPageQuery', { kind });
+  const { hash, key, search, state } = useLocation();
+  const privacy = kind === 'PRIVACY';
+  // The server returns sections in s1…s6 order across locales. A cold
+  // fragment visit arrives before the headings exist in the document.
+  useEffect(() => {
+    if (!privacy || !data || !/^#s[1-9]\d*$/.test(hash)) return;
+    const heading = document.getElementById(hash.slice(1));
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'start' });
+  }, [privacy, data, hash, key]);
   if (loading && !data) {
     return (
       <Page titleLeading={<ParentButton fallback="/" />} title={kind === 'TERMS' ? viewer.footerTermsLabel : viewer.footerPrivacyLabel} contentWidth={760}>
@@ -49,9 +59,18 @@ export function LegalPage({ viewer, kind }: { viewer: Viewer; kind: 'TERMS' | 'P
   const page = data.legalPage;
   return (
     <Page titleLeading={<ParentButton fallback="/" />} title={page.title} subtitle={page.updatedText} contentWidth={760}>
+      {privacy && <nav aria-label={page.title} className="privacy-index">
+        {page.sections.map((section, index) => (
+          <Link key={index} to={{ search, hash: '#s' + (index + 1) }} replace state={state}>
+            {section.heading}
+          </Link>
+        ))}
+      </nav>}
       {page.sections.map((section, index) => (
         <VStack key={index} gap={2}>
-          <Heading level={2}>{section.heading}</Heading>
+          <Heading level={2} {...(privacy && { id: 's' + (index + 1), tabIndex: -1, className: 'privacy-section' })}>
+            {section.heading}
+          </Heading>
           <Text className="legal-body">{section.body}</Text>
         </VStack>
       ))}
