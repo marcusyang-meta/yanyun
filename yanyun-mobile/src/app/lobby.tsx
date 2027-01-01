@@ -1,8 +1,8 @@
 import { useLobbyLive } from '../live';
 import LobbyAction from '../components/LobbyAction';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchLobby } from '../api';
 import { useStyles } from '../appearance';
@@ -22,10 +22,23 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
   const insets = useSafeAreaInsets();
   const s = useStyles(styles);
   const [rides, setRides] = useState<Awaited<ReturnType<typeof fetchLobby>>>([]);
+  // Keep one inline editor active so the header, Android Back and stack
+  // gestures all dismiss the same form before leaving the directory.
+  const [editor, setEditor] = useState<string | null>(null);
+  const dismiss = useCallback(() => setEditor(null), []);
+  usePreventRemove(editor !== null, dismiss);
+  useFocusEffect(useCallback(() => {
+    if (editor === null) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      dismiss();
+      return true;
+    });
+    return () => listener.remove();
+  }, [editor, dismiss]));
   const [history, setHistory] = useState<string[]>([]);
   const [request, setRequest] = useState<string[]>([]);
   const [pending, setPending] = useState(true);
-  const loadPage = (page: string[]) => { setPending(true); setRequest(page); };
+  const loadPage = (page: string[]) => { dismiss(); setPending(true); setRequest(page); };
   const [failed, setFailed] = useState(false);
   // Background invalidations must not unmount an open signup form.
   const refresh = useCallback(() => setRequest(page => [...page]), []);
@@ -42,9 +55,12 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     setFailed(false);
     fetchLobby(mine, request.at(-1)).then(rows => {
       if (!active) return;
+      setEditor(current => current === 'publish' || rows.some(ride =>
+        current === 'join:' + ride.code && !ride.hosting && !ride.joined && ride.occupied < ride.capacity
+      ) ? current : null);
       setRides(rows);
       setHistory(request);
-    }).catch(() => { if (active) setFailed(true); })
+    }).catch(() => { if (active) { setFailed(true); setEditor(null); } })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
   }, [mine, request]));
@@ -59,7 +75,12 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
     loadPage([]);
   };
   const next = rides.at(-1)?.next;
-  const back = () => router.canGoBack() ? router.back()
+  const editorProps = (id: string) => ({
+    open: editor === id,
+    setOpen: (open: boolean) => setEditor(open ? id : null),
+    done,
+  });
+  const back = () => editor !== null ? dismiss() : router.canGoBack() ? router.back()
     : router.replace(mine ? { pathname: '/', params: { tab: 'my' } } : '/');
   const button = (label: string, press: () => void) => (
     <Pressable accessibilityRole="button" style={s.button} onPress={press}>
@@ -73,7 +94,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
       </View>
       <Text style={s.heading}>{mine ? copy('My public squads') : copy('Public squads')}</Text>
       <Text style={s.meta}>{copy('Times shown in your local time')}</Text>
-      {signedIn && !mine && <LobbyAction done={done} />}
+      {signedIn && !mine && <LobbyAction {...editorProps('publish')} />}
       {!!message && <Text accessibilityLiveRegion="polite" style={s.link}>{message}</Text>}
       {!signedIn && button(copy('Sign in to join or host'), () => router.replace('/'))}
       {pending ? <ActivityIndicator /> : failed
@@ -91,7 +112,7 @@ function Directory({ mine, signedIn }: { mine: boolean; signedIn: boolean }) {
               })}</Text>
               <Text style={s.meta}>{copy('Host')} · {ride.host}</Text>
               {ride.hosting && <Text style={s.link}>{[copy('Hosting'), ...ride.guestNames].join(' · ')}</Text>}
-              {signedIn && <LobbyAction ride={ride} done={done} />}
+              {signedIn && <LobbyAction ride={ride} {...editorProps('join:' + ride.code)} />}
               {ride.joined && <Text style={s.link}>{copy('Joined')}</Text>}
             </View>
           ))}

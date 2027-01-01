@@ -11,9 +11,13 @@ import type { Palette } from '../theme';
 type Ride = Awaited<ReturnType<typeof fetchLobby>>[number];
 type Input = Parameters<typeof changeLobby>[0];
 
-export default function LobbyAction({ ride, done }: { ride?: Ride; done: (message: string) => void }) {
+export default function LobbyAction({ ride, done, open, setOpen }: {
+  ride?: Ride;
+  done: (message: string) => void;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
   const s = useStyles(styles);
-  const [open, setOpen] = useState(false);
   const [nickname, setNickname] = useState('');
   const [title, setTitle] = useState('');
   const [size, setSize] = useState('5');
