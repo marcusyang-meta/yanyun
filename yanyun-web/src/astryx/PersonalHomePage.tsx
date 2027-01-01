@@ -23,6 +23,7 @@ import type { Viewer } from '../lib/viewer';
 import { avatarToneClass } from './avatarTone';
 import { GuildMark } from './GuildMark';
 import { ErrorBanner, LoadingRows, Page } from './shared';
+import { useCarDialog } from './guild/useCarDialog';
 import { JoinDialog, useOneClickJoin } from './guild/CarDetail';
 import {
   ConfirmDialog, NoticeBanner, failureText, runMutation, useNotice, type Rec,
@@ -50,8 +51,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const oneClick = useOneClickJoin({
     unknown: viewer.commonUnknownErrorText, show, refetch,
   });
-  const [joining, setJoining] = useState<Rec | null>(null);
-  const [proxying, setProxying] = useState<Rec | null>(null);
+  const dialog = useCarDialog();
   const [leaving, setLeaving] = useState<Rec | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
 
@@ -166,7 +166,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                       page, groupingId: e.id, joinAction: e.joinAction,
                       customFields: e.customFields ?? [], selfName,
                     });
-                    if (!handled) setJoining(car);
+                    if (!handled) dialog.open({ mode: 'self', slug: car.guildSlug, id: e.id, seat: e.joinAction.seatIndex });
                   }}
                 />
               ) : e.leaveAction ? (
@@ -182,7 +182,7 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
                   label={page.seatProxyTabLabel}
                   variant="secondary"
                   size="md"
-                  onClick={() => setProxying(car)}
+                  onClick={() => dialog.open({ mode: 'proxy', slug: car.guildSlug, id: e.id, seat: e.proxyAction.seatIndex })}
                 />
               ) : null}
             </span>
@@ -208,6 +208,8 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
   const findCars: Rec[] = home.findCars ?? [];
   const reservedCars: Rec[] = (home.reservedCars ?? [])
     .filter((c: Rec) => !reservedGuildSlug || c.guildSlug === reservedGuildSlug);
+  const selected = (tab === 'find' ? findCars : tab === 'reserved' ? reservedCars : myCars)
+    .find(car => dialog.matches(car.guildSlug, car.grouping));
   const pastLogs: Rec[] = home.pastLogs ?? [];
 
   const headers: Record<string, { title: string; subtitle?: string }> = {
@@ -471,35 +473,20 @@ export function PersonalHomePage({ viewer, reservedGuildSlug }: {
         />
       ) : null}
 
-      {joining ? (
+      {selected && dialog.signup ? (
         <JoinDialog
-          slug={joining.guildSlug}
-          groupingId={joining.grouping.id}
-          seatIndex={joining.grouping.joinAction.seatIndex}
+          slug={selected.guildSlug}
+          groupingId={selected.grouping.id}
+          seatIndex={dialog.signup.seat}
           selfName={selfName}
-          customFields={joining.grouping.customFields ?? []}
+          customFields={selected.grouping.customFields ?? []}
           page={page}
-          autoSignup={joining.grouping.joinAction.autoSignup ?? null}
+          initialMode={dialog.signup.mode}
+          autoSignup={dialog.signup.mode === 'self' ? selected.grouping.joinAction.autoSignup ?? null : undefined}
           unknown={unknown}
           show={show}
-          onClose={() => setJoining(null)}
-          onJoined={() => { setJoining(null); refetch(); }}
-        />
-      ) : null}
-
-      {proxying ? (
-        <JoinDialog
-          slug={proxying.guildSlug}
-          groupingId={proxying.grouping.id}
-          seatIndex={proxying.grouping.proxyAction.seatIndex}
-          selfName={selfName}
-          customFields={proxying.grouping.customFields ?? []}
-          page={page}
-          initialMode="proxy"
-          unknown={unknown}
-          show={show}
-          onClose={() => setProxying(null)}
-          onJoined={() => { setProxying(null); refetch(); }}
+          onClose={dialog.close}
+          onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
     </>

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { GuildPage } from './GuildPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -105,7 +105,7 @@ function groupingsPayload(cars: unknown[] = []) {
           seatToastJoined: 'JoinedToast',
           seatToastJoinFailedTemplate: 'JoinFailed {error}',
           seatWeekDuplicateTitle: 'WeekDupTitle',
-          newCarLabel: 'NewCarLabel',
+          newCarLabel: 'NewCarLabel', formCreateTitle: 'CreateTitle', formCancelLabel: 'CancelCreate',
           sealText: 'S',
           crossCarAdvice: null,
           groupingTemplates: [],
@@ -266,6 +266,14 @@ async function settle() {
   });
 }
 
+function HistoryButtons() {
+  const navigate = useNavigate();
+  return <>
+    <button onClick={() => navigate(-1)}>BrowserBack</button>
+    <button onClick={() => navigate(1)}>BrowserForward</button>
+  </>;
+}
+
 async function renderGuild(path: string, carId?: string, fromHome = false) {
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -275,6 +283,7 @@ async function renderGuild(path: string, carId?: string, fromHome = false) {
       <MemoryRouter initialEntries={fromHome
         ? ['/', { pathname: path, state: { personalLink: true } }]
         : [path]}>
+        <HistoryButtons />
         <Routes>
           <Route path="/" element={<div>HomeMarker</div>} />
           <Route
@@ -422,6 +431,29 @@ describe('Astryx guild/car surfaces', () => {
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Back"],button[aria-label="返回"]')!);
     expect(week()).toBe(selected);
     expect(toolbar().querySelector('[aria-checked="true"]')?.textContent).toBe('ExploreTab');
+  });
+
+  it.each(['NewCarLabel', 'ProxyTab'])('restores %s as a fresh dialog without submitting', async entry => {
+    const calls = installFetch({
+      guild: guildPayload(), joinResults: [],
+      cars: [{ id: '9', title: 'GuildRide', type: 'ACTIVITY', status: 'open',
+        proxyAction: { seatIndex: 1 }, seatedMembers: [], maxSlots: 2, occupiedCount: 0 }],
+    });
+    await renderGuild('/alpha');
+    await click(buttonByText(entry));
+    const proxy = entry === 'ProxyTab';
+    const marker = proxy ? 'ProxyRecent' : 'CreateTitle';
+    expect(container.textContent).toContain(marker);
+    if (proxy) await click(container.querySelector<HTMLElement>('.picker-scroll li')!);
+    await click(buttonByText('BrowserBack'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    expect(container.textContent).toContain('GuildRide');
+    await click(buttonByText('BrowserForward'));
+    expect(container.textContent).toContain(marker);
+    if (proxy) await click(buttonByText('ConfirmJoinLabel'));
+    await click(buttonByText(proxy ? 'SeatCancelLabel' : 'CancelCreate'));
+    expect(container.querySelector('.dialog-shell')).toBeNull();
+    expect(calls.filter(c => c.query.includes('mutation '))).toHaveLength(0);
   });
 
   it('activity card leads with local clock block, stack and join button', async () => {

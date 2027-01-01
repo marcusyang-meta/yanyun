@@ -32,6 +32,7 @@ import { useOperationQuery } from '../../lib/graphql';
 import { fill, getWeekRange, parseStartsAt, weekRangeLabel } from '../../lib/format';
 import { avatarToneClass } from '../avatarTone';
 import { ErrorBanner, LoadingRows, useCompact } from '../shared';
+import { useCarDialog } from './useCarDialog';
 import { CarForm } from './CarForm';
 import { JoinDialog, useOneClickJoin } from './CarDetail';
 import {
@@ -58,9 +59,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   const setFilters = (tab: TabKey, weekOffset: number) => navigate(location, {
     replace: true, state: { ...location.state, carFilters: { tab, weekOffset } },
   });
-  const [showForm, setShowForm] = useState(false);
-  const [joiningCar, setJoiningCar] = useState<Rec | null>(null);
-  const [proxyCar, setProxyCar] = useState<Rec | null>(null);
+  const dialog = useCarDialog();
   const [leavingCar, setLeavingCar] = useState<Rec | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
   const { notice, show } = useNotice();
@@ -132,6 +131,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
   if (loading && !data) return <LoadingRows />;
   if (error || !page) return <ErrorBanner title={unknown} />;
 
+  const selected = sections.flatMap(section => section.items).find(car => dialog.matches(slug, car));
   const tabLabel: Record<string, string> = {
     ALL: page.tabAllLabel, ACTIVITY: page.tabActivityLabel, TALENT: page.tabTalentLabel,
     RACE: page.tabRaceLabel, TOWER: page.tabTowerLabel, EXPLORE: page.tabExploreLabel,
@@ -171,7 +171,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           variant="secondary"
           size="md"
           icon={<Icon icon={PlusIcon} size="sm" />}
-          onClick={() => setShowForm(true)}
+          onClick={() => dialog.open({ mode: 'create' })}
         />
       </HStack>
 
@@ -299,7 +299,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                             customFields: e.customFields ?? [],
                             selfName: defaultNickname,
                           });
-                          if (!handled) setJoiningCar(e);
+                          if (!handled) dialog.open({ mode: 'self', slug, id: e.id, seat: e.joinAction.seatIndex });
                         }}
                       />
                       ) : e.leaveAction ? (
@@ -315,7 +315,7 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
                           label={page.seatProxyTabLabel}
                           variant="secondary"
                           size="md"
-                          onClick={() => setProxyCar(e)}
+                          onClick={() => dialog.open({ mode: 'proxy', slug, id: e.id, seat: e.proxyAction.seatIndex })}
                         />
                       ) : null}
                     </span>
@@ -368,39 +368,23 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
         />
       ) : null}
 
-      {joiningCar ? (
+      {selected && dialog.signup ? (
         <JoinDialog
           slug={slug}
-          groupingId={joiningCar.id}
-          seatIndex={joiningCar.joinAction.seatIndex}
+          groupingId={selected.id}
+          seatIndex={dialog.signup.seat}
           selfName={defaultNickname}
-          customFields={joiningCar.customFields ?? []}
+          customFields={selected.customFields ?? []}
           page={page}
-          autoSignup={joiningCar.joinAction.autoSignup ?? null}
+          initialMode={dialog.signup.mode}
+          autoSignup={dialog.signup.mode === 'self' ? selected.joinAction.autoSignup ?? null : undefined}
           unknown={unknown}
           show={show}
-          onClose={() => setJoiningCar(null)}
-          onJoined={() => { setJoiningCar(null); refetch(); }}
+          onClose={dialog.close}
+          onJoined={() => { dialog.close(); refetch(); }}
         />
       ) : null}
-
-      {proxyCar ? (
-        <JoinDialog
-          slug={slug}
-          groupingId={proxyCar.id}
-          seatIndex={proxyCar.proxyAction.seatIndex}
-          selfName={defaultNickname}
-          customFields={proxyCar.customFields ?? []}
-          page={page}
-          initialMode="proxy"
-          unknown={unknown}
-          show={show}
-          onClose={() => setProxyCar(null)}
-          onJoined={() => { setProxyCar(null); refetch(); }}
-        />
-      ) : null}
-
-      {showForm ? (
+      {dialog.target?.mode === 'create' ? (
         <CarForm
           slug={slug}
           mode="create"
@@ -409,8 +393,8 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
           defaultNickname={defaultNickname}
           templates={page.groupingTemplates ?? []}
           onTemplatesChanged={refetch}
-          onClose={() => setShowForm(false)}
-          onDone={() => { setShowForm(false); refetch(); }}
+          onClose={dialog.close}
+          onDone={() => { dialog.close(); refetch(); }}
         />
       ) : null}
     </VStack>
