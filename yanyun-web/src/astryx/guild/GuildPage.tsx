@@ -111,7 +111,7 @@ export function GuildPage({ viewer, slug, carId }: {
 
   const selectSection = (key: string) => {
     if (key === 'admin') {
-      navigate(`${base}/admin`);
+      navigate(`${base}/admin`, { state: { guildLink: true } });
     } else if (carId) {
       // A car detail is open: the section lives behind the home
       // route, so navigate there carrying the intended section.

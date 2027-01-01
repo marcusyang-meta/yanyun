@@ -9,7 +9,7 @@
 // domain, premium = the billing surface (checkout + ?billing=
 // return toast). Every string is backend copy.
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -23,7 +23,8 @@ import { useOperationQuery } from '../../lib/graphql';
 import { fill } from '../../lib/format';
 import type { Viewer } from '../../lib/viewer';
 import { GuildMark } from '../GuildMark';
-import { BackButton, ErrorBanner, LoadingRows, Page, Tags } from '../shared';
+import { ParentButton } from '../PersonalNavigation';
+import { ErrorBanner, LoadingRows, Page, Tags } from '../shared';
 import {
 NoticeBanner, guildBase, runMutation, useNotice, type Rec,
 } from '../guild/common';
@@ -34,21 +35,25 @@ import {
 } from './AdminMoreTabs';
 
 export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string }) {
-  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [params, setParams] = useSearchParams();
   const { data, error, loading, refetch } = useOperationQuery<Rec>(
     'GuildAdminRouteQuery', { slug },
   );
   const { notice, show } = useNotice();
-  const [tab, setTab] = useState('overview');
+  const tab = params.get('tab') ?? 'overview';
+  const setTab = (key: string) => {
+    const next = new URLSearchParams(params);
+    next.set('tab', key);
+    setParams(next, { replace: true, state });
+  };
   const guildAdmin: Rec | null = data?.viewer?.guildAdmin ?? null;
-  const base = guildBase(slug);
+  const back = <ParentButton fallback={guildBase(slug) || '/'} />;
 
   // Stripe returns the admin here with ?billing=success|canceled:
   // toast the backend copy once, refresh (the webhook may already
   // have landed the entitlement), and scrub the parameter.
-  const [billingNotice] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get('billing'); } catch { return null; }
-  });
+  const billingNotice = params.get('billing');
   const billingHandled = useRef(false);
   useEffect(() => {
     if (!billingNotice || billingHandled.current || !guildAdmin?.adminBillingSuccessText) return;
@@ -59,23 +64,21 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     } else if (billingNotice === 'canceled') {
       show('info', guildAdmin.adminBillingCanceledText);
     }
-    try {
-      const u = new URL(window.location.href);
-      u.searchParams.delete('billing');
-      window.history.replaceState(null, '', u.toString());
-    } catch { /* ignore */ }
-  }, [billingNotice, guildAdmin, refetch, show]);
+    const next = new URLSearchParams(params);
+    next.delete('billing');
+    setParams(next, { replace: true, state });
+  }, [billingNotice, guildAdmin, refetch, show, params, setParams, state]);
 
   if (loading && !data) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page titleLeading={back} title={slug} contentWidth={960}>
         <LoadingRows />
       </Page>
     );
   }
   if (error || !data) {
     return (
-      <Page title={slug} contentWidth={960}>
+      <Page titleLeading={back} title={slug} contentWidth={960}>
         <ErrorBanner title={viewer.commonUnknownErrorText} />
       </Page>
     );
@@ -86,18 +89,13 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     const locked = guildAdmin ?? {};
     return (
       <Page
+        titleLeading={back}
         title={locked.adminLockedTitle ?? slug}
         subtitle={locked.adminLockedBody}
         contentWidth={640}
       >
         <VStack gap={4}>
           <NoticeBanner notice={notice} />
-          <BackButton
-            // Fallback names the guild itself: the destination is
-            // the guild home, and there is no "my guilds" page.
-            label={locked.adminBackLinkLabel ?? slug}
-            onClick={() => navigate(base || '/')}
-          />
           <Card padding={5} elevation="low">
             <VStack gap={3} hAlign="center">
               <Heading level={1} type="display-3">🔒</Heading>
@@ -168,6 +166,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
 
   return (
     <Page
+      titleLeading={back}
       title={text.adminTitle ?? guildAdmin.name ?? slug}
       contentWidth={960}
       toolbar={(
@@ -178,7 +177,6 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     >
       <VStack gap={5}>
         <NoticeBanner notice={notice} />
-        <BackButton label={text.adminBackLinkLabel} onClick={() => navigate(base || '/')} />
         {activeTab === 'overview' ? <OverviewTab key={slug} ctx={ctx} /> : null}
         {activeTab === 'roster' ? <RosterTab ctx={ctx} /> : null}
         {activeTab === 'governance' ? <GovernanceTab ctx={ctx} /> : null}
