@@ -1,6 +1,7 @@
 import { ParentButton } from './PersonalNavigation';
 import { LobbyAction } from './LobbyAction';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLobbyLive } from './guild/common';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -20,7 +21,18 @@ export interface Ride {
 
 export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const zh = effectiveLocaleTag().startsWith('zh');
-  const [history, setHistory] = useState<string[]>([]);
+  const [params] = useSearchParams();
+  const after = !mine && params.get('after');
+  const [history, setHistory] = useState<string[]>(() => after ? [after] : []);
+  const target = viewer.user && !mine ? params.get('ride') : null;
+  const selected = useRef<HTMLDivElement>(null);
+  const login = (code?: string) => {
+    const query = new URLSearchParams({ tab: 'lobby' });
+    if (code) query.set('ride', code);
+    const cursor = history.at(-1);
+    if (cursor) query.set('after', cursor);
+    return loginHref('/?' + query);
+  };
   const { data, loading, error, refetch } = useOperationQuery<{ lobbyRides: Ride[] }>(
     'LobbyQuery', { mine, after: history.at(-1) },
   );
@@ -28,6 +40,14 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
   const done = (message: string) => { setNotice(message); setHistory([]); refetch(); };
   const rows = data?.lobbyRides ?? [];
   const next = rows.at(-1)?.next;
+  // The return URL only locates a public row. Never infer a membership,
+  // open an action or submit a booking from a URL.
+  const match = rows.some(row => row.code === target);
+  useEffect(() => {
+    if (!match) return;
+    selected.current?.focus({ preventScroll: true });
+    selected.current?.scrollIntoView?.({ block: 'center' });
+  }, [match]);
   useLobbyLive(refetch, rows[0]?.departure);
   useEffect(() => {
     if (!notice) return;
@@ -39,7 +59,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
     <Page titleLeading={<ParentButton fallback={mine ? '/?tab=my-cars' : '/'} />} title={title} contentWidth={960}
       subtitle={zh ? '发车时间已换算为本地时间' : 'Times shown in your local time'}
       showActionOnCompact action={!viewer.user
-        ? <Button label={viewer.loginButtonLabel} href={loginHref('/?tab=lobby')} variant="primary" />
+        ? <Button label={viewer.loginButtonLabel} href={login()} variant="primary" />
         : !mine && <LobbyAction done={done} />}>
       {notice && <div role="status">{notice}</div>}
       {loading && !data ? <LoadingRows /> : error ? <>
@@ -52,10 +72,13 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
               const time = new Date(ride.departure * 1000);
               const format = (options: Intl.DateTimeFormatOptions) => time.toLocaleString(effectiveLocaleTag(), options);
               const badge = ride.hosting ? (zh ? '我带队' : 'Hosting') : ride.joined ? (zh ? '已报名' : 'Joined') : null;
+              const Body = viewer.user ? 'div' : 'a';
+              const active = target === ride.code;
               return (
                 <Card key={ride.code} padding={0} elevation="none" className="car-card">
-                  <div className="car-card-grid">
-                    <div className="car-card-main" style={{ cursor: 'auto' }}>
+                  <div className="car-card-grid" ref={active ? selected : undefined} tabIndex={active ? -1 : undefined}>
+                    <Body className="car-card-main" {...(viewer.user ? { style: { cursor: 'auto' } }
+                      : { href: login(ride.code), 'aria-label': ride.title + ' · ' + viewer.loginButtonLabel })}>
                       <time className="car-time-block" dateTime={time.toISOString()}>
                         <span className="car-time-weekday">{format({ weekday: 'short' })}</span>
                         <span className="car-time-clock">{format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</span>
@@ -77,7 +100,7 @@ export function LobbyPage({ viewer, mine }: { viewer: Viewer; mine: boolean }) {
                           <div className="lobby-roster">{ride.guestNames.join(' · ')}</div>
                         )}
                       </div>
-                    </div>
+                    </Body>
                     {viewer.user && <div className="car-card-action car-card-actions">
                       <LobbyAction key={String(ride.hosting) + String(ride.joined)} ride={ride} done={done} />
                     </div>}
