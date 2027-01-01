@@ -1,5 +1,5 @@
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '@astryxdesign/core/Icon';
 import { PlusIcon } from '@heroicons/react/24/outline';
@@ -7,7 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { useLobbyDraft } from './lobbyDraft';
+import { LobbySession, useLobbyDraft } from './lobbyDraft';
 import { LobbyRidePicker } from './LobbyRidePicker';
 import { initialSelection, publicRideFields, rideDescription, suggestedTitle, type LobbyCatalog } from '../../../packages/lobbyRide';
 import { executeOperation, type OperationQueryState } from '../lib/graphql';
@@ -50,10 +50,11 @@ export function LobbyAction({ ride, done, catalog, retryLabel }: {
   const label = labels(zh)[action];
   const location = useLocation();
   const navigate = useNavigate();
+  const session = useContext(LobbySession);
   const dialog = location.state?.lobbyDialog;
-  const open = dialog?.action === action && dialog.code === ride?.code;
+  const open = dialog?.session === session && dialog.action === action && dialog.code === ride?.code;
   const show = () => navigate(location, {
-    state: { ...location.state, lobbyDialog: { action, code: ride?.code, originKey: location.key } },
+    state: { ...location.state, lobbyDialog: { session, action, code: ride?.code, originKey: location.key } },
   });
   const [issues, setIssues] = useState<Issues>({});
   const [error, setError] = useState('');

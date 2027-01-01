@@ -62,7 +62,7 @@ import { avatarToneClass } from './astryx/avatarTone';
 import type { ViewerUser } from './lib/user';
 import { personalLoginReturn, privacyLoginReturn } from './lib/loginReturn';
 import { HubPage, LoginGate, RecruitPage, loginHref } from './astryx/HubPage';
-import { PublishDraft, useDraft } from './astryx/lobbyDraft';
+import { LobbySession, PublishDraft, useDraft } from './astryx/lobbyDraft';
 import { LobbyPage } from './astryx/LobbyPage';
 import { PersonalHomePage } from './astryx/PersonalHomePage';
 import { BuildSharePage, CarSharePage, LegalPage } from './astryx/PublicPages';
@@ -167,7 +167,10 @@ export default function App() {
 // player data in browser history or storage, or share it with join dialogs.
 function LobbyDraftProvider({ children }: { children: ReactNode }) {
   const draft = useDraft();
-  return <PublishDraft value={draft}>{children}</PublishDraft>;
+  const [session] = useState(() => crypto.getRandomValues(new Uint32Array(4)).join('-'));
+  return <LobbySession value={session}>
+    <PublishDraft value={draft}>{children}</PublishDraft>
+  </LobbySession>;
 }
 
 function Shell() {
