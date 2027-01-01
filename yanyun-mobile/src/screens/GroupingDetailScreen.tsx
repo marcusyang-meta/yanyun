@@ -396,10 +396,10 @@ function SaveTemplateModal({
           />
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
-            <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doSave} disabled={busy}>
+            <Pressable accessibilityRole="button" style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doSave} disabled={busy}>
               <AccentFill />
               <Text style={s.submitText}>{ts.submitLabel}</Text>
             </Pressable>
@@ -472,7 +472,7 @@ function MergeModal({
                 </ScrollView>
               )}
               <View style={[s.formBtns, { marginTop: 16 }]}>
-                <Pressable style={s.cancelBtn} onPress={onClose}>
+                <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
                   <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
                 </Pressable>
               </View>
@@ -483,10 +483,10 @@ function MergeModal({
               <Text style={s.label}>{fill(mg.confirmMessageTemplate ?? '', { title: pick.title })}</Text>
               {!!notice && <Text style={s.formNotice}>{notice}</Text>}
               <View style={[s.formBtns, { marginTop: 16 }]}>
-                <Pressable style={s.cancelBtn} onPress={() => setPick(null)}>
+                <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={() => setPick(null)}>
                   <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
                 </Pressable>
-                <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doMerge} disabled={busy}>
+                <Pressable accessibilityRole="button" style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doMerge} disabled={busy}>
                   <AccentFill />
                   <Text style={s.submitText}>{mg.confirmSubmitLabel}</Text>
                 </Pressable>
@@ -541,10 +541,10 @@ function StopRecurrenceModal({
           <Text style={s.label}>{fill(rc.confirmMessageTemplate ?? '', { title: page.grouping?.title ?? '' })}</Text>
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={[s.formBtns, { marginTop: 16 }]}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
-            <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doStop} disabled={busy}>
+            <Pressable accessibilityRole="button" style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doStop} disabled={busy}>
               <AccentFill />
               <Text style={s.submitText}>{rc.buttonLabel}</Text>
             </Pressable>
@@ -587,11 +587,11 @@ function NudgeModal({
           )}
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={[s.formBtns, { marginTop: 16 }]}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
             {nc.text ? (
-              <Pressable style={s.submitBtn} onPress={doCopy}>
+              <Pressable accessibilityRole="button" style={s.submitBtn} onPress={doCopy}>
                 <AccentFill />
                 <Text style={s.submitText}>{nc.copyLabel}</Text>
               </Pressable>
@@ -729,10 +729,10 @@ function CloneGroupingModal({
           <Text style={s.cloneEchoText}>{echo.weekday} {echo.time}</Text>
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page.formCancelLabel ?? ''}</Text>
             </Pressable>
-            <Pressable style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doClone} disabled={busy}>
+            <Pressable accessibilityRole="button" style={[s.submitBtn, busy && { opacity: 0.6 }]} onPress={doClone} disabled={busy}>
               <AccentFill />
               <Text style={s.submitText}>{page.formSubmitCreateLabel ?? ''}</Text>
             </Pressable>
@@ -1026,7 +1026,7 @@ function JoinModal({
           ) : null}
           {!!notice && <Text style={s.formNotice}>{notice}</Text>}
           <View style={s.formBtns}>
-            <Pressable style={s.cancelBtn} onPress={onClose}>
+            <Pressable accessibilityRole="button" style={s.cancelBtn} onPress={onClose}>
               <Text style={s.cancelText}>{page?.seatCancelLabel ?? '取消'}</Text>
             </Pressable>
             <Pressable
@@ -1291,13 +1291,15 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   chipOn: { borderColor: theme.borderControl },
   chipText: { color: theme.text, fontSize: 13 },
   chipTextOn: { color: theme.onAccent, fontWeight: '700' },
-  formBtns: { flexDirection: 'row', gap: 12, justifyContent: 'flex-end' },
+  formBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' },
   cancelBtn: {
-    borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+    minHeight: 44, justifyContent: 'center', backgroundColor: theme.neutral,
+    borderWidth: 1, borderColor: theme.borderControl, borderRadius: 8,
     paddingVertical: 8, paddingHorizontal: 20, alignItems: 'center',
   },
-  cancelText: { color: theme.textSecondary, fontSize: 14 },
+  cancelText: { color: theme.text, fontWeight: '600', fontSize: 14 },
   submitBtn: {
+    minHeight: 44, justifyContent: 'center',
     position: 'relative', overflow: 'hidden', borderRadius: 8,
     borderWidth: 1, borderColor: theme.borderControl,
     paddingVertical: 8, paddingHorizontal: 20, alignItems: 'center',
