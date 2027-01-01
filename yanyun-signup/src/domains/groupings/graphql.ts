@@ -1912,9 +1912,20 @@ export const DETAIL_TEXT_RESOLVERS = {
 
 
 
+// Reuse the guild form catalog without requesting a guild or a roster.
+class LobbyFormShell extends ShellBase {}
+const lobbyFields = new Set([
+  'formTypeLabel', 'formTypeTalentLabel', 'formTypeRaceLabel',
+  'formTypeExploreLabel', 'formDungeonLabel', 'formDungeonNoneLabel',
+  'formSizeLabel', 'formSizeOptionTemplate', 'formCapacityTemplate',
+  'formCancelLabel', 'formTitleTemplate', 'typeShortTalent',
+  'typeShortRace', 'typeShortCoopExplore', 'formHintTalent',
+  'formHintRace', 'formHintExplore', 'formHintDungeonTemplate',
+]);
 export const groupingsResolvers = {
   Query: {
     ...combatResolvers.Query,
+    lobbyForm: (_: unknown, _args: unknown, ctx: Context) => new LobbyFormShell(ctx, {}),
     lobbyRides: publicRides,
     groupingListPage: async (_: any, { slug, tab }: any, ctx: Context) => {
       const db = ctx.env.DB;
@@ -2996,6 +3007,8 @@ export const groupingsResolvers = {
   types: {
     ...schedulingAdviceResolvers.types,
     ...lobbyTypes,
+    LobbyForm: defineTextGens(LobbyFormShell,
+      [...FORM_TEXT_SPEC, ...TYPE_SHORT_SPEC].filter(([key]) => lobbyFields.has(key))),
     CustomField: {
       id: (p: any) => p.id, label: (p: any) => p.label, fieldType: (p: any) => p.fieldType,
       options: (p: any) => p.options, required: (p: any) => p.required,

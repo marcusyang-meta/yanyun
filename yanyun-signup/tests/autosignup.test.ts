@@ -552,3 +552,51 @@ it('lets unaffiliated players publish and join while keeping public reads anonym
   expect((await gql(null, list)).data.lobbyRides).toEqual([]);
   expect(messages).toEqual(Array(4).fill('{"type":"lobby-changed"}'));
 });
+
+it('derives public ride sizes and limits the catalog independently of guild rides', async () => {
+  const { insertDungeonDex } = await import('../src/domains/dex/index.ts');
+  const { last_row_id } = await insertDungeonDex(db, {
+    name: 'Lobby test', size: 10, season: 'test', category: 'test', level: 1,
+  });
+  const dungeonId = String(last_row_id);
+  const query = 'mutation($input:LobbyRequest!){updateLobby(input:$input){ok errorCode code}}';
+  const publish = (options: Record<string, unknown>) => gql(memberC, query, { input: {
+    action: 'PUBLISH', title: 'Test', nickname: 'Host', confirmWeekDuplicate: true,
+    departure: Math.floor(Date.now() / 1000) + 7200, ...options,
+  } });
+  for (const rideType of ['TOWER', 'ACTIVITY']) {
+    expect((await publish({ rideType, capacity: 10 })).errors).toBeTruthy();
+  }
+  for (const options of [
+    { dungeonId, capacity: 5 }, { rideType: 'TALENT', dungeonId, capacity: 5 },
+    { rideType: 'RACE', dungeonId: '12x' }, { rideType: 'RACE', dungeonId: '999999999' },
+    { rideType: 'EXPLORE', capacity: 10, dungeonId }, { rideType: 'EXPLORE', capacity: 8 },
+  ]) {
+    expect((await publish(options)).data.updateLobby.errorCode).toBe('invalid');
+  }
+  for (const options of [
+    { rideType: 'TALENT', capacity: 5 }, { rideType: 'RACE', capacity: 10 },
+    { rideType: 'TALENT', dungeonId, capacity: 10 }, { rideType: 'EXPLORE', capacity: 5 },
+  ]) {
+    const { code } = (await publish(options)).data.updateLobby;
+    expect(code).toBeTruthy();
+    const rides = (await gql(null, '{ lobbyRides { code rideType dungeonId capacity } }')).data.lobbyRides;
+    expect(rides).toContainEqual({ code, dungeonId: null, ...options });
+    const cancel = await gql(memberC, query, { input: { action: 'CANCEL', code } });
+    expect(cancel.data.updateLobby.ok).toBe(true);
+  }
+}, 30000);
+
+it('serves localized public ride controls without guild membership', async () => {
+  const result = await gql(null, `{ lobbyForm {
+    formTypeLabel formTypeTalentLabel formTypeRaceLabel formTypeExploreLabel
+    formDungeonLabel formDungeonNoneLabel formSizeLabel formSizeOptionTemplate
+    formCapacityTemplate formCancelLabel formTitleTemplate typeShortTalent
+    typeShortRace typeShortCoopExplore formHintTalent formHintRace
+    formHintExplore formHintDungeonTemplate
+  } }`);
+  expect(result.errors).toBeUndefined();
+  expect(result.data.lobbyForm.formTitleTemplate).toContain('{nickname}');
+  expect(result.data.lobbyForm.formCapacityTemplate).toContain('{max}');
+  expect(result.data.lobbyForm.formTypeExploreLabel).toBeTruthy();
+});

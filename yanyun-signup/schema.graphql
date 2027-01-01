@@ -6230,7 +6230,11 @@ extend type Mutation {
 }
 
 # Explicit public listings. No guild data or platform account identifiers.
+enum LobbyRideType { TALENT RACE EXPLORE }
+
 type LobbyRide {
+  rideType: LobbyRideType
+  dungeonId: ID
   code: ID!
   title: String!
   host: String!
@@ -6243,12 +6247,36 @@ type LobbyRide {
   next: String
 }
 
+type LobbyForm {
+  formTypeLabel: String!
+  formTypeTalentLabel: String!
+  formTypeRaceLabel: String!
+  formTypeExploreLabel: String!
+  formDungeonLabel: String!
+  formDungeonNoneLabel: String!
+  formSizeLabel: String!
+  formSizeOptionTemplate: String!
+  formCapacityTemplate: String!
+  formCancelLabel: String!
+  formTitleTemplate: String!
+  typeShortTalent: String!
+  typeShortRace: String!
+  typeShortCoopExplore: String!
+  formHintTalent: String!
+  formHintRace: String!
+  formHintExplore: String!
+  formHintDungeonTemplate: String!
+}
+
 extend type Query {
+  lobbyForm: LobbyForm!
   lobbyRides(mine: Boolean = false, after: String): [LobbyRide!]!
 }
 
 enum LobbyAction { PUBLISH JOIN LEAVE CANCEL }
 input LobbyRequest {
+  rideType: LobbyRideType
+  dungeonId: ID
   action: LobbyAction!
   code: ID
   title: String
