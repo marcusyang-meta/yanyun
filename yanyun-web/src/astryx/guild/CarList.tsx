@@ -170,15 +170,6 @@ export function CarList({ slug, defaultNickname, unknownErrorText }: {
         <EmptyState
           title={page.emptyInteractiveText}
           description={weekRangeLabel(weekOffset)}
-          actions={(
-            <Button
-              label={page.newCarLabel}
-              variant="secondary"
-              size="md"
-              icon={<Icon icon={PlusIcon} size="sm" />}
-              onClick={() => setShowForm(true)}
-            />
-          )}
         />
       ) : sections.map((sec) => (
         <section key={sec.key} className="car-group">

@@ -27,12 +27,13 @@ const RESERVED_SEGMENTS = new Set([
   'terms', 'privacy', 'create', 'recruit', 'settings', 'gear', 'sect', 'dex', 'b', 's',
 ]);
 
-// The guild the current route selects: the subdomain guild wins,
-// otherwise the first path segment unless it is a platform route.
+// Match App's explicit /:slug routes even on another guild's host.
+// Only short routes and platform pages inherit the host context.
 export function currentGuildSlug(path: string, hostSlug: string | null): string | null {
-  if (hostSlug) return hostSlug;
-  const segment = path.split('/').filter(Boolean)[0];
-  if (!segment || RESERVED_SEGMENTS.has(segment)) return null;
+  const [segment, id, suffix] = path.split('/').filter(Boolean);
+  if (!segment || RESERVED_SEGMENTS.has(segment)) return hostSlug;
+  if (hostSlug && segment === 'admin' && !id) return hostSlug;
+  if (hostSlug && segment === 'car' && id && (!suffix || suffix === 'report')) return hostSlug;
   return segment;
 }
 

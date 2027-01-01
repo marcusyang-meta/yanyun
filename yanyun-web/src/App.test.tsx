@@ -491,7 +491,7 @@ describe('Astryx shell', () => {
     expect(text).toContain('AlphaNick');
     expect(text).not.toContain('Member Name');
     expect(text).toContain('NoCarsText');
-    expect(text).toContain('NewCarLabel');
+    expect(text.match(/NewCarLabel/g)).toHaveLength(1);
     expect(text).not.toContain('MyGuildsLabel');
     // The page header names the active section; the guild name
     // lives in the switcher only, not repeated as a page title.
@@ -659,6 +659,12 @@ describe('Astryx shell', () => {
     expect(currentGuildSlug('/recruit', null)).toBeNull();
     expect(currentGuildSlug('/terms', null)).toBeNull();
     expect(currentGuildSlug('/', 'hosted')).toBe('hosted');
+    for (const path of ['/beta', '/beta/admin', '/beta/car/9', '/beta/car/9/report']) {
+      expect(currentGuildSlug(path, 'alpha')).toBe('beta');
+    }
+    for (const path of ['/admin', '/car/9', '/car/9/report', '/privacy']) {
+      expect(currentGuildSlug(path, 'alpha')).toBe('alpha');
+    }
     expect(shellMode('/', null)).toBe('personal');
     expect(shellMode('/recruit', null)).toBe('personal');
     expect(shellMode('/alpha', null)).toBe('guild');
