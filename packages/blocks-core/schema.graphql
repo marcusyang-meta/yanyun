@@ -2714,6 +2714,7 @@ type Viewer {
   commonBackToHubLabel: String!
   commonLoadingGuildText: String!
   commonGuildAccessText: String!
+  commonGuildSectionUnavailableText: String!
 }
 
 input CreateGuildInput {
