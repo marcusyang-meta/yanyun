@@ -4,6 +4,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { createDb } from '../../db/client.ts';
 import { lobbyGuests as guests, lobbyRides as rides } from './schema.ts';
 
+export type PublicRideType = NonNullable<typeof rides.$inferSelect.rideType>;
+
 export async function lobbyPage(d1: D1Database, viewer: number | null, now: number, mine: boolean, after?: string) {
   const db = createDb(d1);
   const cursor = after?.match(/^(\d{10}):([0-9a-f-]{36})$/);
@@ -11,8 +13,9 @@ export async function lobbyPage(d1: D1Database, viewer: number | null, now: numb
   const seek = cursor ? sql`AND (departure,code) > (${Number(cursor[1])},${cursor[2]})` : sql``;
   const rows = await db.all<{
     code: string; title: string; host: string; departure: number; capacity: number;
+    rideType: PublicRideType | null; dungeonId: number | null;
     guestNames: string; hosting: number; joined: number; occupied: number;
-  }>(sql`SELECT code,title,host,departure,capacity, owner_id IS ${viewer} AS hosting,
+  }>(sql`SELECT code,title,host,departure,capacity, ride_type AS rideType, dungeon_id AS dungeonId, owner_id IS ${viewer} AS hosting,
     CASE WHEN owner_id = ${viewer} THEN
       (SELECT json_group_array(nickname) FROM ${guests} WHERE ride=code)
       ELSE '[]' END AS guestNames,
@@ -27,10 +30,11 @@ export async function lobbyPage(d1: D1Database, viewer: number | null, now: numb
   }));
 }
 
-export async function publishRide(d1: D1Database, owner: number, now: number, title: string, host: string, departure: number, capacity: number) {
+export async function publishRide(d1: D1Database, owner: number, now: number, title: string, host: string, departure: number, capacity: number,
+  rideType: PublicRideType | null = null, dungeonId: number | null = null) {
   const code = crypto.randomUUID();
-  const result = await createDb(d1).run(sql`INSERT INTO ${rides} (code,owner_id,title,host,departure,capacity)
-    SELECT ${code},${owner},${title},${host},${departure},${capacity}
+  const result = await createDb(d1).run(sql`INSERT INTO ${rides} (code,owner_id,title,host,departure,capacity,ride_type,dungeon_id)
+    SELECT ${code},${owner},${title},${host},${departure},${capacity},${rideType},${dungeonId}
     WHERE (SELECT count(*) FROM ${rides} WHERE owner_id=${owner} AND departure>${now}) < 3
     AND NOT EXISTS (SELECT 1 FROM ${rides} WHERE owner_id=${owner} AND departure=${departure})`);
   return result.meta.changes ? code : null;
