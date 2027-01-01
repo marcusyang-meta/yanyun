@@ -52,7 +52,7 @@ function settingsPayload(platformTypename: string) {
       seasonGoals: { entryLabel: 'GoalsEntry', title: 'GoalsTitle', goals: [] },
       accountPendingDeletion: null,
       calendarFeed: null,
-      agentGrants: null,
+      agentGrants: { agentSectionTitle: 'AgentEntry' },
     },
     gradPage: { gearMyLibTitle: 'GearLibTitle' },
   };
@@ -301,6 +301,18 @@ afterEach(async () => {
 });
 
 describe('settings dialog', () => {
+  it('gives each settings destination a single focusable, named row', async () => {
+    installFetch();
+    await renderSettings();
+    for (const title of ['GearLibTitle', 'GoalsEntry', 'AgentEntry', 'FeedbackEntry']) {
+      const button = buttonByText(title);
+      expect(button.tabIndex).toBe(0);
+      expect(button.closest('li')?.querySelectorAll('button')).toHaveLength(1);
+    }
+    await click(buttonByText('FeedbackEntry'));
+    expect(container.textContent).toContain('FeedbackTitle');
+  });
+
   it('saves locale with {locale} shape and writes the mirror', async () => {
     const calls = installFetch();
     await renderSettings();
