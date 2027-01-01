@@ -7,7 +7,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { executeOperation } from '../lib/graphql';
+import { LobbyRidePicker } from './LobbyRidePicker';
+import { initialSelection, publicRideFields, rideDescription, suggestedTitle, type LobbyCatalog } from '../../../packages/lobbyRide';
+import { executeOperation, type OperationQueryState } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
 import { FormDialog } from './guild/common';
 import type { Ride } from './LobbyPage';
@@ -19,19 +21,33 @@ const labels = (zh: boolean) => ({
   LEAVE: zh ? '退出本次' : 'Leave this ride', CANCEL: zh ? '取消整车' : 'Cancel this ride',
 });
 
-type Issues = Partial<Record<'nickname' | 'title' | 'time' | 'capacity', string>>;
+type Issues = Partial<Record<'nickname' | 'title' | 'time', string>>;
 const hasControls = (value: string) => /[\p{Cc}\p{Cf}]/u.test(value);
 
-function LobbyField({ name, label, limit, busy, issue }: {
+function LobbyField({ name, label, limit, busy, issue, value, setValue }: {
+  value: string; setValue: (value: string) => void;
   name: string; label: string; limit: number; busy: boolean; issue?: string;
 }) {
-  const [value, setValue] = useState('');
   return <TextInput label={label} htmlName={name} isRequired value={value} isDisabled={busy}
     status={issue ? { type: 'error', message: issue } : undefined}
     width="100%" onChange={input => setValue(input.slice(0, limit))} />;
 }
 
-export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: string) => void }) {
+export function LobbyAction({ ride, done, catalog, retryLabel }: {
+  retryLabel: string;
+  ride?: Ride;
+  done: (message: string) => void;
+  catalog: OperationQueryState<LobbyCatalog>;
+}) {
+  // Keep the draft in the lobby, outside the unmounted dialog. Never put
+  // names, titles or a pending mutation in the URL or browser history.
+  const [selection, setSelection] = useState(initialSelection);
+  const [nicknameDraft, setNickname] = useState('');
+  const [customTitle, setTitle] = useState<string | null>(null);
+  const [timeDraft, setTime] = useState('');
+  const text = catalog.data?.lobbyForm;
+  const titleDraft = customTitle ?? suggestedTitle(nicknameDraft, selection.rideType, text);
+  const description = ride && rideDescription(ride, catalog.data);
   const zh = effectiveLocaleTag().startsWith('zh');
   const action = !ride ? 'PUBLISH' : ride.hosting ? 'CANCEL' : ride.joined ? 'LEAVE' : 'JOIN';
   const label = labels(zh)[action];
@@ -70,6 +86,10 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
       const { updateLobby: result } = await executeOperation<{ updateLobby: Result }>('LobbyMutation', { input });
       if (active.current !== location.key && !result.ok) return;
       if (result.ok) {
+        setSelection(initialSelection);
+        setNickname('');
+        setTitle(null);
+        setTime('');
         close();
         done({ PUBLISH: zh ? '已公开发车' : 'Published', JOIN: zh ? '报名成功' : 'Joined',
           LEAVE: zh ? '已退出本次' : 'Booking removed', CANCEL: zh ? '整车已取消' : 'Ride cancelled' }[action]);
@@ -112,7 +132,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
         const title = String(fields.get('title') ?? '').trim();
         const time = String(fields.get('time') ?? '');
         const date = new Date(time);
-        const capacity = Number(fields.get('capacity'));
+        if (!ride && !text) return;
         const invalid: Issues = {};
         const controls = zh ? '请移除隐藏字符' : 'Remove hidden characters.';
         if (!nickname) invalid.nickname = zh ? '请填写游戏昵称' : 'Enter your game name.';
@@ -125,47 +145,43 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
           if (!(+date > now && +date <= now + 30 * 86400000) || local.toISOString().slice(0, 16) !== time) {
             invalid.time = zh ? '请选择未来 30 天内的有效时间' : 'Choose a valid time in the next 30 days.';
           }
-          if (!Number.isInteger(capacity) || capacity < 2 || capacity > 30) {
-            invalid.capacity = zh ? '请输入 2 到 30 之间的整数' : 'Enter a whole number from 2 to 30.';
-          }
         }
         setIssues(invalid);
         const first = Object.keys(invalid)[0];
         if (first) return form.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
         void submit(ride ? { action, code: ride.code, nickname }
-          : { action, nickname, title, departure: +date / 1000, capacity });
+          : { action, nickname, title, departure: +date / 1000, ...publicRideFields(selection) });
       }}>
         <FormLayout defaultOptionality="required">
           {ride && <Text>{ride.title} · {new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag(), {
             year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
           })}</Text>}
+          {description && <Text>{description} · {ride?.occupied}/{ride?.capacity}</Text>}
           {duplicate ? <>
             <Text>{zh ? '本周已有报名，仍要继续吗？' : 'Already booked this week. Continue?'}</Text>
             <Text>{duplicate.detail}</Text>
           </> : <>
             {action === 'CANCEL' && <Text>{zh ? '所有人的报名都会被取消' : 'This removes the ride for everyone.'}</Text>}
+            {!ride && (catalog.data
+              ? <LobbyRidePicker catalog={catalog.data} selection={selection} onChange={setSelection} busy={busy} />
+              : <Button type="button" label={retryLabel} isLoading={catalog.loading} onClick={catalog.refetch} />)}
             {(action === 'JOIN' || !ride) && <>
               {ride && <Text>{zh ? '报名即确认出席，游戏昵称仅车头可见。' : 'Joining confirms attendance. Only the host sees your game name.'}</Text>}
-              <LobbyField label={zh ? '游戏昵称' : 'Game name'} name="nickname" limit={24} busy={busy} issue={issues.nickname} />
+              <LobbyField label={zh ? '游戏昵称' : 'Game name'} name="nickname" value={nicknameDraft} setValue={setNickname} limit={24} busy={busy} issue={issues.nickname} />
             </>}
             {!ride && <>
-              <LobbyField label={zh ? '车队标题' : 'Squad title'} name="title" limit={48} busy={busy} issue={issues.title} />
+              <LobbyField label={zh ? '车队标题' : 'Squad title'} name="title" value={titleDraft} setValue={setTitle} limit={48} busy={busy} issue={issues.title} />
               <label>{zh ? '发车时间（本地）' : 'Local departure'}
-                <input required type="datetime-local" name="time" step={60} disabled={busy}
+                <input required type="datetime-local" name="time" step={60} disabled={busy} value={timeDraft} onChange={e => setTime(e.target.value)}
                   aria-invalid={!!issues.time} aria-describedby={issues.time ? 'lobby-time-error' : undefined} />
               </label>
               {issues.time && <div id="lobby-time-error" role="alert">{issues.time}</div>}
-              <label>{zh ? '人数（含车头）' : 'Size including host'}
-                <input required type="number" min={2} max={30} defaultValue={5} name="capacity" disabled={busy}
-                  aria-invalid={!!issues.capacity} aria-describedby={issues.capacity ? 'lobby-size-error' : undefined} />
-              </label>
-              {issues.capacity && <div id="lobby-size-error" role="alert">{issues.capacity}</div>}
             </>}
           </>}
           {error && <div role="alert">{error}</div>}
           <HStack gap={2}>
-            <Button label={zh ? '返回' : 'Back'} isDisabled={busy} onClick={close} type="button" />
-            <Button label={duplicate ? (zh ? '继续' : 'Continue') : label} variant="primary" type="submit" isDisabled={busy} />
+            <Button className="lobby-cancel" label={text?.formCancelLabel ?? (zh ? '返回' : 'Back')} isDisabled={busy} onClick={close} type="button" />
+            <Button label={duplicate ? (zh ? '继续' : 'Continue') : label} variant="primary" type="submit" isDisabled={busy || (!ride && !text)} />
           </HStack>
         </FormLayout>
       </form>
