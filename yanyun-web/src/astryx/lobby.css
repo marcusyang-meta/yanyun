@@ -34,3 +34,13 @@
   outline-offset: -2px;
   border-radius: 16px;
 }
+
+.lobby-form label > input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.lobby-form label + [role="alert"] {
+  margin-top: -12px;
+  color: var(--color-error);
+  font-size: 14px;
+}

@@ -2,7 +2,8 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
-import { HStack, VStack } from '@astryxdesign/core/Stack';
+import { FormLayout } from '@astryxdesign/core/FormLayout';
+import { HStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { executeOperation } from '../lib/graphql';
 import { effectiveLocaleTag } from '../lib/locale';
@@ -16,9 +17,15 @@ const labels = (zh: boolean) => ({
   LEAVE: zh ? '退出本次' : 'Leave this ride', CANCEL: zh ? '取消整车' : 'Cancel this ride',
 });
 
-function LobbyField({ name, label, limit, busy }: { name: string; label: string; limit: number; busy: boolean }) {
+type Issues = Partial<Record<'nickname' | 'title' | 'time' | 'capacity', string>>;
+const hasControls = (value: string) => /[\p{Cc}\p{Cf}]/u.test(value);
+
+function LobbyField({ name, label, limit, busy, issue }: {
+  name: string; label: string; limit: number; busy: boolean; issue?: string;
+}) {
   const [value, setValue] = useState('');
   return <TextInput label={label} htmlName={name} isRequired value={value} isDisabled={busy}
+    status={issue ? { type: 'error', message: issue } : undefined}
     width="100%" onChange={input => setValue(input.slice(0, limit))} />;
 }
 
@@ -34,6 +41,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     state: { ...location.state, lobbyDialog: { action, code: ride?.code, originKey: location.key } },
   });
   const [busy, setBusy] = useState(false);
+  const [issues, setIssues] = useState<Issues>({});
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState<{ input: object; detail?: string }>();
   const lock = useRef(false);
@@ -44,6 +52,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
     active.current = open ? location.key : null;
     if (!open) {
       setError('');
+      setIssues({});
       setDuplicate(undefined);
     }
     return () => { active.current = null; };
@@ -79,41 +88,71 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
   }
   return <>
     <Button label={label} onClick={show} size="md" variant={ride && action !== 'JOIN' ? 'ghost' : 'primary'} />
-    {open && <FormDialog isOpen title={label} onClose={() => { if (!lock.current) close(); }}>
-      <form className="lobby-form" onSubmit={event => {
+    {open && <FormDialog isOpen title={label}
+      subtitle={!ride ? (zh ? '所有人可见 · 车队标题、你的游戏昵称和发车时间' : 'Everyone can see the squad title, your game name and departure.') : undefined}
+      onClose={() => { if (!lock.current) close(); }}>
+      <form className="lobby-form" noValidate onInput={event => {
+        const field = (event.target as HTMLInputElement).name as keyof Issues;
+        if (issues[field]) setIssues({ ...issues, [field]: undefined });
+        setError('');
+      }} onSubmit={event => {
         event.preventDefault();
         if (duplicate) return void submit({ ...duplicate.input, confirmWeekDuplicate: true });
-        const fields = new FormData(event.currentTarget);
-        const nickname = fields.get('nickname')?.toString().trim();
-        if ((action === 'JOIN' || !ride) && (!nickname || (!ride && !String(fields.get('title')).trim()))) {
-          return setError(zh ? '请填写必填项' : 'Complete the required fields.');
-        }
-        if (ride) return void submit({ action, code: ride.code, nickname });
-        const time = String(fields.get('time'));
+        if (ride && action !== 'JOIN') return void submit({ action, code: ride.code });
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        const nickname = String(fields.get('nickname') ?? '').trim();
+        const title = String(fields.get('title') ?? '').trim();
+        const time = String(fields.get('time') ?? '');
         const date = new Date(time);
-        const local = new Date(+date - date.getTimezoneOffset() * 60000);
-        if (!(+date > Date.now() && +date <= Date.now() + 30 * 86400000) || local.toISOString().slice(0, 16) !== time) {
-          return setError(zh ? '请选择未来 30 天内的有效时间' : 'Choose a valid time in the next 30 days.');
+        const capacity = Number(fields.get('capacity'));
+        const invalid: Issues = {};
+        const controls = zh ? '请移除隐藏字符' : 'Remove hidden characters.';
+        if (!nickname) invalid.nickname = zh ? '请填写游戏昵称' : 'Enter your game name.';
+        else if (hasControls(nickname)) invalid.nickname = controls;
+        if (!ride) {
+          if (!title) invalid.title = zh ? '请填写车队标题' : 'Enter a squad title.';
+          else if (hasControls(title)) invalid.title = controls;
+          const now = Date.now();
+          const local = new Date(+date - date.getTimezoneOffset() * 60000);
+          if (!(+date > now && +date <= now + 30 * 86400000) || local.toISOString().slice(0, 16) !== time) {
+            invalid.time = zh ? '请选择未来 30 天内的有效时间' : 'Choose a valid time in the next 30 days.';
+          }
+          if (!Number.isInteger(capacity) || capacity < 2 || capacity > 30) {
+            invalid.capacity = zh ? '请输入 2 到 30 之间的整数' : 'Enter a whole number from 2 to 30.';
+          }
         }
-        void submit({ action, nickname, title: String(fields.get('title')).trim(),
-          departure: +date / 1000, capacity: Number(fields.get('capacity')) });
+        setIssues(invalid);
+        const first = Object.keys(invalid)[0];
+        if (first) return form.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
+        void submit(ride ? { action, code: ride.code, nickname }
+          : { action, nickname, title, departure: +date / 1000, capacity });
       }}>
-        <VStack gap={3}>
-          {ride && <Text>{ride.title} · {new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag())}</Text>}
+        <FormLayout defaultOptionality="required">
+          {ride && <Text>{ride.title} · {new Date(ride.departure * 1000).toLocaleString(effectiveLocaleTag(), {
+            year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+          })}</Text>}
           {duplicate ? <>
             <Text>{zh ? '本周已有报名，仍要继续吗？' : 'Already booked this week. Continue?'}</Text>
             <Text>{duplicate.detail}</Text>
           </> : <>
             {action === 'CANCEL' && <Text>{zh ? '所有人的报名都会被取消' : 'This removes the ride for everyone.'}</Text>}
             {(action === 'JOIN' || !ride) && <>
-              <Text>{ride ? (zh ? '游戏昵称仅车头可见' : 'Only the host sees your game name.')
-                : zh ? '标题、游戏昵称和时间将对所有人公开' : 'Title, game name and departure will be public.'}</Text>
-              <LobbyField label={zh ? '游戏昵称' : 'Game name'} name="nickname" limit={24} busy={busy} />
+              {ride && <Text>{zh ? '报名即确认出席，游戏昵称仅车头可见。' : 'Joining confirms attendance. Only the host sees your game name.'}</Text>}
+              <LobbyField label={zh ? '游戏昵称' : 'Game name'} name="nickname" limit={24} busy={busy} issue={issues.nickname} />
             </>}
             {!ride && <>
-              <LobbyField label={zh ? '车队标题' : 'Squad title'} name="title" limit={48} busy={busy} />
-              <label>{zh ? '发车时间（本地）' : 'Local departure'}<input required type="datetime-local" name="time" disabled={busy} /></label>
-              <label>{zh ? '人数（含车头）' : 'Size including host'}<input required type="number" min={2} max={30} defaultValue={5} name="capacity" disabled={busy} /></label>
+              <LobbyField label={zh ? '车队标题' : 'Squad title'} name="title" limit={48} busy={busy} issue={issues.title} />
+              <label>{zh ? '发车时间（本地）' : 'Local departure'}
+                <input required type="datetime-local" name="time" step={60} disabled={busy}
+                  aria-invalid={!!issues.time} aria-describedby={issues.time ? 'lobby-time-error' : undefined} />
+              </label>
+              {issues.time && <div id="lobby-time-error" role="alert">{issues.time}</div>}
+              <label>{zh ? '人数（含车头）' : 'Size including host'}
+                <input required type="number" min={2} max={30} defaultValue={5} name="capacity" disabled={busy}
+                  aria-invalid={!!issues.capacity} aria-describedby={issues.capacity ? 'lobby-size-error' : undefined} />
+              </label>
+              {issues.capacity && <div id="lobby-size-error" role="alert">{issues.capacity}</div>}
             </>}
           </>}
           {error && <div role="alert">{error}</div>}
@@ -121,7 +160,7 @@ export function LobbyAction({ ride, done }: { ride?: Ride; done: (message: strin
             <Button label={zh ? '返回' : 'Back'} isDisabled={busy} onClick={close} type="button" />
             <Button label={duplicate ? (zh ? '继续' : 'Continue') : label} variant="primary" type="submit" isDisabled={busy} />
           </HStack>
-        </VStack>
+        </FormLayout>
       </form>
     </FormDialog>}
   </>;

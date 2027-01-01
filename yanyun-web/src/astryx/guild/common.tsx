@@ -112,10 +112,11 @@ export function LockedCard({ title, body }: { title?: string; body?: string }) {
 }
 
 /** Astryx Dialog shell with a backend-copy title and footer actions. */
-export function FormDialog({ isOpen, onClose, title, children, footer, width = 560 }: {
+export function FormDialog({ isOpen, onClose, title, subtitle, children, footer, width = 560 }: {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
   width?: number;
@@ -130,6 +131,7 @@ export function FormDialog({ isOpen, onClose, title, children, footer, width = 5
     >
       <div className="dialog-shell">
         <Heading level={2}>{title}</Heading>
+        {subtitle && <Text color="secondary">{subtitle}</Text>}
         <div className="dialog-scroll">{children}</div>
         {footer}
       </div>
