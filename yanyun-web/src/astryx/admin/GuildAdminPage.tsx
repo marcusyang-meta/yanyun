@@ -136,7 +136,7 @@ export function GuildAdminPage({ viewer, slug }: { viewer: Viewer; slug: string 
     { key: 'events', label: text.adminEventsTitle || text.adminTabEventsLabel, cap: 'events' },
     { key: 'guides', label: text.adminTabGuidesLabel, cap: 'guides' },
     { key: 'stats', label: text.adminTabStatsLabel, cap: 'stats' },
-    { key: 'tools', label: text.adminTabToolsLabel, cap: 'tools' },
+    { key: 'tools', label: text.adminLotteryTitle || text.adminTabToolsLabel, cap: 'tools' },
     { key: 'ops', label: text.adminTabOpsLabel, surface: guildAdmin.ops != null || guildAdmin.seasonRollover != null },
     { key: 'recaps', label: text.adminTabRecapsLabel, surface: guildAdmin.recaps != null },
     { key: 'combat', label: text.adminTabCombatReportsLabel, surface: guildAdmin.combatReports != null },

@@ -497,12 +497,18 @@ export function ToolsTab({ ctx }: { ctx: AdminCtx }) {
         </SegmentedControl>
         {source === 'GROUPING' ? (
           <>
-            <SelectField
-              label={text.adminLotteryGroupingLabel}
-              value={sourceEventId}
-              options={events.map((ev) => ({ value: ev.id, label: ev.title }))}
-              onChange={setSourceEventId}
-            />
+            {events.length > 0 ? (
+              <SelectField
+                label={text.adminLotteryGroupingLabel}
+                placeholder={text.adminLotteryGroupingLabel}
+                isLabelHidden
+                value={sourceEventId}
+                options={events.map((ev) => ({ value: ev.id, label: ev.title }))}
+                onChange={setSourceEventId}
+              />
+            ) : (
+              <Text color="secondary">{text.adminEventEmptyText}</Text>
+            )}
             <TextInput
               label={text.adminLotteryUniformWeightLabel}
               value={uniformWeight}
