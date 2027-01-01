@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { useRelayEnvironment } from 'react-relay';
 import { getRequest } from 'relay-runtime';
 import { expect, it, vi } from 'vitest';
+import { useFeedbackDraft } from '../../packages/feedbackDraft';
 import { ViewerQuery } from './documents';
 import { relayEnvironment, setRelayViewer } from './relay';
 import { SessionProvider, useSession } from './session';
@@ -81,6 +82,57 @@ it('isolates overlapping viewer checks, expiration and logout without a restart'
   } finally {
     finish(viewer('A'));
     await act(async () => root.unmount());
+    setRelayViewer(null);
+    await setToken(null);
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps unsent feedback only for the current session and ignores a prior send', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  let id: string | null = 'A';
+  vi.stubGlobal('fetch', vi.fn(async () => viewer(id)));
+  let session!: ReturnType<typeof useSession>;
+  let draft!: ReturnType<typeof useFeedbackDraft>;
+  function Probe() {
+    session = useSession();
+    draft = useFeedbackDraft();
+    return null;
+  }
+  const root = createRoot(document.createElement('div'));
+  try {
+    await setToken('A');
+    await act(async () => root.render(<SessionProvider><Probe /></SessionProvider>));
+    await act(() => { draft.setCategory('OTHER'); draft.setText('private A'); });
+    await act(() => session.refresh());
+    expect(draft).toMatchObject({ text: 'private A', category: 'OTHER' });
+    await act(async () => { await draft.send(async () => ({ ok: false })); });
+    expect(draft).toMatchObject({ text: 'private A', category: 'OTHER', busy: false });
+    let finish!: () => void;
+    const delayed = new Promise<{ ok: boolean }>(resolve => { finish = () => resolve({ ok: true }); });
+    let request!: Promise<unknown>;
+    await act(() => { request = draft.send(() => delayed); });
+    expect(draft.busy).toBe(true);
+    id = 'B';
+    await setToken('B');
+    await act(() => session.refresh());
+    expect(draft).toMatchObject({ text: '', category: 'PROBLEM', busy: false });
+    await act(() => draft.setText('private B'));
+    await act(async () => { finish(); await request; });
+    expect(draft.text).toBe('private B');
+    await act(() => session.signOut());
+    await setToken('B');
+    await act(() => session.refresh());
+    expect(draft.text).toBe('');
+    await act(() => draft.setText('new message'));
+    await act(async () => { await draft.send(async () => ({ ok: true })); });
+    expect(draft.text).toBe('');
+    await act(() => draft.setText('expired'));
+    id = null;
+    await act(() => session.refresh());
+    expect(draft.text).toBe('');
+  } finally {
+    await act(() => root.unmount());
     setRelayViewer(null);
     await setToken(null);
     vi.unstubAllGlobals();

@@ -1,3 +1,5 @@
+import { useFeedbackDraft } from '../../../packages/feedbackDraft';
+import { useSession } from '../session';
 import React, { Suspense, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -21,12 +23,13 @@ import { useTheme, useStyles } from '../appearance';
 export default function FeedbackScreen() {
   const s = useStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { user } = useSession();
   const [epoch, setEpoch] = useState(0);
   return (
     <View style={s.root}>
       <AsyncBoundary key={epoch} onRetry={() => setEpoch((e) => e + 1)}>
         <Suspense fallback={<LoadingView />}>
-          <FeedbackInner topInset={insets.top} bottomInset={insets.bottom} />
+          <FeedbackInner key={user?.discordId} topInset={insets.top} bottomInset={insets.bottom} />
         </Suspense>
       </AsyncBoundary>
     </View>
@@ -40,9 +43,7 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
     FeedbackPageQuery, {}, { fetchPolicy: 'store-or-network' },
   );
   const page = data.settingsPage;
-  const [category, setCategory] = useState<FeedbackCategoryInput>('PROBLEM');
-  const [text, setText] = useState('');
-  const [inFlight, setInFlight] = useState(false);
+  const { category, setCategory, text, setText, busy: inFlight, send } = useFeedbackDraft();
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
@@ -56,19 +57,17 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
 
   const submit = async () => {
     if (inFlight || !text.trim()) return;
-    setInFlight(true);
     setError('');
     try {
-      const payload = await submitFeedback(category, text);
+      const payload = await send(submitFeedback);
       if (payload?.ok) {
         setDone(true);
-        setText('');
       } else {
         setError(payload?.error || data.viewer?.commonUnknownErrorText || '');
       }
     } catch {
       setError(data.viewer?.commonUnknownErrorText || '');
-    } finally { setInFlight(false); }
+    }
   };
 
   return (
@@ -100,6 +99,9 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
               return (
                 <Pressable
                   key={cat.value}
+                  accessibilityRole="radio"
+                  aria-checked={active}
+                  disabled={inFlight}
                   style={[s.chip, active && s.chipOn]}
                   onPress={() => setCategory(cat.value)}
                 >
@@ -110,6 +112,7 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
           </View>
           <TextInput
             style={s.input}
+            editable={!inFlight}
             value={text}
             onChangeText={setText}
             placeholder={page.feedbackPlaceholder}
@@ -119,6 +122,7 @@ function FeedbackInner({ topInset, bottomInset }: { topInset: number; bottomInse
           />
           {!!error && <Text style={s.error}>{error}</Text>}
           <Pressable
+            accessibilityRole="button"
             style={[s.submitBtn, (inFlight || !text.trim()) && s.submitDisabled]}
             onPress={() => void submit()}
             disabled={inFlight || !text.trim()}
@@ -139,9 +143,9 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   back: { color: theme.accent, fontSize: 30, lineHeight: 32, width: 22 },
   title: { flex: 1, textAlign: 'center', color: theme.accentText, fontSize: 22, letterSpacing: 3 },
   label: { color: theme.text, fontSize: 16, marginBottom: 10 },
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 18 },
   chip: {
-    paddingVertical: 9, paddingHorizontal: 18, borderRadius: 999,
+    minHeight: 44, justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 18, borderRadius: 999,
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
   chipOn: { backgroundColor: theme.border, borderColor: theme.accent },
@@ -155,7 +159,7 @@ const createStyles = (theme: Palette) => StyleSheet.create({
   error: { color: theme.danger, fontSize: 13, marginTop: 12 },
   success: { color: theme.success, fontSize: 15, marginTop: 18 },
   submitBtn: {
-    marginTop: 20, borderWidth: 1, borderColor: theme.accent, borderRadius: 10,
+    minHeight: 44, justifyContent: 'center', marginTop: 20, borderWidth: 1, borderColor: theme.accent, borderRadius: 10,
     backgroundColor: theme.border, paddingVertical: 13, alignItems: 'center',
   },
   submitDisabled: { opacity: 0.45 },
