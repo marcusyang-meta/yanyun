@@ -853,6 +853,23 @@ describe('Astryx shell', () => {
     expect(container.querySelector('.mobile-switcher-bar')).toBeNull();
   });
 
+  it.each([
+    ['/?tab=home', 'home'],
+    ['/?src=share&tab=%74ools', 'tools'],
+    ['/?tab=account&src=profile', 'account'],
+    ['/?tab=guilds&src=share', 'guilds'],
+    ['/alpha?tab=team', 'team'],
+    ['/alpha/?tab=reserved', 'reserved'],
+  ])('keeps the same history entry when reselecting %s', async (path, key) => {
+    setMobileViewport(true);
+    await renderAt(path, USER);
+    const before = history.state;
+    const item = container.querySelector<HTMLElement>(`.glass-tabbar [data-tab-value="${key}"]`)!;
+    await act(async () => item.click());
+    expect(location.pathname + location.search).toBe(path);
+    expect(history.state).toEqual(before);
+  });
+
   it('returns from the calculator to Tools without stacking repeated tab selections', async () => {
     setMobileViewport(true);
     await renderAt('/?tab=tools&calculator=quick', USER);
