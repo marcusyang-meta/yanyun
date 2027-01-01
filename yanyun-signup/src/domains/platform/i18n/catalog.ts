@@ -2024,6 +2024,13 @@ export const CATALOG: Record<string, Record<string, Record<string, string>>> = {
     }
   },
   "sect": {
+    "guideHint": {
+      "zh-CN": "先选流派，查看毕业词条、毕业词缀、输出轴和属性目标。三率速算器可在「工具」中直接使用。",
+      "en": "Choose a sect to see BiS affixes, graduation affixes, rotations and stat targets. Open the rate quick calculator directly from Tools.",
+      "es": "Elige una escuela para ver los afijos BiS y de graduación, la rotación y los objetivos de estadísticas. La calculadora rápida de tasas está en Herramientas.",
+      "fr": "Choisissez une école pour voir les affixes BiS et de graduation, la rotation et les objectifs de stats. Le calculateur rapide de taux se trouve dans Outils.",
+      "zh-TW": "先選流派，查看畢業詞條、畢業詞綴、輸出軸和屬性目標。三率速算器可在「工具」中直接使用。"
+    },
     "empty": {
       "zh-CN": "暂无流派",
       "en": "No schools yet",

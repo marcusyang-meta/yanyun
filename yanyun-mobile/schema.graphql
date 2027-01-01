@@ -1427,6 +1427,7 @@ type SectGroup {
 type SectPage {
   sects: [Sect!]!
   sectGroups: [SectGroup!]!
+  sectGuideHint: String!
   sectEmptyText: String!
   sectBackLabel: String!
   sectTabBisLabel: String!

@@ -661,6 +661,7 @@ export class SectPageShell extends ShellBase {
 }
 
 export const SECT_TEXT_RESOLVERS = defineTextGens(SectPageShell, [
+  ['sectGuideHint', 'sect_guideHint'],
   ['sectEmptyText', 'sect_empty'],
   ['sectBackLabel', 'sect_back'],
   ['sectTabBisLabel', 'sect_tabBis'],
